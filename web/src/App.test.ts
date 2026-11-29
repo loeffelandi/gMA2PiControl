@@ -121,6 +121,22 @@ describe('App navigation', () => {
     expect(screen.getByRole('button', { name: /Verdrahtung/ })).toBeTruthy();
   });
 
+  it('keeps the tab across a reload: the address names it', async () => {
+    stubDaemon();
+    window.location.hash = '#/advanced';
+    try {
+      render(App);
+      await screen.findByRole('button', { name: /Einstellungen/ });
+      expect(screen.getByRole('button', { name: /Einstellungen/ }).classList.contains('active')).toBe(true);
+      await fireEvent.click(screen.getByRole('button', { name: /Backups/ }));
+      expect(window.location.hash).toBe('#/backups');
+      await fireEvent.click(screen.getByRole('button', { name: /Status/ }));
+      expect(window.location.hash).toBe('');
+    } finally {
+      window.location.hash = '';
+    }
+  });
+
   it('opens the devices tab for the retired address #/mapping', async () => {
     stubDaemon();
     window.location.hash = '#/mapping';
