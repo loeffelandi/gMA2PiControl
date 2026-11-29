@@ -59,7 +59,7 @@ describe('ConfigStore', () => {
     const api = fakeApi();
     const store = new ConfigStore(api);
     await store.load();
-    const other = store; // both tabs hold the same instance
+    const other = store; // every tab holds the same instance
     await store.save({ mapping: { keys: { x: { hardkey: 'GOTO' } } } });
     expect(other.config?.mapping.keys.x).toEqual({ hardkey: 'GOTO' });
     expect(other.generation).toBe(4);

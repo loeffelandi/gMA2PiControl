@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
-import AssignmentDialog from './AssignmentDialog.svelte';
+import AssignmentForm from './AssignmentForm.svelte';
 import ConflictNotice from './ConflictNotice.svelte';
 import { ConfigStore } from './configStore.svelte';
 import { controlsOf } from './deviceControls';
@@ -43,10 +43,10 @@ describe('ConflictNotice', () => {
     expect(daemon.config().mapping.keys.mc_click_1).toEqual({ hardkey: 'SECOND' });
   });
 
-  it('discards the draft and closes an open dialog', async () => {
+  it('discards the draft and closes an open assignment form', async () => {
     const { daemon, first, second } = await twoStores();
     const onClose = vi.fn();
-    render(AssignmentDialog, {
+    render(AssignmentForm, {
       props: {
         store: first,
         controls: controlsOf(midicraft, 1).filter((entry) => entry.id === 'mc_click_1'),

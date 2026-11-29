@@ -8,16 +8,16 @@
   "fields": [
     {
       "path": "led.enabled",
-      "group": "led.mode",
+      "group": "led.output",
       "scope": "device",
       "type": "boolean",
       "default": false,
       "label": "LEDs am ASL schalten",
-      "help": "Schaltet die Modus-, Fine- und Nipple-LED. Ausgeschaltet bleiben alle Einstellungen dieses Abschnitts ohne Wirkung."
+      "help": "Schaltet die Modus-, Fine- und Nipple-LED. Ausgeschaltet bleiben alle Einstellungen dieser LEDs ohne Wirkung."
     },
     {
       "path": "led.device",
-      "group": "led.mode",
+      "group": "led.output",
       "scope": "device",
       "type": "device-ref",
       "default": null,

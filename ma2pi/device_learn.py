@@ -75,6 +75,48 @@ def build_bank_patch(
     return profile_name, {"profiles": {profile_name: {"banks": banks}}}
 
 
+def check_bind(
+    config: AppConfig, device: str, bank: int, control: str, channel: int, note: int
+) -> None:
+    """Validate a single learned note like a guided session does.
+
+    Raises ``DeviceLearnError`` for an unknown device, bank or control and for
+    a note that arrived on another channel than the bank's, and
+    ``DeviceLearnConflict`` (naming the control) when the note already belongs
+    to another control on the same channel.
+    """
+
+    device_cfg = config.devices.get(device)
+    if device_cfg is None:
+        raise DeviceLearnError(f"unbekanntes Gerät {device!r}")
+    if device_cfg.backend != "midi":
+        raise DeviceLearnError(f"Gerät {device!r} ist kein MIDI-Gerät")
+    profile = config.profiles.get(device_cfg.profile)
+    if profile is None:
+        raise DeviceLearnError(f"Profil {device_cfg.profile!r} nicht gefunden")
+    bank_profile = profile.bank(bank)
+    if bank_profile is None:
+        raise DeviceLearnError(f"Bank {bank} ist im Profil nicht definiert")
+    if control not in profile.control_names:
+        raise DeviceLearnError(f"Control {control!r} kommt im Profil nicht vor")
+    if not 0 <= note <= 127:
+        raise DeviceLearnError("Note muss zwischen 0 und 127 liegen")
+    if channel != bank_profile.channel:
+        raise DeviceLearnError(
+            f"Gerät sendet auf Kanal {channel}, erwartet wird "
+            f"Kanal {bank_profile.channel}"
+        )
+    for entry in profile.banks:
+        if entry.channel != channel:
+            continue
+        existing = entry.notes.get(note)
+        if existing is not None and existing != control:
+            raise DeviceLearnConflict(
+                f"Note {note} ist bereits in Bank {entry.number} dem Control "
+                f"{existing} zugeordnet"
+            )
+
+
 @dataclass
 class _Session:
     device: str

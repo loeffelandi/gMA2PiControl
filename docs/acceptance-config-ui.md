@@ -14,10 +14,10 @@ einschließlich Abschlussreview 7.4 sind abgeschlossen.
 | Passwort nie in Antwort/Log/Fehler | `tests/test_config_api.py::test_get_config_never_returns_password`, `test_put_password_is_write_only`; `redacted_config()` | automatisiert |
 | Verbindungstest erfolgreich/fehlgeschlagen | `tests/test_runtime_connection.py::test_check_connection_success`, `test_check_connection_wrong_password`, `test_check_connection_unreachable_host` | automatisiert |
 | Laufende Session bleibt beim Test | `test_check_connection_reuses_active_session` | automatisiert |
-| Geräte/Controls anzeigen | `tests/test_web_devices.py`, `MappingPage.test.ts` | automatisiert |
-| Taste zuweisen | `MappingPage.test.ts` „edits a key mapping and tracks unsaved changes“ | automatisiert |
-| Ungültiges Encoder-Ziel/Wheel | `MappingPage.test.ts` „shows a server validation error for an invalid wheel“; `test_config_api.py::test_put_rejects_invalid_config_without_writing` | automatisiert |
-| Screen-Encoder bearbeiten/leeren | `MappingPage.test.ts` „edits the screen target per physical encoder“; `tests/test_config_api.py::test_put_sets_and_removes_screen_encoders` | automatisiert |
+| Geräte/Controls anzeigen | `tests/test_web_devices.py`, `DevicesPage.test.ts` | automatisiert |
+| Taste zuweisen | `DevicesPanel.test.ts` „saves the assignment as one patch“ (Geräte-Tab, Panel) | automatisiert |
+| Ungültiges Encoder-Ziel/Wheel | `DevicesPage.test.ts` „formats ApiError detail cleanly without raw error codes“; `test_config_api.py::test_put_rejects_invalid_config_without_writing` | automatisiert |
+| Screen-Encoder bearbeiten/leeren | `DevicesPage.test.ts` „stores slot and screen encoder through the encoder select“, „saves an encoder with screen = 0 (keiner) …“; `tests/test_config_api.py::test_put_sets_and_removes_screen_encoders` | automatisiert |
 | Learn Taste/Encoder, Timeout, Abbruch | Live: `num_5`/`KEY_5`, `encoder.1`/`note 1` mit 54 Detents; `tests/test_learn.py`, `tests/test_learn_api.py` | erledigt |
 | Live-Status, Reconnect-Anzeige, Encoder-Modus | `StatusPage.test.ts` (Statuswechsel, Reconnect, Attribut/Screen); `tests/test_web.py` WebSocket-Tests | automatisiert |
 | Backups anlegen/listen/restore, ungültiges Backup | Live: Backup `config-20261126-023508.toml`, Änderung auf `DEBUG`, Restore auf Generation 5; `tests/test_backups.py`, `BackupsPage.test.ts` | erledigt |
@@ -75,7 +75,7 @@ Erledigt:
 Beide Deltas wurden Anforderung für Anforderung gegen die Matrix geprüft:
 
 - `config-ui`: eingebettete Oberfläche/lokale Assets, LAN-Zugriff,
-  Bind-Hinweis, Zugangsdaten und Session-Erhalt, Geräte-/Mapping-Editor,
+  Bind-Hinweis, Zugangsdaten und Session-Erhalt, Geräte-Tab als einziger Zuweisungsort (ADR-0033),
   Screen-Encoder, Learn-Modus, Live-Status mit Encoder-Modus, Backups,
   PIN-Sperre in allen Zuständen sowie Schreibzugriffe/Geheimnisse sind durch
   automatisierte Tests und, wo nötig, durch die Live-Abnahme belegt.

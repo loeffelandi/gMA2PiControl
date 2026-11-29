@@ -78,6 +78,9 @@ async def process_input(
             if graph is not None:
                 graph.suspend()
             publish_learn(bus, learn.feed(item))
+        elif not item.control and item.note is not None:
+            # Unbound MIDI notes only exist for learn passthrough; never map them.
+            continue
         elif (
             device_learn is not None
             and device_learn.session is not None

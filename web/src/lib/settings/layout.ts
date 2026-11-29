@@ -16,6 +16,11 @@ interface GroupInfo {
 }
 
 export const GROUPS: Readonly<Record<string, GroupInfo>> = {
+  'led.output': {
+    title: 'LED-Ausgabe',
+    description:
+      'Schaltet die Modus-, Fine- und Nipple-LED am ASL. Die Farben und Noten stellt die Verdrahtung am jeweiligen Knoten ein.',
+  },
   'led.mode': {
     title: 'Modus-LED',
     description: 'Zeigt am ASL den effektiven Encoder-Modus: Screen-Farbe im Screen-Modus, Attribut-Farbe sonst.',
@@ -32,18 +37,68 @@ export const GROUPS: Readonly<Record<string, GroupInfo>> = {
   feedback: { title: 'LED-Feedback der Geräte' },
   'profile.led_feedback': { title: 'LED-Feedback je Geräteprofil' },
   'mapping.screen_mode': {
-    title: 'Modifier-Taste',
-    description: 'Taste, die den Screen-Modus nur solange hält, wie sie gedrückt ist.',
+    title: 'Modifier-Taste (veraltet)',
+    description: 'Veraltet: der Modifier steht in der Verdrahtung, die Taste wird im Reiter „Control“ belegt.',
   },
   'mapping.screen_encoders': {
     title: 'Encoder-Zuordnung',
-    description: 'Ziel-Encoder der MA-Oberfläche je Slot im Screen-Modus.',
+    description:
+      'Ziel-Encoder der MA-Oberfläche je Slot im Screen-Modus; gewählt wird er im Reiter „Control“ des Encoders.',
   },
   'mapping.resolution': { title: 'Auflösung' },
   'mapping.acceleration': { title: 'Encoder-Beschleunigung' },
   'mapping.value_acceleration': { title: 'Wert-Beschleunigung' },
   web: { title: 'Weboberfläche' },
 };
+
+/**
+ * Where a user finds a field:
+ *
+ * - `control`: in the "Control" tab of the control it affects (the assignment
+ *   form, or the settings of the group the control belongs to),
+ * - `feedback`: in the "Feedback" tab of a control with an LED,
+ * - `device`: in the settings of the device ("Einstellungen" of the devices tab),
+ * - `standard`: in the inspector of the node of the standard scenarios (the
+ *   daemon names the fields of each node, see `GET /api/graph/standard`),
+ * - `advanced`: on the page "Erweitert".
+ *
+ * Every non-deprecated catalog group has exactly one place; a deprecated field
+ * is offered nowhere.
+ */
+export type Place = 'control' | 'feedback' | 'device' | 'standard' | 'advanced';
+
+export const PLACES: Readonly<Record<string, Place>> = {
+  'led.output': 'device',
+  'led.channels': 'device',
+  'led.mode': 'standard',
+  'led.fine': 'standard',
+  'led.nipple': 'standard',
+  feedback: 'feedback',
+  'profile.led_feedback': 'feedback',
+  'mapping.screen_encoders': 'control',
+  'mapping.resolution': 'control',
+  'mapping.acceleration': 'control',
+  'mapping.value_acceleration': 'control',
+  web: 'advanced',
+};
+
+/** Groups of the "Control" tab that apply to attribute encoders. */
+export const ENCODER_GROUPS: readonly string[] = ['mapping.resolution', 'mapping.acceleration'];
+/** Group of the "Control" tab that applies to accelerated value encoders. */
+export const VALUE_ENCODER_GROUPS: readonly string[] = ['mapping.value_acceleration'];
+/** Group of the "Control" tab that the assignment form of an encoder edits itself. */
+export const ASSIGNMENT_GROUPS: readonly string[] = ['mapping.screen_encoders'];
+
+/** Groups of a place, in the order they are shown. */
+export function groupsOf(place: Place): string[] {
+  return Object.keys(PLACES).filter((group) => PLACES[group] === place);
+}
+
+/** The one place of a field; `null` for a deprecated field or an unplaced group. */
+export function placeOf(spec: FieldSpec): Place | null {
+  if (spec.deprecated) return null;
+  return PLACES[spec.group] ?? null;
+}
 
 /**
  * Catalog fields with their own write path on another page.  They stay in the
@@ -107,22 +162,20 @@ export interface Gate {
   off?: (value: unknown) => boolean;
 }
 
-/** LED functions the signal graph replaces once the standard scenarios are off. */
-const GRAPH_LED_GROUPS = new Set(['led.mode', 'led.nipple', 'led.fine']);
-
 export const GATES: readonly Gate[] = [
   {
+    // The channels of the LED output mean nothing while the output is off.
     field: 'led.enabled',
-    covers: (spec) => spec.path.startsWith('led.') && spec.path !== 'led.enabled',
+    covers: (spec) => spec.path.startsWith('led.') && spec.group !== 'led.output',
     note:
-      'Die LED-Ausgabe am ASL ist ausgeschaltet. Die Werte unten werden gespeichert, haben aber ' +
-      'keine Wirkung, bis „LEDs am ASL schalten“ aktiv ist.',
+      'Die LED-Ausgabe ist ausgeschaltet. Die Werte werden gespeichert, haben aber keine Wirkung, ' +
+      'bis „LEDs am ASL schalten“ eingeschaltet ist.',
   },
   {
+    // The LED nodes of the standard scenarios are replaced by a graph.
     field: 'graph.standard_scenarios',
     off: (value) => value === 'off',
-    covers: (spec) =>
-      GRAPH_LED_GROUPS.has(spec.group) && spec.path !== 'led.enabled' && spec.path !== 'led.device',
+    covers: (spec) => placeOf(spec) === 'standard',
     note:
       'Durch Graph ersetzt: Die Standard-Szenarien sind ausgeschaltet, die LEDs steuert ein Graph. ' +
       'Die Werte hier bleiben gespeichert, haben aber keine Wirkung.',

@@ -10,7 +10,7 @@ from aiohttp import web
 
 from ...config import limits as lim
 from ...graph.nodes import NODE_TYPES
-from ...graph.standard import compile_standard, standard_notes
+from ...graph.standard import compile_standard, settings_for_nodes, standard_notes
 from ...graph.types import SIGNALS
 from ...graph.watch import GraphWatch
 from ..deps import current_config, json_body, require
@@ -39,11 +39,13 @@ async def get_nodes(request: web.Request) -> web.Response:
 
 async def get_standard(request: web.Request) -> web.Response:
     config = current_config(request.app)
+    graph = compile_standard(config)
     return web.json_response(
         {
             "active": config.graph.standard_scenarios == "on",
-            "graph": serialize_graph(compile_standard(config)),
+            "graph": serialize_graph(graph),
             "notes": standard_notes(config),
+            "settings": settings_for_nodes(graph.nodes),
         }
     )
 

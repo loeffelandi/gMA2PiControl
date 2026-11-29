@@ -9,6 +9,7 @@ from ...device_learn import (
     DeviceLearnError,
     DeviceLearnStale,
     build_bank_patch,
+    check_bind,
 )
 from ...runtime import ApplyBusy
 from ..deps import json_body, require, require_store
@@ -117,9 +118,68 @@ async def device_learn_finish(request: web.Request) -> web.Response:
         )
 
 
+def _int_field(body: dict, name: str) -> int:
+    value = body.get(name)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{name} muss eine Zahl sein")
+    return value
+
+
+async def device_learn_bind(request: web.Request) -> web.Response:
+    """Bind one captured note to a control without a guided session."""
+
+    body = await json_body(request)
+    if body is None:
+        return json_error(400, "invalid_json", "JSON-Körper erwartet")
+    device = body.get("device")
+    control = body.get("control")
+    if not isinstance(device, str) or not isinstance(control, str):
+        return json_error(
+            422, "invalid_learn_request", "device und control müssen Texte sein"
+        )
+    try:
+        bank = _int_field(body, "bank")
+        channel = _int_field(body, "channel")
+        note = _int_field(body, "note")
+    except ValueError as exc:
+        return json_error(422, "invalid_learn_request", str(exc))
+    store = require_store(request)
+    manager = request.app.get(DEVICE_LEARN_KEY)
+    bus = request.app[BUS_KEY]
+    async with request.app[DEVICE_LEARN_LOCK_KEY]:
+        try:
+            check_bind(store.config, device, bank, control, channel, note)
+            _, patch = build_bank_patch(store.config, device, bank, {note: control})
+        except DeviceLearnConflict as exc:
+            return json_error(409, "device_learn_conflict", str(exc))
+        except DeviceLearnError as exc:
+            return json_error(422, "device_learn_failed", str(exc))
+        try:
+            updated = await store.apply(patch)
+        except ApplyBusy as exc:
+            return json_error(409, "apply_busy", str(exc))
+        except Exception as exc:
+            return apply_error(exc)
+        if manager is not None:
+            manager.set_config(updated)
+        bus.publish({"type": "config", "data": {"generation": store.generation}})
+        return web.json_response(
+            {
+                "saved": True,
+                "device": device,
+                "bank": bank,
+                "control": control,
+                "channel": channel,
+                "note": note,
+                "generation": store.generation,
+            }
+        )
+
+
 def register(app: web.Application) -> None:
     app.router.add_get("/api/device-learn", device_learn_state)
     app.router.add_post("/api/device-learn/start", device_learn_start)
     app.router.add_post("/api/device-learn/skip", device_learn_skip)
     app.router.add_post("/api/device-learn/cancel", device_learn_cancel)
     app.router.add_post("/api/device-learn/finish", device_learn_finish)
+    app.router.add_post("/api/device-learn/bind", device_learn_bind)

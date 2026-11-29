@@ -41,18 +41,19 @@ def _channel(name: str, default: int, label: str, help_: str) -> FieldSpec:
     )
 
 
+OUTPUT = "led.output"
 MODE = "led.mode"
 NIPPLE = "led.nipple"
 FINE = "led.fine"
 
 LED_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec(
-        "led.enabled", MODE, _DEVICE, "boolean", _D.enabled, "LEDs am ASL schalten",
+        "led.enabled", OUTPUT, _DEVICE, "boolean", _D.enabled, "LEDs am ASL schalten",
         "Schaltet die Modus-, Fine- und Nipple-LED. Ausgeschaltet bleiben alle Einstellungen "
-        "dieses Abschnitts ohne Wirkung.",
+        "dieser LEDs ohne Wirkung.",
     ),
     FieldSpec(
-        "led.device", MODE, _DEVICE, "device-ref", _D.device, "LED-Gerät",
+        "led.device", OUTPUT, _DEVICE, "device-ref", _D.device, "LED-Gerät",
         "MIDI-Gerät, an das die LED-Noten gehen. Bei mehreren MIDI-Geräten Pflicht.",
         nullable=True, ref_kind="led",
     ),

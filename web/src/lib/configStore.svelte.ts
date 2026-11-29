@@ -26,6 +26,7 @@ import {
   defaultScope,
   describeAssignment,
   describeConflict,
+  encoderSlotsInUse,
   hasEntryIn,
   keyFromRaw,
   mergePatches,
@@ -62,6 +63,17 @@ export class SaveError extends Error {
 export interface FieldError {
   field: string;
   message: string;
+}
+
+/** An entry that no visible device accounts for; see `ConfigStore.orphans`. */
+export interface OrphanEntry {
+  /** Unique key of the entry. */
+  id: string;
+  /** What the entry is about: a control, or an encoder slot. */
+  control: string;
+  text: string;
+  /** Set for a screen-encoder slot without encoder. */
+  slot?: number;
 }
 
 type ConflictChoice = 'reload' | 'discard';
@@ -174,7 +186,7 @@ export class ConfigStore {
     this.unsubscribe = null;
   }
 
-  /** Devices both tabs offer: the ones the daemon currently sees. */
+  /** Devices the devices tab offers: the ones the daemon currently sees. */
   get visibleDevices(): DeviceEntry[] {
     return this.devices.filter((device) => {
       const state = this.presence[device.name];
@@ -388,7 +400,7 @@ export class ConfigStore {
   // -------------------------------------------------------------------------
   // Assignment model
 
-  /** Controls of the selected device in the selected bank, one list for both tabs. */
+  /** Controls of the selected device in the selected bank, one list for the devices tab. */
   get controls(): ControlInfo[] {
     return controlsOf(this.device, this.bank);
   }
@@ -446,10 +458,11 @@ export class ConfigStore {
   }
 
   /**
-   * Global entries whose control no visible device offers, e.g. of a device that
-   * is not connected.  They stay reachable so they can still be removed.
+   * Entries no visible device accounts for: global entries whose control no visible
+   * device offers (e.g. a device that is not connected), and screen-encoder slots
+   * without an encoder.  They stay reachable so they can still be removed.
    */
-  get orphans(): { control: string; text: string }[] {
+  get orphans(): OrphanEntry[] {
     const known = new Set(
       this.visibleDevices.flatMap((entry) => controlsOf(entry, 1).map((item) => item.id)),
     );
@@ -466,7 +479,23 @@ export class ConfigStore {
       note(control, `Playback ${raw.page ?? '?'}/${raw.executor ?? '?'}`);
     }
     for (const control of Object.keys(mapping.modifiers ?? {})) note(control, 'Modifier');
-    return [...out.entries()].map(([control, text]) => ({ control, text }));
+    const entries: OrphanEntry[] = [...out.entries()].map(([control, text]) => ({
+      id: control,
+      control,
+      text,
+    }));
+    const used = encoderSlotsInUse(this.config);
+    for (const [key, value] of Object.entries<unknown>(mapping.screen_encoders ?? {})) {
+      const slot = Number(key);
+      if (value === null || value === undefined || used.has(slot)) continue;
+      entries.push({
+        id: `screen_encoders.${key}`,
+        control: `Encoder-Slot ${key}`,
+        text: `Screen-Encoder ${String(value)} ohne Encoder`,
+        slot,
+      });
+    }
+    return entries;
   }
 
   async removeOrphan(control: string): Promise<void> {
@@ -475,7 +504,17 @@ export class ConfigStore {
     );
   }
 
-  /** Source and conflict text both tabs show next to an assignment. */
+  /** Remove an orphaned entry, whatever it is: an assignment or a screen-encoder slot. */
+  async removeOrphanEntry(entry: OrphanEntry): Promise<void> {
+    if (entry.slot === undefined) {
+      await this.removeOrphan(entry.control);
+      return;
+    }
+    const slot = entry.slot;
+    await this.write(() => ({ mapping: { screen_encoders: { [String(slot)]: null } } }));
+  }
+
+  /** Source and conflict text the devices tab shows next to an assignment. */
   markerFor(control: ControlInfo): { source: string | null; conflict: string | null } {
     const resolved = this.resolve(control);
     return {
@@ -573,7 +612,48 @@ export class ConfigStore {
     }
   }
 
-  /** Start control detection; only one session runs at a time across both tabs. */
+  /**
+   * Start a detection of either kind (the first event decides) for the learn
+   * mode.  `busy` says another session holds the slot - also the short
+   * key-up lock after a captured key - and is worth retrying; `failed` is
+   * reported in `learnError`.
+   */
+  async startAnyLearn(device: string): Promise<'started' | 'busy' | 'failed'> {
+    if (this.anyLearnActive) return 'busy';
+    this.detectedControl = null;
+    this.learnError = null;
+    try {
+      this.setLearn(await this.api.startLearn('any', device));
+      return 'started';
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 409) return 'busy';
+      this.learnError = errorText(cause, 'Lernen fehlgeschlagen');
+      return 'failed';
+    }
+  }
+
+  /**
+   * Bind a captured note to a control of the viewed bank and save it at once.
+   * Returns the daemon's message when it refuses (wrong channel, note taken),
+   * `null` after the note was saved and the configuration was read again.
+   */
+  async bindDeviceNote(input: {
+    device: string;
+    bank: number;
+    control: string;
+    channel: number;
+    note: number;
+  }): Promise<string | null> {
+    try {
+      await this.api.bindDeviceLearn(input);
+    } catch (cause) {
+      return errorText(cause, 'Binden fehlgeschlagen');
+    }
+    await this.reload();
+    return null;
+  }
+
+  /** Start control detection; only one session runs at a time. */
   async startLearn(kind: 'key' | 'encoder', device?: string): Promise<void> {
     if (this.anyLearnActive) {
       this.learnError = 'Es läuft bereits eine Lern-Sitzung.';

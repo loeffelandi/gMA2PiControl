@@ -2,8 +2,8 @@ import { getContext, setContext } from 'svelte';
 
 export const OPEN_WIRING_KEY = Symbol('open-wiring');
 
-/** Opens the wiring tab, on the given graph when there is one. */
-export type OpenWiring = (id: string | null) => void;
+/** Opens the wiring tab, on the given graph and with the given node selected when there are any. */
+export type OpenWiring = (id: string | null, node?: string | null) => void;
 
 /** The app provides the way into the wiring tab; sections inject it. */
 export function provideOpenWiring(open: OpenWiring): void {

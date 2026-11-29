@@ -47,7 +47,7 @@ def _clean(text: str) -> str:
 def describe_input(event: InputEvent) -> str:
     """Short, credential-free description of one normalised input event."""
 
-    parts = [event.control, f"value {event.value:g}"]
+    parts = [event.control or "ungebunden", f"value {event.value:g}"]
     if event.note is not None:
         parts.append(f"note {event.note}")
     parts.append(f"bank {event.bank}")

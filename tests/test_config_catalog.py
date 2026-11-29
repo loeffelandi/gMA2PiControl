@@ -98,6 +98,21 @@ def test_payload_is_json_and_has_the_required_keys():
     assert len({entry["path"] for entry in payload["fields"]}) == len(payload["fields"])
 
 
+def test_led_output_group_holds_the_switch_and_device():
+    """``led.enabled`` / ``led.device`` sit in ``led.output``; ``led.mode`` is note and look."""
+
+    by_path = {spec.path: spec for spec in CATALOG}
+    assert by_path["led.enabled"].group == "led.output"
+    assert by_path["led.device"].group == "led.output"
+    mode = sorted(spec.path for spec in CATALOG if spec.group == "led.mode")
+    assert mode == [
+        "led.attribute_color",
+        "led.brightness",
+        "led.note",
+        "led.screen_color",
+    ]
+
+
 def test_restart_required_marks_the_web_listener():
     flagged = {spec.path for spec in CATALOG if spec.restart_required}
     assert flagged == {"web.bind", "web.port"}

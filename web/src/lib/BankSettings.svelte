@@ -3,7 +3,7 @@
 
   interface Props {
     store: ConfigStore;
-    /** Show the values without inputs, e.g. in the mapping tab. */
+    /** Show the values without inputs, for a compact summary. */
     readonly?: boolean;
   }
 

@@ -25,6 +25,8 @@ class InputEvent:
     device: str = ""
     bank: int = 1
     note: int | None = field(default=None, compare=False)
+    #: MIDI channel of an unbound note (learn passthrough); absent otherwise.
+    channel: int | None = field(default=None, compare=False)
 
 
 def format_input(event: InputEvent) -> str:
@@ -39,6 +41,8 @@ def format_input(event: InputEvent) -> str:
     ]
     if event.note is not None:
         parts.append(f"note={event.note}")
+    if event.channel is not None:
+        parts.append(f"channel={event.channel}")
     return " ".join(parts)
 
 

@@ -473,6 +473,8 @@ class MidiManager:
         self._unknown_channels: set[tuple[str, int]] = set()
         self._raw_hook: Callable[[str, RawEvent], bool] | None = None
         self._send_hook: Callable[[str, bytes], None] | None = None
+        #: When true, unbound MIDI notes become InputEvents for the learn mode.
+        self._unbound_ok: Callable[[], bool] | None = None
         self._retry: dict[str, tuple[float, float]] = {}
         self._scan_delay = poll_interval
         self._seen_any = False
@@ -499,6 +501,11 @@ class MidiManager:
         """Tap raw events before normalisation; ``True`` consumes the event."""
 
         self._raw_hook = hook
+
+    def set_unbound_passthrough(self, check: Callable[[], bool] | None) -> None:
+        """While ``check()`` is true, notes without a binding reach the queue."""
+
+        self._unbound_ok = check
 
     def set_send_hook(self, hook: Callable[[str, bytes], None] | None) -> None:
         """Observe successful writes to a device (activity display)."""
@@ -722,11 +729,11 @@ class MidiManager:
                         raw.channel,
                         device,
                     )
-                return None
+                return self._unbound_note(device, note, raw, bank_number=0)
             control = bank.notes.get(note)
             if control is None:
                 self._log_unknown_note(device, note)
-                return None
+                return self._unbound_note(device, note, raw, bank_number=bank.number)
             kind = profile.control_kinds.get(control, "button")
             return self._control_event(
                 kind, control, raw, device, bank.number, note
@@ -773,7 +780,26 @@ class MidiManager:
             )
 
         self._log_unknown_note(device, note)
-        return None
+        return self._unbound_note(device, note, raw, bank_number=1)
+
+    def _unbound_note(
+        self, device: str, note: int, raw: RawEvent, *, bank_number: int
+    ) -> InputEvent | None:
+        """A note with no binding, only while learn mode asks for passthrough."""
+
+        if self._unbound_ok is None or not self._unbound_ok():
+            return None
+        if raw.kind != "note_on" or raw.value < 2:
+            return None
+        return InputEvent(
+            "key",
+            "",
+            1,
+            device,
+            bank_number,
+            note=note,
+            channel=raw.channel,
+        )
 
     def _log_unknown_note(self, device: str, note: int) -> None:
         key = (device, note)

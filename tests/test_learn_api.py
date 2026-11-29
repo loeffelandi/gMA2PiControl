@@ -351,3 +351,255 @@ async def test_learn_start_rejects_non_object_json_body(config):
         assert not learn.active
     finally:
         await client.close()
+
+
+async def test_learn_api_accepts_kind_any(config):
+    learn = LearnManager(config)
+    client = TestClient(
+        TestServer(
+            create_app(config, dist_dir=Path("/nonexistent"), learn_manager=learn)
+        )
+    )
+    await client.start_server()
+    try:
+        response = await client.post(
+            "/api/learn/start",
+            json={"kind": "any", "device": "cherry-g86"},
+            headers={"X-Ma2pi-Request": "1"},
+        )
+        assert response.status == 200
+        body = await response.json()
+        assert body["kind"] == "any"
+        assert body["status"] == "active"
+        assert learn.active is True
+    finally:
+        await client.close()
+
+
+async def test_learn_any_resolves_kind_through_input_routing(config):
+    sink = Sink()
+    engine = MappingEngine(config, sink)
+    learn = LearnManager(config)
+    bus = EventBus()
+    queue: asyncio.Queue = asyncio.Queue()
+    events: asyncio.Queue = bus.subscribe()
+
+    input_task = asyncio.create_task(process_input(queue, engine, learn, bus))
+    learn_task = asyncio.create_task(learn_loop(learn, bus))
+    try:
+        learn.start("any")
+        await queue.put(key("fix", 1))
+        await queue.put(key("fix", 0))
+        captured = await asyncio.wait_for(events.get(), timeout=2.0)
+        assert captured["data"]["kind"] == "key"
+        assert captured["data"]["status"] == "captured"
+        assert captured["data"]["control"] == "fix"
+        assert sink.actions == []
+    finally:
+        input_task.cancel()
+        learn_task.cancel()
+        for task in (input_task, learn_task):
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+        bus.unsubscribe(events)
+
+
+async def _bind_client(make_config, store=None):
+    from ma2pi.device_learn import DeviceLearnManager
+
+    config = _banked_config(make_config)
+    store = store or _FakeStore(config)
+    store.config = config
+    manager = DeviceLearnManager(config)
+    client = TestClient(
+        TestServer(
+            create_app(
+                config,
+                dist_dir=Path("/nonexistent"),
+                config_store=store,
+                device_learn_manager=manager,
+            )
+        )
+    )
+    await client.start_server()
+    return client, store, manager
+
+
+_BIND_HEADERS = {"X-Ma2pi-Request": "1"}
+
+
+async def test_device_learn_bind_saves_note_with_whole_bank_list(make_config):
+    client, store, manager = await _bind_client(make_config)
+    try:
+        ws = await client.ws_connect("/api/events")
+        await ws.receive_json()  # initial status
+        response = await client.post(
+            "/api/device-learn/bind",
+            json={
+                "device": "banktest",
+                "bank": 1,
+                "control": "bt_fader",
+                "channel": 1,
+                "note": 72,
+            },
+            headers=_BIND_HEADERS,
+        )
+        assert response.status == 200
+        body = await response.json()
+        assert body["saved"] is True
+        assert body["note"] == 72
+        assert body["control"] == "bt_fader"
+        assert body["generation"] == 1
+
+        # build_bank_patch replaces the bank list of the profile as a whole.
+        assert len(store.patches) == 1
+        banks = store.patches[0]["profiles"]["bank-test"]["banks"]
+        assert [b["number"] for b in banks] == [1, 2]
+        assert banks[0]["notes"] == {"55": "bt_button", "72": "bt_fader"}
+        assert banks[1]["notes"] == {}
+        event = await ws.receive_json()
+        assert event["type"] == "config"
+        await ws.close()
+    finally:
+        await client.close()
+
+
+async def test_device_learn_bind_wrong_channel(make_config):
+    client, store, _ = await _bind_client(make_config)
+    try:
+        response = await client.post(
+            "/api/device-learn/bind",
+            json={
+                "device": "banktest",
+                "bank": 1,
+                "control": "bt_fader",
+                "channel": 2,
+                "note": 72,
+            },
+            headers=_BIND_HEADERS,
+        )
+        assert response.status == 422
+        body = await response.json()
+        assert body["error"] == "device_learn_failed"
+        assert "Kanal 2" in body["detail"] and "Kanal 1" in body["detail"]
+        assert store.patches == []
+    finally:
+        await client.close()
+
+
+async def test_device_learn_bind_note_taken_names_control(make_config):
+    client, store, _ = await _bind_client(make_config)
+    try:
+        response = await client.post(
+            "/api/device-learn/bind",
+            json={
+                "device": "banktest",
+                "bank": 1,
+                "control": "bt_button",
+                "channel": 1,
+                "note": 70,
+            },
+            headers=_BIND_HEADERS,
+        )
+        assert response.status == 409
+        body = await response.json()
+        assert body["error"] == "device_learn_conflict"
+        assert "bt_fader" in body["detail"]
+        assert "70" in body["detail"]
+        assert store.patches == []
+    finally:
+        await client.close()
+
+
+async def test_device_learn_bind_rebinding_same_note_is_allowed(make_config):
+    client, store, _ = await _bind_client(make_config)
+    try:
+        response = await client.post(
+            "/api/device-learn/bind",
+            json={
+                "device": "banktest",
+                "bank": 1,
+                "control": "bt_fader",
+                "channel": 1,
+                "note": 70,
+            },
+            headers=_BIND_HEADERS,
+        )
+        assert response.status == 200
+        banks = store.patches[0]["profiles"]["bank-test"]["banks"]
+        assert banks[0]["notes"] == {"55": "bt_button", "70": "bt_fader"}
+    finally:
+        await client.close()
+
+
+async def test_device_learn_bind_rejects_invalid_requests(make_config):
+    client, store, _ = await _bind_client(make_config)
+    good = {
+        "device": "banktest",
+        "bank": 1,
+        "control": "bt_fader",
+        "channel": 1,
+        "note": 72,
+    }
+    try:
+        for change, status in (
+            ({"device": "nope"}, 422),
+            ({"bank": 9}, 422),
+            ({"control": "ghost"}, 422),
+            ({"note": 128}, 422),
+            ({"note": "72"}, 422),
+            ({"bank": True}, 422),
+            ({"channel": None}, 422),
+            ({"control": 5}, 422),
+        ):
+            response = await client.post(
+                "/api/device-learn/bind",
+                json={**good, **change},
+                headers=_BIND_HEADERS,
+            )
+            assert response.status == status, change
+        not_object = await client.post(
+            "/api/device-learn/bind", json=[1], headers=_BIND_HEADERS
+        )
+        assert not_object.status == 400
+        assert store.patches == []
+    finally:
+        await client.close()
+
+
+async def test_device_learn_bind_invalid_config_leaves_nothing_changed(make_config):
+    from ma2pi.config import ConfigError
+
+    class RejectingStore(_FakeStore):
+        async def apply(self, patch, *, password=None):
+            self.patches.append(patch)
+            raise ConfigError("profiles.bank-test.banks", "ungültig")
+
+    client, store, manager = await _bind_client(make_config, RejectingStore(None))
+    before = store.config
+    try:
+        response = await client.post(
+            "/api/device-learn/bind",
+            json={
+                "device": "banktest",
+                "bank": 1,
+                "control": "bt_fader",
+                "channel": 1,
+                "note": 72,
+            },
+            headers=_BIND_HEADERS,
+        )
+        assert response.status == 422
+        body = await response.json()
+        assert body["error"] == "validation_error"
+        assert store.generation == 0
+        assert store.config is before
+        assert manager.config is before
+        assert store.config.profiles["bank-test"].bank(1).notes == {
+            70: "bt_fader",
+            55: "bt_button",
+        }
+    finally:
+        await client.close()

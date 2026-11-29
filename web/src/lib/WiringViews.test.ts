@@ -166,7 +166,7 @@ describe('standard scenarios', () => {
     });
     await screen.findByTestId('node-key');
     expect(screen.getByTestId('standard-notes').textContent).toContain('Toggle-Tasten');
-    expect(screen.getByRole('note').textContent).toContain('Schreibgeschützt');
+    expect(screen.getByRole('note').textContent).toContain('Struktur schreibgeschützt');
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Knoten löschen' })).toBeNull();
     // clicking a port does not start a wire, dragging does not move

@@ -49,7 +49,7 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
   let generation = 1;
   let deviceList = devices;
   let deviceLearn: Json = { active: false };
-  let standard: Json = { active: true, graph: { nodes: {}, wires: {} }, notes: [] };
+  let standard: Json = { active: true, graph: { nodes: {}, wires: {} }, notes: [], settings: {} };
   let graphState: Json = { signals: {}, graphs: {} };
   const received: Json[] = [];
   const api = {
@@ -79,6 +79,7 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
     skipDeviceLearn: vi.fn(async () => ({ active: true })),
     cancelDeviceLearn: vi.fn(async () => ({ cancelled: true })),
     finishDeviceLearn: vi.fn(async () => ({})),
+    bindDeviceLearn: vi.fn(async (body: Json) => ({ saved: true, ...body, generation })),
     startLearn: vi.fn(async (kind: string, device?: string) => ({
       kind,
       status: 'active',

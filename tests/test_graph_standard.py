@@ -16,7 +16,14 @@ import pytest
 from ma2pi.config import AppConfig
 from ma2pi.daemon import _install_modifier_hooks
 from ma2pi.graph.runtime import GraphRuntime
-from ma2pi.graph.standard import compile_standard, standard_notes, toggle_sources
+from ma2pi.config.catalog import CATALOG
+from ma2pi.graph.standard import (
+    STANDARD_SETTINGS,
+    compile_standard,
+    settings_for_nodes,
+    standard_notes,
+    toggle_sources,
+)
 from ma2pi.graph.validate import validate_config
 from ma2pi.ma2_client import Ma2Client
 from ma2pi.mapping import MappingEngine
@@ -217,6 +224,25 @@ def test_graph_without_led_output_still_publishes_the_signals(make_config):
     graph = compile_standard(config)
     types = {node.type for node in graph.nodes.values()}
     assert "led.set" not in types and "status.signal" in types
+    assert settings_for_nodes(graph.nodes) == {}
+
+
+def test_standard_settings_cover_every_live_led_field():
+    """Every non-deprecated field of led.mode / led.fine / led.nipple maps to exactly one node."""
+
+    by_path = {spec.path: spec for spec in CATALOG}
+    claimed: dict[str, str] = {}
+    for nid, paths in STANDARD_SETTINGS.items():
+        for path in paths:
+            assert path in by_path, path
+            assert not by_path[path].deprecated, path
+            assert path not in claimed, f"{path} already on {claimed[path]}"
+            claimed[path] = nid
+    for group in ("led.mode", "led.fine", "led.nipple"):
+        for spec in CATALOG:
+            if spec.group != group or spec.deprecated:
+                continue
+            assert spec.path in claimed, f"{spec.path} has no LED node (add it to STANDARD_SETTINGS)"
 
 
 def _banked(make_config, base_keys, layer_keys):

@@ -32,3 +32,4 @@
 * [30. Geräteprofile in Dateien und kompakte Deklaration](0030-geraeteprofile-in-dateien-und-kompakte-deklaration.md)
 * [31. Verdrahtungsgraph als Logikschicht über dem Mapping](0031-verdrahtungsgraph-als-logikschicht-ueber-dem-mapping.md)
 * [32. Software-Bänke statt Gerätebänke](0032-software-baenke-statt-geraetebaenke.md)
+* [33. Ein Zuweisungsort, Szenario-Parameter am Knoten](0033-ein-zuweisungsort-szenario-parameter-am-knoten.md)

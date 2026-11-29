@@ -956,10 +956,32 @@ To build the second-assignment example above:
 
 **Liste** switches from the canvas to a list of nodes with the same editing
 options (narrow windows and screen readers). The graph list also shows
-*Standard-Szenarien*, the built-in screen mode and LEDs as a read-only graph;
-**Zum Bearbeiten übernehmen** copies them into a graph of your own and sets
-`standard_scenarios = "off"` in the same save. Afterwards the "replaced by
-graph" note in the Mapping and Devices tabs links to that graph.
+*Standard-Szenarien*, the built-in screen mode and LEDs as a graph whose
+structure is read-only ("Struktur schreibgeschützt, Werte im Inspektor
+änderbar"): nodes and wires cannot be added, removed or moved, but the values
+behind the three LED nodes are edited here. To change them:
+
+1. Open **Standard-Szenarien** in the graph list and select an LED node on the
+   canvas (or in the list): `led_mode` (mode LED), `led_fine` or `led_nipple`.
+2. Change the fields the inspector shows for it (note, colours, brightness);
+   they are the `[led]` values of the configuration, with the same checks as
+   before. Changes of several nodes pile up; selecting another node keeps them,
+   and the **Wiring** tab shows a dot while they are unsaved.
+3. **Speichern** writes them with the normal configuration save and the view
+   reads the graph again, so the node shows the new value. **Verwerfen** drops
+   them.
+
+Two cases show no fields. While `standard_scenarios = "off"` the inspector says
+*Durch Graph ersetzt* and links to the graph that took over (**Zum Verdrahten**);
+change the values there. While the LED output is off (`led.enabled`, in the
+devices tab under *LED-Ausgabe*) the LED nodes do not exist, and the inspector
+points to that setting. Nodes that read a key (screen-mode toggle key, modifier,
+bank key) have no value of their own: the inspector names the control they come
+from and **Im Geräte-Tab öffnen** opens the devices tab on its device and bank.
+
+**Zum Bearbeiten übernehmen** copies the standard scenarios into a graph of your
+own and sets `standard_scenarios = "off"` in the same save. Afterwards the "replaced by
+graph" note in the Devices tab links to that graph.
 
 ## Web interface
 
@@ -1060,31 +1082,43 @@ blocked. The service still runs unprivileged; `ProtectSystem=strict` and
   needs `{"confirm": true}` and the request header, nothing more). Set a PIN or
   `[power] enabled = false` if that matters.
 
-### Devices and mapping
+### Devices and assignments
 
-The **Devices** (*Geräte*) and **Mapping** tabs edit the same assignment model.
-Both load configuration and device list through a shared state: a change saved
-in one tab is immediately visible in the other, device and bank are kept when
-switching tabs, and only currently detected devices are offered. The same action
-on the same control and the same scope produces exactly the same configuration
-in both tabs.
+The **Devices** (*Geräte*) tab is the one place where controls are assigned.
+There is no separate Mapping tab any more
+([ADR-0033](adr/0033-ein-zuweisungsort-szenario-parameter-am-knoten.md)); an old
+bookmark `#/mapping` opens the Devices tab. Values that belong to a scenario
+(screen mode, the mode, Fine and Nipple LEDs) are edited at their node in the
+**Wiring** tab (*Verdrahtung*, *Standard-Szenarien*), not here.
 
-**Controls.** Both tabs build the control list from the same source: inventory,
-notes, absolute values, encoders and the notes of all banks. A control that is
-known only to the inventory or to a single bank can therefore be selected in
-both tabs.
+Configuration and device list live in one shared state: a change saved in the
+tab is immediately visible on the surface and in the list, device and bank are
+kept when the tab is left and opened again, and only currently detected devices
+are offered. The same action on the same control and the same scope always
+produces the same configuration.
 
-* The **Devices** tab shows the schematic surface from `[layouts.*]` (a table
-  without a layout). One click selects a control, several clicks collect a
-  selection in click order; **Assign** (*Zuweisen*) opens the dialog. The
-  dialog distributes executor numbers consecutively (start value and step, with
-  a preview).
-* The **Mapping** tab shows the same controls as a table with the effective
-  assignment and its origin; **Edit** (*Bearbeiten*) opens the same dialog for a
-  control. Bank size, channel and MA page of the selected bank are read-only
-  there and are edited in the **Devices** tab.
+**Controls.** The control list is built from one source: inventory, notes,
+absolute values, encoders and the notes of all banks. A control that is known
+only to the inventory or to a single bank can therefore be selected.
 
-**Actions in the dialog.** Hardkey, command, screen mode, select screen, encoder
+* The tab shows the schematic surface from `[layouts.*]` (**Fläche**) or the
+  controls as a table with the effective assignment and its origin (**Liste**;
+  the only view for a device without a layout). Surface and list select alike:
+  one click selects a control, Shift/Ctrl-click or a long press collects a
+  selection in click order.
+* The panel below the surface shows the selection: **Control** with the
+  assignment form and **Feedback** with the origin of the LED. With several
+  controls selected the form distributes executor numbers consecutively (start
+  value and step, with a preview). Changing the selection with unsaved changes
+  asks first.
+* **Einstellungen** in the head of the surface opens the settings of the device:
+  bank size, channel and MA page of the selected bank and, for the LED device,
+  the LED output (`led.output`, `led.channels`). The mode, Fine and Nipple LED
+  values are edited in the Wiring tab.
+* **Ohne Gerät** in the device list collects entries no connected device offers
+  (see Removing).
+
+**Actions in the form.** Hardkey, command, screen mode, select screen, encoder
 click, playback target (page, kind `Button`/`Fader`, executor, button 1–3,
 transport and, for absolute encoders, **Accelerated** (*Beschleunigt*)),
 attribute encoder (slot or attribute name; for slots 1–4 additionally a screen
@@ -1100,19 +1134,18 @@ transport.
 `[mapping.device_banks]`). The interface shows the origin of the effective
 assignment: *bank entry*, *global*, *inherited (global)* or *inherited with bank
 offset* (for example, global executor 1 appears on bank 2 with bank size 5 as
-executor 6). The dialog starts where the entry lives: an inherited target is
+executor 6). The form starts where the entry lives: an inherited target is
 never silently saved as an explicit bank entry, "Only this bank" is a
 deliberate decision and no longer follows the bank offset afterwards. The same
 rule applies to bank 1: if a layer entry exists, it is changed, otherwise the
-global level. When saving in the global scope, the dialog shows the raw value
+global level. When saving in the global scope, the form shows the raw value
 that is stored without an offset.
 
 **Removing.** **Remove assignment** (*Belegung entfernen*) deletes the entry in
 the selected scope. A removed bank entry makes the inherited global assignment
 visible again; a removed global entry disappears in all banks without an
-override. Entries whose control no connected device offers are listed in the
-**Mapping** tab under "Entries without a connected device" and can be removed
-there.
+override. Entries whose control no connected device offers are listed under **Ohne
+Gerät** in the Devices tab and can be removed there.
 
 **Precedence.** A **Precedence** badge (*Vorrang*) with an explanation marks
 controls whose assignments hide each other, as the daemon resolves them: for
@@ -1133,22 +1166,23 @@ command. Executor feedback exists for button targets with an LED-capable note
 via `[feedback]`; faders have no feedback and no PickUp: after a page change an
 executor jumps to the physical position on the next fader value.
 
-**Two learn modes, one status.** Both tabs offer both modes and show the status
-of the running session; only one runs at a time.
+**One learn mode.** The **Lernen** switch in the head of the surface starts
+detection for the selected device; the first input decides whether it is a key
+or an encoder. Only one session runs at a time, and the status of a running
+session is shown in the tab.
 
-* **Detect control** (*Taste erkennen* / *Encoder erkennen*) returns the logical
-  control of the next input. The result is highlighted in both tabs; **Assign**
-  opens the dialog for it. Nothing is saved.
-* **Learn notes** (*Noten anlernen*) walks through the still unbound controls of
-  the device's selected bank. Operating the control physically supplies the
-  note; events on a different channel are reported and not adopted. Only
-  **Save** (*Speichern*) writes the learned notes atomically into the profile;
-  **Cancel** (*Abbrechen*) discards them. From the **Mapping** tab the session
-  can be started for a device and bank; **To Devices tab** (*Zum Geräte-Tab*)
-  jumps to the progress.
+* A known control is selected on the surface and its panel opens. Nothing is
+  saved by detecting it.
+* An unknown MIDI note (no binding in the selected bank) is reported as "Note n
+  on channel c"; clicking a field on the surface binds it, written atomically
+  into the profile of the bank.
+* **Alle ungebundenen der Reihe nach** walks through the still unbound controls
+  of the selected bank. Operating the control physically supplies the note;
+  events on a different channel are reported and not adopted. **Fertig** writes
+  the learned notes atomically into the profile; **Abbrechen** discards them.
 
-Timeout and cancellation reset the status in both tabs; the buttons are usable
-again afterwards. The status arrives over the WebSocket (`learn` and
+Timeout and cancellation reset the status; the switch is usable again
+afterwards. The status arrives over the WebSocket (`learn` and
 `device_learn` events), not by polling.
 
 ### Settings sections and the field catalog
@@ -1162,11 +1196,12 @@ that the backend adds to a known group therefore shows up in the page without a
 UI change, with the same bounds the daemon enforces.
 
 * **Placement.** Fields with scope `device` appear in the **Devices** tab,
-  `mapping` fields in the **Mapping** tab, `global` fields (web bind address and
+  `mapping` fields next to the control they apply to (resolution, acceleration and
+value acceleration in the panel of an encoder; the scenario values at their node
+in the **Wiring** tab), `global` fields (web bind address and
   port) in the **General** (*Allgemein*) section of the **Advanced** page. The PIN
   switch stays in the PIN form there, because it is only valid together with a
-  PIN. Screen mode and screen-encoder targets are available in both the Devices
-  and Mapping tab and write the identical patch.
+  PIN.
 * **Search and advanced fields.** The settings have a search field (*Einstellung suchen*) that
   matches title, label, help or config path. Rarely needed fields (MIDI channels, palette overrides, bind
   address …) are folded under **Extended fields** (*Erweiterte Felder*) until
@@ -1210,17 +1245,18 @@ In the **Devices** tab, below the device surface:
 
 #### Screen mode and encoders
 
-In the **Mapping** tab (and the screen-mode part also in **Devices**): the
-toggle keys (keys with `screen_mode = true`; set in the assignment dialog), the
-momentary modifier with the control `auto` currently resolves to (or *off* when
-there is none), the screen-encoder target per slot, wheel and attribute
-resolution with the Fine/Ultra/Cycle modifiers, and encoder and value
-acceleration. Saved values are active immediately, without a restart. LED values
-exist only in the Devices tab; a link in the section leads there.
+The toggle keys (keys with `screen_mode = true`) are set in the assignment form
+of the key in the **Devices** tab. The screen-encoder target is set per encoder
+in the form of that encoder (slots 1–4 can additionally point to a screen
+encoder 5–10). Wheel and attribute resolution and encoder acceleration, and the
+value acceleration of accelerated value encoders, are edited in the panel of the
+selected encoder as a block "applies to all …". The built-in screen mode
+appears in the **Wiring** tab under *Standard-Szenarien*. Saved values are
+active immediately, without a restart.
 
 ### Applying changes
 
-The **MA2**, **Devices/Mapping**, **Backups** and **Advanced** pages write
+The **MA2**, **Devices**, **Backups** and **Advanced** pages write
 through the API. The **Network** page writes through NetworkManager and not to
 `config.toml`; its change only becomes permanent after confirmation. Every
 configuration change is validated on the server with the same rules as the

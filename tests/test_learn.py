@@ -196,3 +196,107 @@ def test_missing_key_up_expires_after_release_timeout_and_locks_encoder(config):
     assert done.control == "encoder.1"
     assert done.detents == 1
     assert done.direction == 1
+
+
+def test_any_kind_key_first_locks_to_key_and_waits_for_key_up(config):
+    learner = LearnManager(config)
+    started = learner.start("any", now=0.0)
+    assert started.kind == "any"
+    assert started.status == "active"
+
+    # Key-up and unrelated events before the first press do not decide.
+    assert learner.feed(key("fix", 0), now=0.05) is None
+    assert learner.feed(InputEvent("value", "fader", 5, "cherry-g86"), now=0.06) is None
+
+    result = learner.feed(key("fix", 1), now=0.1)
+    assert result is not None
+    assert result.kind == "key"
+    assert result.status == "captured"
+    assert result.control == "fix"
+    assert result.raw == "KEY_HOME"
+    assert learner.active is True  # key-up lock
+
+    # An encoder turn after the key press is swallowed, not captured again.
+    assert learner.feed(encoder(1, 1, "cherry-g86"), now=0.15) is None
+    assert learner.feed(key("fix", 0), now=0.2) is None
+    assert learner.active is False
+
+
+def test_any_kind_encoder_first_locks_to_encoder_window(config):
+    learner = LearnManager(config, encoder_window=2.0)
+    learner.start("any", now=0.0)
+
+    assert learner.feed(encoder(1, 1), now=0.1) is None
+    # Another encoder and a key press during the window are ignored.
+    assert learner.feed(encoder(2, -5), now=0.2) is None
+    assert learner.feed(key("fix", 1, "asl-mk2-e4b3"), now=0.3) is None
+    assert learner.feed(encoder(1, 1), now=0.5) is None
+    assert learner.active is True
+
+    result = learner.poll(now=2.2)
+    assert result is not None
+    assert result.kind == "encoder"
+    assert result.status == "captured"
+    assert result.control == "encoder.1"
+    assert result.detents == 2
+    assert result.direction == 1
+    assert learner.active is False
+
+
+def test_any_kind_times_out_without_input(config):
+    learner = LearnManager(config)
+    learner.start("any", now=0.0)
+
+    assert learner.poll(now=14.9) is None
+    result = learner.poll(now=15.0)
+
+    assert result is not None
+    assert result.status == "timeout"
+    assert result.kind == "any"
+    assert result.timed_out is True
+    assert learner.active is False
+
+
+def test_any_kind_respects_device_filter(config):
+    learner = LearnManager(config)
+    learner.start("any", device="cherry-g86", now=0.0)
+
+    assert learner.feed(encoder(1, 1, "asl-mk2-e4b3"), now=0.1) is None
+    assert learner.feed(key("asl_bank", 1, "asl-mk2-e4b3"), now=0.2) is None
+    result = learner.feed(key("fix", 1, "cherry-g86"), now=0.3)
+    assert result is not None
+    assert result.kind == "key"
+    assert result.device == "cherry-g86"
+
+
+def test_any_kind_captures_unbound_midi_note_with_channel(config):
+    """A note no bank binds becomes a captured result the surface can bind."""
+
+    learner = LearnManager(config)
+    learner.start("any", device="banktest", now=0.0)
+    unbound = InputEvent("key", "", 1, "banktest", 1, note=37, channel=2)
+
+    result = learner.feed(unbound, now=0.1)
+
+    assert result is not None
+    assert result.status == "captured"
+    assert result.kind == "key"
+    assert result.control is None
+    assert result.device == "banktest"
+    assert result.note == 37
+    assert result.channel == 2
+    assert result.raw == "37"
+    assert learner.active is False  # no key-up to wait for
+
+
+def test_dedicated_key_session_ignores_unbound_midi_notes(config):
+    """Only ``any`` captures an unbound note; ``key`` keeps waiting for a real control."""
+
+    learner = LearnManager(config)
+    learner.start("key", device="banktest", now=0.0)
+    unbound = InputEvent("key", "", 1, "banktest", 1, note=37, channel=2)
+
+    assert learner.feed(unbound, now=0.1) is None
+    assert learner.active is True
+    result = learner.feed(InputEvent("key", "bt_button", 1, "banktest"), now=0.2)
+    assert result is not None and result.control == "bt_button"

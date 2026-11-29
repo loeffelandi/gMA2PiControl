@@ -285,7 +285,7 @@ gelten:
 
 | Schlüssel | Bedeutung |
 |---|---|
-| `scope` | `device` (Geräte-Tab), `mapping` (Mapping-Tab), `global` (gemeinsamer Abschnitt), `graph` (Knotenparameter, nur im Knotenkatalog) |
+| `scope` | `device` (Geräte-Tab), `mapping` (am Control im Geräte-Tab bzw. am Knoten in der Verdrahtung), `global` (gemeinsamer Abschnitt), `graph` (Knotenparameter, nur im Knotenkatalog) |
 | `type` | `integer`, `number`, `boolean`, `text`, `enum`, `color-index`, `control-ref`, `note`, `note-list`, `path`, `number-list`, `page-ref`, `led-level` (Helligkeit 0–127), `device-ref` (Gerätename); ein unbekannter Typ wird schreibgeschützt angezeigt |
 | `min`, `max`, `step` | Grenzen, genau so geprüft wie von der Validierung (inklusive) |
 | `min_exclusive` | `min` selbst ist ungültig (`> min`) |
@@ -426,10 +426,24 @@ Tastennote). `levels` ist `percent` (Helligkeit 0–127 stufenlos) oder `steps`
 { "kind": "key", "device": "cherry" }
 ```
 
-`kind` ist `key` oder `encoder`; `device` ist optional. Es läuft höchstens eine
-Sitzung. Antwort und WebSocket-Ereignis enthalten den aktiven Zustand. Timeout
-ist 15 s, das Encoder-Fenster 2 s. Während des Lernens werden keine
-Mapping-Frames gesendet.
+`kind` ist `any`, `key` oder `encoder`; `device` ist optional. Es läuft
+höchstens eine Sitzung. Antwort und WebSocket-Ereignis enthalten den aktiven
+Zustand. Timeout ist 15 s, das Encoder-Fenster 2 s. Während des Lernens werden
+keine Mapping-Frames gesendet.
+
+Bei `any` entscheidet das erste Ereignis des (gewählten) Geräts: ein
+Tastendruck setzt die Sitzung als `key` fort (Key-Up-Sperre), eine
+Encoder-Drehung als `encoder` (Encoder-Fenster; weitere Encoder werden
+ignoriert). Tasten-Loslassen und Werte-Ereignisse vor dem ersten Druck oder Dreh
+entscheiden nicht. Das Ergebnis trägt die aufgelöste Art in `kind` (`key` oder
+`encoder`); `any` steht nur in Zuständen ohne Erfassung (`active`, `timeout`,
+`cancelled`).
+
+Eine MIDI-Note ohne Bindung in der Bank (oder auf einem fremden Kanal) wird
+während der Sitzung ebenfalls erfasst: `control` ist dann `null`, `note` und
+`channel` nennen die erfasste Note. Die Oberfläche kann sie per
+`POST /api/device-learn/bind` an ein Feld binden. Ohne aktive Learn-Sitzung
+erreichen ungebundene Noten die Pipeline nicht.
 
 ### `POST /api/learn/cancel`
 
@@ -446,6 +460,35 @@ einer Gerätebank (`device`, `bank`). `start` akzeptiert optional `control` zum
 gezielten Neulernen eines einzelnen Controls; `skip` überspringt das aktuelle
 Control; `cancel` verwirft noch nicht gespeicherte Noten; `finish` schreibt die
 erfassten Noten atomar in `profiles.<id>.banks`.
+
+### `POST /api/device-learn/bind`
+
+Bindet eine einzelne erfasste Note ohne geführte Sitzung an ein Control und
+speichert sofort:
+
+```json
+{ "device": "midicraft", "bank": 1, "control": "u3", "channel": 1, "note": 37 }
+```
+
+Alle Felder sind Pflicht (`bank`, `channel`, `note` als ganze Zahlen). Der
+Daemon prüft wie die Sitzung: Gerät, Bank und Control existieren, `channel`
+entspricht dem Kanal der Bank, die Note (0–127) gehört auf diesem Kanal nicht
+einem anderen Control. Geschrieben wird über denselben Weg wie `finish`: die
+Bankliste des Profils wird als Ganzes ersetzt, andere Banken bleiben unverändert,
+eine frühere Note desselben Controls in dieser Bank entfällt. Bei einem Fehler
+bleibt die Konfiguration unverändert. Erfolg:
+
+```json
+{ "saved": true, "device": "midicraft", "bank": 1, "control": "u3",
+  "channel": 1, "note": 37, "generation": 7 }
+```
+
+Fehler: `422 device_learn_failed` (unbekanntes Gerät, Bank oder Control, falscher
+Kanal – die Meldung nennt beide Kanäle, Note außerhalb 0–127),
+`422 invalid_learn_request` (Feldtyp), `409 device_learn_conflict` (Note schon
+vergeben; die Meldung nennt Bank und Control), `409 apply_busy` und
+`422 validation_error` (Konfiguration ungültig). Nach dem Speichern folgt ein
+`config`-Ereignis.
 
 ### `GET /api/backups`
 
@@ -729,13 +772,33 @@ Bezeichnung `label` (`gedrückt`, `Eingang 2`) und optional einen Hilfesatz
 
 ### `GET /api/graph/standard`
 
-`{ "active": bool, "graph": {...}, "notes": [...] }`: die Standard-Szenarien
-(Screen-Modus, momentaner Modifier, Modus-, Fine- und Nipple-LED, Status-Signale
-`screen_mode`, `screen_modifier_held`, `screen_encoder_active`) als Graph in der
-Form von `[graphs.<id>]`, aus der aktuellen Konfiguration berechnet. `notes`
-nennt Eckfälle, die der Graph nicht exakt nachbildet (zum Beispiel eine
-Bank-Ebene, die eine Toggle-Taste überschreibt). `active` ist `true`, solange
-die eingebaute Umsetzung die Szenarien übernimmt.
+`{ "active": bool, "graph": {...}, "notes": [...], "settings": {...} }`: die
+Standard-Szenarien (Screen-Modus, momentaner Modifier, Modus-, Fine- und
+Nipple-LED, Status-Signale `screen_mode`, `screen_modifier_held`,
+`screen_encoder_active`) als Graph in der Form von `[graphs.<id>]`, aus der
+aktuellen Konfiguration berechnet. `notes` nennt Eckfälle, die der Graph nicht
+exakt nachbildet (zum Beispiel eine Bank-Ebene, die eine Toggle-Taste
+überschreibt). `active` ist `true`, solange die eingebaute Umsetzung die
+Szenarien übernimmt.
+
+`settings` ordnet jedem Knoten, dessen Parameter aus Katalogfeldern stammen,
+die Pfade dieser Felder zu (nur vorhandene Knoten; ohne LED-Ausgabe `{}`).
+Toggle- und Modifier-Knoten fehlen, veraltete Bindungsfelder (`led.fine_control`,
+`led.nipple_control`) ebenfalls. Beispiel bei eingeschalteter LED-Ausgabe:
+
+```json
+{
+  "led_mode": ["led.note", "led.attribute_color", "led.screen_color", "led.brightness"],
+  "led_fine": ["led.fine_note", "led.fine_color", "led.fine_idle_brightness", "led.fine_pressed_brightness"],
+  "led_nipple": [
+    "led.nipple_note",
+    "led.nipple_idle_color",
+    "led.nipple_idle_brightness",
+    "led.nipple_pressed_color",
+    "led.nipple_pressed_brightness"
+  ]
+}
+```
 
 Übernahme: den Graphen unter einer neuen Kennung und
 `graph.standard_scenarios = "off"` in **einem** `PUT /api/config` schreiben.
@@ -867,7 +930,9 @@ Fehler haben die Form:
 | 422 | `validation_error` | Konfiguration ist schemawidrig; `detail` nennt den Grund, `field` den Pfad |
 | 422 | `connection_failed` | Zugangsdaten oder Handshake scheitern |
 | 422 | `invalid_backup` | Backup-ID unbekannt oder Backup ungültig |
-| 422 | `invalid_learn_request` | Unbekannter Learn-Typ |
+| 409 | `device_learn_conflict` | Note ist in der Bank schon einem anderen Control zugeordnet |
+| 422 | `invalid_learn_request` | Unbekannter Learn-Typ oder ungültiger Feldtyp |
+| 422 | `device_learn_failed` | Gerät, Bank oder Control unbekannt, falscher Kanal |
 | 422 | `invalid_request` | Ungültiger Feldtyp |
 | 500 | `config_failed` / `backup_failed` / `restore_failed` | Schreibfehler |
 | 502 | `unreachable` | Ziel ist nicht erreichbar |

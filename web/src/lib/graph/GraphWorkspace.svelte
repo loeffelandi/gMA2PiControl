@@ -42,9 +42,20 @@
     devices?: DeviceContext | null;
     /** The draft is gone (a graph that was never saved): leave the editor. */
     onClosed?: () => void;
+    /** Node to select once the graph shows (a link from the devices tab). */
+    focusNode?: string | null;
   }
 
-  let { api, store, status, graphId, controls = [], devices = null, onClosed }: Props = $props();
+  let {
+    api,
+    store,
+    status,
+    graphId,
+    controls = [],
+    devices = null,
+    onClosed,
+    focusNode = null,
+  }: Props = $props();
 
   const editor = new GraphEditor({
     graphId: () => graphId,
@@ -87,6 +98,18 @@
       untrack(() => void live.start(graphId));
       return () => live.stop();
     }
+  });
+
+  // A link from the devices tab names the node to show.
+  let shownNode: string | null = null;
+  $effect(() => {
+    const wanted = focusNode;
+    if (!wanted || wanted === shownNode || !model || !(wanted in model.nodes)) return;
+    shownNode = wanted;
+    untrack(() => {
+      editor.select([wanted]);
+      editor.centerOn(wanted);
+    });
   });
 
   // Whatever the daemon or another client changed under an open draft may remove nodes.

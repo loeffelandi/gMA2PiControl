@@ -57,9 +57,23 @@
     onClose: () => void;
     /** Called after a successful save or removal, before `onClose`. */
     onDone?: () => void;
+    /** Label of the button that drops the draft. */
+    cancelLabel?: string;
+    /** Show the "<control> · Bank n" heading; the panel has its own. */
+    heading?: boolean;
+    /** True while a write is in flight; the host holds back closing then. */
+    saving?: boolean;
   }
 
-  let { store, controls, onClose, onDone }: Props = $props();
+  let {
+    store,
+    controls,
+    onClose,
+    onDone,
+    cancelLabel = 'Abbrechen',
+    heading = true,
+    saving = $bindable(false),
+  }: Props = $props();
 
   const primary = $derived(controls[0]);
   const multi = $derived(controls.length > 1);
@@ -138,8 +152,13 @@
   }
 
   let form = $state<FormValues>(untrack(() => initialForm()));
+  const baseline = untrack(() => JSON.stringify(form));
 
-  let saving = $state(false);
+  /** True once any input differs from what the form started with. */
+  export function isDirty(): boolean {
+    return JSON.stringify($state.snapshot(form)) !== baseline;
+  }
+
   let error = $state<string | null>(null);
   let errorField = $state<string | null>(null);
 
@@ -232,14 +251,6 @@
     const mapped =
       next >= 1 && next <= 4 ? Number(screenEncoderFor(store.config, next) ?? 0) : 0;
     form.encoderScreen = Number.isInteger(mapped) ? mapped : 0;
-  }
-
-  function openModal(node: HTMLDialogElement) {
-    if (typeof node.showModal === 'function') {
-      if (!node.open) node.showModal();
-    } else {
-      node.setAttribute('open', '');
-    }
   }
 
   /** Map a config path or model field to the input it belongs to. */
@@ -362,18 +373,6 @@
       saving = false;
     }
   }
-
-  function handleCancel(event: Event): void {
-    event.preventDefault();
-    if (!saving) onClose();
-  }
-
-  function handleKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && !saving) {
-      event.preventDefault();
-      onClose();
-    }
-  }
 </script>
 
 {#snippet fieldMessage(name: string)}
@@ -382,255 +381,237 @@
   {/if}
 {/snippet}
 
-<dialog
-  class="assign-dialog"
-  {@attach openModal}
-  oncancel={handleCancel}
-  onkeydown={handleKeydown}
->
-  <form class="assign" onsubmit={submit}>
+<form class="assign" onsubmit={submit}>
+  {#if heading}
     <h3>
       {multi ? `${controls.length} Controls` : primary.id} · Bank {bank}
     </h3>
+  {/if}
 
-    {#if resolved.assignment.kind !== 'none'}
-      <p class="source" data-testid="assignment-source">Aktuell: {sourceLine}</p>
-    {/if}
+  {#if resolved.assignment.kind !== 'none'}
+    <p class="source" data-testid="assignment-source">Aktuell: {sourceLine}</p>
+  {/if}
 
+  <label>
+    Aktion
+    <select bind:value={form.action}>
+      {#each actions as entry (entry.value)}
+        <option value={entry.value}>{entry.label}</option>
+      {/each}
+    </select>
+  </label>
+
+  {#if device}
     <label>
-      Aktion
-      <select bind:value={form.action}>
-        {#each actions as entry (entry.value)}
-          <option value={entry.value}>{entry.label}</option>
-        {/each}
+      Geltungsbereich
+      <select bind:value={form.scope} disabled={isModifier}>
+        <option value="global">Global (alle Bänke)</option>
+        <option value="bank">Nur Bank {bank} (Override)</option>
       </select>
     </label>
-
-    {#if device}
-      <label>
-        Geltungsbereich
-        <select bind:value={form.scope} disabled={isModifier}>
-          <option value="global">Global (alle Bänke)</option>
-          <option value="bank">Nur Bank {bank} (Override)</option>
-        </select>
-      </label>
-      {#if isModifier}
-        <p class="hint">Modifier gelten immer global.</p>
-      {:else if scopeChoice === 'global' && resolved.source !== 'explicit-layer' && resolved.assignment.kind !== 'none'}
-        <p class="inherited-hint">
-          Die Änderung gilt für alle Bänke ohne eigenen Eintrag; „Nur Bank {bank}“ legt einen
-          bewussten Override an.
-        </p>
-      {:else if scopeChoice === 'bank' && hasPlayback && inheritedOffset}
-        <p class="inherited-hint">
-          Ein expliziter Bank-Eintrag folgt nicht mehr dem Bank-Offset.
-        </p>
-      {/if}
-      {#if layerWillBeReplaced}
-        <p class="inherited-hint">Der vorhandene Eintrag von Bank {bank} wird ersetzt.</p>
-      {/if}
+    {#if isModifier}
+      <p class="hint">Modifier gelten immer global.</p>
+    {:else if scopeChoice === 'global' && resolved.source !== 'explicit-layer' && resolved.assignment.kind !== 'none'}
+      <p class="inherited-hint">
+        Die Änderung gilt für alle Bänke ohne eigenen Eintrag; „Nur Bank {bank}“ legt einen
+        bewussten Override an.
+      </p>
+    {:else if scopeChoice === 'bank' && hasPlayback && inheritedOffset}
+      <p class="inherited-hint">
+        Ein expliziter Bank-Eintrag folgt nicht mehr dem Bank-Offset.
+      </p>
     {/if}
+    {#if layerWillBeReplaced}
+      <p class="inherited-hint">Der vorhandene Eintrag von Bank {bank} wird ersetzt.</p>
+    {/if}
+  {/if}
 
-    {#if form.action === 'encoder'}
-      <label>
-        Ziel
-        <select bind:value={form.encoderMode}>
-          <option value="slot">Attribut-Slot</option>
-          <option value="attribute">Attributname</option>
-        </select>
-      </label>
-      <div class="row">
-        {#if form.encoderMode === 'slot'}
+  {#if form.action === 'encoder'}
+    <label>
+      Ziel
+      <select bind:value={form.encoderMode}>
+        <option value="slot">Attribut-Slot</option>
+        <option value="attribute">Attributname</option>
+      </select>
+    </label>
+    <div class="row">
+      {#if form.encoderMode === 'slot'}
+        <label>
+          Slot
+          <input
+            type="number"
+            min="1"
+            max="8"
+            value={form.slot}
+            oninput={(event) => setSlot(Number(event.currentTarget.value))}
+          />
+        </label>
+        {#if showScreenEncoder}
           <label>
-            Slot
-            <input
-              type="number"
-              min="1"
-              max="8"
-              value={form.slot}
-              oninput={(event) => setSlot(Number(event.currentTarget.value))}
-            />
-          </label>
-          {#if showScreenEncoder}
-            <label>
-              Screen-Encoder <span class="muted">(MA/Bank)</span>
-              <select bind:value={form.encoderScreen}>
-                <option value={0}>— keiner —</option>
-                {#each [5, 6, 7, 8, 9, 10] as number (number)}
-                  <option value={number}>Screen-Encoder {number}</option>
-                {/each}
-              </select>
-            </label>
-          {/if}
-        {:else}
-          <label>
-            Attributname
-            <input bind:value={form.attribute} placeholder="z. B. Dimmer" />
+            Screen-Encoder <span class="muted">(MA/Bank)</span>
+            <select bind:value={form.encoderScreen}>
+              <option value={0}>— keiner —</option>
+              {#each [5, 6, 7, 8, 9, 10] as number (number)}
+                <option value={number}>Screen-Encoder {number}</option>
+              {/each}
+            </select>
           </label>
         {/if}
-      </div>
-      {@render fieldMessage('slot')}
-      {@render fieldMessage('attribute')}
-      {@render fieldMessage('encoderScreen')}
-      <p class="muted">
-        Ohne MA/Bank wirkt der Encoder auf das Attribut, mit MA oder Bank auf den
-        Screen-Encoder.
-      </p>
-      {#if multi}
-        <p class="error">Encoder-Ziele nur für ein einzelnes Control.</p>
+      {:else}
+        <label>
+          Attributname
+          <input bind:value={form.attribute} placeholder="z. B. Dimmer" />
+        </label>
       {/if}
-    {:else if form.action === 'screen_mode'}
-      <p class="muted">Die Taste schaltet zwischen Attribut- und Screen-Encodern um.</p>
-    {:else if form.action === 'screen'}
-      <label>
-        Screen
-        <input type="number" min="1" max="6" bind:value={form.screenNumber} />
-      </label>
-      {@render fieldMessage('screen')}
-    {:else if form.action === 'encoder_press'}
-      <label>
-        Encoder-Slot
-        <input type="number" min="1" max="8" bind:value={form.pressSlot} />
-      </label>
-      {@render fieldMessage('encoder_press')}
-    {:else if form.action === 'hardkey'}
+    </div>
+    {@render fieldMessage('slot')}
+    {@render fieldMessage('attribute')}
+    {@render fieldMessage('encoderScreen')}
+    <p class="muted">
+      Ohne MA/Bank wirkt der Encoder auf das Attribut, mit MA oder Bank auf den
+      Screen-Encoder.
+    </p>
+    {#if multi}
+      <p class="error">Encoder-Ziele nur für ein einzelnes Control.</p>
+    {/if}
+  {:else if form.action === 'screen_mode'}
+    <p class="muted">Die Taste schaltet zwischen Attribut- und Screen-Encodern um.</p>
+  {:else if form.action === 'screen'}
+    <label>
+      Screen
+      <input type="number" min="1" max="6" bind:value={form.screenNumber} />
+    </label>
+    {@render fieldMessage('screen')}
+  {:else if form.action === 'encoder_press'}
+    <label>
+      Encoder-Slot
+      <input type="number" min="1" max="8" bind:value={form.pressSlot} />
+    </label>
+    {@render fieldMessage('encoder_press')}
+  {:else if form.action === 'hardkey'}
+    <label>
+      Hardkey
+      <input bind:value={form.hardkey} />
+    </label>
+    {@render fieldMessage('hardkey')}
+  {:else if form.action === 'command'}
+    <label>
+      Command
+      <input bind:value={form.command} />
+    </label>
+    {@render fieldMessage('command')}
+  {:else if form.action === 'modifier'}
+    <label>
+      Modifier-Art
+      <select bind:value={form.modifierMode}>
+        <option value="hardkey">Hardkey</option>
+        <option value="local">Lokal (nur Web-Remote)</option>
+      </select>
+    </label>
+    {#if form.modifierMode === 'hardkey'}
       <label>
         Hardkey
-        <input bind:value={form.hardkey} />
+        <input bind:value={form.modifierHardkey} />
       </label>
-      {@render fieldMessage('hardkey')}
-    {:else if form.action === 'command'}
+      {@render fieldMessage('modifierHardkey')}
+    {/if}
+  {:else}
+    <div class="row">
       <label>
-        Command
-        <input bind:value={form.command} />
+        Page
+        <input bind:value={form.page} />
       </label>
-      {@render fieldMessage('command')}
-    {:else if form.action === 'modifier'}
       <label>
-        Modifier-Art
-        <select bind:value={form.modifierMode}>
-          <option value="hardkey">Hardkey</option>
-          <option value="local">Lokal (nur Web-Remote)</option>
+        Art
+        <select bind:value={form.targetKind}>
+          <option value="button">Button</option>
+          <option value="fader">Fader</option>
         </select>
       </label>
-      {#if form.modifierMode === 'hardkey'}
-        <label>
-          Hardkey
-          <input bind:value={form.modifierHardkey} />
-        </label>
-        {@render fieldMessage('modifierHardkey')}
-      {/if}
-    {:else}
-      <div class="row">
-        <label>
-          Page
-          <input bind:value={form.page} />
-        </label>
-        <label>
-          Art
-          <select bind:value={form.targetKind}>
-            <option value="button">Button</option>
-            <option value="fader">Fader</option>
-          </select>
-        </label>
-      </div>
-      {@render fieldMessage('page')}
-      <div class="row">
-        <label>
-          Executor
-          <input type="number" min="1" bind:value={form.executor} />
-        </label>
-        {#if form.targetKind === 'button'}
-          <label>
-            Button
-            <input type="number" min="1" max="3" bind:value={form.button} />
-          </label>
-        {/if}
-      </div>
-      {@render fieldMessage('executor')}
-      {@render fieldMessage('button')}
-      {#if scopeChoice === 'global' && globalOffset > 0}
-        <p class="hint" data-testid="raw-executor">
-          Global gespeichert als Executor {rawExecutor ?? '?'} (Bank-Offset {globalOffset}).
-        </p>
-      {/if}
-      <label>
-        Transport
-        <select
-          bind:value={
-            () => transport,
-            (value) => (form.transport = value)
-          }
-        >
-          <option value="">Standard ({defaultTransport})</option>
-          {#if form.targetKind === 'button'}
-            <option value="midi" disabled={!store.midiRemoteEnabled}>
-              {store.midiRemoteEnabled ? 'MIDI-Remote' : 'MIDI-Remote (nicht aktiviert)'}
-            </option>
-          {/if}
-          <option value="web">Web Remote</option>
-        </select>
-      </label>
-      {@render fieldMessage('transport')}
-      {#if multi}
-        <label>
-          Schrittweite
-          <input type="number" min="1" bind:value={form.step} />
-        </label>
-        {@render fieldMessage('step')}
-        <p class="preview">Vorschau: {preview}</p>
-      {/if}
-      {#if showAcceleration}
-        <label class="check">
-          <input type="checkbox" bind:checked={form.accelerated} />
-          Beschleunigt
-        </label>
-      {/if}
-    {/if}
-
-    {#if error && errorField === null}
-      <p class="error" role="alert">{error}</p>
-    {/if}
-
-    <!-- "Verwerfen" drops the draft, i.e. closes the dialog. -->
-    <ConflictNotice {store} onDiscard={onClose} />
-
-    <div class="actions">
-      {#if removable}
-        <button type="button" class="danger" disabled={saving} onclick={remove}>
-          Belegung entfernen
-        </button>
-      {/if}
-      <button type="button" disabled={saving} onclick={onClose}>Abbrechen</button>
-      <button type="submit" disabled={saving || (multi && form.action === 'encoder')}>
-        {saving ? 'Speichere …' : 'Speichern'}
-      </button>
     </div>
-  </form>
-</dialog>
+    {@render fieldMessage('page')}
+    <div class="row">
+      <label>
+        Executor
+        <input type="number" min="1" bind:value={form.executor} />
+      </label>
+      {#if form.targetKind === 'button'}
+        <label>
+          Button
+          <input type="number" min="1" max="3" bind:value={form.button} />
+        </label>
+      {/if}
+    </div>
+    {@render fieldMessage('executor')}
+    {@render fieldMessage('button')}
+    {#if scopeChoice === 'global' && globalOffset > 0}
+      <p class="hint" data-testid="raw-executor">
+        Global gespeichert als Executor {rawExecutor ?? '?'} (Bank-Offset {globalOffset}).
+      </p>
+    {/if}
+    <label>
+      Transport
+      <select
+        bind:value={
+          () => transport,
+          (value) => (form.transport = value)
+        }
+      >
+        <option value="">Standard ({defaultTransport})</option>
+        {#if form.targetKind === 'button'}
+          <option value="midi" disabled={!store.midiRemoteEnabled}>
+            {store.midiRemoteEnabled ? 'MIDI-Remote' : 'MIDI-Remote (nicht aktiviert)'}
+          </option>
+        {/if}
+        <option value="web">Web Remote</option>
+      </select>
+    </label>
+    {@render fieldMessage('transport')}
+    {#if multi}
+      <label>
+        Schrittweite
+        <input type="number" min="1" bind:value={form.step} />
+      </label>
+      {@render fieldMessage('step')}
+      <p class="preview">Vorschau: {preview}</p>
+    {/if}
+    {#if showAcceleration}
+      <label class="check">
+        <input type="checkbox" bind:checked={form.accelerated} />
+        Beschleunigt
+      </label>
+    {/if}
+  {/if}
+
+  {#if error && errorField === null}
+    <p class="error" role="alert">{error}</p>
+  {/if}
+
+  <!-- "Verwerfen" drops the draft: the host closes the dialog or re-reads the panel. -->
+  <ConflictNotice {store} onDiscard={onClose} />
+
+  <div class="actions">
+    {#if removable}
+      <button type="button" class="danger" disabled={saving} onclick={remove}>
+        Belegung entfernen
+      </button>
+    {/if}
+    <button type="button" disabled={saving} onclick={onClose}>{cancelLabel}</button>
+    <button type="submit" disabled={saving || (multi && form.action === 'encoder')}>
+      {saving ? 'Speichere …' : 'Speichern'}
+    </button>
+  </div>
+</form>
 
 <style>
   /*
-   * The dialog sits inside the page that opened it, so the page's global rules
+   * The form sits inside the page that hosts it, so the page's global rules
    * (`.mapping-page input { width: 100% }`, `.mapping-page button { margin-bottom }`,
    * `.hint { grid-column: 2 }`, `.actions { grid-column: 1 / -1 }`) would reach in
    * and give it a different layout per tab. Everything that could be inherited
    * is set explicitly here; `grid-column: 1` is spelled out because the minifier
    * drops `grid-column: auto` and with it the override.
    */
-  .assign-dialog {
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: inherit;
-    max-width: min(28rem, calc(100vw - 2rem));
-    width: 100%;
-  }
-
-  .assign-dialog::backdrop {
-    background: rgb(10 10 10 / 0.65);
-  }
-
   .assign {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

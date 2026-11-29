@@ -6,9 +6,8 @@
   import Network from '@lucide/svelte/icons/network';
   import Plug from '@lucide/svelte/icons/plug';
   import Settings from '@lucide/svelte/icons/settings';
-  import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
   import Workflow from '@lucide/svelte/icons/workflow';
-  import { onMount, tick } from 'svelte';
+  import { onMount } from 'svelte';
 
   import { ApiClient, ApiError, type AuthStatus } from './lib/api';
   import { BRAND_PREFIX, BRAND_SUFFIX } from './lib/brand';
@@ -17,12 +16,12 @@
   import BackupsPage from './lib/BackupsPage.svelte';
   import DevicesPage from './lib/DevicesPage.svelte';
   import Ma2Page from './lib/Ma2Page.svelte';
-  import MappingPage from './lib/MappingPage.svelte';
   import NetworkPage from './lib/NetworkPage.svelte';
   import PinGate from './lib/PinGate.svelte';
   import StatusPage from './lib/StatusPage.svelte';
   import WiringPage from './lib/WiringPage.svelte';
   import { StatusStore } from './lib/status';
+  import { provideOpenDevices, type DevicesTarget } from './lib/settings/devicesLink';
   import { provideOpenWiring } from './lib/settings/wiringLink';
   import { provideDevices } from './lib/settings/leds';
 
@@ -31,7 +30,6 @@
     | 'ma2'
     | 'network'
     | 'devices'
-    | 'mapping'
     | 'wiring'
     | 'advanced'
     | 'backups';
@@ -41,7 +39,6 @@
     { id: 'ma2', label: 'MA2', icon: Plug },
     { id: 'network', label: 'Netzwerk', icon: Network },
     { id: 'devices', label: 'Geräte', icon: Keyboard },
-    { id: 'mapping', label: 'Mapping', icon: SlidersHorizontal },
     { id: 'wiring', label: 'Verdrahtung', icon: Workflow },
     { id: 'advanced', label: 'Einstellungen', icon: Settings },
     { id: 'backups', label: 'Backups', icon: Archive },
@@ -49,16 +46,27 @@
 
   // Draft ids of the settings sections each tab hosts (see `ConfigStore.drafts`).
   const draftIds: Partial<Record<Page, string[]>> = {
-    devices: ['devices', 'screen-mode', 'key-leds'],
-    mapping: ['mapping'],
+    devices: [
+      // The LED output of the device settings.
+      'devices',
+      // The settings of a control's group and its feedback, in the selection panel.
+      'control-encoders',
+      'control-value-acceleration',
+      'control-feedback',
+    ],
+    // The inspector of the standard scenarios; graph drafts live in `ConfigStore.wiring`.
+    wiring: ['standard'],
   };
-  // The wiring tab keeps its drafts in `ConfigStore.wiring`, not in the settings drafts.
 
   const statusStore = new StatusStore();
 
   let page = $state<Page>('status');
   /** Graph shown in the wiring tab; it is part of the address (`#/wiring/<id>`). */
   let wiringGraph = $state<string | null>(null);
+  /** Node a link selected in the wiring tab; forgotten with the next plain tab visit. */
+  let wiringNode = $state<string | null>(null);
+  /** Control a link selected in the devices tab until the tab has taken it over. */
+  let devicesControl = $state<string | null>(null);
   let versionError = $state<string | null>(null);
   let auth = $state<AuthStatus | null>(null);
   let authError = $state<string | null>(null);
@@ -157,25 +165,26 @@
   }
 
   const api = new ApiClient({ onUnauthorized: handleUnauthorized });
-  // One configuration state for the mapping and the device tab.
+  // One configuration state for the tabs that edit the configuration.
   const configStore = new ConfigStore(api, statusStore);
   provideDevices(() => configStore.devices);
 
-  async function openLed(): Promise<void> {
-    page = 'devices';
-    await tick();
-    document.getElementById('settings-devices')?.scrollIntoView?.({ block: 'start' });
-  }
-
   function hasDraft(id: Page): boolean {
-    if (id === 'wiring') return configStore.wiring.dirty();
+    if (id === 'wiring' && configStore.wiring.dirty()) return true;
     return (draftIds[id] ?? []).some((draft) => configStore.drafts.dirty(draft));
   }
 
   const WIRING_HASH = /^#\/wiring(?:\/([a-z0-9_-]+))?$/;
+  /** The retired mapping tab; old bookmarks land on the devices tab. */
+  const RETIRED_MAPPING_HASH = /^#\/mapping\/?$/;
 
   /** An address like `#/wiring/layers` opens that graph; other tabs link to it this way. */
   function readHash(): void {
+    if (RETIRED_MAPPING_HASH.test(window.location.hash)) {
+      page = 'devices';
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      return;
+    }
     const match = WIRING_HASH.exec(window.location.hash);
     if (!match) return;
     page = 'wiring';
@@ -184,6 +193,7 @@
 
   function selectGraph(id: string | null): void {
     wiringGraph = id;
+    wiringNode = null;
   }
 
   // The address follows the tab: `#/wiring/<id>` on the wiring tab, none elsewhere.
@@ -197,11 +207,27 @@
     }
   });
 
-  function openWiring(id: string | null = null): void {
+  function openWiring(id: string | null = null, node: string | null = null): void {
     wiringGraph = id;
+    wiringNode = node;
     page = 'wiring';
   }
   provideOpenWiring(openWiring);
+
+  function show(next: Page): void {
+    // A node link only counts for the visit it opened.
+    if (next !== 'wiring') wiringNode = null;
+    page = next;
+  }
+
+  /** The devices tab on the device and bank a link names. */
+  function openDevices(target: DevicesTarget): void {
+    if (target.device) configStore.selectDevice(target.device);
+    if (target.bank !== null) configStore.selectBank(target.bank);
+    devicesControl = target.control;
+    page = 'devices';
+  }
+  provideOpenDevices(openDevices);
 
   function unlocked(): void {
     applyAuth({ pin_enabled: true, pin_set: true, authenticated: true });
@@ -272,7 +298,7 @@
         <button
           type="button"
           class={{ active: page === entry.id }}
-          onclick={() => (page = entry.id)}
+          onclick={() => show(entry.id)}
         >
           <entry.icon size={15} aria-hidden="true" />
           {entry.label}
@@ -312,23 +338,23 @@
       <Ma2Page {api} />
     {:else if page === 'network'}
       <NetworkPage {api} store={statusStore} />
-    {:else if page === 'mapping'}
-      <MappingPage
-        {api}
-        {configStore}
-        onOpenDevices={() => (page = 'devices')}
-        onOpenLed={() => void openLed()}
-      />
     {:else if page === 'wiring'}
       <WiringPage
         {api}
         {configStore}
         status={statusStore}
         selected={wiringGraph}
+        node={wiringNode}
         onSelect={selectGraph}
       />
     {:else if page === 'devices'}
-      <DevicesPage {api} store={statusStore} {configStore} />
+      <DevicesPage
+        {api}
+        store={statusStore}
+        {configStore}
+        focusControl={devicesControl}
+        onFocused={() => (devicesControl = null)}
+      />
     {:else if page === 'advanced'}
       <AdvancedPage {api} {configStore} onAuthChange={() => void refreshAuth()} />
     {:else if page === 'backups'}

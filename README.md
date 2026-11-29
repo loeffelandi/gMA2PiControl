@@ -158,8 +158,8 @@ build, no CDN.
 | Status | Connection, devices, activity |
 | MA2 | Host / credentials |
 | Netzwerk | Wired IPv4 + recovery WiFi hotspot |
-| Geräte / Mapping | Layout, assign, learn notes |
-| Verdrahtung | Signal-graph editor |
+| Geräte | Surface/list, assign controls, learn, device settings |
+| Verdrahtung | Signal-graph editor, standard scenarios (screen mode, LEDs) |
 | Einstellungen / Backups | Advanced settings, restore |
 
 Config writes apply without restart (bind/port need one). Details:

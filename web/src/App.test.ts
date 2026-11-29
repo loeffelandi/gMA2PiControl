@@ -1,8 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import App from './App.svelte';
+import { catalog } from './lib/graph/fixtures';
 import { schema } from './lib/settings/fixtures';
+import { midicraft } from './lib/testing';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -94,7 +96,7 @@ describe('App navigation', () => {
     });
   });
 
-  it('leads from the mapping tab to the LED section of the devices tab', async () => {
+  function stubDaemon(): void {
     const fetchImpl = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);
       if (url.endsWith('/api/auth/status')) return json({ pin_enabled: false, authenticated: true });
@@ -107,49 +109,137 @@ describe('App navigation', () => {
     });
     vi.stubGlobal('fetch', fetchImpl);
     vi.stubGlobal('WebSocket', QuietSocket);
-    const scrolled = vi.fn();
-    Element.prototype.scrollIntoView = scrolled;
+  }
 
+  it('has no mapping tab in the navigation', async () => {
+    stubDaemon();
     render(App);
-    await waitFor(() => expect(screen.getByText('Mapping')).toBeTruthy());
-    await fireEvent.click(screen.getByText('Mapping'));
-    const link = await screen.findByRole('link', { name: 'Zum Geräte-Tab' });
-    expect(screen.queryByTestId('section-led.mode')).toBeNull();
+    await screen.findByRole('button', { name: /Geräte/ });
+    expect(screen.queryByRole('button', { name: /Mapping/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Verdrahtung/ })).toBeTruthy();
+  });
 
-    await fireEvent.click(link);
-    expect(await screen.findByTestId('section-led.mode')).toBeTruthy();
-    expect(screen.getByTestId('settings-devices').contains(screen.getByTestId('section-led.mode'))).toBe(true);
-    await waitFor(() => expect(scrolled).toHaveBeenCalled());
+  it('opens the devices tab for the retired address #/mapping', async () => {
+    stubDaemon();
+    window.location.hash = '#/mapping';
+    try {
+      render(App);
+      expect(await screen.findByText('Keine Geräte konfiguriert.')).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Geräte/ }).classList.contains('active')).toBe(true);
+      expect(window.location.hash).toBe('');
+    } finally {
+      window.location.hash = '';
+    }
   });
 
   it('marks the tab that still holds unsaved settings', async () => {
+    const asl = {
+      ...midicraft,
+      name: 'asl',
+      led: { protocol: 'asl-mk2', palette: [], notes: null, levels: 'percent', output: true },
+    };
     const fetchImpl = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);
       if (url.endsWith('/api/auth/status')) return json({ pin_enabled: false, authenticated: true });
       if (url.endsWith('/api/version')) return json({ api: '1', package: '0.1.0', ui: 'x' });
       if (url.endsWith('/api/config/schema')) return json(schema);
       if (url.endsWith('/api/config')) return json({ mapping: { keys: {} }, profiles: {} });
-      if (url.endsWith('/api/devices')) return json({ devices: [] });
+      if (url.endsWith('/api/devices')) return json({ devices: [asl] });
       return json({ connected: false });
     });
     vi.stubGlobal('fetch', fetchImpl);
     vi.stubGlobal('WebSocket', QuietSocket);
 
     render(App);
-    await waitFor(() => expect(screen.getByText('Mapping')).toBeTruthy());
+    await screen.findByRole('button', { name: /Geräte/ });
     await fireEvent.click(screen.getByRole('button', { name: /Geräte/ }));
-    const slot = (await screen.findByLabelText('Screen-Encoder 1')) as HTMLInputElement;
-    await fireEvent.input(slot, { target: { value: '6' } });
+    // "Einstellungen" is also a tab: the device's button sits in the head of the surface.
+    const head = (await screen.findByRole('heading', { name: 'asl' })).closest('header') as HTMLElement;
+    await fireEvent.click(within(head).getByRole('button', { name: 'Einstellungen' }));
+    await screen.findByTestId('field-led.enabled');
+    await fireEvent.click(document.getElementById('field-led-enabled') as HTMLInputElement);
 
     await fireEvent.click(screen.getByText('Netzwerk'));
     const devices = screen.getByRole('button', { name: /Geräte/ });
     expect(devices.querySelector('.unsaved')).not.toBeNull();
     expect(screen.getByRole('button', { name: /Netzwerk/ }).querySelector('.unsaved')).toBeNull();
 
+    // Back on the tab the settings are open again with the unsaved change.
     await fireEvent.click(devices);
-    expect(await screen.findByTestId('unsaved-screen-mode')).toBeTruthy();
+    expect(await screen.findByTestId('unsaved-devices')).toBeTruthy();
     await fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
     await waitFor(() => expect(screen.getByRole('button', { name: /Geräte/ }).querySelector('.unsaved')).toBeNull());
+  });
+
+  describe('standard scenarios in the wiring tab', () => {
+    const standard = {
+      active: true,
+      notes: [],
+      graph: {
+        nodes: {
+          toggle_key1: { type: 'input.control', control: 'mc_click_1', device: 'midicraft', bank: 2 },
+          led_fine: { type: 'led.set', device: 'midicraft', note: 10 },
+        },
+        wires: {},
+      },
+      settings: { led_fine: ['led.fine_note', 'led.fine_color'] },
+    };
+
+    function stubDaemon(): void {
+      const other = { ...midicraft, name: 'aaa_first' };
+      const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.endsWith('/api/auth/status')) return json({ pin_enabled: false, authenticated: true });
+        if (url.endsWith('/api/version')) return json({ api: '1', package: '0.1.0', ui: 'x' });
+        if (url.endsWith('/api/config/schema')) return json(schema);
+        if (url.endsWith('/api/graph/nodes')) return json(catalog);
+        if (url.endsWith('/api/graph/standard')) return json(standard);
+        if (url.endsWith('/api/config')) {
+          return json({ mapping: { keys: {} }, profiles: {}, led: { enabled: true }, graphs: {} });
+        }
+        if (url.endsWith('/api/devices')) return json({ devices: [other, midicraft] });
+        return json({ connected: false });
+      });
+      vi.stubGlobal('fetch', fetchImpl);
+      vi.stubGlobal('WebSocket', QuietSocket);
+    }
+
+    async function openStandardNode(id: string): Promise<void> {
+      render(App);
+      await waitFor(() => expect(screen.getByText('Verdrahtung')).toBeTruthy());
+      await fireEvent.click(screen.getByRole('button', { name: /Verdrahtung/ }));
+      const node = await screen.findByTestId(`node-${id}`);
+      await fireEvent.pointerDown(node, { button: 0, clientX: 1, clientY: 1 });
+      await fireEvent.pointerUp(node);
+    }
+
+    it('marks the wiring tab while the inspector holds unsaved values', async () => {
+      stubDaemon();
+      await openStandardNode('led_fine');
+      const tab = () => screen.getByRole('button', { name: /Verdrahtung/ });
+      expect(tab().querySelector('.unsaved')).toBeNull();
+
+      await screen.findByTestId('field-led.fine_note');
+      await fireEvent.input(document.getElementById('field-led-fine_note')!, { target: { value: '21' } });
+      await fireEvent.click(screen.getByText('Netzwerk'));
+      expect(tab().querySelector('.unsaved')).not.toBeNull();
+      expect(screen.getByRole('button', { name: /Netzwerk/ }).querySelector('.unsaved')).toBeNull();
+
+      await fireEvent.click(tab());
+      await fireEvent.click(await screen.findByRole('button', { name: 'Verwerfen' }));
+      await waitFor(() => expect(tab().querySelector('.unsaved')).toBeNull());
+    });
+
+    it('opens the devices tab on the device and bank of a toggle key', async () => {
+      stubDaemon();
+      await openStandardNode('toggle_key1');
+      await fireEvent.click(await screen.findByRole('button', { name: 'Im Geräte-Tab öffnen' }));
+      expect(await screen.findByRole('heading', { name: 'midicraft' })).toBeTruthy();
+      expect((screen.getByLabelText('Bank') as HTMLSelectElement).value).toBe('2');
+      // ... with the control of the link selected, so the panel shows its assignment.
+      const panel = await screen.findByTestId('control-panel');
+      expect(panel.querySelector('h3')?.textContent?.trim()).toBe('mc_click_1 · Bank 2');
+    });
   });
 
   it('renders a retry card when initial authStatus fails and recovers on retry', async () => {

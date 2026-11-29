@@ -282,4 +282,17 @@ describe('ApiClient', () => {
     ]);
     expect(JSON.parse(calls[4][1].body as string)).toEqual({ graph: 'layers' });
   });
+
+  it('reads the settings of the standard graph, and none from an older daemon', async () => {
+    const graph = { nodes: {}, wires: {} };
+    const settings = { led_fine: ['led.fine_note', 'led.fine_color'] };
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(response({ active: true, graph, notes: [], settings }))
+      .mockResolvedValueOnce(response({ active: true, graph, notes: [] }));
+    const client = new ApiClient({ fetchImpl });
+
+    expect((await client.graphStandard()).settings).toEqual(settings);
+    expect((await client.graphStandard()).settings).toEqual({});
+  });
 });

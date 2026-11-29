@@ -22,7 +22,10 @@ DEFAULT_TIMEOUT = 15.0
 DEFAULT_ENCODER_WINDOW = 2.0
 DEFAULT_RELEASE_TIMEOUT = 2.0
 
-LearnKind = Literal["key", "encoder"]
+#: ``any`` waits for the first key press or encoder turn and then continues as
+#: ``key`` or ``encoder``; results always carry the resolved kind (``any`` only
+#: while nothing was captured, e.g. on timeout or cancel).
+LearnKind = Literal["any", "key", "encoder"]
 LearnStatus = Literal["active", "captured", "timeout", "cancelled"]
 
 
@@ -41,6 +44,9 @@ class LearnResult:
     detents: int = 0
     elapsed: float = 0.0
     timed_out: bool = False
+    #: Unbound MIDI note: ``control`` is ``None`` and the surface can bind it.
+    note: int | None = None
+    channel: int | None = None
 
 
 @dataclass
@@ -60,6 +66,8 @@ class _Session:
     reported: bool = False
     awaiting_release: tuple[str, str] | None = None
     release_deadline: float | None = None
+    note: int | None = None
+    channel: int | None = None
 
 
 def _resolve_raw(
@@ -160,7 +168,7 @@ class LearnManager:
         device: str | None = None,
         now: float | None = None,
     ) -> LearnResult:
-        if kind not in ("key", "encoder"):
+        if kind not in ("any", "key", "encoder"):
             raise ValueError(f"unbekannter Learn-Typ: {kind!r}")
         moment = self._clock() if now is None else now
         self._expire_release(moment)
@@ -242,10 +250,37 @@ class LearnManager:
             return None
         session = self._session
 
+        if session.kind == "any":
+            # The first usable event decides how the session continues; the
+            # key-up lock and the encoder window then apply as for the
+            # dedicated kinds.  An unbound MIDI note (empty control) finishes
+            # immediately so the surface can offer to bind it.
+            if session.device is not None and event.device != session.device:
+                return None
+            if event.kind == "key" and event.value == 1 and not event.control:
+                if event.note is None or event.channel is None:
+                    return None
+                session.kind = "key"
+                session.device = event.device
+                session.note = event.note
+                session.channel = event.channel
+                session.raw = str(event.note)
+                return self._finish(session, moment)
+            if event.kind == "key" and event.value == 1:
+                session.kind = "key"
+            elif event.kind == "encoder" and event.value != 0:
+                session.kind = "encoder"
+            else:
+                return None
+
         if session.kind == "key":
             if session.device is not None and event.device != session.device:
                 return None
             if event.kind == "key" and event.value == 1:
+                if not event.control:
+                    # Only ``any`` sessions take an unbound note; a dedicated
+                    # ``key`` session (e.g. the wiring inspector) keeps waiting.
+                    return None
                 session.control = event.control
                 session.device = event.device
                 session.raw = _resolve_raw(
@@ -333,11 +368,17 @@ class LearnManager:
             direction=(1 if session.direction > 0 else -1) if session.direction else 0,
             detents=session.detents,
             elapsed=max(0.0, moment - session.started),
+            note=session.note,
+            channel=session.channel,
         )
-        if session.kind == "encoder":
+        if session.kind == "encoder" or session.control is None:
+            # Unbound notes have no key-up to wait for.
             self._session = None
         LOGGER.info(
-            "Learn erfasst: %s %s (roh %s)", session.kind, session.control, session.raw
+            "Learn erfasst: %s %s (roh %s)",
+            session.kind,
+            session.control or f"note {session.note}",
+            session.raw,
         )
         return result
 
@@ -352,4 +393,6 @@ class LearnManager:
             direction=session.direction,
             detents=session.detents,
             elapsed=0.0,
+            note=session.note,
+            channel=session.channel,
         )

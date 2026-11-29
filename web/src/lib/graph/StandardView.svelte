@@ -3,11 +3,14 @@
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import List from '@lucide/svelte/icons/list';
   import Lock from '@lucide/svelte/icons/lock';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
 
   import { ApiError, type ApiClient, type GraphStandard } from '../api';
   import type { ConfigStore } from '../configStore.svelte';
+  import { SettingsForm } from '../settings/form.svelte';
   import type { ControlOption } from '../settings/types';
+  import { useOpenDevices } from '../settings/devicesLink';
+  import WiringLink from '../settings/WiringLink.svelte';
   import { GraphEditor } from './editor.svelte';
   import GraphCanvas from './GraphCanvas.svelte';
   import Inspector from './Inspector.svelte';
@@ -15,6 +18,7 @@
   import { arrange } from './layout';
   import { fromRaw, moveNodes, toRaw, uniqueId, type GraphModel } from './model';
   import NodeList from './NodeList.svelte';
+  import StandardSettings from './StandardSettings.svelte';
   import { fillViewport } from './viewport';
 
   interface Props {
@@ -24,9 +28,11 @@
     devices?: DeviceContext | null;
     /** The standard scenarios were taken over as this graph. */
     onTaken: (id: string) => void;
+    /** Node to select once the graph shows (a link from the devices tab). */
+    focusNode?: string | null;
   }
 
-  let { api, store, controls = [], devices = null, onTaken }: Props = $props();
+  let { api, store, controls = [], devices = null, onTaken, focusNode = null }: Props = $props();
 
   let standard = $state.raw<GraphStandard | null>(null);
   let loadError = $state<string | null>(null);
@@ -54,17 +60,82 @@
     devices: () => devices,
   });
 
-  onMount(() => {
-    void load();
+  // The values of the LED nodes live in the configuration: one form (draft `standard`)
+  // holds the changes of every node, so switching nodes keeps them.
+  const form = $derived(
+    store.schema ? new SettingsForm({ store, schema: store.schema, id: 'standard' }) : null,
+  );
+  const settings = $derived(standard?.settings ?? {});
+  // Without the LED output the compiled graph has no LED nodes and so nothing to set.
+  const ledOff = $derived(on && Object.keys(settings).length === 0);
+  const openDevices = useOpenDevices();
+
+  // A link from the devices tab names the node to show.
+  let shownNode: string | null = null;
+  $effect(() => {
+    const wanted = focusNode;
+    if (!wanted || wanted === shownNode || !model || !(wanted in model.nodes)) return;
+    shownNode = wanted;
+    untrack(() => {
+      editor.select([wanted]);
+      editor.centerOn(wanted);
+    });
   });
 
+  onMount(() => {
+    void untrack(() => store.loadSchema());
+  });
+
+  // Read the graph again whenever the configuration changed: after saving here, and when
+  // another tab or client wrote (a new toggle key appears as a node).
+  $effect(() => {
+    void store.generation;
+    untrack(() => void load());
+  });
+
+  let requests = 0;
+
   async function load(): Promise<void> {
+    const mine = ++requests;
     loadError = null;
     try {
-      standard = await api.graphStandard();
+      const next = await api.graphStandard();
+      if (mine === requests) standard = next;
     } catch (cause) {
-      loadError = cause instanceof ApiError ? cause.detail || cause.message : 'Laden fehlgeschlagen';
+      if (mine === requests) {
+        loadError = cause instanceof ApiError ? cause.detail || cause.message : 'Laden fehlgeschlagen';
+      }
     }
+  }
+
+  /** Whether the inspector edits this node's parameters (they come from settings). */
+  function ownsParams(id: string): boolean {
+    return on && form !== null && (settings[id]?.length ?? 0) > 0;
+  }
+
+  const ROLES: readonly [string, string][] = [
+    ['toggle_key', 'Screen-Modus-Taste'],
+    ['modifier_key', 'Modifier-Taste'],
+    ['fine_key', 'Fine-Taste'],
+    ['nipple_key', 'Nipple-Taste'],
+    ['bank_modifier', 'Bank-Modifier'],
+    ['bank_key', 'Bank-Taste'],
+  ];
+
+  /** The assignment an `input.control` node reads: control, its device and bank. */
+  function originOf(id: string) {
+    const node = model?.nodes[id];
+    if (node?.type !== 'input.control') return null;
+    const control = typeof node.params.control === 'string' ? node.params.control : '';
+    if (!control) return null;
+    const named = typeof node.params.device === 'string' && node.params.device ? node.params.device : null;
+    const bank = typeof node.params.bank === 'number' && node.params.bank > 0 ? node.params.bank : null;
+    return {
+      control,
+      device: named ?? devices?.controls.get(control) ?? null,
+      bank,
+      role: ROLES.find(([prefix]) => id.startsWith(prefix))?.[1] ?? null,
+    };
   }
 
   /** The standard graph as an ordinary graph (with the positions the view shows), plus the switch. */
@@ -93,6 +164,47 @@
   }
 </script>
 
+{#snippet inspectorExtra(id: string | null)}
+  {@const own = id ? (settings[id] ?? []) : []}
+  {@const origin = id ? originOf(id) : null}
+  {#if !on}
+    {#if id === null || own.length > 0}
+      <p class="hint" data-testid="standard-replaced">
+        Durch Graph ersetzt: Die Standard-Szenarien sind ausgeschaltet, ein Graph hat ihre Aufgaben
+        übernommen. Die Werte sind hier nicht änderbar, sondern im ersetzenden Graphen.
+        <WiringLink config={store.config} />
+      </p>
+    {/if}
+  {:else if id === null && ledOff}
+    <p class="hint" data-testid="standard-led-off">
+      Modus-, Fine- und Nipple-LED fehlen hier, solange die LED-Ausgabe aus ist. Einschalten im
+      Geräte-Tab unter „LED-Ausgabe“.
+    </p>
+  {/if}
+  {#if origin}
+    <div class="origin" data-testid="standard-origin">
+      <p>
+        {origin.role ? `${origin.role}: ` : ''}Kommt aus der Belegung von <code>{origin.control}</code
+        >{origin.device ? ` (${origin.device})` : ''}.
+      </p>
+      {#if openDevices}
+        <button
+          type="button"
+          onclick={() =>
+            openDevices({ device: origin.device, bank: origin.bank, control: origin.control })}
+        >
+          Im Geräte-Tab öffnen
+        </button>
+      {/if}
+    </div>
+  {/if}
+  {#if form}
+    <StandardSettings {form} paths={on ? own : []} devices={store.devices} />
+  {:else if store.schemaError}
+    <p class="error" role="alert">{store.schemaError}</p>
+  {/if}
+{/snippet}
+
 <section class="standard" data-testid="standard-view">
   <header>
     <h2><Lock size={18} aria-hidden="true" />Standard-Szenarien</h2>
@@ -111,9 +223,10 @@
   </header>
 
   <p class="readonly" role="note">
-    Schreibgeschützt: So sieht der Graph aus, den die eingebauten Standard-Szenarien
-    (Screen-Modus per Toggle-Taste und MA-Taste, Modus-, Fine- und Nipple-LED) aus der
-    Konfiguration ableiten. Die Farbe am Knoten zeigt das Gerät.
+    Struktur schreibgeschützt, Werte im Inspektor änderbar: So sieht der Graph aus, den die
+    eingebauten Standard-Szenarien (Screen-Modus per Toggle-Taste und MA-Taste, Modus-, Fine- und
+    Nipple-LED) aus der Konfiguration ableiten. Wähle einen Knoten und ändere seine Werte im
+    Inspektor; „Speichern“ schreibt sie in die Konfiguration. Die Farbe am Knoten zeigt das Gerät.
     {on
       ? 'Solange sie eingeschaltet sind, erledigt der Dienst diese Aufgaben direkt.'
       : 'Sie sind ausgeschaltet; eigene Graphen übernehmen ihre Aufgaben.'}
@@ -160,7 +273,7 @@
           <NodeList {editor} />
         {/if}
       </div>
-      <aside class="side"><Inspector {editor} {controls} /></aside>
+      <aside class="side"><Inspector {editor} {controls} extra={inspectorExtra} {ownsParams} /></aside>
     </div>
   {/if}
 </section>
@@ -248,6 +361,25 @@
 
   .error {
     color: var(--danger);
+  }
+
+  .hint,
+  .origin p {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--warning);
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+  }
+
+  .origin {
+    display: grid;
+    gap: 0.4rem;
+    justify-items: start;
+  }
+
+  .origin p {
+    border-color: var(--border);
   }
 
   .notes {

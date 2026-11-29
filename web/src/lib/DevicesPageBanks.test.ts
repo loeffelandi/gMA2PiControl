@@ -124,6 +124,11 @@ function connected(): { store: StatusStore; socket: FakeSocket } {
   return { store, socket };
 }
 
+/** The bank settings sit behind the "Einstellungen" button of the device. */
+async function openSettings(): Promise<void> {
+  await fireEvent.click(await screen.findByRole('button', { name: 'Einstellungen' }));
+}
+
 describe('active bank in the live status', () => {
   it('shows the active bank beside the editor selection and follows bank events', async () => {
     const api = fakeApi(configWith(true));
@@ -156,6 +161,7 @@ describe('active bank in the live status', () => {
     FakeSocket.last!.emitMessage({ type: 'status', data: { ...liveStatus, banks: {} } });
     render(DevicesPage, { props: { api, store } });
 
+    await openSettings();
     await waitFor(() => expect(screen.getByText('Einstellungen speichern')).toBeTruthy());
     expect(screen.queryByTestId('bank-badge')).toBeNull();
     expect(screen.queryByTestId('live-bank')).toBeNull();
@@ -166,6 +172,7 @@ describe('software bank editor', () => {
   it('saves software banks and the start bank with the bank settings', async () => {
     const api = fakeApi(configWith(false));
     render(DevicesPage, { props: { api } });
+    await openSettings();
     await waitFor(() => expect(screen.getByLabelText('Software-Bänke')).toBeTruthy());
 
     expect(screen.queryByLabelText('Start-Bank')).toBeNull();
@@ -182,6 +189,7 @@ describe('software bank editor', () => {
   it('leaves the software keys out when they were not touched', async () => {
     const api = fakeApi(configWith(false));
     render(DevicesPage, { props: { api } });
+    await openSettings();
     await waitFor(() => expect(screen.getByText('Einstellungen speichern')).toBeTruthy());
 
     await fireEvent.click(screen.getByText('Einstellungen speichern'));
@@ -194,6 +202,7 @@ describe('software bank editor', () => {
   it('offers the bank keys only when a device uses software banks', async () => {
     const api = fakeApi(configWith(false));
     render(DevicesPage, { props: { api } });
+    await openSettings();
     await waitFor(() => expect(screen.getByText('Einstellungen speichern')).toBeTruthy());
     expect(screen.queryByTestId('bank-select')).toBeNull();
   });
@@ -201,6 +210,7 @@ describe('software bank editor', () => {
   it('edits and saves the keys that switch the bank', async () => {
     const api = fakeApi(configWith(true, [{ control: 'u1', device: 'banktest', bank: 1 }]));
     render(DevicesPage, { props: { api } });
+    await openSettings();
     await waitFor(() => expect(screen.getByTestId('bank-select')).toBeTruthy());
     expect(screen.getAllByTestId('bank-select-row')).toHaveLength(1);
 
@@ -224,6 +234,7 @@ describe('software bank editor', () => {
   it('removes a row', async () => {
     const api = fakeApi(configWith(true, [{ control: 'u1', device: 'banktest', bank: 1 }]));
     render(DevicesPage, { props: { api } });
+    await openSettings();
     await waitFor(() => expect(screen.getByTestId('bank-select')).toBeTruthy());
 
     await fireEvent.click(screen.getByLabelText('Zeile entfernen'));

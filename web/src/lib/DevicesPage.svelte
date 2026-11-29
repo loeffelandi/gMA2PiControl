@@ -1,21 +1,19 @@
 <script lang="ts">
-  import { onDestroy, onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
 
   import ActivityLeds from './ActivityLeds.svelte';
   import type { ActivityDevice, ApiClient, BankInfo } from './api';
-  import AssignmentBadges from './AssignmentBadges.svelte';
-  import AssignmentDialog from './AssignmentDialog.svelte';
   import BankBadge from './BankBadge.svelte';
-  import BankSelectSettings from './BankSelectSettings.svelte';
-  import BankSettings from './BankSettings.svelte';
   import { ConfigStore } from './configStore.svelte';
   import ConflictNotice from './ConflictNotice.svelte';
+  import ControlList from './ControlList.svelte';
+  import ControlPanel from './ControlPanel.svelte';
   import type { ControlInfo } from './deviceControls';
+  import DeviceSettings from './DeviceSettings.svelte';
   import DeviceSurface from './DeviceSurface.svelte';
-  import LearnPanel from './LearnPanel.svelte';
-  import LearnStatusBar from './LearnStatusBar.svelte';
-  import ScreenModeSection from './ScreenModeSection.svelte';
-  import SettingsPanel from './settings/SettingsPanel.svelte';
+  import { LearnMode } from './learnMode.svelte';
+  import LearnState from './LearnState.svelte';
+  import OrphanEntries from './OrphanEntries.svelte';
   import type { StatusStore } from './status';
 
   interface Props {
@@ -24,9 +22,13 @@
     store?: StatusStore;
     /** Shared configuration state; created here when the tab runs on its own. */
     configStore?: ConfigStore;
+    /** Control to select once the tab shows (a link from the wiring tab). */
+    focusControl?: string | null;
+    /** The link's control was taken over (or does not exist on the device). */
+    onFocused?: () => void;
   }
 
-  let { api, store, configStore }: Props = $props();
+  let { api, store, configStore, focusControl = null, onFocused }: Props = $props();
 
   // Live RX/TX counters for the activity LEDs. Without a status store (tab used
   // on its own, tests) the map stays empty and the LEDs stay dark.
@@ -37,14 +39,43 @@
   const cfg = untrack(() => configStore ?? new ConfigStore(api, store));
   const ownsStore = untrack(() => configStore === undefined);
 
-  let selection = $state<string[]>([]);
-  let dialogControls = $state.raw<ControlInfo[] | null>(null);
-  let showLearn = $state(false);
-  let learnControl = $state<string | null>(null);
+  let panelTab = $state<'control' | 'feedback'>('control');
+  let panel = $state<ReturnType<typeof ControlPanel> | null>(null);
+  // A draft of the LED output survives a visit to another tab; its panel opens again with it.
+  let showSettings = $state(untrack(() => cfg.drafts.dirty('devices')));
+  /** Chosen view per device; a device with a layout opens as surface. */
+  let viewModes = $state.raw<Record<string, 'surface' | 'list'>>({});
+  /** "Ohne Gerät" is open instead of a device; another device chosen elsewhere closes it. */
+  let orphansAt = $state.raw<{ device: string | null } | null>(null);
 
   const device = $derived(cfg.device);
   const controls = $derived(cfg.controls);
   const banks = $derived(cfg.banks);
+  const orphans = $derived(cfg.orphans);
+  // Without orphans the entry is gone and so is its view.
+  const orphansOpen = $derived(
+    orphansAt !== null && orphansAt.device === cfg.selectedDevice && orphans.length > 0,
+  );
+  const shownAs = $derived(device?.layout ? (viewModes[device.name] ?? 'surface') : 'list');
+
+  // The selection belongs to one device and bank: another device or bank (also chosen
+  // elsewhere, e.g. by a link) starts empty, and so does a change that waited for an answer.
+  const view = $derived(`${cfg.selectedDevice}\u0000${cfg.bank}`);
+  let picked = $state.raw<{ view: string; ids: string[] }>({ view: '', ids: [] });
+  /** Selected controls of the shown device and bank, in click order. */
+  const selection = $derived(picked.view === view ? picked.ids : []);
+  let waiting = $state.raw<{ view: string; action: () => void } | null>(null);
+  /** A change of selection, device or bank that waits for the user to drop the draft. */
+  const pending = $derived(waiting?.view === view ? waiting.action : null);
+
+  function setSelection(ids: string[]): void {
+    picked = { view, ids };
+  }
+
+  /** Leaving a view forgets its selection for good, also when the user comes back to it. */
+  function forgetSelection(): void {
+    picked = { view: '', ids: [] };
+  }
   const selectedControls = $derived(
     selection
       .map((id) => controls.find((entry) => entry.id === id))
@@ -67,9 +98,43 @@
   const highlighted = $derived(
     detectedHere && !selection.includes(detectedHere) ? [...selection, detectedHere] : selection,
   );
+  // The one learn switch: detection sessions back to back, a guided note run inside it.
+  const mode = new LearnMode(cfg, {
+    device: () => device,
+    bank: () => cfg.bank,
+    controls: () => controls,
+    onKnown: showLearned,
+  });
+
+  // The panel shows the assignment form, which reports errors and conflicts itself.
+  const formVisible = $derived(selectedControls.length > 0 && panelTab === 'control');
+
+  // A selection brings the panel into view; a tall device would leave it below the fold.
+  let shownKey = '';
+  $effect(() => {
+    const key = selection.join('\u0000');
+    const fresh = key !== '' && key !== shownKey;
+    shownKey = key;
+    if (fresh) void tick().then(() => panel?.reveal());
+  });
+
+  // A link from another tab names the control to show.
+  $effect(() => {
+    const wanted = focusControl;
+    if (!wanted || !cfg.loaded) return;
+    untrack(() => {
+      if (controls.some((entry) => entry.id === wanted)) {
+        setSelection([wanted]);
+        panelTab = 'control';
+      }
+      onFocused?.();
+    });
+  });
 
   onMount(() => {
     void cfg.load();
+    // A session that started before this tab is shown; events keep it current.
+    void cfg.syncLearn();
     if (!store) return undefined;
     const live = store;
     const readActivity = () => {
@@ -81,6 +146,8 @@
   });
 
   onDestroy(() => {
+    // Leaving the tab ends what the learn mode started.
+    mode.dispose();
     if (ownsStore) cfg.detach();
   });
 
@@ -92,45 +159,122 @@
     return 'drücken';
   }
 
+  function dirty(): boolean {
+    return selection.length > 0 && (panel?.isDirty() ?? false);
+  }
+
+  /** Run `action` now, or after the user agreed to drop the unsaved panel input. */
+  function guard(action: () => void): boolean {
+    if (!dirty()) {
+      waiting = null;
+      action();
+      return true;
+    }
+    waiting = { view, action };
+    return false;
+  }
+
+  function confirmPending(): void {
+    const action = pending;
+    waiting = null;
+    action?.();
+  }
+
   function selectDevice(name: string): void {
-    if (cfg.selectedDevice === name) return;
-    cfg.selectDevice(name);
-    selection = [];
-    dialogControls = null;
-    showLearn = false;
-    learnControl = null;
+    if (cfg.selectedDevice === name && !orphansOpen) return;
+    guard(() => {
+      forgetSelection();
+      mode.stop();
+      cfg.selectDevice(name);
+      orphansAt = null;
+    });
   }
 
-  function toggle(control: string): void {
-    selection = selection.includes(control)
-      ? selection.filter((entry) => entry !== control)
-      : [...selection, control];
+  function openOrphans(): void {
+    if (orphansOpen) return;
+    guard(() => {
+      forgetSelection();
+      mode.stop();
+      orphansAt = { device: cfg.selectedDevice };
+    });
   }
 
-  function openDialog(): void {
-    if (selectedControls.length) dialogControls = selectedControls;
+  function showAs(mode: 'surface' | 'list'): void {
+    if (!device) return;
+    // The selection belongs to the device and the bank, not to the way they are shown.
+    viewModes = { ...viewModes, [device.name]: mode };
+  }
+
+  function selectBank(event: Event & { currentTarget: HTMLSelectElement }): void {
+    const field = event.currentTarget;
+    const bank = Number(field.value);
+    const done = guard(() => {
+      forgetSelection();
+      cfg.selectBank(bank);
+    });
+    // Waiting for the answer: the field keeps showing the bank that is still open.
+    if (!done) field.value = String(cfg.bank);
+  }
+
+  function sameList(left: readonly string[], right: readonly string[]): boolean {
+    return left.length === right.length && left.every((entry, index) => entry === right[index]);
+  }
+
+  /** Click selects one, Shift/Ctrl-click extends in click order, right-click and long press select. */
+  function select(control: string, how: { extend: boolean; context: boolean }): void {
+    // A note learned without a control waits for the field it belongs to.
+    if (mode.unknown) {
+      void mode.bind(control);
+      return;
+    }
+    let next: string[];
+    if (how.extend) {
+      next = selection.includes(control)
+        ? selection.filter((entry) => entry !== control)
+        : [...selection, control];
+    } else if (how.context && selection.includes(control)) {
+      // A right-click inside the selection acts on it instead of narrowing it down.
+      next = selection;
+    } else {
+      next = [control];
+    }
+    if (sameList(next, selection)) {
+      void tick().then(() => panel?.reveal());
+      return;
+    }
+    guard(() => setSelection(next));
+  }
+
+  /** The learn mode found a control (or bound a note to one): select it, open its panel. */
+  function showLearned(control: string): void {
+    cfg.clearDetectedControl();
+    panelTab = 'control';
+    select(control, { extend: false, context: false });
+  }
+
+  function remove(control: string): void {
+    guard(() => setSelection(selection.filter((entry) => entry !== control)));
   }
 
   function assignDetected(control: string): void {
     const found = controls.find((entry) => entry.id === control);
     if (!found) return;
-    selection = [control];
     cfg.clearDetectedControl();
-    dialogControls = [found];
+    guard(() => {
+      setSelection([control]);
+      panelTab = 'control';
+    });
   }
 
-  function entryText(control: ControlInfo): string {
-    return cfg.labelFor(control) ?? '–';
-  }
 </script>
 
 <section class="page devices-page">
   <h1>Geräte</h1>
 
-  {#if cfg.error && !dialogControls && !cfg.conflict}
+  {#if cfg.error && !formVisible && !cfg.conflict}
     <p class="banner" role="alert">{cfg.error}</p>
   {/if}
-  {#if !dialogControls}
+  {#if !formVisible}
     <ConflictNotice store={cfg} />
   {/if}
 
@@ -142,7 +286,7 @@
           <li>
             <button
               type="button"
-              class={{ active: entry.name === cfg.selectedDevice }}
+              class={{ active: entry.name === cfg.selectedDevice && !orphansOpen }}
               onclick={() => selectDevice(entry.name)}
             >
               <strong>{entry.name}</strong>
@@ -159,61 +303,84 @@
             </button>
           </li>
         {/each}
+        {#if orphans.length}
+          <li>
+            <button
+              type="button"
+              class={{ active: orphansOpen }}
+              data-testid="orphans-entry"
+              onclick={openOrphans}
+            >
+              <strong>Ohne Gerät</strong>
+              <span>{orphans.length === 1 ? '1 Eintrag' : `${orphans.length} Einträge`}</span>
+            </button>
+          </li>
+        {/if}
       </ul>
     </aside>
 
     <div class="surface-area">
-      {#if device}
+      {#if orphansOpen}
+        <OrphanEntries store={cfg} title="Ohne Gerät" />
+      {:else if device}
         <header class="surface-head">
-          <div>
-            <h2>{device.name}</h2>
-            <p class="muted">Profil {device.profile} · {device.vendor_product}</p>
-            {#if liveBanks[device.name]}
-              <p class="live-bank" data-testid="live-bank">
-                Läuft auf <BankBadge bank={liveBanks[device.name]} />
-              </p>
-            {/if}
-          </div>
-          <label>
-            Bank
-            <select
-              value={cfg.bank}
-              onchange={(event) => cfg.selectBank(Number(event.currentTarget.value))}
-            >
-              {#each banks as entry (entry.number)}
-                <option value={entry.number}>
-                  Bank {entry.number} · Kanal {entry.channel}
-                </option>
-              {/each}
-            </select>
-          </label>
-        </header>
-
-        <LearnStatusBar store={cfg} tab="devices" onAssign={assignDetected} />
-
-        {#if selection.length}
-          <div class="selection">
-            <span>{selection.length} ausgewählt</span>
-            <div class="chips">
-              {#each selection as control, index (control)}
-                <button type="button" onclick={() => toggle(control)}>
-                  {index + 1}. {control} ×
-                </button>
-              {/each}
+          <div class="head-row">
+            <div>
+              <h2>{device.name}</h2>
+              <p class="muted">Profil {device.profile} · {device.vendor_product}</p>
+              {#if liveBanks[device.name]}
+                <p class="live-bank" data-testid="live-bank">
+                  Läuft auf <BankBadge bank={liveBanks[device.name]} />
+                </p>
+              {/if}
             </div>
-            <button type="button" onclick={openDialog}>Zuweisen</button>
-            {#if selection.length === 1 && device.backend === 'midi' && banks.length}
+            <div class="head-controls">
+              {#if device.layout}
+                <div class="view-toggle" role="group" aria-label="Ansicht">
+                  <button
+                    type="button"
+                    aria-pressed={shownAs === 'surface'}
+                    onclick={() => showAs('surface')}
+                  >
+                    Fläche
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={shownAs === 'list'}
+                    onclick={() => showAs('list')}
+                  >
+                    Liste
+                  </button>
+                </div>
+              {/if}
               <button
                 type="button"
-                onclick={() => {
-                  learnControl = selection[0];
-                  showLearn = true;
-                }}
+                aria-expanded={showSettings}
+                aria-controls="settings-device"
+                onclick={() => (showSettings = !showSettings)}
               >
-                Erneut anlernen
+                Einstellungen
               </button>
-            {/if}
+              <label>
+                Bank
+                <select
+                  value={cfg.bank}
+                  onchange={selectBank}
+                >
+                  {#each banks as entry (entry.number)}
+                    <option value={entry.number}>
+                      Bank {entry.number} · Kanal {entry.channel}
+                    </option>
+                  {/each}
+                </select>
+              </label>
+            </div>
           </div>
+          <LearnState store={cfg} {mode} {device} bank={cfg.bank} onAssign={assignDetected} />
+        </header>
+
+        {#if showSettings}
+          <DeviceSettings store={cfg} status={store} {device} />
         {/if}
 
         {#if activeLearn}
@@ -223,7 +390,7 @@
           </p>
         {/if}
 
-        {#if device.layout}
+        {#if shownAs === 'surface' && device.layout}
           <DeviceSurface
             layout={device.layout}
             assignments={Object.fromEntries(
@@ -233,119 +400,60 @@
             selected={highlighted}
             activeControl={activeLearn}
             activeKind={activeLearnKind}
+            flashControl={mode.flash}
             interactive={!learningHere}
-            onToggle={toggle}
+            onSelect={select}
           />
         {:else}
-          <table>
-            <thead>
-              <tr>
-                <th>Control</th><th>Art</th><th>Gebunden</th><th>Belegung</th><th>Herkunft</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each controls as item (item.id)}
-                {@const marker = cfg.markerFor(item)}
-                <tr class={{ active: item.id === activeLearn || item.id === detectedHere }}>
-                  <td><button type="button" onclick={() => toggle(item.id)}>{item.id}</button></td>
-                  <td>{item.kind}</td>
-                  <td>{item.bound ? 'ja' : 'nein'}</td>
-                  <td>{entryText(item)}</td>
-                  <td><AssignmentBadges source={marker.source} conflict={marker.conflict} /></td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
+          <ControlList
+            store={cfg}
+            {controls}
+            {selection}
+            activeControl={activeLearn}
+            detectedControl={mode.flash ?? detectedHere}
+            enabled={!learningHere}
+            onSelect={select}
+          />
         {/if}
 
-        <BankSettings store={cfg} />
-        <BankSelectSettings store={cfg} />
+        {#if pending}
+          <div class="banner warn" role="alertdialog" aria-label="Ungespeicherte Änderungen" data-testid="confirm-switch">
+            <p>Das Panel hat ungespeicherte Änderungen. Jetzt wechseln und sie verwerfen?</p>
+            <button type="button" class="danger" onclick={confirmPending}>Verwerfen und wechseln</button>
+            <button type="button" onclick={() => (waiting = null)}>Weiter bearbeiten</button>
+          </div>
+        {/if}
 
-        <div class="actions">
-          {#if device.backend === 'midi' && banks.length}
-            <button
-              type="button"
-              onclick={() => {
-                learnControl = null;
-                showLearn = !showLearn;
-              }}
-            >
-              Anlernen
-            </button>
-          {/if}
-          <button
-            type="button"
-            disabled={cfg.anyLearnActive}
-            onclick={() => void cfg.startLearn('key', device.name)}
-          >
-            Taste erkennen
-          </button>
-          <button
-            type="button"
-            disabled={cfg.anyLearnActive}
-            onclick={() => void cfg.startLearn('encoder', device.name)}
-          >
-            Encoder erkennen
-          </button>
-        </div>
-
-        {#if (showLearn || learningHere) && device.backend === 'midi' && banks.length}
-          <LearnPanel
+        {#if selectedControls.length}
+          <ControlPanel
+            bind:this={panel}
+            bind:tab={panelTab}
+            {api}
             store={cfg}
-            device={device.name}
-            bank={cfg.bank}
-            control={learnControl}
-            onDone={() => (showLearn = false)}
-          />
+            status={store}
+            {device}
+            controls={selectedControls}
+            onRemove={remove}
+          >
+            {#snippet actions()}
+              {#if selectedControls.length === 1 && device.backend === 'midi' && banks.length}
+                <button type="button" onclick={() => void mode.guide(selection[0])}>
+                  Erneut anlernen
+                </button>
+              {/if}
+            {/snippet}
+          </ControlPanel>
+        {:else}
+          <p class="muted panel-hint" data-testid="panel-hint">
+            Ein Klick auf ein Control zeigt hier seine Belegung. Shift- oder Strg-Klick wählt weitere in
+            Klick-Reihenfolge dazu; Rechtsklick oder langes Drücken wählt ebenfalls aus.
+          </p>
         {/if}
       {:else}
         <p class="muted">Keine Geräte konfiguriert.</p>
       {/if}
     </div>
   </div>
-
-  {#if cfg.loaded}
-    <ScreenModeSection
-      store={cfg}
-      status={store}
-      id="screen-mode"
-      title="Screen-Modus"
-      groups={['mapping.screen_mode', 'mapping.screen_encoders']}
-      searchable={false}
-      standalone={false}
-    />
-  {/if}
-
-  <SettingsPanel
-    store={cfg}
-    id="devices"
-    title="ASL-LEDs"
-    groups={['led.mode', 'led.fine', 'led.nipple', 'led.channels']}
-    profile={device?.profile ?? null}
-    status={store}
-    searchable={false}
-    standalone={false}
-  />
-
-  <SettingsPanel
-    store={cfg}
-    id="key-leds"
-    title={device ? `Tasten-LEDs: ${device.name}` : 'Tasten-LEDs'}
-    groups={['feedback', 'profile.led_feedback']}
-    profile={device?.profile ?? null}
-    status={store}
-    searchable={false}
-    standalone={false}
-  />
-
-  {#if dialogControls && device}
-    <AssignmentDialog
-      store={cfg}
-      controls={dialogControls}
-      onDone={() => (selection = [])}
-      onClose={() => (dialogControls = null)}
-    />
-  {/if}
 </section>
 
 <style>
@@ -413,11 +521,38 @@
   }
 
   .surface-head {
+    margin-bottom: 0.75rem;
+  }
+
+  .head-row {
     display: flex;
     justify-content: space-between;
     align-items: end;
     gap: 1rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .head-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.6rem;
+  }
+
+  .head-controls label {
+    display: grid;
+    gap: 0.2rem;
+    font-size: 0.8rem;
+  }
+
+  .view-toggle {
+    display: flex;
+  }
+
+  .view-toggle button[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
   }
 
   .surface-head h2,
@@ -433,22 +568,9 @@
     font-size: 0.75rem;
   }
 
-  .selection {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 0.6rem;
-    font-size: 0.8rem;
-  }
-
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-  }
-
-  .actions {
-    margin-top: 0.8rem;
+  .panel-hint {
+    margin: 0.75rem 0 0;
+    font-size: 0.85rem;
   }
 
   select {
@@ -457,25 +579,6 @@
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     color: inherit;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.8rem;
-  }
-
-  th,
-  td {
-    padding: 0.3rem 0.4rem;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-  }
-
-  tr.active {
-    outline: 2px solid #ffd166;
-    outline-offset: -2px;
-    background: rgba(255, 209, 102, 0.12);
   }
 
   .learn-hint {

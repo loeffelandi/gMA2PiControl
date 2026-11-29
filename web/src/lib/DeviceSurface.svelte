@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { DeviceLayout, LayoutCell } from './api';
   import AssignmentBadges from './AssignmentBadges.svelte';
+  import { selectGesture, type SelectGestureOptions } from './selectGesture';
 
   interface Props {
     layout: DeviceLayout;
@@ -10,8 +11,11 @@
     selected?: string[];
     activeControl?: string | null;
     activeKind?: string | null;
+    /** A control the learn mode just recognised; it flashes once. */
+    flashControl?: string | null;
     interactive?: boolean;
-    onToggle?: (control: string) => void;
+    /** A cell was chosen: click, Shift/Ctrl-click, right-click or long press. */
+    onSelect?: SelectGestureOptions['onSelect'];
   }
 
   let {
@@ -21,8 +25,9 @@
     selected = [],
     activeControl = null,
     activeKind = null,
+    flashControl = null,
     interactive = true,
-    onToggle,
+    onSelect,
   }: Props = $props();
 
   function hintFor(kind: string | null): string {
@@ -138,15 +143,18 @@
         {
           selected: cell.control !== null && selected.includes(cell.control),
           active: cell.control !== null && cell.control === activeControl,
+          flash: cell.control !== null && cell.control === flashControl,
           static: cell.control === null,
         },
       ]}
       disabled={cell.control === null}
       data-control={cell.control ?? undefined}
       style={styleFor(cell)}
-      onclick={() => {
-        if (interactive && cell.control !== null) onToggle?.(cell.control);
-      }}
+      {@attach selectGesture(() => ({
+        control: cell.control,
+        enabled: interactive,
+        onSelect: (control, how) => onSelect?.(control, how),
+      }))}
     >
       <span class="label">{cell.label}</span>
       {#if assignment !== null}
@@ -220,6 +228,13 @@
     animation: learn-pulse 1.4s ease-in-out infinite;
   }
 
+  .cell.flash {
+    z-index: 2;
+    outline: 3px solid #ffd166;
+    outline-offset: -2px;
+    animation: learn-flash 1.6s ease-out 1;
+  }
+
   .active-hint {
     position: absolute;
     top: 0.15rem;
@@ -249,8 +264,22 @@
     }
   }
 
+  @keyframes learn-flash {
+    0% {
+      box-shadow:
+        0 0 0 8px rgba(255, 209, 102, 0.55),
+        0 0 30px rgba(255, 209, 102, 0.95);
+    }
+    100% {
+      box-shadow:
+        0 0 0 0 rgba(255, 209, 102, 0),
+        0 0 0 rgba(255, 209, 102, 0);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .cell.active {
+    .cell.active,
+    .cell.flash {
       animation: none;
     }
   }

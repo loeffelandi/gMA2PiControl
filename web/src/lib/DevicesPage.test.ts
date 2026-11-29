@@ -162,6 +162,7 @@ describe('DevicesPage', () => {
     const api = fakeApi([device]);
     render(DevicesPage, { props: { api } });
     await waitFor(() => expect(screen.getAllByRole('option').length).toBe(2));
+    await fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }));
 
     const sizeInput = screen.getByLabelText('Bankgröße') as HTMLInputElement;
     await fireEvent.input(sizeInput, { target: { value: '8' } });
@@ -186,6 +187,7 @@ describe('DevicesPage', () => {
       new ApiError(422, 'validation_error', 'Kanal bereits vergeben'),
     );
     render(DevicesPage, { props: { api } });
+    await fireEvent.click(await screen.findByRole('button', { name: 'Einstellungen' }));
     await waitFor(() => expect(screen.getByText('Einstellungen speichern')).toBeTruthy());
 
     await fireEvent.click(screen.getByText('Einstellungen speichern'));
@@ -257,8 +259,7 @@ describe('DevicesPage encoder assignments', () => {
     render(DevicesPage, { props: { api } });
     await waitFor(() => expect(screen.getByText('E1')).toBeTruthy());
     await fireEvent.click(screen.getByText('E1'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
-    const screenSelect = within(document.querySelector('dialog') as HTMLElement).getByLabelText(/Screen-Encoder/) as HTMLSelectElement;
+    const screenSelect = within(screen.getByTestId('control-panel')).getByLabelText(/Screen-Encoder/) as HTMLSelectElement;
     await fireEvent.change(screenSelect, { target: { value: '7' } });
     await fireEvent.click(screen.getByText('Speichern'));
     await waitFor(() => expect(api.updateConfig).toHaveBeenCalled());
@@ -275,9 +276,8 @@ describe('DevicesPage encoder assignments', () => {
     render(DevicesPage, { props: { api } });
     await waitFor(() => expect(screen.getByText('E1')).toBeTruthy());
     await fireEvent.click(screen.getByText('E1'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
 
-    const screenSelect = within(document.querySelector('dialog') as HTMLElement).getByLabelText(/Screen-Encoder/) as HTMLSelectElement;
+    const screenSelect = within(screen.getByTestId('control-panel')).getByLabelText(/Screen-Encoder/) as HTMLSelectElement;
     await fireEvent.change(screenSelect, { target: { value: '0' } });
     await fireEvent.click(screen.getByText('Speichern'));
 
@@ -295,7 +295,6 @@ describe('DevicesPage encoder assignments', () => {
     render(DevicesPage, { props: { api } });
     await waitFor(() => expect(screen.getByText('E1')).toBeTruthy());
     await fireEvent.click(screen.getByText('E1'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
 
     await fireEvent.change(screen.getByLabelText('Ziel'), {
       target: { value: 'attribute' },
@@ -338,12 +337,12 @@ describe('DevicesPage encoder assignments', () => {
     await waitFor(() => expect(screen.getByText('E1')).toBeTruthy());
 
     await fireEvent.change(screen.getByLabelText('Bank'), { target: { value: '2' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }));
     expect((screen.getByLabelText('MA-Page') as HTMLInputElement).value).toBe('3');
     expect(screen.getByText('Attribut 2')).toBeTruthy();
     expect(screen.getByText('Attribut Pan')).toBeTruthy();
 
     await fireEvent.click(screen.getByText('E1'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     await fireEvent.input(screen.getByLabelText('Slot'), { target: { value: '4' } });
     await fireEvent.click(screen.getByText('Speichern'));
 
@@ -371,7 +370,6 @@ describe('DevicesPage special key assignments and deletion', () => {
     render(DevicesPage, { props: { api } });
     await waitFor(() => expect(screen.getByText('B')).toBeTruthy());
     await fireEvent.click(screen.getByText('B'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     const select = screen.getByLabelText('Aktion') as HTMLSelectElement;
     await fireEvent.change(select, { target: { value: 'screen_mode' } });
     await fireEvent.click(screen.getByText('Speichern'));
@@ -398,7 +396,6 @@ describe('DevicesPage special key assignments and deletion', () => {
     await waitFor(() => expect(screen.getByText('B')).toBeTruthy());
 
     await fireEvent.click(screen.getByText('B'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     await fireEvent.click(screen.getByText('Belegung entfernen'));
 
     await waitFor(() => expect(api.updateConfig).toHaveBeenCalled());
@@ -438,7 +435,6 @@ describe('DevicesPage special key assignments and deletion', () => {
     expect(screen.getByText('Exec 99 Fader')).toBeTruthy();
 
     await fireEvent.click(screen.getByText('F'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     await fireEvent.click(screen.getByText('Belegung entfernen'));
 
     await waitFor(() => expect(api.updateConfig).toHaveBeenCalled());
@@ -476,7 +472,6 @@ describe('DevicesPage special key assignments and deletion', () => {
     await waitFor(() => expect(screen.getByText('Store')).toBeTruthy());
 
     await fireEvent.click(screen.getByText('B'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     expect((screen.getByLabelText('Geltungsbereich') as HTMLSelectElement).value).toBe('bank');
     await fireEvent.input(screen.getByLabelText('Hardkey'), {
       target: { value: 'Clear' },
@@ -511,7 +506,6 @@ describe('DevicesPage special key assignments and deletion', () => {
     render(DevicesPage, { props: { api } });
     await waitFor(() => expect(screen.getByText('B')).toBeTruthy());
     await fireEvent.click(screen.getByText('B'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     expect((screen.getByLabelText('Geltungsbereich') as HTMLSelectElement).value).toBe('global');
     await fireEvent.input(screen.getByLabelText('Hardkey'), { target: { value: 'Clear' } });
     await fireEvent.click(screen.getByText('Speichern'));
@@ -542,7 +536,6 @@ describe('DevicesPage bank offset', () => {
     expect(screen.getByText('Exec 6 Fader')).toBeTruthy();
 
     await fireEvent.click(screen.getByText('F'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     expect(screen.getByTestId('assignment-source').textContent).toContain(
       'geerbt mit Bank-Offset (Offset +5)',
     );
@@ -590,7 +583,6 @@ describe('DevicesPage bank fader under a global MIDI button', () => {
     await fireEvent.change(screen.getByLabelText('Bank'), { target: { value: '2' } });
 
     await fireEvent.click(screen.getByText('B'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     await fireEvent.change(screen.getByLabelText('Geltungsbereich'), {
       target: { value: 'bank' },
     });
@@ -628,7 +620,6 @@ describe('DevicesPage playback transport', () => {
     expect(screen.getByText('Exec 1 Fader')).toBeTruthy();
 
     await fireEvent.click(screen.getByText('B'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     const select = screen.getByLabelText('Transport') as HTMLSelectElement;
     expect(select.value).toBe('midi');
     await fireEvent.change(select, { target: { value: 'web' } });
@@ -658,16 +649,14 @@ describe('DevicesPage playback transport', () => {
     await waitFor(() => expect(screen.getByText('Exec 3 Btn 1 · midi')).toBeTruthy());
 
     await fireEvent.click(screen.getByText('F'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     const faderSelect = screen.getByLabelText('Transport') as HTMLSelectElement;
     expect(faderSelect.value).toBe('');
     expect(Array.from(faderSelect.options).map((option) => option.value)).toEqual(['', 'web']);
     expect(faderSelect.options[0].textContent?.trim()).toBe('Standard (Web)');
-    await fireEvent.click(screen.getByText('Abbrechen'));
+    await fireEvent.click(screen.getByText('Verwerfen'));
     await fireEvent.click(screen.getByText('F'));
 
     await fireEvent.click(screen.getByText('B'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     const select = screen.getByLabelText('Transport') as HTMLSelectElement;
     await fireEvent.change(select, { target: { value: '' } });
     expect(select.options[0].textContent?.trim()).toBe('Standard (MIDI)');
@@ -710,8 +699,8 @@ describe('DevicesPage learn highlight', () => {
 
     render(DevicesPage, { props: { api } });
     await waitFor(() => expect(screen.getByTestId('device-surface')).toBeTruthy());
-    await fireEvent.click(screen.getByText('Anlernen'));
 
+    // A session that runs when the tab opens is read once and shown, with the mode off.
     await waitFor(() =>
       expect(screen.getByText(/das markierte Feld/)).toBeTruthy(),
     );
@@ -768,7 +757,6 @@ describe('DevicesPage learn highlight', () => {
 
     // Save custom-named relative-encoder -> uses encoder_id: 8
     await fireEvent.click(screen.getByText('W1'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     await fireEvent.input(screen.getByLabelText('Slot'), { target: { value: '3' } });
     await fireEvent.click(screen.getByText('Speichern'));
     await waitFor(() => expect(api.updateConfig).toHaveBeenCalledTimes(1));
@@ -778,11 +766,12 @@ describe('DevicesPage learn highlight', () => {
       },
     });
 
-    await waitFor(() => expect(document.querySelector('dialog')).toBeNull());
+    await waitFor(() => expect(api.updateConfig).toHaveBeenCalledTimes(1));
+    // Saving re-reads the panel; only then is it clean and the next selection free.
+    await waitFor(() => expect(screen.queryByText('Speichere …')).toBeNull());
 
     // Clear modifier on Bank 1 -> emits modifiers.bt_button = null
     await fireEvent.click(screen.getByText('B'));
-    await fireEvent.click(screen.getByText('Zuweisen'));
     await fireEvent.click(screen.getByText('Belegung entfernen'));
     await waitFor(() => expect(api.updateConfig).toHaveBeenCalledTimes(2));
     expect(sentPatch(api)).toEqual({

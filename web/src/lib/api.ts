@@ -375,7 +375,8 @@ export interface AuthStatus {
 }
 
 export interface LearnResult {
-  kind: 'key' | 'encoder';
+  /** Resolved after the first event; stays ``any`` only on timeout/cancel with nothing captured. */
+  kind: 'any' | 'key' | 'encoder';
   status: 'active' | 'captured' | 'timeout' | 'cancelled';
   control: string | null;
   device: string | null;
@@ -384,6 +385,23 @@ export interface LearnResult {
   detents: number;
   elapsed: number;
   timed_out: boolean;
+  /**
+   * A MIDI note no bank binds to a control yet: `control` is `null` and the
+   * note and the channel it arrived on are named here, so the surface can bind
+   * it to a clicked field (`bindDeviceLearn`).
+   */
+  note?: number | null;
+  channel?: number | null;
+}
+
+export interface DeviceLearnBindResult {
+  saved: true;
+  device: string;
+  bank: number;
+  control: string;
+  channel: number;
+  note: number;
+  generation: number;
 }
 
 export type FieldType =
@@ -516,6 +534,13 @@ export interface GraphStandard {
   active: boolean;
   graph: RawGraph;
   notes: string[];
+  /**
+   * Catalog paths of the settings behind each node's parameters (node id to
+   * `led.fine_note`, ...).  Only nodes that exist and have such fields are
+   * listed: toggle and modifier nodes never, the LED nodes only while the LED
+   * output is on.
+   */
+  settings: Record<string, string[]>;
 }
 
 export interface GraphNodeState {
@@ -782,6 +807,17 @@ export class ApiClient {
     return this.request<Record<string, unknown>>('POST', '/api/device-learn/finish', {});
   }
 
+  /** Bind one captured MIDI note to a control and save immediately (no guided session). */
+  bindDeviceLearn(body: {
+    device: string;
+    bank: number;
+    control: string;
+    channel: number;
+    note: number;
+  }): Promise<DeviceLearnBindResult> {
+    return this.request<DeviceLearnBindResult>('POST', '/api/device-learn/bind', body);
+  }
+
   async backups(): Promise<BackupEntry[]> {
     const body = await this.request<{ backups: BackupEntry[] }>('GET', '/api/backups');
     return body.backups;
@@ -819,8 +855,13 @@ export class ApiClient {
   }
 
   /** The standard scenarios as a graph, computed from the current configuration. */
-  graphStandard(): Promise<GraphStandard> {
-    return this.request<GraphStandard>('GET', '/api/graph/standard');
+  async graphStandard(): Promise<GraphStandard> {
+    const standard = await this.request<Omit<GraphStandard, 'settings'> & Partial<GraphStandard>>(
+      'GET',
+      '/api/graph/standard',
+    );
+    // An older daemon sends no `settings`: the view then has no editable fields.
+    return { ...standard, settings: standard.settings ?? {} };
   }
 
   /** Output values and states of the loaded graphs (all, or just `graph`). */
@@ -836,7 +877,7 @@ export class ApiClient {
     });
   }
 
-  startLearn(kind: 'key' | 'encoder', device?: string): Promise<LearnResult> {
+  startLearn(kind: 'any' | 'key' | 'encoder', device?: string): Promise<LearnResult> {
     return this.request<LearnResult>('POST', '/api/learn/start', { kind, device });
   }
 

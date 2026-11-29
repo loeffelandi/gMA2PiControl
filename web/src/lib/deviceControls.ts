@@ -1,9 +1,9 @@
 /**
- * The control list both tabs show for a device.
+ * The control list the devices tab shows for a device.
  *
- * One source for the mapping and the device tab: inventory, notes, absolute
- * values, encoders and the notes of every bank.  A control that only the
- * inventory or only one bank knows is therefore selectable in both tabs.
+ * One source for surface and list: inventory, notes, absolute values,
+ * encoders and the notes of every bank.  A control that only the inventory
+ * or only one bank knows is therefore selectable.
  */
 
 import type { DeviceBank, DeviceEntry } from './api';

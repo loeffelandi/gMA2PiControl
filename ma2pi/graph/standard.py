@@ -37,8 +37,42 @@ SIGNAL_MODE = "screen_mode"
 SIGNAL_MODIFIER = "screen_modifier_held"
 SIGNAL_ACTIVE = "screen_encoder_active"
 
+#: Catalog paths whose values become parameters of a compiled LED node.
+#: Only listed when that node is present (LED output on); deprecated bindings stay out.
+STANDARD_SETTINGS: dict[str, tuple[str, ...]] = {
+    "led_mode": (
+        "led.note",
+        "led.attribute_color",
+        "led.screen_color",
+        "led.brightness",
+    ),
+    "led_fine": (
+        "led.fine_note",
+        "led.fine_color",
+        "led.fine_idle_brightness",
+        "led.fine_pressed_brightness",
+    ),
+    "led_nipple": (
+        "led.nipple_note",
+        "led.nipple_idle_color",
+        "led.nipple_idle_brightness",
+        "led.nipple_pressed_color",
+        "led.nipple_pressed_brightness",
+    ),
+}
+
 _COLUMN = 220.0
 _ROW = 90.0
+
+
+def settings_for_nodes(node_ids: set[str] | dict[str, Any]) -> dict[str, list[str]]:
+    """Filter ``STANDARD_SETTINGS`` to nodes that exist in a compiled graph."""
+
+    return {
+        nid: list(paths)
+        for nid, paths in STANDARD_SETTINGS.items()
+        if nid in node_ids
+    }
 
 
 class _Builder:

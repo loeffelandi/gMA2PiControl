@@ -1,6 +1,8 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
+
   import type { ConfigStore } from '../configStore.svelte';
-  import LearnStatusBar from '../LearnStatusBar.svelte';
+  import LearnState from '../LearnState.svelte';
   import Field from '../settings/Field.svelte';
   import type { ControlOption } from '../settings/types';
   import { SIGNAL_STYLES, editableParams, paramValue, portText } from './catalog';
@@ -16,9 +18,24 @@
     stored?: GraphModel | null;
     controls?: readonly ControlOption[];
     live?: GraphLive | null;
+    /**
+     * Content a view adds to the inspector: for the selected node (its id), or
+     * for no selection (`null`).
+     */
+    extra?: Snippet<[string | null]>;
+    /** The view shows this node's parameters itself (editable), so the read-only copy goes. */
+    ownsParams?: (node: string) => boolean;
   }
 
-  let { editor, store = null, stored = null, controls = [], live = null }: Props = $props();
+  let {
+    editor,
+    store = null,
+    stored = null,
+    controls = [],
+    live = null,
+    extra,
+    ownsParams,
+  }: Props = $props();
 
   const id = $derived(editor.focused);
   const node = $derived(id ? (editor.model?.nodes[id] ?? null) : null);
@@ -26,7 +43,7 @@
   const ports = $derived(id ? editor.portsOf(id) : []);
   const inputs = $derived(ports.filter((port) => port.direction === 'in'));
   const outputs = $derived(ports.filter((port) => port.direction === 'out'));
-  const specs = $derived(type ? editableParams(type) : []);
+  const specs = $derived(type && !(id && ownsParams?.(id)) ? editableParams(type) : []);
   const error = $derived(editor.error);
   const learning = $derived(store?.learn?.status === 'active');
 
@@ -119,6 +136,7 @@
       <p class="error" role="alert">{error.message}</p>
     {/if}
     {#if stateText}<p class="muted" data-testid="node-state">Zustand: <code>{stateText}</code></p>{/if}
+    {@render extra?.(id)}
 
     {#if specs.length}
       <div class="params">
@@ -148,7 +166,7 @@
         <button type="button" disabled={learning} onclick={() => void store.startLearn('encoder')}>
           Encoder lernen
         </button>
-        <LearnStatusBar {store} tab="mapping" onAssign={assignDetected} />
+        <LearnState {store} onAssign={assignDetected} />
       </div>
     {/if}
 
@@ -261,6 +279,7 @@
       {Object.keys(editor.model?.wires ?? {}).length} Leitungen.
       {editor.readOnly ? '' : 'Wähle einen Knoten, um seine Parameter und Eingänge zu bearbeiten.'}
     </p>
+    {@render extra?.(null)}
     {#if problems.length}
       <h3>Offene Punkte</h3>
       <ul class="problems" data-testid="problems">

@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import DeviceSurface from './DeviceSurface.svelte';
 import type { DeviceLayout } from './api';
+import { LONG_PRESS_MS } from './selectGesture';
 
 const layout: DeviceLayout = {
   profile: 'cherry-g86',
@@ -35,15 +36,15 @@ describe('DeviceSurface', () => {
     expect(screen.getByText('GO')).toBeTruthy();
   });
 
-  it('toggles only cells that reference a control', async () => {
-    const onToggle = vi.fn();
-    render(DeviceSurface, { props: { layout, onToggle } });
+  it('selects only cells that reference a control', async () => {
+    const onSelect = vi.fn();
+    render(DeviceSurface, { props: { layout, onSelect } });
 
     await fireEvent.click(screen.getByText('Fix'));
-    expect(onToggle).toHaveBeenCalledWith('fix');
+    expect(onSelect).toHaveBeenCalledWith('fix', { extend: false, context: false });
 
     await fireEvent.click(screen.getByText('Frei'));
-    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
   it('marks selected controls', () => {
@@ -52,14 +53,14 @@ describe('DeviceSurface', () => {
   });
 
   it('highlights the active learn control and locks editing', async () => {
-    const onToggle = vi.fn();
+    const onSelect = vi.fn();
     render(DeviceSurface, {
       props: {
         layout,
         activeControl: 'fix',
         activeKind: 'button',
         interactive: false,
-        onToggle,
+        onSelect,
       },
     });
 
@@ -68,7 +69,7 @@ describe('DeviceSurface', () => {
     expect(screen.getByText('● Drücken')).toBeTruthy();
 
     await fireEvent.click(screen.getByText('Fix'));
-    expect(onToggle).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it('uses light text on black keycaps and respects reduced motion + selector escaping', () => {
@@ -172,5 +173,103 @@ describe('DeviceSurface confirmed assignments', () => {
       props: { layout: maLayout, assignments: { ma: 'Modifier FINE' } },
     });
     expect(screen.getByText('Modifier FINE')).toBeTruthy();
+  });
+});
+
+
+describe('DeviceSurface selection gestures', () => {
+  function cell(): HTMLElement {
+    return screen.getByText('Fix').closest('button')!;
+  }
+
+  it('reports a plain click as a single selection', async () => {
+    const onSelect = vi.fn();
+    render(DeviceSurface, { props: { layout, onSelect } });
+    await fireEvent.click(cell());
+    expect(onSelect).toHaveBeenCalledWith('fix', { extend: false, context: false });
+  });
+
+  it.each([
+    ['shift', { shiftKey: true }],
+    ['ctrl', { ctrlKey: true }],
+    ['cmd', { metaKey: true }],
+  ])('reports %s-click as an extension', async (_name, modifier) => {
+    const onSelect = vi.fn();
+    render(DeviceSurface, { props: { layout, onSelect } });
+    await fireEvent.click(cell(), modifier);
+    expect(onSelect).toHaveBeenCalledWith('fix', { extend: true, context: false });
+  });
+
+  it('selects on right-click and keeps the browser menu away', async () => {
+    const onSelect = vi.fn();
+    render(DeviceSurface, { props: { layout, onSelect } });
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
+    cell().dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith('fix', { extend: false, context: true });
+  });
+
+  it('leaves the context menu of a free cell alone', () => {
+    const onSelect = vi.fn();
+    render(DeviceSurface, { props: { layout, onSelect } });
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
+    screen.getByText('Frei').closest('button')!.dispatchEvent(event);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  describe('long press', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function press(target: HTMLElement, type: string, init: PointerEventInit = {}): void {
+      target.dispatchEvent(
+        new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init }),
+      );
+    }
+
+    it('selects after the long-press time, and the click that ends it does not select twice', () => {
+      const onSelect = vi.fn();
+      render(DeviceSurface, { props: { layout, onSelect } });
+      press(cell(), 'pointerdown');
+      vi.advanceTimersByTime(LONG_PRESS_MS - 50);
+      expect(onSelect).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(60);
+      expect(onSelect).toHaveBeenCalledWith('fix', { extend: false, context: true });
+      press(cell(), 'pointerup');
+      cell().click();
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not select a short press by itself', () => {
+      const onSelect = vi.fn();
+      render(DeviceSurface, { props: { layout, onSelect } });
+      press(cell(), 'pointerdown');
+      vi.advanceTimersByTime(200);
+      press(cell(), 'pointerup');
+      vi.advanceTimersByTime(LONG_PRESS_MS);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('gives up when the finger moves away (a scroll)', () => {
+      const onSelect = vi.fn();
+      render(DeviceSurface, { props: { layout, onSelect } });
+      press(cell(), 'pointerdown', { clientX: 10, clientY: 10 });
+      press(cell(), 'pointermove', { clientX: 10, clientY: 60 });
+      vi.advanceTimersByTime(LONG_PRESS_MS * 2);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('ignores the long press while the surface is locked', () => {
+      const onSelect = vi.fn();
+      render(DeviceSurface, { props: { layout, onSelect, interactive: false } });
+      press(cell(), 'pointerdown');
+      vi.advanceTimersByTime(LONG_PRESS_MS * 2);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
   });
 });

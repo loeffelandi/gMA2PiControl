@@ -391,6 +391,25 @@ def test_normalise_unbound_note_in_bank(config):
     ) is None
 
 
+def test_normalise_unbound_note_passes_through_while_learn_asks(config):
+    manager = MidiManager(config)
+    profile = _banked_profile()
+    manager.set_unbound_passthrough(lambda: True)
+    event = manager._normalise(
+        "banktest", profile, RawEvent("note_on", "15", 0x7F, channel=1)
+    )
+    assert event == InputEvent("key", "", 1, "banktest", 1, note=15, channel=1)
+    # Soft presses and releases stay out.
+    assert manager._normalise(
+        "banktest", profile, RawEvent("note_on", "15", 0x01, channel=1)
+    ) is None
+    # Unknown channel still names the channel for the surface.
+    wrong = manager._normalise(
+        "banktest", profile, RawEvent("note_on", "55", 0x7F, channel=3)
+    )
+    assert wrong == InputEvent("key", "", 1, "banktest", 0, note=55, channel=3)
+
+
 def test_normalise_bank_button_release(config):
     manager = MidiManager(config)
     profile = _banked_profile()

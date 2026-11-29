@@ -21,9 +21,11 @@
     /** Graph id from the address (`#/wiring/<id>`), `standard` for the built-in scenarios. */
     selected?: string | null;
     onSelect?: (id: string | null) => void;
+    /** Node to select in the shown graph (a link from the devices tab). */
+    node?: string | null;
   }
 
-  let { api, configStore, status, selected = null, onSelect }: Props = $props();
+  let { api, configStore, status, selected = null, onSelect, node = null }: Props = $props();
 
   let statusState = $state.raw<StatusState | null>(null);
   /** Hide the graph list to give the canvas the full width (only while a graph is open). */
@@ -108,7 +110,7 @@
       </aside>
       <div class="content">
         {#if selected === 'standard'}
-          <StandardView {api} store={configStore} {controls} {devices} onTaken={select} />
+          <StandardView {api} store={configStore} {controls} {devices} onTaken={select} focusNode={node} />
         {:else if selected !== null && known}
           {#key selected}
             <GraphWorkspace
@@ -118,6 +120,7 @@
               graphId={selected}
               {controls}
               {devices}
+              focusNode={node}
               onClosed={() => select(null)}
             />
           {/key}

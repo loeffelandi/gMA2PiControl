@@ -41,6 +41,7 @@ POST /api/auth/logout
 POST /api/backups
 POST /api/backups/{backup_id}/restore
 POST /api/config/validate
+POST /api/device-learn/bind
 POST /api/device-learn/cancel
 POST /api/device-learn/finish
 POST /api/device-learn/skip

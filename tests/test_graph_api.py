@@ -69,6 +69,47 @@ async def test_standard_graph_endpoint(make_config):
         assert {"nodes", "wires", "title"} <= set(body["graph"])
         assert body["notes"] == []
         assert "status_screen_encoder_active" in body["graph"]["nodes"]
+        # settings only lists nodes that exist in the compiled graph
+        assert set(body["settings"]) <= set(body["graph"]["nodes"])
+    finally:
+        await client.close()
+
+
+async def test_standard_settings_name_led_catalog_paths(make_config):
+    """With LED output on, each LED node lists its catalog fields; toggles stay out."""
+
+    from ma2pi.graph.standard import STANDARD_SETTINGS
+
+    asl = "asl-mk2-e4b3"
+
+    def with_led(data):
+        data["led"].update(enabled=True, device=asl)
+        data["mapping"]["keys"]["asl_bank"] = {"screen_mode": True}
+
+    client = await _client(_config(make_config, standard="on", mutate=with_led))
+    try:
+        body = await (await client.get("/api/graph/standard")).json()
+        assert body["settings"] == {nid: list(paths) for nid, paths in STANDARD_SETTINGS.items()}
+        assert "toggle_key1" not in body["settings"]
+        assert "modifier_key1" not in body["settings"]
+        assert all(
+            path not in {p for paths in body["settings"].values() for p in paths}
+            for path in ("led.fine_control", "led.nipple_control", "led.enabled", "led.device")
+        )
+        assert "led_mode" in body["graph"]["nodes"]
+    finally:
+        await client.close()
+
+
+async def test_standard_settings_absent_without_led_output(make_config):
+    def no_led(data):
+        data["led"]["enabled"] = False
+
+    client = await _client(_config(make_config, standard="on", mutate=no_led))
+    try:
+        body = await (await client.get("/api/graph/standard")).json()
+        assert body["settings"] == {}
+        assert "led_mode" not in body["graph"]["nodes"]
     finally:
         await client.close()
 

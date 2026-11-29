@@ -186,6 +186,7 @@ def build_services(config: AppConfig, dry_run: bool) -> Services:
         record=lambda text: activity.record_rx("system", "power", text),
     )
     midi.set_raw_hook(device_learn.handle_raw)
+    midi.set_unbound_passthrough(lambda: learn.active)
     midi.set_send_hook(
         lambda device, data: activity.record_tx(device, "midi", describe_midi(data))
     )

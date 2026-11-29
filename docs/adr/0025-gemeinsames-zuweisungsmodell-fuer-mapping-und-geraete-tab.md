@@ -7,7 +7,10 @@
 
 ## Status
 
-Proposed
+Proposed — **teilweise abgelöst** durch
+[33. Ein Zuweisungsort, Szenario-Parameter am Knoten](0033-ein-zuweisungsort-szenario-parameter-am-knoten.md):
+das Zuweisungsmodell und der gemeinsame Patch-Pfad bleiben; der Mapping-Tab und
+die Paritätsregeln zwischen den Tabs entfallen.
 
 Related to [22. Geraete-Baenke als MIDI-Kanaele und Bank-Offset](0022-geraete-baenke-als-midi-kanaele-und-bank-offset.md)
 

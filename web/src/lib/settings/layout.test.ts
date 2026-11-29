@@ -2,13 +2,21 @@ import { describe, expect, it } from 'vitest';
 
 import { schema, specOf } from './fixtures';
 import {
+  ASSIGNMENT_GROUPS,
   conditionPath,
+  ENCODER_GROUPS,
+  GATES,
+  groupsOf,
   groupTitle,
   instancesOf,
   MANAGED_ELSEWHERE,
+  PLACES,
+  placeOf,
   searchSections,
   sectionsOf,
   specForPath,
+  VALUE_ENCODER_GROUPS,
+  type Place,
 } from './layout';
 import { noteConflicts } from './notes';
 
@@ -62,6 +70,81 @@ describe('sections', () => {
     expect(byPath.map((s) => s.group)).toEqual(['led.nipple']);
     expect(byPath[0].fields.map((f) => f.path)).toEqual(['led.nipple_note']);
     expect(searchSections(sections, 'quatsch')).toEqual([]);
+  });
+});
+
+const PLACE_LIST: readonly Place[] = ['control', 'feedback', 'device', 'standard', 'advanced'];
+
+describe('placement', () => {
+  const live = schema.fields.filter((spec) => !spec.deprecated);
+
+  it('gives every non-deprecated catalog field exactly one place', () => {
+    const seen: string[] = [];
+    for (const place of PLACE_LIST) {
+      const shown = sectionsOf(schema, { groups: groupsOf(place) }).flatMap((section) =>
+        section.fields.filter((spec) => !spec.deprecated).map((spec) => spec.path),
+      );
+      // The PIN switch is written by the PIN form of "Erweitert", the one place of its group.
+      const managed = live
+        .filter((spec) => spec.path in MANAGED_ELSEWHERE && placeOf(spec) === place)
+        .map((spec) => spec.path);
+      for (const path of [...shown, ...managed]) {
+        expect(placeOf(specOf(path)), path).toBe(place);
+        seen.push(path);
+      }
+    }
+    expect(new Set(seen).size).toBe(seen.length);
+    expect([...seen].sort()).toEqual(live.map((spec) => spec.path).sort());
+  });
+
+  it('offers no deprecated field anywhere', () => {
+    const deprecated = schema.fields.filter((spec) => spec.deprecated);
+    expect(deprecated.length).toBeGreaterThan(0);
+    for (const spec of deprecated) expect(placeOf(spec), spec.path).toBeNull();
+  });
+
+  it('knows no group the catalog lacks, and the catalog no unplaced group', () => {
+    const groups = new Set(live.map((spec) => spec.group));
+    for (const group of Object.keys(PLACES)) expect(groups.has(group), group).toBe(true);
+    for (const group of groups) expect(PLACES[group], group).toBeDefined();
+  });
+
+  it('puts the groups where the design says', () => {
+    expect(groupsOf('device')).toEqual(['led.output', 'led.channels']);
+    expect(groupsOf('standard')).toEqual(['led.mode', 'led.fine', 'led.nipple']);
+    expect(groupsOf('feedback')).toEqual(['feedback', 'profile.led_feedback']);
+    expect(groupsOf('advanced')).toEqual(['web']);
+  });
+
+  it('keeps the groups of the "Control" tab in the lists its components use', () => {
+    expect([...ENCODER_GROUPS, ...VALUE_ENCODER_GROUPS, ...ASSIGNMENT_GROUPS].sort()).toEqual(
+      groupsOf('control').sort(),
+    );
+  });
+
+  it('titles every group of every place', () => {
+    for (const group of Object.keys(PLACES)) expect(groupTitle(group), group).not.toBe(group);
+  });
+});
+
+describe('gates', () => {
+  const covered = (field: string): string[] => {
+    const gate = GATES.find((entry) => entry.field === field)!;
+    return schema.fields.filter((spec) => gate.covers(spec)).map((spec) => spec.path);
+  };
+
+  it('lets the LED output switch cover the channels and the LED functions, not the switch and its device', () => {
+    const paths = covered('led.enabled');
+    expect(paths).toContain('led.color_channel');
+    expect(paths).toContain('led.note');
+    expect(paths).not.toContain('led.enabled');
+    expect(paths).not.toContain('led.device');
+  });
+
+  it('lets the standard scenarios cover only the fields of their nodes', () => {
+    const paths = covered('graph.standard_scenarios');
+    expect(paths.length).toBeGreaterThan(0);
+    for (const path of paths) expect(placeOf(specOf(path)), path).toBe('standard');
   });
 });
 

@@ -190,6 +190,26 @@ export function layerEncoders(
   return normalizeEncoderList(layerOf(config, device, bank)?.encoders);
 }
 
+/** Attribute slots some encoder drives, in the global entries or in any bank layer. */
+export function encoderSlotsInUse(config: AnyConfig | null | undefined): Set<number> {
+  const slots = new Set<number>();
+  const add = (raw: unknown): void => {
+    for (const entry of normalizeEncoderList(raw)) {
+      if (entry.slot !== undefined && entry.slot !== null) slots.add(Number(entry.slot));
+    }
+  };
+  add(mappingOf(config).encoders);
+  for (const settings of Object.values<unknown>(mappingOf(config).device_banks ?? {})) {
+    if (!settings || typeof settings !== 'object') continue;
+    const device = settings as AnyConfig;
+    const layers = [...Object.values(device), ...Object.values(device.banks ?? {})];
+    for (const layer of layers) {
+      if (layer && typeof layer === 'object') add((layer as AnyConfig).encoders);
+    }
+  }
+  return slots;
+}
+
 export function screenEncoderFor(
   config: AnyConfig | null | undefined,
   slot: number,

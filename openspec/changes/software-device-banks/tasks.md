@@ -45,3 +45,4 @@
 
 - `wiring-graph-editor` enthält die Vorlage „Bank per Modifier + Taste“; dort umsetzen, sobald der Editor gebaut wird.
 - Nach dem Live-Test archivieren und die Haupt-Specs `device-banks`, `mapping-engine`, `executor-feedback`, `graph-nodes`, `signal-graph`, `runtime-config` und `config-ui` prüfen.
+- **Gegen `retire-mapping-tab` (Prüfpunkt 7.1, 2026-11-29):** Beim Archivieren (oder sobald `retire-mapping-tab` die Geräteeinstellungen hat) die `bank_select`-Parameter in die Knotenzuordnung von `GET /api/graph/standard` (`STANDARD_SETTINGS` / Inspektor der Standard-Szenarien) und den Bank-Editor (`[mapping.bank_select]`) in die Geräteeinstellungen des Geräte-Tabs aufnehmen — nicht im Mapping-Tab, der entfällt.
