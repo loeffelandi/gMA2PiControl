@@ -6,7 +6,7 @@ import tomllib
 
 import tomlkit
 
-from ma2pi.config_banks import compact_banks
+from ma2pi.config_store.banks import compact_banks
 from ma2pi.config_store import ConfigPaths, apply_patch
 
 CURRENT = {"profiles": {"compact": {"bank_count": 4}, "plain": {}}}

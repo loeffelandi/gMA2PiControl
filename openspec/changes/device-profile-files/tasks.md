@@ -99,30 +99,30 @@ Zeilen in `config/`, `config_store` unter 600).
 
 ## 4. Teil A: Schreiben, Backup und Restore des Dateisatzes
 
-- [ ] 4.1 `PreparedConfig` (`ma2pi/config_store.py`; bei Überschreiten von 600 Zeilen als Paket mit Fassade teilen) trägt eine Zuordnung `Pfad → Text`; `prepare_patch`
+- [x] 4.1 `PreparedConfig` (`ma2pi/config_store/`; bei Überschreiten von 600 Zeilen als Paket mit Fassade teilen) trägt eine Zuordnung `Pfad → Text`; `prepare_patch`
   leitet `profiles.<p>`/`layouts` für dateibasierte Profile in deren
   tomlkit-Dokument, alles Übrige in die Hauptdatei, validiert einmal über die
   zusammengeführte Sicht und prüft jeden erzeugten Text per `tomllib` gegen.
   Bestehende Tests, die `PreparedConfig.text` nutzen, werden auf die Zuordnung
   umgestellt (Assertions bleiben). Neue Tests zu den drei Szenarien von
   „Änderungen landen in der Datei des Profils“ (andere Dateien byte-identisch).
-- [ ] 4.2 `commit_prepared`: Backup des vollständigen alten Satzes vor dem ersten
+- [x] 4.2 `commit_prepared`: Backup des vollständigen alten Satzes vor dem ersten
   Rename (R5), Rename-Reihenfolge Profildateien vor Hauptdatei, unveränderte
   Dateien werden nicht geschrieben, `last-good` als Satz, Rotation zählt Sätze.
   Tests zu „Backup eines Dateisatzes“, „Nur eine Datei betroffen“ und ein
   Fault-Injection-Test, der zwischen zwei Renames abbricht („Abbruch zwischen
   zwei Dateien“, „Ungültiger Zwischenstand beim Start“ mit Dateiname).
-- [ ] 4.3 Backup-API und Restore: Liste liefert `kind: "set"|"file"` und die
+- [x] 4.3 Backup-API und Restore: Liste liefert `kind: "set"|"file"` und die
   Summe der Größen; Backup-ID-Validierung für Verzeichnisnamen (Traversal-Tests
   bleiben grün, neue Fälle ergänzt); Restore eines Satzes ersetzt
   `config.toml` und das Profilverzeichnis nach Sicherung des aktuellen Satzes;
   Restore eines Einzeldatei-Backups aktiviert eine Konfiguration ohne
   `profiles_dir`. Tests in `tests/test_backups.py`/`tests/test_runtime.py` zu
   den drei Szenarien von „Backup und Wiederherstellung als Dateisatz“.
-- [ ] 4.4 `ensure_layout`: Profilverzeichnis mit `0750`, Dateien `0640`, Owner
+- [x] 4.4 `ensure_layout`: Profilverzeichnis mit `0750`, Dateien `0640`, Owner
   `ma2pi` (wie `config.toml`). Test in `tests/test_config_store.py` mit
   injizierbarem Owner.
-- [ ] 4.5 Backups-Seite verträgt Satz-Einträge: `BackupsPage.test.ts` um einen
+- [x] 4.5 Backups-Seite verträgt Satz-Einträge: `BackupsPage.test.ts` um einen
   Eintrag mit `kind: "set"` ergänzen (nur Test, keine Änderung an der
   Komponente). Verifikation: `cd web && npm test -- --run BackupsPage`.
 

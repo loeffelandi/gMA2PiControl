@@ -13,6 +13,14 @@ const backups = [
   },
 ];
 
+const setBackup = {
+  id: 'config-20260102-130000',
+  kind: 'set',
+  size: 4096,
+  modified: '2026-01-02T13:00:00',
+  last_good: false,
+};
+
 function fakeApi() {
   return {
     backups: vi.fn(async () => backups),
@@ -22,6 +30,23 @@ function fakeApi() {
 }
 
 describe('BackupsPage', () => {
+  it('lists and restores a backup set next to single files', async () => {
+    const api = fakeApi();
+    (api.backups as ReturnType<typeof vi.fn>).mockResolvedValue([setBackup, backups[0]]);
+    render(BackupsPage, { props: { api } });
+
+    await waitFor(() => {
+      expect(screen.getByText(setBackup.id)).toBeTruthy();
+    });
+    expect(screen.getByText(backups[0].id)).toBeTruthy();
+
+    await fireEvent.click(screen.getAllByText('Wiederherstellen')[0]);
+    await fireEvent.click(screen.getByText('Ja, wiederherstellen'));
+    await waitFor(() => {
+      expect(api.restoreBackup).toHaveBeenCalledWith(setBackup.id);
+    });
+  });
+
   it('requires a confirmation before restoring', async () => {
     const api = fakeApi();
     const onAuthChange = vi.fn();

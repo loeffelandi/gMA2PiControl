@@ -15,7 +15,6 @@ import asyncio
 import copy
 import logging
 import time
-import tomllib
 from typing import Any, Awaitable, Callable, Mapping
 
 from .config import AppConfig, Ma2Settings, parse_config
@@ -28,7 +27,7 @@ from .config_store import (
     create_backup,
     list_backups,
     prepare_patch,
-    read_backup,
+    prepare_restore,
     write_password,
 )
 from .ma2_client import ConnectionCheck, Ma2Client, check_connection
@@ -206,11 +205,7 @@ class ConfigStore:
         return create_backup(self._paths, owner=self._owner)
 
     def _prepare_restore(self, backup_id: str) -> PreparedConfig:
-        _, text = read_backup(self._paths, backup_id)
-        candidate = parse_config(
-            tomllib.loads(text), source_path=str(self._paths.config)
-        )
-        return PreparedConfig(candidate=candidate, text=text)
+        return prepare_restore(self._paths, backup_id)
 
     async def _drain_releases(self) -> None:
         """Best-effort wait so queued release frames leave under the old config."""
