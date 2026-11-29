@@ -869,6 +869,22 @@ Normal (native `encoder` frame with `resolution`) instead of sending the encoder
 press. The daemon reads the attribute model once on connect and shortly after
 each change; screen encoders have no resolution and only log a warning.
 
+## MCP server
+
+The daemon serves an MCP endpoint at `POST /mcp` (see [mcp.md](mcp.md)). Reading and
+checking always work; saving is off by default.
+
+```toml
+[mcp]
+write = false            # allow agents to save graphs and assignments
+allow_commands = false   # allow free grandMA2 command lines (key action Command, node ma.command)
+token = ""               # empty, or at least 16 characters; sent as "Authorization: Bearer <token>"
+```
+
+`allow_commands` only matters together with `write`. The token is never returned by
+`GET /api/config` (only `mcp.token_set`). With the web PIN enabled and no token set,
+`/mcp` answers `401`.
+
 ## Wiring with TOML (signal graphs)
 
 Simple assignments stay in the mapping. Everything that needs a second

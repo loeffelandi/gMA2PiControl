@@ -209,6 +209,7 @@ python3.13 -m venv .venv
 
 * [Configuration reference](docs/configuration.md)
 * [JSON API](docs/api.md)
+* [MCP server for AI agents](docs/mcp.md)
 * [Architecture decisions](docs/adr/README.md)
 
 ## License

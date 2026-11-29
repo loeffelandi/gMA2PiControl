@@ -22,6 +22,13 @@ standardmäßig nicht gesetzt. Nur `/api/health`, `/api/version` und die
 Auth-Endpunkte sind ohne PIN erreichbar. Die PIN ist ein LAN-Schutz, keine
 Internet-Absicherung.
 
+## MCP
+
+`POST /mcp` ist der MCP-Endpunkt für KI-Agenten (Verdrahtung und Belegung lesen,
+prüfen, optional speichern). Er gehört nicht zur `/api/`-Fläche: Token, `Content-Type`
+und `Origin` prüft die Route selbst; `X-Ma2pi-Request` ist nicht nötig. Details,
+Werkzeuge und Schalter: [mcp.md](mcp.md).
+
 ## PIN-Anmeldung
 
 Ist eine PIN konfiguriert, zeigt die Oberfläche eine Sperrseite. Nach
