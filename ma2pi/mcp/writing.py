@@ -40,6 +40,13 @@ def _stale(current: int, given: int) -> str:
     )
 
 
+def check_generation(ctx: ToolContext, given: int) -> None:
+    """Refuse a write that was planned on an older configuration."""
+
+    if given != ctx.store.generation:
+        raise ToolError(_stale(ctx.store.generation, given))
+
+
 async def commit(
     ctx: ToolContext,
     *,
@@ -55,8 +62,7 @@ async def commit(
     if outside:
         raise ToolError(f"Außerhalb dessen, was MCP ändern darf: {', '.join(outside)}")
     store = ctx.store
-    if expected_generation != store.generation:
-        raise ToolError(_stale(store.generation, expected_generation))
+    check_generation(ctx, expected_generation)
     try:
         candidate = store.validate(patch)
     except (ConfigError, ValueError) as exc:

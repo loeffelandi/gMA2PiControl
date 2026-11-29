@@ -80,7 +80,7 @@ def _ports_for(kind: str) -> list[str]:
     return [name for name in _PORT_ORDER if name in allowed]
 
 
-def _devices(ctx: ToolContext) -> list[dict[str, Any]]:
+def device_summaries(ctx: ToolContext) -> list[dict[str, Any]]:
     provider = ctx.app.get(DEVICES_PROVIDER_KEY)
     if provider is not None:
         return provider()
@@ -127,7 +127,7 @@ def _controls(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str
     async def handle(_arguments: dict[str, Any]) -> dict[str, Any]:
         config = ctx.config
         devices = []
-        for summary in _devices(ctx):
+        for summary in device_summaries(ctx):
             name = summary["name"]
             settings = config.mapping.device_banks.get(name)
             led = summary.get("led") if isinstance(summary.get("led"), dict) else None

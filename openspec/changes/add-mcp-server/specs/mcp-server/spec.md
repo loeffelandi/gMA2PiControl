@@ -419,6 +419,11 @@ entfernen. Beide MUST dieselben Merge-Patches erzeugen wie der Geräte-Tab.
 - **WHEN** die gemeinsamen Belegungsfälle der Oberfläche gegen `mapping_assign` und `mapping_clear` geprüft werden
 - **THEN** erzeugen beide in jedem Fall denselben Merge-Patch
 
+#### Scenario: Nichts zu entfernen
+
+- **WHEN** `mapping_clear` ein Control ohne eigenen Eintrag im gewählten Scope entfernen soll
+- **THEN** schreibt das Werkzeug nichts, die Generation bleibt, und die Antwort sagt, dass es nichts zu entfernen gab
+
 ### Requirement: Schreibschalter
 
 `wiring_save_graph`, `wiring_set_enabled`, `wiring_delete_graph`,

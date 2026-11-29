@@ -103,19 +103,24 @@ async def test_tools_list_comes_from_the_registry(client, monkeypatch):
     assert names == ["probe_write"]
 
 
-async def test_registry_lists_the_read_tools_and_one_runs_over_http(client):
+async def test_registry_lists_the_tools_in_order_and_one_runs_over_http(client):
     response = await client.post("/mcp", data=rpc("tools/list"), headers=LEGACY)
     tools = (await response.json())["result"]["tools"]
     assert [tool["name"] for tool in tools] == [
         "ma2pi_status",
         "ma2pi_controls",
         "ma2pi_hardkeys",
+        "mapping_get",
+        "mapping_validate",
+        "mapping_assign",
+        "mapping_clear",
         "wiring_overview",
         "wiring_node_types",
         "wiring_examples",
         "wiring_get_graph",
     ]
-    assert all(tool["annotations"]["readOnlyHint"] for tool in tools)
+    writers = {"mapping_assign", "mapping_clear"}
+    assert {tool["name"] for tool in tools if not tool["annotations"]["readOnlyHint"]} == writers
     call = rpc("tools/call", {"name": "ma2pi_hardkeys", "arguments": {}})
     result = (await (await client.post("/mcp", data=call, headers=LEGACY)).json())["result"]
     assert result["isError"] is False

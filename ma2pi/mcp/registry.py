@@ -6,10 +6,14 @@ from collections.abc import Callable
 
 from .context import ToolContext
 from .protocol import Tool
-from .tools import common_tools, wiring_read_tools
+from .tools import common_tools, mapping_tools, wiring_read_tools
 
 #: One factory per tool group; the order here is the order clients see.
-FACTORIES: tuple[Callable[[ToolContext], list[Tool]], ...] = (common_tools, wiring_read_tools)
+FACTORIES: tuple[Callable[[ToolContext], list[Tool]], ...] = (
+    common_tools,
+    mapping_tools,
+    wiring_read_tools,
+)
 
 
 def build_tools(ctx: ToolContext) -> list[Tool]:

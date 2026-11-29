@@ -23,9 +23,9 @@
 
 - [x] 4.1 Fixture `tests/fixtures/assignment_patches.json`: Fälle aus Konfiguration, Scope, Control und Aktion mit erwarteter Auflösung (Aktion, Ziel, Herkunft, Offset, Konflikt) und erwartetem Patch; `assignment.test.ts` prüft die TypeScript-Seite dagegen. Mindestens: Hardkey global, Bank-Override, Aktion wechseln, Executor mit Bank-Offset, Encoder mit Screen-Encoder, Modifier, Entfernen global und in der Bank, `replace_override_in`. Test: `npm run test` grün.
 - [x] 4.2 `ma2pi/mcp/assignment/`: Auflösung, Prüfung und Patches als Port von `assignment.ts`, jedes Modul unter 600 Zeilen. Test: pytest gegen `assignment_patches.json` und `assignment_golden.json`.
-- [ ] 4.3 `mapping_get` je Gerät und Bank, optional ein Control. Test: geerbter Executor mit Offset, expliziter Bank-Eintrag, unbelegtes Control, unbekanntes Gerät als `isError`.
-- [ ] 4.4 `mapping_validate` mit Vorschau (neue und ersetzte Belegung, verdeckende Bänke, Hinweis auf `mcp.allow_commands`), auch bei `write` aus. Test: schreibt nichts; ungültiges Encoder-Ziel nennt das Feld.
-- [ ] 4.5 `mapping_assign` und `mapping_clear` über den Schreibpfad aus 2.4. Test: Hardkey global; nur diese Bank; Aktion wechseln lässt keine Altfelder; Bank-Eintrag entfernen zeigt wieder das Geerbte; Command ohne `allow_commands` abgelehnt, mit gesetzt; `config`-Ereignis auf dem Bus.
+- [x] 4.3 `mapping_get` je Gerät und Bank, optional ein Control. Test: geerbter Executor mit Offset, expliziter Bank-Eintrag, unbelegtes Control, unbekanntes Gerät als `isError`.
+- [x] 4.4 `mapping_validate` mit Vorschau (neue und ersetzte Belegung, verdeckende Bänke, Hinweis auf `mcp.allow_commands`), auch bei `write` aus. Test: schreibt nichts; ungültiges Encoder-Ziel nennt das Feld.
+- [x] 4.5 `mapping_assign` und `mapping_clear` über den Schreibpfad aus 2.4. Test: Hardkey global; nur diese Bank; Aktion wechseln lässt keine Altfelder; Bank-Eintrag entfernen zeigt wieder das Geerbte; Command ohne `allow_commands` abgelehnt, mit gesetzt; `config`-Ereignis auf dem Bus.
 
 ## 5. Verdrahtung lesen
 

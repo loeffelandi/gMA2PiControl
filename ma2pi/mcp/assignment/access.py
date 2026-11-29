@@ -158,6 +158,20 @@ def layer_of(config: Config | None, device: str, bank: int) -> dict[str, Any] | 
     return None
 
 
+def bank_numbers(config: Config | None, device: str) -> list[int]:
+    """Banks of ``device`` that have a layer in the config, ascending."""
+
+    settings = device_bank_settings(config, device)
+    if settings is None:
+        return []
+    found: set[int] = set()
+    for source in (settings, obj(settings.get("banks")) or {}):
+        for key, layer in source.items():
+            if isinstance(layer, dict) and str(key).isdigit():
+                found.add(int(key))
+    return sorted(found)
+
+
 def _normalize_encoder(entry: Any, fallback_id: int | None = None) -> dict[str, Any] | None:
     raw = obj(entry)
     if raw is None:
