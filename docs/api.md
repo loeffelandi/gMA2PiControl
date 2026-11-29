@@ -279,7 +279,7 @@ gelten:
 | Schlüssel | Bedeutung |
 |---|---|
 | `scope` | `device` (Geräte-Tab), `mapping` (Mapping-Tab), `global` (gemeinsamer Abschnitt), `graph` (Knotenparameter, nur im Knotenkatalog) |
-| `type` | `integer`, `number`, `boolean`, `text`, `enum`, `color-index`, `control-ref`, `note`, `note-list`, `path`, `number-list`, `page-ref`; ein unbekannter Typ wird schreibgeschützt angezeigt |
+| `type` | `integer`, `number`, `boolean`, `text`, `enum`, `color-index`, `control-ref`, `note`, `note-list`, `path`, `number-list`, `page-ref`, `led-level` (Helligkeit 0–127), `device-ref` (Gerätename); ein unbekannter Typ wird schreibgeschützt angezeigt |
 | `min`, `max`, `step` | Grenzen, genau so geprüft wie von der Validierung (inklusive) |
 | `min_exclusive` | `min` selbst ist ungültig (`> min`) |
 | `min_ref` | Pfad eines Feldes, dessen Wert die exklusive Untergrenze bildet (`fast_rate > slow_rate`) |
@@ -290,7 +290,8 @@ gelten:
 | `advanced` | selten gebraucht, standardmäßig eingeklappt |
 | `restart_required` | wirkt erst nach einem Dienstneustart |
 | `nullable` | `null` im Patch entfernt den Schlüssel; es gilt wieder der Default |
-| `symbols` / `ref_kind` | bei `control-ref`: zusätzlich erlaubte Werte (`auto`, `none`) und Art des Ziels (`control`, `modifier`) |
+| `symbols` / `ref_kind` | bei `control-ref`: zusätzlich erlaubte Werte (`auto`, `none`) und Art des Ziels (`control`, `modifier`); bei `device-ref`: `led` = nur Geräte mit LEDs |
+| `led_device` | Gerät, dessen LEDs ein Farb-, Helligkeits- oder LED-Notenfeld meint: Name eines Geschwisterparameters (`device`), `@led` (Gerät der `[led]`-Funktionen) oder `@profile` (Profil im Pfad); die Oberfläche nimmt daraus Palette, Helligkeitsart und Tasten (`led` in `GET /api/devices`) |
 | `key_min`, `key_max`, `key_enum` | Bereich beziehungsweise Werte des dynamischen letzten Pfadsegments (`*`) |
 | `owner` | LED-Funktion, zu der eine Note gehört (eine Note, eine Funktion) |
 | `assignment` | wird über das gemeinsame Zuweisungsmodell bearbeitet, nicht über einen zweiten Schreibpfad |
@@ -312,7 +313,8 @@ der diese Beispiele gegen den Katalog prüft):
     "label": "Farbe im Screen-Modus",
     "help": "Farbindex der Modus-LED, solange die Encoder Screens steuern.",
     "min": 0,
-    "max": 127
+    "max": 127,
+    "led_device": "@led"
   },
   {
     "path": "profiles.*.led_feedback.refresh_interval_ms",
@@ -385,12 +387,30 @@ Verbindung geöffnet wurde.
     "inventory": [ { "id": "fix", "kind": "button" } ],
     "banks": [],
     "logical": ["fix"]
-  }
+  },
+  "led": null
 } ] }
 ```
 
 `detected` ist `null`, wenn das Gerät gerade nicht erkannt wird.
 Encoder-Controls heißen `encoder.<id>`.
+
+`led` beschreibt die LEDs eines Geräts, `null` ohne LEDs:
+
+```json
+{ "protocol": "asl-mk2",
+  "palette": [ { "name": "green", "index": 12, "css": "#00ff00" } ],
+  "notes": null,
+  "levels": "percent",
+  "output": true }
+```
+
+`palette` nennt je Palettenfarbe den Index, den das Gerät sendet
+(beim ASL einschließlich `led_feedback.colors` des Profils), und eine
+Anzeigefarbe. `notes` sind die `led_notes` des Profils (`null`: jede
+Tastennote). `levels` ist `percent` (Helligkeit 0–127 stufenlos) oder `steps`
+(aus, gedimmt unter 64, hell). `output` markiert das Gerät der
+`[led]`-Funktionen.
 
 ### `POST /api/learn/start`
 

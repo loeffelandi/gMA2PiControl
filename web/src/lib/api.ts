@@ -312,6 +312,28 @@ export interface DeviceEntry {
   controls: DeviceControls;
   layout: DeviceLayout | null;
   bank_size: number;
+  /** LED capabilities; `null` for devices without LEDs. */
+  led?: DeviceLed | null;
+}
+
+export interface DeviceLedColor {
+  /** Palette name (`green`, `cto`, …). */
+  name: string;
+  /** Index the device is sent for this colour. */
+  index: number;
+  /** Display colour of the swatch. */
+  css: string;
+}
+
+export interface DeviceLed {
+  protocol: 'asl-mk2' | 'midicraft-v2' | (string & {});
+  palette: DeviceLedColor[];
+  /** Notes with an LED; `null`: every key note of the profile. */
+  notes: number[] | null;
+  /** `percent`: brightness 0–127 is continuous; `steps`: off, dimmed (< 64), bright. */
+  levels: 'percent' | 'steps';
+  /** The device the fixed `[led]` functions drive. */
+  output: boolean;
 }
 
 export interface DeviceLearnStatus {
@@ -366,7 +388,9 @@ export type FieldType =
   | 'control-ref'
   | 'note'
   | 'note-list'
-  | 'path';
+  | 'path'
+  | 'led-level'
+  | 'device-ref';
 
 export type FieldScope = 'device' | 'mapping' | 'global';
 
@@ -398,13 +422,19 @@ export interface FieldSpec {
   nullable?: boolean;
   /** `control-ref`: symbolic values besides a control name. */
   symbols?: string[];
-  ref_kind?: 'control' | 'modifier';
+  /** `control-ref`: what it points at; `device-ref`: `led` = devices with LEDs only. */
+  ref_kind?: 'control' | 'modifier' | 'led';
   binding?: BindingKind;
   key_min?: number;
   key_max?: number;
   key_enum?: string[];
   /** LED function this note belongs to. */
   owner?: string;
+  /**
+   * Device whose LEDs a colour, level or LED-note field addresses: a sibling
+   * parameter (`device`), `@led` (the `[led]` device) or `@profile` (profile in the path).
+   */
+  led_device?: string;
   /** Edited through the shared assignment model. */
   assignment?: boolean;
   /** Superseded by the signal graph; still read, but never offered as an input. */

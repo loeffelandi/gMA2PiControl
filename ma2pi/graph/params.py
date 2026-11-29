@@ -54,7 +54,7 @@ def check_param(spec: FieldSpec, value: Any, path: str) -> None:
     """Raise ``ConfigError(path, ...)`` unless ``value`` fits ``spec``."""
 
     kind = spec.type
-    if kind == "integer":
+    if kind in ("integer", "color-index", "led-level"):
         if isinstance(value, bool) or not isinstance(value, int):
             raise ConfigError(path, "muss eine ganze Zahl sein")
         _number(spec, value, path)
@@ -77,7 +77,7 @@ def check_param(spec: FieldSpec, value: Any, path: str) -> None:
             raise ConfigError(path, "muss eine nicht leere Liste von Zahlen sein")
         for index, item in enumerate(value):
             _number(spec, item, f"{path}[{index}]")
-    elif kind in ("text", "control-ref", "color-index"):
+    elif kind in ("text", "control-ref", "device-ref"):
         if not isinstance(value, str) or (not value.strip() and spec.default != ""):
             raise ConfigError(path, "muss eine nicht leere Zeichenkette sein")
     elif kind == "note":

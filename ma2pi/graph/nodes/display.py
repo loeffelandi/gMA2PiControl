@@ -53,12 +53,12 @@ def _check_status_name(params, ctx) -> None:
 LED = NodeType(
     "led.set", _CATEGORY, DISPLAY, "LED", "Steuert eine LED eines Geräts über dessen LED-Protokoll; on wählt den Zustand.",
     params=(
-        param("device", "text", None, "Gerät", "Gerät mit LED-Protokoll"),
-        param("note", "integer", None, "Note", "MIDI-Note der LED", min=lim.LED_NOTE_MIN, max=lim.LED_NOTE_MAX),
-        param("color_on", "integer", 127, "Farbe an", "Farbindex im Zustand an", min=lim.LED_COLOR_MIN, max=lim.LED_COLOR_MAX),
-        param("color_off", "integer", 0, "Farbe aus", "Farbindex im Zustand aus", min=lim.LED_COLOR_MIN, max=lim.LED_COLOR_MAX),
-        param("level_on", "integer", 127, "Helligkeit an", "Helligkeit im Zustand an", min=lim.LED_LEVEL_MIN, max=lim.LED_LEVEL_MAX),
-        param("level_off", "integer", 0, "Helligkeit aus", "Helligkeit im Zustand aus", min=lim.LED_LEVEL_MIN, max=lim.LED_LEVEL_MAX),
+        param("device", "device-ref", None, "Gerät", "Gerät mit LEDs", ref_kind="led"),
+        param("note", "note", None, "LED", "Taste, deren LED der Knoten steuert", min=lim.LED_NOTE_MIN, max=lim.LED_NOTE_MAX, led_device="device"),
+        param("color_on", "color-index", 127, "Farbe an", "Farbe im Zustand an", min=lim.LED_COLOR_MIN, max=lim.LED_COLOR_MAX, led_device="device"),
+        param("color_off", "color-index", 0, "Farbe aus", "Farbe im Zustand aus", min=lim.LED_COLOR_MIN, max=lim.LED_COLOR_MAX, led_device="device"),
+        param("level_on", "led-level", 127, "Helligkeit an", "Helligkeit im Zustand an", min=lim.LED_LEVEL_MIN, max=lim.LED_LEVEL_MAX, led_device="device"),
+        param("level_off", "led-level", 0, "Helligkeit aus", "Helligkeit im Zustand aus", min=lim.LED_LEVEL_MIN, max=lim.LED_LEVEL_MAX, led_device="device"),
     ),
     ports=(
         PortRule("on", IN, BOOL, required=True),

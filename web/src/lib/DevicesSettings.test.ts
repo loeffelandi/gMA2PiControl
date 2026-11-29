@@ -90,9 +90,9 @@ describe('ASL-LED section', () => {
     expect(screen.getByTestId('gate-led.fine')).toBeTruthy();
     expect(screen.getByTestId('field-led.brightness').getAttribute('data-inactive')).toBe('true');
     expect(screen.getByTestId('field-led.enabled').getAttribute('data-inactive')).toBe('false');
-    await fireEvent.input(input('led.brightness'), { target: { value: '60' } });
+    await fireEvent.input(input('led.brightness'), { target: { value: '50' } });
     await save();
-    await waitFor(() => expect(daemon.patches()).toEqual([{ led: { brightness: 60 } }]));
+    await waitFor(() => expect(daemon.patches()).toEqual([{ led: { brightness: 64 } }]));
   });
 
   it('lifts the explanation once the output is switched on in the draft', async () => {

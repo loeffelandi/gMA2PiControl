@@ -10,24 +10,27 @@ _D = LedSettings()
 _DEVICE = "device"
 
 
+_LED = "@led"
+
+
 def _note(name: str, default: int, owner: str, label: str, help_: str, group: str) -> FieldSpec:
     return FieldSpec(
         f"led.{name}", group, _DEVICE, "note", default, label, help_,
-        min=lim.LED_NOTE_MIN, max=lim.LED_NOTE_MAX, owner=owner,
+        min=lim.LED_NOTE_MIN, max=lim.LED_NOTE_MAX, owner=owner, led_device=_LED,
     )
 
 
 def _color(name: str, default: int, label: str, help_: str, group: str) -> FieldSpec:
     return FieldSpec(
         f"led.{name}", group, _DEVICE, "color-index", default, label, help_,
-        min=lim.LED_COLOR_MIN, max=lim.LED_COLOR_MAX,
+        min=lim.LED_COLOR_MIN, max=lim.LED_COLOR_MAX, led_device=_LED,
     )
 
 
 def _level(name: str, default: int, label: str, help_: str, group: str) -> FieldSpec:
     return FieldSpec(
-        f"led.{name}", group, _DEVICE, "integer", default, label, help_,
-        min=lim.LED_LEVEL_MIN, max=lim.LED_LEVEL_MAX, step=1,
+        f"led.{name}", group, _DEVICE, "led-level", default, label, help_,
+        min=lim.LED_LEVEL_MIN, max=lim.LED_LEVEL_MAX, step=1, led_device=_LED,
     )
 
 
@@ -49,9 +52,9 @@ LED_FIELDS: tuple[FieldSpec, ...] = (
         "dieses Abschnitts ohne Wirkung.",
     ),
     FieldSpec(
-        "led.device", MODE, _DEVICE, "text", _D.device, "LED-Gerät",
-        "Name des MIDI-Geräts, an das die LED-Noten gehen. Bei mehreren MIDI-Geräten Pflicht.",
-        nullable=True,
+        "led.device", MODE, _DEVICE, "device-ref", _D.device, "LED-Gerät",
+        "MIDI-Gerät, an das die LED-Noten gehen. Bei mehreren MIDI-Geräten Pflicht.",
+        nullable=True, ref_kind="led",
     ),
     _note("note", _D.note, MODE, "Modus-LED: Note", "MIDI-Note der Modus-LED (Encoder- und Screen-Modus).", MODE),
     _color("attribute_color", _D.attribute_color, "Farbe im Attribut-Modus", "Farbindex der Modus-LED, solange die Encoder Attribute steuern.", MODE),

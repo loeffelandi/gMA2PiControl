@@ -40,19 +40,19 @@ PROFILE_FIELDS: tuple[FieldSpec, ...] = (
         unit="ms", advanced=True,
     ),
     FieldSpec(
-        f"{_PREFIX}.bright_level", _GROUP, "device", "integer", _D.bright_level, "Helligkeit hell",
+        f"{_PREFIX}.bright_level", _GROUP, "device", "led-level", _D.bright_level, "Helligkeit hell",
         "Helligkeit einer leuchtenden LED (nur ASL MK2).",
-        min=lim.LED_LEVEL_MIN, max=lim.LED_LEVEL_MAX, step=1, visible_when=_ASL,
+        min=lim.LED_LEVEL_MIN, max=lim.LED_LEVEL_MAX, step=1, visible_when=_ASL, led_device="@profile",
     ),
     FieldSpec(
-        f"{_PREFIX}.dark_level", _GROUP, "device", "integer", _D.dark_level, "Helligkeit gedimmt",
+        f"{_PREFIX}.dark_level", _GROUP, "device", "led-level", _D.dark_level, "Helligkeit gedimmt",
         "Helligkeit einer gedimmten LED (nur ASL MK2).",
-        min=lim.LED_LEVEL_MIN, max=lim.LED_LEVEL_MAX, step=1, visible_when=_ASL,
+        min=lim.LED_LEVEL_MIN, max=lim.LED_LEVEL_MAX, step=1, visible_when=_ASL, led_device="@profile",
     ),
     FieldSpec(
         f"{_PREFIX}.colors.*", _GROUP, "device", "color-index", None, "Farbindex je Palettenfarbe",
         "Überschreibt den Farbindex einer Palettenfarbe (nur ASL MK2).",
         min=lim.LED_COLOR_MIN, max=lim.LED_COLOR_MAX, visible_when=_ASL, nullable=True,
-        key_enum=tuple(PALETTE), advanced=True,
+        key_enum=tuple(PALETTE), advanced=True, led_device="@profile",
     ),
 )

@@ -7,8 +7,11 @@ from dataclasses import asdict
 from typing import Any, Iterable
 
 from ..config import AppConfig, DeviceConfig, ProfileConfig
+from ..feedback.encoders import ASL_DEFAULT_COLORS
+from ..graph.leds import led_device, led_protocol
 from ..hid_input import DeviceInfo, device_matches, list_devices
 from ..midi_input import list_midi_devices
+from ..palette import PALETTE, PALETTE_RGB
 
 LOGGER = logging.getLogger("ma2pi.web.devices")
 
@@ -118,6 +121,42 @@ def _layout(config: AppConfig, device: DeviceConfig) -> dict[str, Any] | None:
     }
 
 
+def _asl_css(index: int) -> str:
+    """Display colour of an ASL index (2 bits per channel, like the UI preview)."""
+
+    def channel(shift: int) -> int:
+        return ((index >> shift) & 3) * 85
+
+    return f"#{channel(4):02x}{channel(2):02x}{channel(0):02x}"
+
+
+def _led(config: AppConfig, name: str, profile: ProfileConfig) -> dict[str, Any] | None:
+    """LED capabilities of a device as the colour, level and LED fields need them."""
+
+    protocol = led_protocol(config, name)
+    if protocol is None:
+        return None
+    feedback = profile.led_feedback
+    if protocol == "asl-mk2":
+        table = {**ASL_DEFAULT_COLORS, **dict(feedback.colors if feedback else ())}
+        palette = [{"name": color, "index": table[color], "css": _asl_css(table[color])} for color in PALETTE]
+        levels = "percent"
+    else:
+        palette = [
+            {"name": color, "index": index, "css": "#{:02x}{:02x}{:02x}".format(*PALETTE_RGB[color])}
+            for index, color in enumerate(PALETTE)
+        ]
+        levels = "steps"
+    notes = list(feedback.notes) if feedback is not None and feedback.notes is not None else None
+    return {
+        "protocol": protocol,
+        "palette": palette,
+        "notes": notes,
+        "levels": levels,
+        "output": name == led_device(config),
+    }
+
+
 def _detected(info: DeviceInfo) -> dict[str, Any]:
     return {
         "path": info.path,
@@ -140,6 +179,7 @@ def _entry(
     *,
     layout: dict[str, Any] | None = None,
     bank_size: int = 1,
+    led: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     return {
         "name": name,
@@ -153,6 +193,7 @@ def _entry(
         "controls": _controls(profile),
         "layout": layout,
         "bank_size": bank_size,
+        "led": led,
     }
 
 
@@ -194,6 +235,7 @@ def device_summary(
                 match,
                 layout=_layout(config, device),
                 bank_size=_bank_size(config, name, profile),
+                led=_led(config, name, profile),
             )
         )
     return result

@@ -55,7 +55,7 @@ CONTROL = NodeType(
     "Ereignisse eines Controls: Taste (held, pressed, released), relativer Encoder (delta) oder absolutes Control (value).",
     params=(
         param("control", "control-ref", None, "Control", "Logischer Name des Controls", ref_kind="control"),
-        param("device", "text", "", "Gerät", "Nur Ereignisse dieses Geräts; leer = jedes Gerät"),
+        param("device", "device-ref", "", "Gerät", "Nur Ereignisse dieses Geräts; leer = jedes Gerät"),
         param("bank", "integer", 0, "Bank", "Nur Ereignisse dieser Bank; 0 = jede Bank", min=0, max=64),
         param("consume", "boolean", False, "Übernehmen", "Das Control gehört dem Graphen; Playback-Router und Mapping sehen es nicht mehr"),
     ),

@@ -83,7 +83,7 @@ def _rejected(make_config, spec: FieldSpec, value: Any) -> None:
     assert info.value.path.startswith(_concrete(spec)), info.value
 
 
-_BOUNDED = [spec for spec in CATALOG if spec.type in {"integer", "number", "note", "color-index"}]
+_BOUNDED = [spec for spec in CATALOG if spec.type in {"integer", "number", "note", "color-index", "led-level"}]
 _ids = lambda spec: spec.path  # noqa: E731
 
 
@@ -156,10 +156,13 @@ def test_note_lists_take_profile_notes_only(make_config, spec):
 @pytest.mark.parametrize("spec", [s for s in CATALOG if s.type == "text"], ids=_ids)
 def test_text_fields_take_strings_only(make_config, spec):
     _rejected(make_config, spec, 5)
-    if spec.path == "led.device":
-        _accepted(make_config, spec, PROFILE)
-    else:
-        _accepted(make_config, spec, "127.0.0.1")
+    _accepted(make_config, spec, "127.0.0.1")
+
+
+@pytest.mark.parametrize("spec", [s for s in CATALOG if s.type == "device-ref"], ids=_ids)
+def test_device_refs_take_strings_only(make_config, spec):
+    _rejected(make_config, spec, 5)
+    _accepted(make_config, spec, PROFILE)
 
 
 # ---- defaults ---------------------------------------------------------------

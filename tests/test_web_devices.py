@@ -74,6 +74,29 @@ def test_device_summary_contains_controls_and_detection(config):
     assert inventory["mc_encoder_1"]["kind"] == "encoder"
 
 
+def test_led_capabilities_per_device(config):
+    by_name = {entry["name"]: entry for entry in device_summary(config)}
+
+    assert by_name["cherry-g86"]["led"] is None
+    asl = by_name["asl-mk2-e4b3"]["led"]
+    assert (asl["protocol"], asl["levels"], asl["output"]) == ("asl-mk2", "percent", True)
+    assert {"name": "green", "index": 12, "css": "#00ff00"} in asl["palette"]
+    midicraft = by_name["midicraft-enc"]["led"]
+    assert (midicraft["protocol"], midicraft["levels"], midicraft["output"]) == ("midicraft-v2", "steps", False)
+    assert [entry["index"] for entry in midicraft["palette"]] == list(range(15))
+    assert midicraft["notes"]
+
+
+def test_asl_palette_follows_profile_colours(make_config):
+    def mutate(data):
+        data["profiles"]["asl-mk2-e4b3"]["led_feedback"] = {"protocol": "asl-mk2", "colors": {"green": 8}}
+
+    by_name = {entry["name"]: entry for entry in device_summary(make_config(mutate))}
+    palette = {entry["name"]: entry["index"] for entry in by_name["asl-mk2-e4b3"]["led"]["palette"]}
+    assert palette["green"] == 8
+    assert palette["red"] == 48
+
+
 def test_device_summary_without_detection(config):
     devices = device_summary(config)
     assert all(entry["detected"] is None for entry in devices)

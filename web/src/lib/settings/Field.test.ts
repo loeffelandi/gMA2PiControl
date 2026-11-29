@@ -15,36 +15,36 @@ function setup(spec: FieldSpec, value: unknown, extra: Record<string, unknown> =
 const input = (path: string) => document.getElementById(`field-${path.replaceAll('.', '-')}`)!;
 
 describe('integer', () => {
-  const spec = specOf('led.brightness');
+  const spec = specOf('led.color_channel');
 
   it('publishes the catalog bounds on the input', () => {
-    const { path } = setup(spec, 127);
+    const { path } = setup(spec, 2);
     const element = input(path) as HTMLInputElement;
-    expect(element.min).toBe('0');
-    expect(element.max).toBe('127');
-    expect(element.value).toBe('127');
+    expect(element.min).toBe('1');
+    expect(element.max).toBe('16');
+    expect(element.value).toBe('2');
   });
 
   it('reports a value above the maximum and still hands it on', async () => {
-    const { onchange, path } = setup(spec, 127);
-    await fireEvent.input(input(path), { target: { value: '200' } });
-    expect(onchange).toHaveBeenLastCalledWith(200);
+    const { onchange, path } = setup(spec, 2);
+    await fireEvent.input(input(path), { target: { value: '20' } });
+    expect(onchange).toHaveBeenLastCalledWith(20);
   });
 
   it('shows the range message for an out-of-range value', () => {
-    setup(spec, 200);
-    expect(screen.getByRole('alert').textContent).toBe('muss zwischen 0 und 127 liegen');
+    setup(spec, 20);
+    expect(screen.getByRole('alert').textContent).toBe('muss zwischen 1 und 16 liegen');
   });
 
   it('shows no message at the bounds', () => {
-    setup(spec, 0);
+    setup(spec, 1);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('flags a fraction and an empty value', async () => {
     const { rerender } = setup(spec, 1.5);
     expect(screen.getByRole('alert').textContent).toBe('muss eine ganze Zahl sein');
-    await rerender({ spec, path: 'led.brightness', value: '', stored: 1, onchange: vi.fn() });
+    await rerender({ spec, path: 'led.color_channel', value: '', stored: 1, onchange: vi.fn() });
     expect(screen.getByRole('alert').textContent).toBe('muss eine ganze Zahl sein');
   });
 
@@ -94,11 +94,11 @@ describe('boolean', () => {
 });
 
 describe('text and path', () => {
-  it('turns an emptied nullable text into null', async () => {
-    const spec = specOf('led.device');
-    const { onchange, path } = setup(spec, 'asl');
+  it('turns an emptied text into an empty string', async () => {
+    const spec = specOf('web.bind');
+    const { onchange, path } = setup(spec, '0.0.0.0');
     await fireEvent.input(input(path), { target: { value: '' } });
-    expect(onchange).toHaveBeenLastCalledWith(null);
+    expect(onchange).toHaveBeenLastCalledWith('');
   });
 
   it('passes typed text on', async () => {
@@ -300,11 +300,11 @@ describe('field chrome', () => {
 
 describe('inactive field', () => {
   it('stays editable but is marked as without effect', async () => {
-    const spec = specOf('led.brightness');
-    const { onchange, path } = setup(spec, 100, { inactive: true });
+    const spec = specOf('led.color_channel');
+    const { onchange, path } = setup(spec, 2, { inactive: true });
     expect(screen.getByText('ohne Wirkung')).toBeTruthy();
-    await fireEvent.input(input(path), { target: { value: '90' } });
-    expect(onchange).toHaveBeenLastCalledWith(90);
+    await fireEvent.input(input(path), { target: { value: '3' } });
+    expect(onchange).toHaveBeenLastCalledWith(3);
   });
 
   it('does not reject an unknown control unless asked to', () => {

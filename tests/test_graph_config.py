@@ -183,6 +183,28 @@ def test_led_note_collisions_name_both_users(make_config):
         graph_config(make_config, {"g": make_graph(nodes, wires)})
 
 
+@pytest.mark.parametrize(
+    "param,value,message",
+    [("color_on", "green", "ganze Zahl"), ("color_on", 128, "höchstens 127"), ("level_off", 1.5, "ganze Zahl"), ("device", 3, "Zeichenkette")],
+)
+def test_led_params_keep_their_stored_shape(make_config, param, value, message):
+    led = {"type": "led.set", "device": "asl-mk2-e4b3", "note": 40, param: value}
+    nodes = {"c": {"type": "input.constant"}, "l": led}
+    with pytest.raises(ConfigError, match=rf"graphs\.g\.nodes\.l\.{param}.*{message}"):
+        graph_config(make_config, {"g": make_graph(nodes, {"l.on": "c.out"})})
+
+
+def test_led_node_fields_name_their_device():
+    params = {spec.path: spec for spec in NODE_TYPES["led.set"].params}
+    assert params["device"].type == "device-ref" and params["device"].ref_kind == "led"
+    assert {name: params[name].type for name in ("note", "color_on", "level_on")} == {
+        "note": "note",
+        "color_on": "color-index",
+        "level_on": "led-level",
+    }
+    assert {params[name].led_device for name in ("note", "color_on", "color_off", "level_on", "level_off")} == {"device"}
+
+
 def test_led_note_taken_by_executor_feedback(make_config):
     base = make_config()
     from ma2pi.feedback.targets import build_feedback_targets

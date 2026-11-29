@@ -1,17 +1,31 @@
 <script lang="ts">
+  import type { LedKey } from '../leds';
   import type { FieldProps } from '../types';
   import { typedText } from './typed.svelte';
 
   interface Props extends FieldProps {
     /** Text naming who else uses this note (one note, one function). */
     conflict?: string | null;
+    /** Keys with an LED on the addressed device; with them the field picks a key. */
+    keys?: readonly LedKey[] | null;
   }
 
-  let { spec, id, value, invalid = false, disabled = false, onchange, conflict = null }: Props =
-    $props();
+  let {
+    spec,
+    id,
+    value,
+    invalid = false,
+    disabled = false,
+    onchange,
+    conflict = null,
+    keys = null,
+  }: Props = $props();
 
   const typing = typedText(() => value);
   const shown = $derived(typing.text ?? (typeof value === 'number' ? String(value) : ''));
+  const loose = $derived(
+    keys !== null && typeof value === 'number' && !keys.some((key) => key.note === value),
+  );
 
   function handle(event: Event): void {
     const text = (event.currentTarget as HTMLInputElement).value;
@@ -20,23 +34,43 @@
     typing.typed(text, next);
     onchange(next);
   }
+
+  function keyText(key: LedKey): string {
+    return key.label ? `${key.label} · ${key.control}` : key.control;
+  }
 </script>
 
 <span class="note">
-  <input
-    {id}
-    type="number"
-    inputmode="numeric"
-    min={spec.min}
-    max={spec.max}
-    step="1"
-    value={shown}
-    {disabled}
-    aria-invalid={invalid || conflict !== null}
-    onblur={typing.settle}
-    oninput={handle}
-  />
-  <span class="label">MIDI-Note</span>
+  {#if keys}
+    <select
+      {id}
+      value={typeof value === 'number' ? value : ''}
+      {disabled}
+      aria-invalid={invalid || conflict !== null}
+      onchange={(event) => onchange(Number(event.currentTarget.value))}
+    >
+      {#if typeof value !== 'number'}<option value="" disabled>Taste wählen…</option>{/if}
+      {#each keys as key (key.note)}
+        <option value={key.note} title={`Note ${key.note}`}>{keyText(key)}</option>
+      {/each}
+      {#if loose}<option value={value as number}>Note {value}</option>{/if}
+    </select>
+  {:else}
+    <input
+      {id}
+      type="number"
+      inputmode="numeric"
+      min={spec.min}
+      max={spec.max}
+      step="1"
+      value={shown}
+      {disabled}
+      aria-invalid={invalid || conflict !== null}
+      onblur={typing.settle}
+      oninput={handle}
+    />
+    <span class="label">MIDI-Note</span>
+  {/if}
   {#if conflict}<span class="conflict" role="status" data-testid="note-conflict">{conflict}</span>{/if}
 </span>
 

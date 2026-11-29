@@ -1,8 +1,10 @@
 <script lang="ts">
-  import type { FieldSpec } from '../api';
+  import type { DeviceEntry, FieldSpec } from '../api';
   import { equalValues } from './draft';
   import ColorField from './fields/ColorField.svelte';
   import ControlRefField from './fields/ControlRefField.svelte';
+  import DeviceField from './fields/DeviceField.svelte';
+  import LevelField from './fields/LevelField.svelte';
   import NoteField from './fields/NoteField.svelte';
   import NoteListField from './fields/NoteListField.svelte';
   import NumberField from './fields/NumberField.svelte';
@@ -13,6 +15,7 @@
   import SelectField from './fields/SelectField.svelte';
   import TextField from './fields/TextField.svelte';
   import ToggleField from './fields/ToggleField.svelte';
+  import { ledDeviceOf, ledKeys, useDevices } from './leds';
   import type { ControlOption } from './types';
   import { validateValue } from './validate';
 
@@ -45,6 +48,10 @@
     inactive?: boolean;
     /** Flag control names that are not in `controls` (else the daemon decides). */
     strictControls?: boolean;
+    /** Values of the sibling fields (node parameters), for `led_device`. */
+    siblings?: Record<string, unknown>;
+    /** Configured devices; defaults to the ones `provideDevices` makes available. */
+    devices?: readonly DeviceEntry[];
     onchange: (value: unknown) => void;
     onreset?: () => void;
   }
@@ -66,9 +73,17 @@
     availableNotes = [],
     inactive = false,
     strictControls = false,
+    siblings = {},
+    devices,
     onchange,
     onreset,
   }: Props = $props();
+
+  const contextDevices = useDevices();
+  const known = $derived(devices ?? contextDevices());
+  const ledDevice = $derived(ledDeviceOf(spec, known, { path, siblings }));
+  const led = $derived(ledDevice?.led ?? null);
+  const keys = $derived(ledDevice && led && spec.type === 'note' ? ledKeys(ledDevice, led) : null);
 
   let helpOpen = $state(false);
   const id = $derived(`field-${path.replaceAll('.', '-')}`);
@@ -135,11 +150,15 @@
     {:else if spec.type === 'enum'}
       <SelectField {...shared} />
     {:else if spec.type === 'color-index'}
-      <ColorField {...shared} {colorNames} />
+      <ColorField {...shared} {colorNames} {led} />
+    {:else if spec.type === 'led-level'}
+      <LevelField {...shared} {led} />
+    {:else if spec.type === 'device-ref'}
+      <DeviceField {...shared} devices={known} />
     {:else if spec.type === 'control-ref'}
       <ControlRefField {...shared} {controls} {resolved} />
     {:else if spec.type === 'note'}
-      <NoteField {...shared} conflict={noteConflict} />
+      <NoteField {...shared} conflict={noteConflict} {keys} />
     {:else if spec.type === 'page-ref'}
       <PageRefField {...shared} />
     {:else if spec.type === 'number-list'}

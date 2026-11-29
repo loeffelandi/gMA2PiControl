@@ -19,10 +19,11 @@
       "path": "led.device",
       "group": "led.mode",
       "scope": "device",
-      "type": "text",
+      "type": "device-ref",
       "default": null,
       "label": "LED-Gerät",
-      "help": "Name des MIDI-Geräts, an das die LED-Noten gehen. Bei mehreren MIDI-Geräten Pflicht.",
+      "help": "MIDI-Gerät, an das die LED-Noten gehen. Bei mehreren MIDI-Geräten Pflicht.",
+      "ref_kind": "led",
       "nullable": true
     },
     {
@@ -35,7 +36,8 @@
       "help": "MIDI-Note der Modus-LED (Encoder- und Screen-Modus).",
       "min": 1,
       "max": 127,
-      "owner": "led.mode"
+      "owner": "led.mode",
+      "led_device": "@led"
     },
     {
       "path": "led.attribute_color",
@@ -46,7 +48,8 @@
       "label": "Farbe im Attribut-Modus",
       "help": "Farbindex der Modus-LED, solange die Encoder Attribute steuern.",
       "min": 0,
-      "max": 127
+      "max": 127,
+      "led_device": "@led"
     },
     {
       "path": "led.screen_color",
@@ -57,19 +60,21 @@
       "label": "Farbe im Screen-Modus",
       "help": "Farbindex der Modus-LED, solange die Encoder Screens steuern.",
       "min": 0,
-      "max": 127
+      "max": 127,
+      "led_device": "@led"
     },
     {
       "path": "led.brightness",
       "group": "led.mode",
       "scope": "device",
-      "type": "integer",
+      "type": "led-level",
       "default": 127,
       "label": "Helligkeit der Modus-LED",
       "help": "Helligkeit (Velocity) der Modus-LED.",
       "min": 0,
       "max": 127,
-      "step": 1
+      "step": 1,
+      "led_device": "@led"
     },
     {
       "path": "led.brightness_channel",
@@ -107,7 +112,8 @@
       "help": "MIDI-Note der Nipple-LED.",
       "min": 1,
       "max": 127,
-      "owner": "led.nipple"
+      "owner": "led.nipple",
+      "led_device": "@led"
     },
     {
       "path": "led.nipple_idle_color",
@@ -118,19 +124,21 @@
       "label": "Nipple: Farbe in Ruhe",
       "help": "Farbindex der Nipple-LED ohne Druck.",
       "min": 0,
-      "max": 127
+      "max": 127,
+      "led_device": "@led"
     },
     {
       "path": "led.nipple_idle_brightness",
       "group": "led.nipple",
       "scope": "device",
-      "type": "integer",
+      "type": "led-level",
       "default": 25,
       "label": "Nipple: Helligkeit in Ruhe",
       "help": "Helligkeit der Nipple-LED ohne Druck.",
       "min": 0,
       "max": 127,
-      "step": 1
+      "step": 1,
+      "led_device": "@led"
     },
     {
       "path": "led.nipple_pressed_color",
@@ -141,19 +149,21 @@
       "label": "Nipple: Farbe gedrückt",
       "help": "Farbindex der Nipple-LED bei Druck.",
       "min": 0,
-      "max": 127
+      "max": 127,
+      "led_device": "@led"
     },
     {
       "path": "led.nipple_pressed_brightness",
       "group": "led.nipple",
       "scope": "device",
-      "type": "integer",
+      "type": "led-level",
       "default": 127,
       "label": "Nipple: Helligkeit gedrückt",
       "help": "Helligkeit der Nipple-LED bei Druck.",
       "min": 0,
       "max": 127,
-      "step": 1
+      "step": 1,
+      "led_device": "@led"
     },
     {
       "path": "led.nipple_control",
@@ -181,7 +191,8 @@
       "help": "MIDI-Note der Fine-LED.",
       "min": 1,
       "max": 127,
-      "owner": "led.fine"
+      "owner": "led.fine",
+      "led_device": "@led"
     },
     {
       "path": "led.fine_color",
@@ -192,31 +203,34 @@
       "label": "Fine: Farbe",
       "help": "Farbindex der Fine-LED.",
       "min": 0,
-      "max": 127
+      "max": 127,
+      "led_device": "@led"
     },
     {
       "path": "led.fine_idle_brightness",
       "group": "led.fine",
       "scope": "device",
-      "type": "integer",
+      "type": "led-level",
       "default": 25,
       "label": "Fine: Helligkeit in Ruhe",
       "help": "Helligkeit der Fine-LED, solange der Fine-Modifier nicht gehalten wird.",
       "min": 0,
       "max": 127,
-      "step": 1
+      "step": 1,
+      "led_device": "@led"
     },
     {
       "path": "led.fine_pressed_brightness",
       "group": "led.fine",
       "scope": "device",
-      "type": "integer",
+      "type": "led-level",
       "default": 127,
       "label": "Fine: Helligkeit gehalten",
       "help": "Helligkeit der Fine-LED, solange der Fine-Modifier gehalten wird.",
       "min": 0,
       "max": 127,
-      "step": 1
+      "step": 1,
+      "led_device": "@led"
     },
     {
       "path": "led.fine_control",
@@ -360,7 +374,7 @@
       "path": "profiles.*.led_feedback.bright_level",
       "group": "profile.led_feedback",
       "scope": "device",
-      "type": "integer",
+      "type": "led-level",
       "default": 127,
       "label": "Helligkeit hell",
       "help": "Helligkeit einer leuchtenden LED (nur ASL MK2).",
@@ -370,13 +384,14 @@
       "visible_when": {
         "key": "protocol",
         "equals": "asl-mk2"
-      }
+      },
+      "led_device": "@profile"
     },
     {
       "path": "profiles.*.led_feedback.dark_level",
       "group": "profile.led_feedback",
       "scope": "device",
-      "type": "integer",
+      "type": "led-level",
       "default": 25,
       "label": "Helligkeit gedimmt",
       "help": "Helligkeit einer gedimmten LED (nur ASL MK2).",
@@ -386,7 +401,8 @@
       "visible_when": {
         "key": "protocol",
         "equals": "asl-mk2"
-      }
+      },
+      "led_device": "@profile"
     },
     {
       "path": "profiles.*.led_feedback.colors.*",
@@ -419,6 +435,7 @@
         "cto",
         "ctb"
       ],
+      "led_device": "@profile",
       "advanced": true,
       "nullable": true
     },

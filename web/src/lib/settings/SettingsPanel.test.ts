@@ -37,7 +37,8 @@ describe('catalog-driven sections', () => {
   it('shows a field with catalog bounds, default hint and help', async () => {
     await mount();
     const brightness = input('led.brightness');
-    expect(brightness.max).toBe('127');
+    expect(brightness.max).toBe('100');
+    expect(within(screen.getByTestId('field-led.brightness')).getByTestId('level-percent').textContent).toBe('100 %');
     expect(screen.queryByText(specOf('led.brightness').help)).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Hilfe zu Helligkeit der Modus-LED' }));
     expect(screen.getByText(specOf('led.brightness').help)).toBeTruthy();
@@ -126,12 +127,12 @@ describe('search', () => {
 describe('draft and save', () => {
   it('sends only the changed leaf', async () => {
     const { daemon } = await mount();
-    await fireEvent.input(input('led.brightness'), { target: { value: '90' } });
+    await fireEvent.input(input('led.brightness'), { target: { value: '50' } });
     expect(screen.getByTestId('unsaved-test').textContent).toContain('1 ungespeicherte Änderung');
     await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-    await waitFor(() => expect(daemon.patches()).toEqual([{ led: { brightness: 90 } }]));
+    await waitFor(() => expect(daemon.patches()).toEqual([{ led: { brightness: 64 } }]));
     await waitFor(() => expect(screen.queryByTestId('unsaved-test')).toBeNull());
-    expect(daemon.config().led).toEqual({ enabled: true, screen_color: 8, brightness: 90 });
+    expect(daemon.config().led).toEqual({ enabled: true, screen_color: 8, brightness: 64 });
   });
 
   it('removes the key when a field is reset to its default', async () => {
@@ -149,7 +150,7 @@ describe('draft and save', () => {
     await fireEvent.input(input('led.brightness'), { target: { value: '90' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
     expect(screen.queryByTestId('unsaved-test')).toBeNull();
-    expect(input('led.brightness').value).toBe('127');
+    expect(input('led.brightness').value).toBe('100');
     expect(daemon.patches()).toEqual([]);
   });
 
@@ -164,11 +165,11 @@ describe('draft and save', () => {
 
   it('does not send a value the catalog already rules out', async () => {
     const { daemon } = await mount();
-    await fireEvent.input(input('led.brightness'), { target: { value: '200' } });
+    await fireEvent.input(input('led.color_channel'), { target: { value: '20' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     expect(daemon.patches()).toEqual([]);
     expect(screen.getByText('Bitte die markierten Felder korrigieren.')).toBeTruthy();
-    expect(screen.getByTestId('error-led.brightness').textContent).toBe('muss zwischen 0 und 127 liegen');
+    expect(screen.getByTestId('error-led.color_channel').textContent).toBe('muss zwischen 1 und 16 liegen');
   });
 });
 
@@ -213,11 +214,11 @@ describe('backend answers', () => {
 
   it('forgets a draft that another save already made true', async () => {
     const { store, daemon } = await mount();
-    await fireEvent.input(input('led.brightness'), { target: { value: '90' } });
+    await fireEvent.input(input('led.brightness'), { target: { value: '50' } });
     expect(screen.getByTestId('unsaved-test')).toBeTruthy();
-    await store.save({ led: { brightness: 90 } });
+    await store.save({ led: { brightness: 64 } });
     await waitFor(() => expect(screen.queryByTestId('unsaved-test')).toBeNull());
-    expect(daemon.patches()).toEqual([{ led: { brightness: 90 } }]);
+    expect(daemon.patches()).toEqual([{ led: { brightness: 64 } }]);
   });
 
   it('reports a stale draft as a conflict and does not overwrite the newer config', async () => {

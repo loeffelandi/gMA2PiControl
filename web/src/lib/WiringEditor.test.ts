@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import WiringPage from './WiringPage.svelte';
 import { ConfigStore } from './configStore.svelte';
-import { ApiError } from './api';
+import { ApiError, type DeviceEntry } from './api';
 import { PORTS_TOP } from './graph/layout';
 import { baseConfig, fakeDaemon, fakeStatus, midicraft } from './testing';
 
@@ -21,14 +21,14 @@ const wiring = {
   wires: { 'edge.in': 'key.held', 'not2.in': 'not.out' },
 };
 
-async function open(graph: Record<string, unknown> = wiring) {
+async function open(graph: Record<string, unknown> = wiring, devices: DeviceEntry[] = [midicraft]) {
   const live = fakeStatus();
-  const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: graph } }, [midicraft]);
+  const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: graph } }, devices);
   const configStore = new ConfigStore(daemon.api, live.status);
   render(WiringPage, {
     props: { api: daemon.api, configStore, status: live.status, selected: 'w', onSelect: () => undefined },
   });
-  await screen.findByTestId('node-key');
+  await screen.findByTestId(`node-${Object.keys(graph.nodes as object)[0]}`);
   return { daemon, configStore, ...live };
 }
 
@@ -214,6 +214,32 @@ describe('inspector', () => {
     expect(model(configStore).nodes.key.params).toMatchObject({ control: 'mc_click_2' });
     await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(daemon.patches()).toEqual([{ graphs: { w: { nodes: { key: { control: 'mc_click_2' } } } } }]));
+  });
+
+  it('edits an LED node by colour, percent and key instead of numbers', async () => {
+    const withLed: DeviceEntry = {
+      ...midicraft,
+      led: {
+        protocol: 'midicraft-v2',
+        palette: [
+          { name: 'white', index: 0, css: '#ffffff' },
+          { name: 'red', index: 1, css: '#ff0000' },
+        ],
+        notes: null,
+        levels: 'steps',
+        output: false,
+      },
+    };
+    const lamp = { type: 'led.set', device: 'midicraft', note: 60, color_on: 0, x: 0, y: 0 };
+    const { configStore, daemon } = await open({ title: 'LED', nodes: { lamp }, wires: {} }, [withLed]);
+    await waitFor(() => expect(configStore.devices).toHaveLength(1));
+    await select('lamp');
+    const note = inspector().getByLabelText('LED') as HTMLSelectElement;
+    expect(note.selectedOptions[0].textContent).toBe('mc_click_1');
+    await fireEvent.click(inspector().getAllByRole('button', { name: 'Rot' })[0]);
+    expect(inspector().getByLabelText('Helligkeit aus')).toBeInstanceOf(HTMLSelectElement);
+    await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(daemon.patches()).toEqual([{ graphs: { w: { nodes: { lamp: { color_on: 1 } } } } }]));
   });
 
   it('blocks saving while a field is invalid and says which', async () => {

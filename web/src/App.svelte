@@ -24,6 +24,7 @@
   import WiringPage from './lib/WiringPage.svelte';
   import { StatusStore } from './lib/status';
   import { provideOpenWiring } from './lib/settings/wiringLink';
+  import { provideDevices } from './lib/settings/leds';
 
   type Page =
     | 'status'
@@ -158,6 +159,7 @@
   const api = new ApiClient({ onUnauthorized: handleUnauthorized });
   // One configuration state for the mapping and the device tab.
   const configStore = new ConfigStore(api, statusStore);
+  provideDevices(() => configStore.devices);
 
   async function openLed(): Promise<void> {
     page = 'devices';

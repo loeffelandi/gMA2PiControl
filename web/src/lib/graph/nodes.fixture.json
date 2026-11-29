@@ -27,7 +27,7 @@
           "path": "device",
           "group": "graph",
           "scope": "graph",
-          "type": "text",
+          "type": "device-ref",
           "default": "",
           "label": "Gerät",
           "help": "Nur Ereignisse dieses Geräts; leer = jedes Gerät"
@@ -1614,65 +1614,71 @@
           "path": "device",
           "group": "graph",
           "scope": "graph",
-          "type": "text",
+          "type": "device-ref",
           "default": null,
           "label": "Gerät",
-          "help": "Gerät mit LED-Protokoll"
+          "help": "Gerät mit LEDs",
+          "ref_kind": "led"
         },
         {
           "path": "note",
           "group": "graph",
           "scope": "graph",
-          "type": "integer",
+          "type": "note",
           "default": null,
-          "label": "Note",
-          "help": "MIDI-Note der LED",
+          "label": "LED",
+          "help": "Taste, deren LED der Knoten steuert",
           "min": 1,
-          "max": 127
+          "max": 127,
+          "led_device": "device"
         },
         {
           "path": "color_on",
           "group": "graph",
           "scope": "graph",
-          "type": "integer",
+          "type": "color-index",
           "default": 127,
           "label": "Farbe an",
-          "help": "Farbindex im Zustand an",
+          "help": "Farbe im Zustand an",
           "min": 0,
-          "max": 127
+          "max": 127,
+          "led_device": "device"
         },
         {
           "path": "color_off",
           "group": "graph",
           "scope": "graph",
-          "type": "integer",
+          "type": "color-index",
           "default": 0,
           "label": "Farbe aus",
-          "help": "Farbindex im Zustand aus",
+          "help": "Farbe im Zustand aus",
           "min": 0,
-          "max": 127
+          "max": 127,
+          "led_device": "device"
         },
         {
           "path": "level_on",
           "group": "graph",
           "scope": "graph",
-          "type": "integer",
+          "type": "led-level",
           "default": 127,
           "label": "Helligkeit an",
           "help": "Helligkeit im Zustand an",
           "min": 0,
-          "max": 127
+          "max": 127,
+          "led_device": "device"
         },
         {
           "path": "level_off",
           "group": "graph",
           "scope": "graph",
-          "type": "integer",
+          "type": "led-level",
           "default": 0,
           "label": "Helligkeit aus",
           "help": "Helligkeit im Zustand aus",
           "min": 0,
-          "max": 127
+          "max": 127,
+          "led_device": "device"
         }
       ],
       "port_rules": [

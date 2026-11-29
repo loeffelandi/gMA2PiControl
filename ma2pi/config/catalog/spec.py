@@ -19,6 +19,8 @@ FIELD_TYPES = (
     "path",
     "number-list",
     "page-ref",
+    "led-level",
+    "device-ref",
 )
 
 #: ``device`` fields live in the Devices tab, ``mapping`` fields in the Mapping
@@ -74,6 +76,10 @@ class FieldSpec:
     key_enum: tuple[str, ...] | None = None
     #: LED function a note field belongs to (one note, one function).
     owner: str | None = None
+    #: Device whose LEDs a colour, level or LED-note field addresses: a sibling
+    #: parameter (``device``), ``@led`` (the ``[led]`` device) or ``@profile``
+    #: (the profile in the path).
+    led_device: str | None = None
     #: Edited through the shared assignment model, not through a second path.
     assignment: bool = False
     #: Superseded by the signal graph: still read (the standard graph is built
@@ -112,6 +118,7 @@ class FieldSpec:
             "key_max": self.key_max,
             "key_enum": list(self.key_enum) if self.key_enum is not None else None,
             "owner": self.owner,
+            "led_device": self.led_device,
         }
         data.update({key: value for key, value in optional.items() if value is not None})
         flags = {

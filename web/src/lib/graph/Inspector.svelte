@@ -131,6 +131,8 @@
             error={errorFor(spec.path)}
             disabled={editor.readOnly}
             {controls}
+            siblings={node.params}
+            devices={store?.devices}
             onchange={(value) => editor.setParam(id, spec.path, value)}
             onreset={() => editor.setParam(id, spec.path, undefined)}
           />

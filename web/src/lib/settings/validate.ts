@@ -70,7 +70,11 @@ export function validateValue(
     case 'number':
     case 'note':
     case 'color-index':
+    case 'led-level':
       return checkNumber(spec, value, options);
+    case 'device-ref':
+      if (typeof value !== 'string') return 'muss ein Gerät sein';
+      return value === '' && spec.default !== '' ? 'Gerät wählen' : null;
     case 'boolean':
       return typeof value === 'boolean' ? null : 'muss ein Schalter sein';
     case 'enum':
