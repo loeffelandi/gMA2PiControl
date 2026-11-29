@@ -141,7 +141,7 @@ Zeilen in `config/`, `config_store` unter 600).
   deploy/install.sh` und ein Lauf gegen temporäre Verzeichnisse (Variablen
   überschreibbar machen, falls nötig) mit zweimaligem Aufruf, der keine
   vorhandene Datei verändert.
-- [ ] 5.3 Hardware-Smoke nur auf ausdrückliche Freigabe: auf dem Pi
+- [x] 5.3 Hardware-Smoke nur auf ausdrückliche Freigabe: auf dem Pi
   `--split-config`, `--check-config`, Dienst-Neustart, MIDICRAFT-Bank lernen und
   speichern (nur Profildatei ändert sich), Backup-Liste und Restore eines Satzes.
   Verifikation: Protokoll analog zu `docs/hardware-smoke-2026-11-26.log`.

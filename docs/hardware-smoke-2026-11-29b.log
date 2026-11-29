@@ -1,0 +1,41 @@
+Hardware-Smoke device-profile-files (Task 5.3) - 2026-11-29, Pi 192.168.178.21, ENC angeschlossen
+=====================================================================================
+
+Vorbereitung
+  Sicherungen: /opt/ma2pi/app.bak-20261129-175613, /var/lib/ma2pi/config.toml.pre-split-20261129-175613
+  deploy/install.sh: ohne Fehler; Live-Konfiguration war monolithisch (kein profiles_dir) und blieb unberuehrt.
+
+1. --check-config (monolithisch, neuer Code)         -> "Konfiguration gueltig"
+2. --split-config (als Benutzer ma2pi)               -> 8 Profildateien in profiles.d
+     Backup des alten Stands: backups/config-20261129-175634.toml (Einzeldatei, Konfiguration war noch monolithisch)
+     config.toml: ~2700 -> 805 Zeilen; Rechte: Verzeichnis 750, Dateien 640, Besitzer ma2pi
+3. --check-config (aufgeteilt)                       -> gueltig, "Profildateien geladen: 8 (profiles.d)"
+4. --split-config ein zweites Mal                    -> "Nichts zu tun", keine Datei geaendert
+5. systemctl restart ma2pi.service                   -> active, MA2-Verbindung steht, keine Fehler im Journal
+
+Bank lernen und speichern (ENC, Weboberflaeche)
+  18:01:08 PIN-Sperre in der Oberflaeche abgeschaltet
+           -> Journal "Konfiguration atomar geschrieben: config.toml", Generation 1;
+              Satz-Backup backups/config-20261129-180108/ ; Diff zum Backup: nur pin_enabled (true -> false)
+  18:09:34 Bank gelernt und gespeichert
+           -> Journal "Profildatei atomar geschrieben: profiles.d/midicraft-enc.toml", Generation 2,
+              KEINE Zeile zu config.toml
+           -> Hash-Vergleich gegen den Stand direkt nach dem Split:
+              OK    asl, cherry, midicraft-fade, -mix, -push, -spot, -turn
+              geaendert: midicraft-enc.toml (+30 Notenzuordnungen in der Bank)
+              (config.toml war vorher durch den PIN-Schritt geaendert, nicht durch das Lernen)
+           -> Satz-Backup backups/config-20261129-180934/ und last-good/ (beide als Verzeichnis)
+
+Backup-Liste (GET /api/backups)
+  Eintraege mit "kind": "set" (config-20261129-180108, -180934, last-good) neben den alten Einzeldateien "file";
+  size = Summe aller Dateien des Satzes.
+
+Restore eines Satzes (POST /api/backups/config-20261129-180934/restore)
+  -> ok, Generation 3; nur midicraft-enc.toml kehrt auf den Stand vor dem Lernen zurueck
+     (Hash identisch mit dem Stand direkt nach dem Split), alle anderen Dateien unveraendert
+  -> der gelernte Stand wurde vorher als Satz gesichert (backups/config-20261129-181013)
+Rueckweg (POST .../config-20261129-181013/restore)
+  -> ok, Generation 4; alle neun Dateien identisch mit dem gelernten Stand von 18:09:34
+Abschluss: Dienst active, 0 Fehler im Journal, --check-config gueltig (8 Profildateien).
+
+Nicht geprueft auf der Hardware: Entfernen ueberzaehliger Profildateien beim Restore (nur automatisierter Test).
