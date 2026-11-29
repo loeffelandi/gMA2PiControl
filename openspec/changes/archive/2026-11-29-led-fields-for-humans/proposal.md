@@ -13,7 +13,7 @@ Noten und Labels der Tasten.
 
 - **Farbe:** Farbfelder werden ein Farbwähler mit den benannten Farben der
   Palette des betroffenen Geräts (Farbfeld und deutscher Name). Werte außerhalb
-  der Palette erscheinen als „eigene Farbe“; beim ASL gibt es zusätzlich
+  der Palette erscheinen beim ASL mit einem Farbnamen („Dunkelgrün“), sonst als „eigene Farbe“; beim ASL gibt es zusätzlich
   „weitere Farben“ mit allen Indizes. Der Index steht nur noch als Detail im
   Tooltip.
 - **Helligkeit:** neuer Feldtyp `led-level`. ASL: Prozent mit Schieberegler.
@@ -28,6 +28,10 @@ Noten und Labels der Tasten.
 - **API:** `GET /api/devices` liefert je Gerät `led` (Protokoll, Palette mit
   Index, Name und Anzeigefarbe, LED-Noten, Helligkeitsart, ob es das
   `[led]`-Gerät ist).
+- **Anschlüsse:** Knoten-Anschlüsse haben Bezeichnung und Hilfe auf Deutsch
+  („Leuchtet“, „gedrückt“, „Drehschritte“ statt `on`, `pressed`, `delta`),
+  Signalarten heißen Ein/Aus, Impuls, Drehschritte und Zahl. Die Kennungen
+  für Leitungen und TOML bleiben.
 - Gespeicherte Werte und Laufzeit bleiben unverändert (Index, 0–127, Note,
   Gerätename). **BREAKING:** keine.
 
@@ -43,13 +47,15 @@ Keine.
   Helligkeit, LED-Taste und Gerät.
 - `config-catalog`: neue Feldtypen `led-level` und `device-ref`, Gerätebezug
   von LED-Feldern, LED-Angaben je Gerät.
+- `signal-graph`: Anschlüsse mit Klartext im Knotenkatalog.
 
 ## Impact
 
 - **Backend:** `ma2pi/config/catalog/spec.py` (Typen, `led_device`),
   `catalog/led.py`, `catalog/profiles.py`, `ma2pi/graph/nodes/display.py`,
   `ma2pi/graph/nodes/sources.py` (`device`), `ma2pi/graph/params.py`
-  (Prüfung der Typen), `ma2pi/web/devices.py` (`led`), `docs/api.md`, Tests.
+  (Prüfung der Typen), `ma2pi/web/devices.py` (`led`), `ma2pi/graph/types.py` und `graph/nodes/*`
+  (Anschlussbezeichnungen), `docs/api.md`, Tests.
 - **Frontend:** `settings/Field.svelte`, `fields/ColorField.svelte`, neue
   `fields/LevelField.svelte`, `fields/DeviceField.svelte`, `NoteField`,
   `settings/validate.ts`, Gerätekontext für Felder, `graph/Inspector.svelte`,

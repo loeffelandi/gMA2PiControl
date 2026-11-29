@@ -27,10 +27,10 @@ export interface SignalStyle {
 }
 
 export const SIGNAL_STYLES: Record<SignalType, SignalStyle> = {
-  bool: { label: 'Pegel (bool)', color: '#6cbb89', shape: 'circle', dash: 'none' },
-  pulse: { label: 'Impuls (pulse)', color: '#e0a458', shape: 'diamond', dash: '6 3' },
-  delta: { label: 'Schritte (delta)', color: '#6ea8e0', shape: 'arrow', dash: '2 3' },
-  number: { label: 'Zahl (number)', color: '#c58be0', shape: 'square', dash: '10 3 2 3' },
+  bool: { label: 'Ein/Aus', color: '#6cbb89', shape: 'circle', dash: 'none' },
+  pulse: { label: 'Impuls', color: '#e0a458', shape: 'diamond', dash: '6 3' },
+  delta: { label: 'Drehschritte', color: '#6ea8e0', shape: 'arrow', dash: '2 3' },
+  number: { label: 'Zahl', color: '#c58be0', shape: 'square', dash: '10 3 2 3' },
 };
 
 export function isSignal(value: unknown): value is SignalType {
@@ -72,6 +72,8 @@ function expandRule(rule: GraphPortRule, values: Readonly<Record<string, unknown
     direction: rule.direction,
     type: signal,
     required: rule.required,
+    label: (rule.label ?? rule.name).replace('{n}', String(start + index)),
+    help: rule.help,
   }));
 }
 
@@ -112,7 +114,12 @@ export function editableParams(type: GraphNodeType): FieldSpec[] {
   return type.params.filter((spec) => !spec.deprecated);
 }
 
-/** Port label for lists and accessible names: `Weiche · out0`. */
+/** What a person reads for a port: its label, else its id. */
+export function portText(port: { name: string; label?: string }): string {
+  return port.label || port.name;
+}
+
+/** Port label for lists and accessible names: `Weiche · Ausgang 0`. */
 export function portLabel(typeLabel: string, port: string): string {
   return `${typeLabel} · ${port}`;
 }

@@ -35,12 +35,62 @@ def default_value(signal: str) -> Any:
     return False if signal in (BOOL, PULSE) else 0.0
 
 
+#: Wording of a port for people; ``name`` stays the id that wires and TOML use.
+#: A rule may say more (``PortRule.label``/``help``); this is the fallback by name.
+PORT_LABELS: dict[str, str] = {
+    "in": "Eingang",
+    "out": "Ausgang",
+    "in{n}": "Eingang {n}",
+    "out{n}": "Ausgang {n}",
+    "held": "gehalten",
+    "pressed": "gedrückt",
+    "released": "losgelassen",
+    "delta": "Drehschritte",
+    "value": "Wert",
+    "running": "läuft",
+    "fader": "Fader",
+    "color": "Farbe",
+    "valid": "gültig",
+    "enable": "Freigabe",
+    "tick": "Takt",
+    "phase": "Phase",
+    "toggle": "Umschalten",
+    "set": "Einschalten",
+    "reset": "Zurücksetzen",
+    "next": "Weiter",
+    "prev": "Zurück",
+    "index": "Nummer",
+    "rising": "steigt",
+    "falling": "fällt",
+    "select": "Auswahl",
+    "factor": "Faktor",
+    "on": "Leuchtet",
+    "brightness": "Helligkeit",
+    "screen": "Screen",
+    "resolution": "Auflösung",
+}
+
+
 @dataclass(frozen=True, slots=True)
 class Port:
     name: str
     direction: str
     type: str
     required: bool = False
+    label: str = ""
+    help: str = ""
+
+    def to_payload(self) -> dict[str, Any]:
+        data: dict[str, Any] = {
+            "name": self.name,
+            "direction": self.direction,
+            "type": self.type,
+            "required": self.required,
+            "label": self.label or self.name,
+        }
+        if self.help:
+            data["help"] = self.help
+        return data
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +110,14 @@ class PortRule:
     count: int | str = 1
     start: int = 0
     when: tuple[str, Any] | None = None
+    #: Wording for people (``{n}`` is replaced like in ``name``); default by name.
+    label: str | None = None
+    #: One sentence on what the port does, shown next to it.
+    help: str = ""
+
+    @property
+    def text(self) -> str:
+        return self.label or PORT_LABELS.get(self.name) or self.name
 
     def expand(self, params: Mapping[str, Any]) -> tuple[Port, ...]:
         if self.when is not None and params.get(self.when[0]) != self.when[1]:
@@ -69,7 +127,14 @@ class PortRule:
         if not isinstance(count, int) or signal not in SIGNALS:
             return ()
         return tuple(
-            Port(self.name.replace("{n}", str(index)), self.direction, signal, self.required)
+            Port(
+                self.name.replace("{n}", str(index)),
+                self.direction,
+                signal,
+                self.required,
+                self.text.replace("{n}", str(index)),
+                self.help,
+            )
             for index in range(self.start, self.start + count)
         )
 
@@ -79,7 +144,10 @@ class PortRule:
             "direction": self.direction,
             "type": self.type,
             "required": self.required,
+            "label": self.text,
         }
+        if self.help:
+            data["help"] = self.help
         if self.count != 1:
             data["count"] = self.count
             data["start"] = self.start
@@ -123,8 +191,5 @@ class NodeType:
             "help": self.help,
             "params": [spec.to_payload() for spec in self.params],
             "port_rules": [rule.to_payload() for rule in self.ports],
-            "ports": [
-                {"name": p.name, "direction": p.direction, "type": p.type, "required": p.required}
-                for p in self.ports_for(defaults)
-            ],
+            "ports": [p.to_payload() for p in self.ports_for(defaults)],
         }

@@ -6,7 +6,7 @@
  * loops (a loop needs a node of kind `state`, like `ma2pi/graph/plan.py`).
  */
 
-import { SIGNAL_STYLES, indexTypes, portLabel, resolvePorts } from './catalog';
+import { SIGNAL_STYLES, indexTypes, portLabel, portText, resolvePorts } from './catalog';
 import type { GraphCatalog, GraphNodeType, GraphPort } from './catalog';
 import { parseRef, refOf } from './model';
 import type { GraphModel, PortRef } from './model';
@@ -214,7 +214,7 @@ export function sourceChoices(
       const same = !verdict.ok && verdict.reason === 'Diese Leitung gibt es schon';
       choices.push({
         source,
-        label: `${id} · ${portLabel(item.type.label, port.name)}`,
+        label: `${id} · ${portLabel(item.type.label, portText(port))}`,
         blocked: verdict.ok || same ? null : verdict.reason,
       });
     }

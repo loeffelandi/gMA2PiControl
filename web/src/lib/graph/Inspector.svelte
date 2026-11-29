@@ -3,7 +3,7 @@
   import LearnStatusBar from '../LearnStatusBar.svelte';
   import Field from '../settings/Field.svelte';
   import type { ControlOption } from '../settings/types';
-  import { SIGNAL_STYLES, editableParams, paramValue } from './catalog';
+  import { SIGNAL_STYLES, editableParams, paramValue, portText } from './catalog';
   import type { GraphEditor } from './editor.svelte';
   import type { GraphLive } from './live.svelte';
   import { parseRef, refOf, type GraphModel } from './model';
@@ -163,11 +163,12 @@
           <li>
             <label>
               <span class="port-name">
-                <code>{port.name}</code>
+                <strong>{portText(port)}</strong>
                 <span class="muted">
-                  {SIGNAL_STYLES[port.type].label}{port.required ? ' · Pflicht' : ''}
+                  {SIGNAL_STYLES[port.type].label}{port.required ? ' · Pflicht' : ' · optional'}
                 </span>
               </span>
+              {#if port.help}<span class="muted port-help">{port.help}</span>{/if}
               <select
                 disabled={editor.readOnly}
                 aria-invalid={message !== null || (port.required && current === '')}
@@ -203,9 +204,10 @@
           {@const targets = targetsOf(id, port.name)}
           <li>
             <span class="port-name">
-              <code>{port.name}</code>
+              <strong>{portText(port)}</strong>
               <span class="muted">{SIGNAL_STYLES[port.type].label}</span>
             </span>
+            {#if port.help}<span class="muted port-help">{port.help}</span>{/if}
             {#if targets.length}
               <ul class="targets">
                 {#each targets as target (target)}
@@ -341,6 +343,10 @@
     gap: 0.5rem;
     align-items: baseline;
     flex-wrap: wrap;
+  }
+
+  .port-help {
+    font-size: 0.82rem;
   }
 
   select {

@@ -71,9 +71,9 @@ TOGGLE = NodeType(
     params=(param("initial", "boolean", False, "Anfangswert", "Zustand beim Start und nach geänderten Parametern"),),
     ports=(
         PortRule("toggle", IN, PULSE),
-        PortRule("set", IN, PULSE),
-        PortRule("reset", IN, PULSE),
-        PortRule("out", OUT, BOOL),
+        PortRule("set", IN, PULSE, label="Einschalten"),
+        PortRule("reset", IN, PULSE, label="Ausschalten"),
+        PortRule("out", OUT, BOOL, label="Zustand"),
     ),
     evaluate=_toggle,
 )

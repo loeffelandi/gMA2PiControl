@@ -255,3 +255,21 @@ def test_fixed_led_note_is_free_when_the_standard_scenarios_are_off(make_config)
 
     nodes = {"c": {"type": "input.constant"}, "l": {"type": "led.set", "device": "asl-mk2-e4b3", "note": 9}}
     graph_config(make_config, {"g": make_graph(nodes, {"l.on": "c.out"})}, standard="off", mutate=mutate)
+
+
+def test_every_port_has_wording_for_people():
+    """Ports are shown by label; the id stays for wires and TOML."""
+
+    for node in NODE_TYPES.values():
+        for rule in node.ports:
+            assert rule.text != rule.name, f"{node.id}.{rule.name} hat keine Bezeichnung"
+        for port in node.ports_for({**node.defaults(), "inputs": 3, "outputs": 3}):
+            assert port.label and "{n}" not in port.label
+
+
+def test_port_labels_follow_the_counter_and_the_node():
+    select = {p.name: p.label for p in NODE_TYPES["route.select"].ports_for({**NODE_TYPES["route.select"].defaults(), "inputs": 3})}
+    assert (select["in1"], select["in3"], select["select"]) == ("Eingang 1", "Eingang 3", "Auswahl")
+    led = {p.name: p for p in NODE_TYPES["led.set"].ports_for(NODE_TYPES["led.set"].defaults())}
+    assert (led["on"].label, led["color"].label, led["brightness"].label) == ("Leuchtet", "Farbe", "Helligkeit")
+    assert "ersetzt" in led["color"].help

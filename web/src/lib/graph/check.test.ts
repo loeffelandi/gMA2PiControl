@@ -42,7 +42,7 @@ describe('checkConnection', () => {
     expect(verdict).toEqual({
       ok: false,
       reason:
-        'Signaltypen passen nicht: key.pressed ist Impuls (pulse), hard.in erwartet Pegel (bool)',
+        'Signaltypen passen nicht: key.pressed ist Impuls, hard.in erwartet Ein/Aus',
     });
   });
 
@@ -114,8 +114,8 @@ describe('candidates and sources', () => {
     const chain = connect(connect(base, ref('not', 'out'), ref('and', 'in1')), ref('and', 'out'), ref('hard', 'in'));
     const choices = sourceChoices(chain, catalog, ref('not', 'in'));
     const labels = choices.map((c) => c.label);
-    expect(labels).toContain('key · Control · held');
-    expect(labels).toContain('other · Control · held');
+    expect(labels).toContain('key · Control · gehalten');
+    expect(labels).toContain('other · Control · gehalten');
     expect(labels).not.toContain('not · Nicht · out'); // never itself
     const loop = choices.find((c) => c.source.node === 'and');
     expect(loop?.blocked).toMatch(/Schleife ohne Zustandsknoten/);

@@ -13,7 +13,7 @@ auskommen.
 #### Scenario: Farbindex anzeigen
 
 - **WHEN** ein Feld einen Farbindex zwischen 0 und 127 trägt
-- **THEN** zeigt die Oberfläche ein Farbfeld und den Palettennamen, sofern vorhanden, sonst „eigene Farbe“; der Index steht im Tooltip
+- **THEN** zeigt die Oberfläche ein Farbfeld und den Palettennamen; liegt der Index nicht in der Palette, nennt sie die Farbe in Worten („Dunkelgrün“), bei Geräten ohne Farbvorschau „eigene Farbe“; der Index steht im Tooltip
 
 #### Scenario: Notenkonflikt mit Graph
 
@@ -42,8 +42,13 @@ Feld eine Indexeingabe anbieten.
 
 #### Scenario: Eigene Farbe
 
-- **WHEN** ein Feld den Index 121 trägt, der keiner benannten Farbe entspricht
-- **THEN** zeigt das Feld „eigene Farbe“ mit Farbfeld und behält den Wert, bis eine andere Farbe gewählt wird
+- **WHEN** ein ASL-Feld den Index 8 trägt, der keiner Palettenfarbe entspricht
+- **THEN** zeigt das Feld ein Farbfeld mit dem abgeleiteten Namen „Dunkelgrün“ und behält den Wert, bis eine andere Farbe gewählt wird
+
+#### Scenario: Standardfarben mit Namen
+
+- **WHEN** ein ASL-Feld einen Index trägt, der wie eine Palettenfarbe aussieht (Index 116 wie Orange, 123 wie Rosa) oder einer abgeleiteten Farbe entspricht (121)
+- **THEN** zeigt das Feld deren Namen („Orange“, „Rosa“, „Hellorange“) statt „eigene Farbe“
 
 #### Scenario: Midicraft-Palette
 

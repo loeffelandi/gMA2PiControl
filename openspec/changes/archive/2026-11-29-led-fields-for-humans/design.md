@@ -48,8 +48,9 @@ sonst alle Noten des Profils. Ein Kontext in der Oberfläche
 ### 3. Feldkomponenten
 
 - `ColorField`: Mit Palette ein Raster von Farbfeldern (Radiogruppe,
-  tastaturbedienbar), Name des gewählten Eintrags daneben, „eigene Farbe“ für
-  Werte außerhalb, beim ASL „weitere Farben“ (aufklappbar, 128 Felder). Ohne
+  tastaturbedienbar), Name des gewählten Eintrags daneben, für Werte außerhalb der Palette beim ASL ein Name aus der
+  Anzeigefarbe (gleiche untere sechs Bits wie eine Palettenfarbe, sonst Farbton
+  mit „hell“/„dunkel“), sonst „eigene Farbe“, beim ASL „weitere Farben“ (aufklappbar, 128 Felder). Ohne
   Palette die bisherige Indexeingabe.
 - `LevelField` (`led-level`): `percent` → Schieberegler und Zahl in %
   (`round(v*100/127)` ↔ `round(p*127/100)`); `steps` → Auswahl aus (0),

@@ -13,10 +13,19 @@
 - [x] 2.3 `LevelField` (Prozent und Stufen) und `DeviceField`; `NoteField` mit Tastenwahl. Test: 50 % ↔ 64, gedimmt < 64, Gerätefilter, Note 11 als `asl_button_3`.
 - [x] 2.4 `Field`, `SettingsSection` und `graph/Inspector` reichen das Gerät durch; svelte-autofixer ohne Befunde. Test: Inspektor eines LED-Knotens zeigt Farbwähler und Prozent.
 
-## 3. Abschluss
+## 3. Anschlüsse mit Klartext
 
-- [x] 3.1 `pytest -q`, in `web/` `npm run check`, `npm run test`, `npm run build`, `npm run check:offline`; `openspec validate led-fields-for-humans --strict`.
-- [ ] 3.2 Deploy auf den Pi und Sichtprüfung im Inspektor eines LED-Knotens und in den LED-Einstellungen.
+- [x] 3.1 Backend: `PortRule.label`/`help` und Standardbezeichnungen nach Kennung, im Katalog für Regeln und Anschlüsse; Knoten LED, Encoder-Ziel, Skalieren, Takt, Flanke, Umschalter mit eigenen Texten. Test: jeder Anschluss hat eine Bezeichnung, Zähler und Knotentexte.
+- [x] 3.2 Frontend: Inspektor, Fläche und Quellenliste zeigen Bezeichnung und Hilfe; Signalarten ohne englische Zusätze. Test: Inspektor nennt keine `(bool)`, `(number)`, `(pulse)`.
+
+## 3b. Farbnamen
+
+- [x] 3.3 Farben außerhalb der Palette beim ASL benennen (`colorNameOf`). Test: Index 8 „Dunkelgrün“, 116 „Orange“, 121 „Hellorange“, 123 „Rosa“.
+
+## 4. Abschluss
+
+- [x] 4.1 `pytest -q`, in `web/` `npm run check`, `npm run test`, `npm run build`, `npm run check:offline`; `openspec validate led-fields-for-humans --strict`.
+- [x] 4.2 Deploy auf den Pi und Sichtprüfung im Inspektor eines LED-Knotens und in den LED-Einstellungen.
 
 ## Workflow follow-up
 

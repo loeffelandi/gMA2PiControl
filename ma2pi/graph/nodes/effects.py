@@ -182,9 +182,9 @@ ENCODER_TARGET = NodeType(
         param("attribute", "text", "", "Attribut", "Festes Attribut statt Slot (Dim, Pan, ...)"),
     ),
     ports=(
-        PortRule("in", IN, DELTA, required=True),
-        PortRule("screen", IN, BOOL),
-        PortRule("resolution", IN, NUMBER),
+        PortRule("in", IN, DELTA, required=True, label="Drehschritte"),
+        PortRule("screen", IN, BOOL, help="Optional: bei an steuert der Encoder den Screen statt des Attributs."),
+        PortRule("resolution", IN, NUMBER, help="Optional: Auflösung (Faktor) der Schritte; ohne Anschluss 1."),
     ),
     evaluate=_target,
     check=_check_target,

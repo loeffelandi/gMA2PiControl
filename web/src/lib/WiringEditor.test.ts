@@ -84,7 +84,7 @@ describe('wiring by clicking', () => {
     await fireEvent.click(port('key.pressed'));
     await fireEvent.click(port('edge.in'));
     expect(screen.getByTestId('wiring-notice').textContent).toBe(
-      'Signaltypen passen nicht: key.pressed ist Impuls (pulse), edge.in erwartet Pegel (bool)',
+      'Signaltypen passen nicht: key.pressed ist Impuls, edge.in erwartet Ein/Aus',
     );
     expect(model(configStore).wires['edge.in']).toBe('key.held');
     expect(configStore.wiring.dirty('w')).toBe(false);
@@ -242,6 +242,22 @@ describe('inspector', () => {
     await waitFor(() => expect(daemon.patches()).toEqual([{ graphs: { w: { nodes: { lamp: { color_on: 1 } } } } }]));
   });
 
+  it('names inputs and outputs for people and explains the optional ones', async () => {
+    const lamp = { type: 'led.set', device: 'midicraft', note: 60, x: 0, y: 0 };
+    await open({ title: 'LED', nodes: { key: { type: 'input.control', control: 'mc_click_1', x: 0, y: 0 }, lamp }, wires: {} });
+    await select('lamp');
+    const text = screen.getByTestId('inspector').textContent ?? '';
+    for (const wanted of ['Leuchtet', 'Ein/Aus · Pflicht', 'Farbe', 'Zahl · optional', 'Helligkeit']) {
+      expect(text).toContain(wanted);
+    }
+    expect(text).toContain('ersetzt die feste Farbe');
+    for (const technical of ['(bool)', '(number)', '(pulse)']) expect(text).not.toContain(technical);
+    await select('key');
+    const outputs = screen.getByTestId('inspector').textContent ?? '';
+    expect(outputs).toContain('gehalten');
+    expect(outputs).toContain('gedrückt');
+  });
+
   it('blocks saving while a field is invalid and says which', async () => {
     await open();
     await select('delay');
@@ -257,11 +273,11 @@ describe('inspector', () => {
   it('lists the outputs of the right type as sources and makes the same wire as dragging', async () => {
     const { configStore } = await open();
     await select('toggle');
-    const list = inspector().getByRole('combobox', { name: /toggle pulse|toggle/ }) as HTMLSelectElement;
+    const list = inspector().getByRole('combobox', { name: /Umschalten/ }) as HTMLSelectElement;
     const options = [...list.options].map((option) => option.textContent?.trim());
-    expect(options).toContain('key · Control · pressed');
-    expect(options).toContain('edge · Flanke · rising');
-    expect(options).not.toContain('key · Control · held'); // a level cannot feed a pulse input
+    expect(options).toContain('key · Control · gedrückt');
+    expect(options).toContain('edge · Flanke · wird an');
+    expect(options).not.toContain('key · Control · gehalten'); // a level cannot feed a pulse input
     await fireEvent.change(list, { target: { value: 'key.pressed' } });
     expect(model(configStore).wires['toggle.toggle']).toBe('key.pressed');
     await fireEvent.change(list, { target: { value: '' } });

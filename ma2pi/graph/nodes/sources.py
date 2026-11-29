@@ -105,7 +105,7 @@ CONSTANT = NodeType(
         param("flag", "boolean", True, "Wahrheitswert", "Wert bei Typ bool", visible_when=("kind", BOOL)),
         param("number", "number", 0.0, "Zahl", "Wert bei Typ number", min=-1e9, max=1e9, visible_when=("kind", NUMBER)),
     ),
-    ports=(PortRule("out", OUT, "$kind"),),
+    ports=(PortRule("out", OUT, "$kind", label="Wert"),),
     evaluate=_constant,
 )
 
@@ -122,9 +122,9 @@ TIMER = NodeType(
         ),
     ),
     ports=(
-        PortRule("enable", IN, BOOL),
+        PortRule("enable", IN, BOOL, help="Optional: der Takt läuft nur, solange dieses Signal an ist; ohne Anschluss läuft er immer."),
         PortRule("tick", OUT, PULSE),
-        PortRule("phase", OUT, BOOL),
+        PortRule("phase", OUT, BOOL, help="Wechselt mit jedem Takt zwischen an und aus."),
     ),
     evaluate=_clock,
     timed=True,

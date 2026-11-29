@@ -61,9 +61,15 @@ LED = NodeType(
         param("level_off", "led-level", 0, "Helligkeit aus", "Helligkeit im Zustand aus", min=lim.LED_LEVEL_MIN, max=lim.LED_LEVEL_MAX, led_device="device"),
     ),
     ports=(
-        PortRule("on", IN, BOOL, required=True),
-        PortRule("color", IN, NUMBER),
-        PortRule("brightness", IN, NUMBER),
+        PortRule("on", IN, BOOL, required=True, help="Die LED leuchtet, solange dieses Signal an ist."),
+        PortRule(
+            "color", IN, NUMBER, label="Farbe",
+            help="Optional: ein Zahlensignal ersetzt die feste Farbe, solange die LED leuchtet.",
+        ),
+        PortRule(
+            "brightness", IN, NUMBER, label="Helligkeit",
+            help="Optional: ein Zahlensignal ersetzt die feste Helligkeit, solange die LED leuchtet.",
+        ),
     ),
     evaluate=_led,
 )

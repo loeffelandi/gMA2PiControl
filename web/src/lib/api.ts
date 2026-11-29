@@ -449,10 +449,15 @@ export type NodeKind = 'source' | 'logic' | 'state' | 'effect' | 'display';
 
 /** One port of a node type, as the runtime resolves it for a parameter set. */
 export interface GraphPort {
+  /** Id for wires and TOML (`pressed`). */
   name: string;
   direction: 'in' | 'out';
   type: SignalType;
   required: boolean;
+  /** Wording for people (`gedrückt`); `name` where the daemon sent none. */
+  label?: string;
+  /** What the port does, one sentence. */
+  help?: string;
 }
 
 /**
@@ -468,6 +473,8 @@ export interface GraphPortRule {
   count?: number | string;
   start?: number;
   when?: { key: string; equals: unknown };
+  label?: string;
+  help?: string;
 }
 
 export interface GraphNodeType {

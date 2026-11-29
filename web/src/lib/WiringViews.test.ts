@@ -314,10 +314,10 @@ describe('list view and accessibility', () => {
     expect(node('toggle').getAttribute('aria-label')).toBe('Knoten toggle, Umschalter');
     expect(node('toggle').getAttribute('tabindex')).toBe('0');
     expect(port('toggle.toggle').getAttribute('aria-label')).toBe(
-      'Eingang toggle von toggle, Impuls (pulse), verbunden mit key.pressed',
+      'Eingang Umschalten von toggle, Impuls, verbunden mit key.pressed',
     );
-    expect(port('log.in').getAttribute('aria-label')).toContain('Eingang in von log, Pegel (bool), verbunden mit toggle.out');
-    expect(port('toggle.out').getAttribute('aria-label')).toBe('Ausgang out von toggle, Pegel (bool)');
+    expect(port('log.in').getAttribute('aria-label')).toContain('Eingang von log, Ein/Aus, verbunden mit toggle.out');
+    expect(port('toggle.out').getAttribute('aria-label')).toBe('Ausgang Zustand von toggle, Ein/Aus');
     expect(screen.getByTestId('wire-log.in').querySelector('title')!.textContent).toBe('toggle.out → log.in');
   });
 

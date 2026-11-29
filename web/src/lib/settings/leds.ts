@@ -1,8 +1,8 @@
-import { getContext, setContext } from "svelte";
+import { getContext, setContext } from 'svelte';
 
-import type { DeviceEntry, DeviceLed, FieldSpec } from "../api";
+import type { DeviceEntry, DeviceLed, FieldSpec } from '../api';
 
-const DEVICES_KEY = Symbol("devices");
+const DEVICES_KEY = Symbol('devices');
 
 type Devices = () => readonly DeviceEntry[];
 
@@ -27,9 +27,8 @@ export function ledDeviceOf(
   const source = spec.led_device;
   if (!source) return null;
   const withLed = devices.filter((device) => device.led);
-  if (source === "@led")
-    return withLed.find((device) => device.led?.output) ?? null;
-  if (source === "@profile") {
+  if (source === '@led') return withLed.find((device) => device.led?.output) ?? null;
+  if (source === '@profile') {
     const profile = context.path?.match(/^profiles\.([^.]+)\./)?.[1];
     return withLed.find((device) => device.profile === profile) ?? null;
   }
@@ -38,25 +37,84 @@ export function ledDeviceOf(
 }
 
 const COLOR_LABELS: Record<string, string> = {
-  white: "Weiß",
-  red: "Rot",
-  orange: "Orange",
-  yellow: "Gelb",
-  yellowgreen: "Gelbgrün",
-  green: "Grün",
-  seagreen: "Meergrün",
-  cyan: "Cyan",
-  lavender: "Lavendel",
-  blue: "Blau",
-  violet: "Violett",
-  magenta: "Magenta",
-  pink: "Rosa",
-  cto: "Warmweiß",
-  ctb: "Kaltweiß",
+  white: 'Weiß',
+  red: 'Rot',
+  orange: 'Orange',
+  yellow: 'Gelb',
+  yellowgreen: 'Gelbgrün',
+  green: 'Grün',
+  seagreen: 'Meergrün',
+  cyan: 'Cyan',
+  lavender: 'Lavendel',
+  blue: 'Blau',
+  violet: 'Violett',
+  magenta: 'Magenta',
+  pink: 'Rosa',
+  cto: 'Warmweiß',
+  ctb: 'Kaltweiß',
 };
 
 export function colorLabel(name: string): string {
   return COLOR_LABELS[name] ?? name;
+}
+
+/** Display colour of an ASL index (2 bits per channel, like the swatch). */
+function aslRgb(index: number): [number, number, number] {
+  return [((index >> 4) & 3) * 85, ((index >> 2) & 3) * 85, (index & 3) * 85];
+}
+
+/** A German name for a display colour: hue word, with "hell" or "dunkel" where needed. */
+function nameOfRgb([r, g, b]: [number, number, number]): string {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  if (max === 0) return 'Schwarz';
+  const value = max / 255;
+  const saturation = (max - min) / max;
+  if (saturation < 0.2) return value > 0.9 ? 'Weiß' : value > 0.5 ? 'Grau' : 'Dunkelgrau';
+  let hue = 0;
+  if (max !== min) {
+    const delta = max - min;
+    if (max === r) hue = 60 * (((g - b) / delta + 6) % 6);
+    else if (max === g) hue = 60 * ((b - r) / delta + 2);
+    else hue = 60 * ((r - g) / delta + 4);
+  }
+  const base =
+    hue < 15 || hue >= 345
+      ? 'Rot'
+      : hue < 45
+        ? 'Orange'
+        : hue < 70
+          ? 'Gelb'
+          : hue < 100
+            ? 'Gelbgrün'
+            : hue < 150
+              ? 'Grün'
+              : hue < 170
+                ? 'Meergrün'
+                : hue < 200
+                  ? 'Cyan'
+                  : hue < 250
+                    ? 'Blau'
+                    : hue < 290
+                      ? 'Violett'
+                      : hue < 330
+                        ? 'Magenta'
+                        : 'Rosa';
+  if (value <= 0.67) return `Dunkel${base.toLowerCase()}`;
+  if (saturation < 0.7) return `Hell${base.toLowerCase()}`;
+  return base;
+}
+
+/**
+ * The name shown for an ASL colour index that is not in the palette: the palette
+ * colour that looks the same (the swatch uses the low six bits), else a derived name.
+ */
+export function colorNameOf(
+  index: number,
+  palette: readonly { name: string; index: number }[],
+): string {
+  const alike = palette.find((entry) => (entry.index & 63) === (index & 63));
+  return alike ? colorLabel(alike.name) : nameOfRgb(aslRgb(index));
 }
 
 /** Brightness 0–127 as percent and back (both rounded). */
@@ -70,9 +128,9 @@ export function fromPercent(percent: number): number {
 
 /** The three levels a stepped device shows; values follow the runtime thresholds. */
 export const LEVEL_STEPS = [
-  { value: 0, label: "aus" },
-  { value: 25, label: "gedimmt" },
-  { value: 127, label: "hell" },
+  { value: 0, label: 'aus' },
+  { value: 25, label: 'gedimmt' },
+  { value: 127, label: 'hell' },
 ] as const;
 
 export function stepOf(level: number): number {
@@ -97,8 +155,7 @@ export function ledKeys(device: DeviceEntry, led: DeviceLed): LedKey[] {
     }
   }
   const byNote = new Map<number, string>();
-  for (const entry of device.controls.notes)
-    byNote.set(entry.note, entry.control);
+  for (const entry of device.controls.notes) byNote.set(entry.note, entry.control);
   for (const bank of device.controls.banks) {
     for (const [note, control] of Object.entries(bank.notes)) {
       if (!byNote.has(Number(note))) byNote.set(Number(note), control);

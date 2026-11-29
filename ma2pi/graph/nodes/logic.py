@@ -101,7 +101,7 @@ COMPARE = NodeType(
 )
 EDGE = NodeType(
     "logic.edge", _CATEGORY, LOGIC, "Flanke", "Bildet aus einem Pegel Impulse beim Wechsel auf wahr und auf falsch.",
-    ports=(PortRule("in", IN, BOOL, required=True), PortRule("rising", OUT, PULSE), PortRule("falling", OUT, PULSE)),
+    ports=(PortRule("in", IN, BOOL, required=True), PortRule("rising", OUT, PULSE, label="wird an"), PortRule("falling", OUT, PULSE, label="wird aus")),
     evaluate=_edge,
 )
 SELECT = NodeType(
@@ -134,9 +134,9 @@ SCALE = NodeType(
     "route.scale", "Weichen", LOGIC, "Skalieren", "Multipliziert Encoder-Schritte mit einem Faktor (Parameter oder Eingang).",
     params=(param("factor", "number", 1.0, "Faktor", "Faktor, endlich und ungleich null", min=-1e6, max=1e6),),
     ports=(
-        PortRule("in", IN, DELTA, required=True),
-        PortRule("factor", IN, NUMBER),
-        PortRule("out", OUT, DELTA),
+        PortRule("in", IN, DELTA, required=True, label="Drehschritte"),
+        PortRule("factor", IN, NUMBER, help="Optional: ein Zahlensignal ersetzt den festen Faktor."),
+        PortRule("out", OUT, DELTA, label="Drehschritte"),
     ),
     evaluate=_scale,
     check=lambda params, ctx: ctx.require(params["factor"] != 0, "factor", "darf nicht 0 sein"),

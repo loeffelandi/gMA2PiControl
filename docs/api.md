@@ -713,6 +713,10 @@ Ports, Parameter und Grenzen jedes Typs liefert `GET /api/graph/nodes`.
 `port_rules` und die `ports` bei Standardparametern) und `limits`. Dieselben
 Objekte nutzen Validierung und Laufzeit, die Antwort kann also nicht abweichen.
 
+Jeder Anschluss trägt neben der Kennung `name` (Leitungen, TOML) eine deutsche
+Bezeichnung `label` (`gedrückt`, `Eingang 2`) und optional einen Hilfesatz
+`help`, in `port_rules` und in `ports`.
+
 ### `GET /api/graph/standard`
 
 `{ "active": bool, "graph": {...}, "notes": [...] }`: die Standard-Szenarien

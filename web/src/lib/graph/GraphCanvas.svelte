@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Attachment } from 'svelte/attachments';
 
-  import { SIGNAL_STYLES, editableParams, paramValue, type SignalType } from './catalog';
+  import { SIGNAL_STYLES, editableParams, paramValue, portText, type SignalType } from './catalog';
   import type { GraphEditor } from './editor.svelte';
   import {
     NODE_WIDTH,
@@ -142,7 +142,9 @@
             ? ', Pflicht, nicht verbunden'
             : ', nicht verbunden'
         : '';
-    return `${direction} ${port.name} von ${node.id}, ${style}${wired}`;
+    const text = portText(port);
+    const named = text.startsWith(direction) ? text : `${direction} ${text}`;
+    return `${named} von ${node.id}, ${style}${wired}`;
   }
 
   function valueText(key: string, type: SignalType): string | null {
@@ -509,7 +511,7 @@
                   role="presentation"
                 />
                 <PortMarker type={port.type} x={0} y={port.y - node.box.y} />
-                <text class="label" x="12" y={port.y - node.box.y + 4}>{clip(port.name, 14)}</text>
+                <text class="label" x="12" y={port.y - node.box.y + 4}>{clip(portText(port), 14)}</text>
                 {#if candidate?.state === 'blocked'}<title>{candidate.reason}</title>{/if}
                 {#if missingKeys.has(key)}<title>Pflichteingang ist nicht verdrahtet</title>{/if}
               </g>
@@ -560,7 +562,7 @@
                   active={isOn(key, port.type)}
                 />
                 <text class="label" x={NODE_WIDTH - 12} y={port.y - node.box.y + 4} text-anchor="end"
-                  >{value !== null ? `${clip(port.name, 8)} ${value}` : clip(port.name, 14)}</text
+                  >{value !== null ? `${clip(portText(port), 8)} ${value}` : clip(portText(port), 14)}</text
                 >
               </g>
             {/each}

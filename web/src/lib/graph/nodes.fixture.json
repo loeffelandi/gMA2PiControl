@@ -58,31 +58,36 @@
           "name": "held",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "gehalten"
         },
         {
           "name": "pressed",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "gedrückt"
         },
         {
           "name": "released",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "losgelassen"
         },
         {
           "name": "delta",
           "direction": "out",
           "type": "delta",
-          "required": false
+          "required": false,
+          "label": "Drehschritte"
         },
         {
           "name": "value",
           "direction": "out",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Wert"
         }
       ],
       "ports": [
@@ -90,31 +95,36 @@
           "name": "held",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "gehalten"
         },
         {
           "name": "pressed",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "gedrückt"
         },
         {
           "name": "released",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "losgelassen"
         },
         {
           "name": "delta",
           "direction": "out",
           "type": "delta",
-          "required": false
+          "required": false,
+          "label": "Drehschritte"
         },
         {
           "name": "value",
           "direction": "out",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Wert"
         }
       ]
     },
@@ -140,19 +150,22 @@
           "name": "held",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "gehalten"
         },
         {
           "name": "pressed",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "gedrückt"
         },
         {
           "name": "released",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "losgelassen"
         }
       ],
       "ports": [
@@ -160,19 +173,22 @@
           "name": "held",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "gehalten"
         },
         {
           "name": "pressed",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "gedrückt"
         },
         {
           "name": "released",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "losgelassen"
         }
       ]
     },
@@ -209,25 +225,29 @@
           "name": "running",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "läuft"
         },
         {
           "name": "fader",
           "direction": "out",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Fader"
         },
         {
           "name": "color",
           "direction": "out",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Farbe"
         },
         {
           "name": "valid",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "gültig"
         }
       ],
       "ports": [
@@ -235,25 +255,29 @@
           "name": "running",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "läuft"
         },
         {
           "name": "fader",
           "direction": "out",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Fader"
         },
         {
           "name": "color",
           "direction": "out",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Farbe"
         },
         {
           "name": "valid",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "gültig"
         }
       ]
     },
@@ -311,7 +335,8 @@
           "name": "out",
           "direction": "out",
           "type": "$kind",
-          "required": false
+          "required": false,
+          "label": "Wert"
         }
       ],
       "ports": [
@@ -319,7 +344,8 @@
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Wert"
         }
       ]
     },
@@ -348,19 +374,24 @@
           "name": "enable",
           "direction": "in",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Freigabe",
+          "help": "Optional: der Takt läuft nur, solange dieses Signal an ist; ohne Anschluss läuft er immer."
         },
         {
           "name": "tick",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Takt"
         },
         {
           "name": "phase",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Phase",
+          "help": "Wechselt mit jedem Takt zwischen an und aus."
         }
       ],
       "ports": [
@@ -368,19 +399,24 @@
           "name": "enable",
           "direction": "in",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Freigabe",
+          "help": "Optional: der Takt läuft nur, solange dieses Signal an ist; ohne Anschluss läuft er immer."
         },
         {
           "name": "tick",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Takt"
         },
         {
           "name": "phase",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Phase",
+          "help": "Wechselt mit jedem Takt zwischen an und aus."
         }
       ]
     },
@@ -396,13 +432,15 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ],
       "ports": [
@@ -410,13 +448,15 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ]
     },
@@ -445,6 +485,7 @@
           "direction": "in",
           "type": "bool",
           "required": true,
+          "label": "Eingang {n}",
           "count": "$inputs",
           "start": 1
         },
@@ -452,7 +493,8 @@
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ],
       "ports": [
@@ -460,19 +502,22 @@
           "name": "in1",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang 1"
         },
         {
           "name": "in2",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang 2"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ]
     },
@@ -514,6 +559,7 @@
           "direction": "in",
           "type": "$signal",
           "required": true,
+          "label": "Eingang {n}",
           "count": "$inputs",
           "start": 1
         },
@@ -521,7 +567,8 @@
           "name": "out",
           "direction": "out",
           "type": "$signal",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ],
       "ports": [
@@ -529,19 +576,22 @@
           "name": "in1",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang 1"
         },
         {
           "name": "in2",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang 2"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ]
     },
@@ -584,13 +634,15 @@
           "name": "in",
           "direction": "in",
           "type": "number",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ],
       "ports": [
@@ -598,13 +650,15 @@
           "name": "in",
           "direction": "in",
           "type": "number",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ]
     },
@@ -620,19 +674,22 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "rising",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "wird an"
         },
         {
           "name": "falling",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "wird aus"
         }
       ],
       "ports": [
@@ -640,19 +697,22 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "rising",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "wird an"
         },
         {
           "name": "falling",
           "direction": "out",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "wird aus"
         }
       ]
     },
@@ -707,6 +767,7 @@
           "direction": "in",
           "type": "$signal",
           "required": false,
+          "label": "Eingang {n}",
           "count": "$inputs",
           "start": 1
         },
@@ -714,13 +775,15 @@
           "name": "select",
           "direction": "in",
           "type": "$selector",
-          "required": true
+          "required": true,
+          "label": "Auswahl"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "$signal",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ],
       "ports": [
@@ -728,25 +791,29 @@
           "name": "in1",
           "direction": "in",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Eingang 1"
         },
         {
           "name": "in2",
           "direction": "in",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Eingang 2"
         },
         {
           "name": "select",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Auswahl"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ]
     },
@@ -777,13 +844,15 @@
           "name": "index",
           "direction": "in",
           "type": "number",
-          "required": true
+          "required": true,
+          "label": "Nummer"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ],
       "ports": [
@@ -791,13 +860,15 @@
           "name": "index",
           "direction": "in",
           "type": "number",
-          "required": true
+          "required": true,
+          "label": "Nummer"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ]
     },
@@ -825,19 +896,23 @@
           "name": "in",
           "direction": "in",
           "type": "delta",
-          "required": true
+          "required": true,
+          "label": "Drehschritte"
         },
         {
           "name": "factor",
           "direction": "in",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Faktor",
+          "help": "Optional: ein Zahlensignal ersetzt den festen Faktor."
         },
         {
           "name": "out",
           "direction": "out",
           "type": "delta",
-          "required": false
+          "required": false,
+          "label": "Drehschritte"
         }
       ],
       "ports": [
@@ -845,19 +920,23 @@
           "name": "in",
           "direction": "in",
           "type": "delta",
-          "required": true
+          "required": true,
+          "label": "Drehschritte"
         },
         {
           "name": "factor",
           "direction": "in",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Faktor",
+          "help": "Optional: ein Zahlensignal ersetzt den festen Faktor."
         },
         {
           "name": "out",
           "direction": "out",
           "type": "delta",
-          "required": false
+          "required": false,
+          "label": "Drehschritte"
         }
       ]
     },
@@ -883,25 +962,29 @@
           "name": "toggle",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Umschalten"
         },
         {
           "name": "set",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Einschalten"
         },
         {
           "name": "reset",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Ausschalten"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Zustand"
         }
       ],
       "ports": [
@@ -909,25 +992,29 @@
           "name": "toggle",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Umschalten"
         },
         {
           "name": "set",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Einschalten"
         },
         {
           "name": "reset",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Ausschalten"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Zustand"
         }
       ]
     },
@@ -975,25 +1062,29 @@
           "name": "next",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Weiter"
         },
         {
           "name": "prev",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Zurück"
         },
         {
           "name": "reset",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Zurücksetzen"
         },
         {
           "name": "index",
           "direction": "out",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Nummer"
         }
       ],
       "ports": [
@@ -1001,25 +1092,29 @@
           "name": "next",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Weiter"
         },
         {
           "name": "prev",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Zurück"
         },
         {
           "name": "reset",
           "direction": "in",
           "type": "pulse",
-          "required": false
+          "required": false,
+          "label": "Zurücksetzen"
         },
         {
           "name": "index",
           "direction": "out",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Nummer"
         }
       ]
     },
@@ -1060,13 +1155,15 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ],
       "ports": [
@@ -1074,13 +1171,15 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "out",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Ausgang"
         }
       ]
     },
@@ -1136,19 +1235,22 @@
           "name": "in",
           "direction": "in",
           "type": "$signal",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "select",
           "direction": "in",
           "type": "$selector",
-          "required": true
+          "required": true,
+          "label": "Auswahl"
         },
         {
           "name": "out{n}",
           "direction": "out",
           "type": "$signal",
           "required": false,
+          "label": "Ausgang {n}",
           "count": "$outputs",
           "start": 0
         }
@@ -1158,25 +1260,29 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "select",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Auswahl"
         },
         {
           "name": "out0",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Ausgang 0"
         },
         {
           "name": "out1",
           "direction": "out",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Ausgang 1"
         }
       ]
     },
@@ -1202,7 +1308,8 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ],
       "ports": [
@@ -1210,7 +1317,8 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ]
     },
@@ -1236,7 +1344,8 @@
           "name": "in",
           "direction": "in",
           "type": "pulse",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ],
       "ports": [
@@ -1244,7 +1353,8 @@
           "name": "in",
           "direction": "in",
           "type": "pulse",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ]
     },
@@ -1272,7 +1382,8 @@
           "name": "in",
           "direction": "in",
           "type": "pulse",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ],
       "ports": [
@@ -1280,7 +1391,8 @@
           "name": "in",
           "direction": "in",
           "type": "pulse",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ]
     },
@@ -1317,19 +1429,24 @@
           "name": "in",
           "direction": "in",
           "type": "delta",
-          "required": true
+          "required": true,
+          "label": "Drehschritte"
         },
         {
           "name": "screen",
           "direction": "in",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Screen",
+          "help": "Optional: bei an steuert der Encoder den Screen statt des Attributs."
         },
         {
           "name": "resolution",
           "direction": "in",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Auflösung",
+          "help": "Optional: Auflösung (Faktor) der Schritte; ohne Anschluss 1."
         }
       ],
       "ports": [
@@ -1337,19 +1454,24 @@
           "name": "in",
           "direction": "in",
           "type": "delta",
-          "required": true
+          "required": true,
+          "label": "Drehschritte"
         },
         {
           "name": "screen",
           "direction": "in",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Screen",
+          "help": "Optional: bei an steuert der Encoder den Screen statt des Attributs."
         },
         {
           "name": "resolution",
           "direction": "in",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Auflösung",
+          "help": "Optional: Auflösung (Faktor) der Schritte; ohne Anschluss 1."
         }
       ]
     },
@@ -1377,13 +1499,15 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "screen",
           "direction": "in",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Screen"
         }
       ],
       "ports": [
@@ -1391,13 +1515,15 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "screen",
           "direction": "in",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Screen"
         }
       ]
     },
@@ -1425,13 +1551,15 @@
           "name": "in",
           "direction": "in",
           "type": "pulse",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "screen",
           "direction": "in",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Screen"
         }
       ],
       "ports": [
@@ -1439,13 +1567,15 @@
           "name": "in",
           "direction": "in",
           "type": "pulse",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         },
         {
           "name": "screen",
           "direction": "in",
           "type": "bool",
-          "required": false
+          "required": false,
+          "label": "Screen"
         }
       ]
     },
@@ -1507,7 +1637,8 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ],
       "ports": [
@@ -1515,7 +1646,8 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ]
     },
@@ -1552,7 +1684,8 @@
           "name": "in",
           "direction": "in",
           "type": "number",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ],
       "ports": [
@@ -1560,7 +1693,8 @@
           "name": "in",
           "direction": "in",
           "type": "number",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ]
     },
@@ -1591,7 +1725,8 @@
           "name": "in",
           "direction": "in",
           "type": "$signal",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ],
       "ports": [
@@ -1599,7 +1734,8 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ]
     },
@@ -1686,19 +1822,25 @@
           "name": "on",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Leuchtet",
+          "help": "Die LED leuchtet, solange dieses Signal an ist."
         },
         {
           "name": "color",
           "direction": "in",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Farbe",
+          "help": "Optional: ein Zahlensignal ersetzt die feste Farbe, solange die LED leuchtet."
         },
         {
           "name": "brightness",
           "direction": "in",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Helligkeit",
+          "help": "Optional: ein Zahlensignal ersetzt die feste Helligkeit, solange die LED leuchtet."
         }
       ],
       "ports": [
@@ -1706,19 +1848,25 @@
           "name": "on",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Leuchtet",
+          "help": "Die LED leuchtet, solange dieses Signal an ist."
         },
         {
           "name": "color",
           "direction": "in",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Farbe",
+          "help": "Optional: ein Zahlensignal ersetzt die feste Farbe, solange die LED leuchtet."
         },
         {
           "name": "brightness",
           "direction": "in",
           "type": "number",
-          "required": false
+          "required": false,
+          "label": "Helligkeit",
+          "help": "Optional: ein Zahlensignal ersetzt die feste Helligkeit, solange die LED leuchtet."
         }
       ]
     },
@@ -1757,7 +1905,8 @@
           "name": "in",
           "direction": "in",
           "type": "$signal",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ],
       "ports": [
@@ -1765,7 +1914,8 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ]
     },
@@ -1806,7 +1956,8 @@
           "name": "in",
           "direction": "in",
           "type": "$signal",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ],
       "ports": [
@@ -1814,7 +1965,8 @@
           "name": "in",
           "direction": "in",
           "type": "bool",
-          "required": true
+          "required": true,
+          "label": "Eingang"
         }
       ]
     },

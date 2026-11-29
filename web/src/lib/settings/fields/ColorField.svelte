@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { DeviceLed } from '../../api';
   import { previewColor, previewText, swatchColor } from '../colors';
-  import { colorLabel } from '../leds';
+  import { colorLabel, colorNameOf } from '../leds';
   import type { FieldProps } from '../types';
   import { typedText } from './typed.svelte';
 
@@ -79,13 +79,19 @@
         <span
           class="swatch own"
           style:background={swatchColor(value as number)}
-          title={`Eigene Farbe · Index ${value}`}
+          title={`${anyIndex ? colorNameOf(value as number, led.palette) : 'Eigene Farbe'} · Index ${value}`}
           aria-hidden="true"
         ></span>
       {/if}
     </span>
     <span class="name" data-testid="color-name">
-      {chosen ? colorLabel(chosen.name) : custom ? 'eigene Farbe' : 'keine Farbe'}
+      {chosen
+        ? colorLabel(chosen.name)
+        : custom
+          ? anyIndex
+            ? colorNameOf(value as number, led.palette)
+            : 'eigene Farbe'
+          : 'keine Farbe'}
     </span>
     {#if anyIndex && !disabled}
       <details class="more">
