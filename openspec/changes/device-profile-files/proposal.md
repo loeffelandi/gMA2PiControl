@@ -83,12 +83,16 @@ Erwartete Größe nach A+B (Schätzung, per Prototyp in Task 0.2 zu bestätigen)
 
 ## Impact
 
-- **Backend**: `ma2pi/config*` (Loader für Profildateien, Expansion;
-  voraussetzungsgemäß nach dem Paket-Umbau aus `modularize-backend-packages`),
-  `ma2pi/config_store.py` (Dateisatz, Schreibrouting, Bundle-Backups),
+- **Backend** (Pfade nach `modularize-backend-packages`, das archiviert ist):
+  `ma2pi/config/loader.py` (`profiles_dir` in `_TOP_LEVEL_KEYS`, Dateisatz laden),
+  `ma2pi/config/profiles/` (neu: Profildatei-Leser und `templates.py` für die
+  Expansion; `parse.py`, `registry.py` bleiben die Stelle der Eindeutigkeit),
+  `ma2pi/config/layouts.py` (Zellenmuster),
+  `ma2pi/config_store.py` (Dateisatz, Schreibrouting, Bundle-Backups; mit
+  498 Zeilen nah am 600-Zeilen-Limit, siehe Design „Risks“),
   `ma2pi/runtime.py` (`_clean_patch`: `profiles_dir` verwerfen; Restore),
   `ma2pi/web/serialize.py` (unverändert erwartet, durch Golden-Test gesichert),
-  `ma2pi/__main__.py` (`--split-config`, `--check-config`).
+  `ma2pi/cli.py` (`--split-config`, `--check-config`).
 - **Deploy**: `deploy/install.sh` (Beispieldateien kopieren, nie überschreiben;
   Verzeichnis-Modi `0750`/`0640`), `docs/api.md`, `README.md`, neue ADR
   (ergänzt ADR-0006 und ADR-0009).
@@ -96,7 +100,9 @@ Erwartete Größe nach A+B (Schätzung, per Prototyp in Task 0.2 zu bestätigen)
   `profiles.d/*.toml` als mitgelieferte Geräteprofile.
 - **Nicht betroffen**: Frontend (liest nur die kanonische API), `[devices.*]`
   (USB-IDs bleiben in `config.toml`), Mapping-Schema.
-- **Abhängigkeiten zu anderen Changes**: baut auf `modularize-backend-packages`
-  Phase 1 auf (Loader liegt in `config/loader.py`). `add-per-device-led-protocols`
-  und `fix-midicraft-led-output` ändern `led_feedback` im Profil; sie sollten vor
-  dem Umbau abgeschlossen oder danach rebased werden.
+- **Abhängigkeiten zu anderen Changes**: `modularize-backend-packages` ist
+  archiviert (2026-11-29); der Loader liegt in `config/loader.py`.
+  `add-per-device-led-protocols` und `fix-midicraft-led-output` (ändern
+  `led_feedback` im Profil) sind archiviert (2026-11-27); kein Rebase nötig.
+  Offen bleibt `encoder-mode-led-ui` (Katalog in `config/catalog/`, ändert die
+  Profilfelder nicht, ergänzt aber `led_feedback`-Katalogeinträge).

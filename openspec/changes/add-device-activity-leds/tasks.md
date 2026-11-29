@@ -7,7 +7,7 @@
 
 ## 2. Geräte-Seite
 
-- [ ] 2.1 `DevicesPage.svelte` um einen optionalen `statusStore`-Prop erweitern und die Aktivitätszähler aus dem Store lesen; `App.svelte` übergibt den Store. Verifikation: bestehende `DevicesPage`-Tests ohne Store bleiben grün; `npm run check` ohne Fehler.
+- [ ] 2.1 In `DevicesPage.svelte` die Aktivitätszähler aus dem vorhandenen optionalen Prop `store` (`StatusStore`) lesen; kein neuer Prop, `App.svelte` übergibt den Store bereits. Verifikation: bestehende `DevicesPage`-Tests ohne Store bleiben grün; `npm run check` ohne Fehler.
 - [ ] 2.2 In jedem Eintrag der Geräteliste die RX-/TX-LEDs einbauen, mit den bestehenden CSS-Klassen und ohne Zählertext. Verifikation: DOM-Test findet je Gerät `.activity-led.rx` und `.activity-led.tx`.
 
 ## 3. Tests und Abschluss

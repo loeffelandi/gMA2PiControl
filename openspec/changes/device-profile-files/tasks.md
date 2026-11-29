@@ -2,8 +2,10 @@
 
 Reihenfolge: **Teil B (Templates) vor Teil A (Dateien)**, siehe `design.md` R8.
 Abnahmekriterium jeder Gruppe: `.venv/bin/python -m pytest -q` bleibt grün und der
-Golden-Test auf `redacted_config()` (aus `modularize-backend-packages` Task 0.3)
-bleibt unverändert.
+Golden-Test auf `redacted_config()` (`tests/test_config_golden.py`,
+`tests/golden/config_redacted.json`) bleibt unverändert; ebenso
+`tests/test_module_structure.py` (Größen- und Importregeln: Module unter 400
+Zeilen in `config/`, `config_store` unter 600).
 
 ## 0. Review-Gate (blockiert alles Weitere)
 
@@ -18,20 +20,21 @@ bleibt unverändert.
   ausgeschriebene Fassung vergleichen. Verifikation: Tabelle „Zeilen vorher/
   nachher je Profil“ ersetzt die Schätzung in `proposal.md`; kein Profil und
   kein Layout lässt sich nicht ausdrücken (sonst R6 anpassen).
-- [ ] 0.3 Abhängigkeiten klären: `modularize-backend-packages` Phase 1
-  (`ma2pi/config/`-Paket, Golden-Test) abgeschlossen; `fix-midicraft-led-output`
-  und `add-per-device-led-protocols` (ändern `led_feedback`) abgeschlossen oder
-  Rebase-Plan vermerkt. Verifikation: `openspec list` zeigt die Changes als
-  abgeschlossen bzw. der Plan steht in `design.md`.
+- [ ] 0.3 Abhängigkeiten klären: `modularize-backend-packages` (archiviert
+  2026-11-29: `ma2pi/config/`-Paket, Golden-Tests), `fix-midicraft-led-output`
+  und `add-per-device-led-protocols` (archiviert 2026-11-27) sind erledigt;
+  offen bleibt nur `encoder-mode-led-ui` (Reihenfolge im Review festlegen).
+  Verifikation: `ls openspec/changes/archive` zeigt die drei Changes; die
+  Reihenfolge zu `encoder-mode-led-ui` steht in `design.md`.
 
 ## 1. Teil B: Expansion der kompakten Deklaration
 
-- [ ] 1.1 `bank_count` im Profil-Parser: Bänke 1..N mit Kanal = Nummer ohne Noten
+- [ ] 1.1 `bank_count` im Profil-Parser (`ma2pi/config/profiles/notes_banks.py`): Bänke 1..N mit Kanal = Nummer ohne Noten
   erzeugen, ausdrückliche Bänke je Nummer überschreiben, Nummer > N ablehnen;
   Bank-Regeln gelten nach der Expansion. Tests in `tests/test_config.py` zu den
   drei Szenarien des Specs (16 leere Bänke, Überschreiben, Bank über Anzahl)
   plus „gleich 16 ausgeschriebene Bänke“.
-- [ ] 1.2 `control_groups` (`prefix`, `kind`, `count`, `label`, `label_start`):
+- [ ] 1.2 `control_groups` (`prefix`, `kind`, `count`, `label`, `label_start`; neues Modul `ma2pi/config/profiles/templates.py`, `ProfileRegistry` bleibt die Eindeutigkeitsstelle):
   Controls `<prefix>_<i>` erzeugen, Label-Muster mit `{n}`; Gruppen und
   `controls` schließen sich aus; Expansion läuft **vor** der Encoder-ID-Vergabe
   für gebankte `relative-encoder`. Tests: Fader, fortlaufende Beschriftung,
@@ -39,7 +42,7 @@ bleibt unverändert.
   mit unterschiedlichem Präfix gültig, gleiches Präfix in zwei Profilen
   abgelehnt (beide Profile genannt), `relative-encoder`-Gruppe erhält IDs wie
   ausgeschriebene Controls.
-- [ ] 1.3 Layout-Zellenmuster (`count`, `start`, Platzhalter `{n}`): Zellen
+- [ ] 1.3 Layout-Zellenmuster in `ma2pi/config/layouts.py` (`_parse_cell`; `count`, `start`, Platzhalter `{n}`): Zellen
   erzeugen; nur `{n}` als Platzhalter (jede andere Klammer ist ein Fehler, kein
   `str.format`); Kombination mit `row`/`col`/`col_span`/`row_span` ablehnen;
   Control-Referenzen wie bisher prüfen. Tests in `tests/test_layouts.py` zu allen
@@ -71,11 +74,11 @@ bleibt unverändert.
 
 ## 3. Teil A: Profildateien laden
 
-- [ ] 3.1 `profiles_dir` im Schema: relativer Pfad, keine `..`-Segmente,
+- [ ] 3.1 `profiles_dir` im Schema (`_TOP_LEVEL_KEYS` in `ma2pi/config/loader.py`): relativer Pfad, keine `..`-Segmente,
   aufgelöster Pfad im Konfigurationsverzeichnis, Symlinks hinaus abgelehnt;
   `AppConfig` erhält eine nicht serialisierte Zuordnung „Profil → Quelldatei“.
   Tests: ohne Schlüssel unverändert, absoluter Pfad, `..`, Symlink-Ausbruch.
-- [ ] 3.2 Loader: `*.toml` sortiert einlesen, Profilname aus dem Dateinamen
+- [ ] 3.2 Loader (`ma2pi/config/loader.py`, Dateileser in `ma2pi/config/profiles/files.py`): `*.toml` sortiert einlesen, Profilname aus dem Dateinamen
   (Namensregel wie bisher), nur `[profile]` und `[layout]` zulassen, mit der
   Hauptdatei zusammenführen, Doppeldefinition mit beiden Fundstellen ablehnen,
   danach laufen die bestehenden Querverweis-Prüfungen unverändert. Fehlerpfade
@@ -90,13 +93,13 @@ bleibt unverändert.
   `ma2.password_file`); `GET /api/config` gibt `profiles_dir` nicht preis.
   Test in `tests/test_config_api.py`: Patch mit `profiles_dir` ändert nichts und
   liefert keinen Fehlerhinweis auf den Dateisystempfad.
-- [ ] 3.5 `--check-config` lädt den Dateisatz, nennt die Zahl der Profildateien
+- [ ] 3.5 `--check-config` (`ma2pi/cli.py`) lädt den Dateisatz, nennt die Zahl der Profildateien
   und scheitert bei fehlendem Verzeichnis mit dessen Namen. Tests in
   `tests/test_cli.py` für Erfolg und Fehlerfall.
 
 ## 4. Teil A: Schreiben, Backup und Restore des Dateisatzes
 
-- [ ] 4.1 `PreparedConfig` trägt eine Zuordnung `Pfad → Text`; `prepare_patch`
+- [ ] 4.1 `PreparedConfig` (`ma2pi/config_store.py`; bei Überschreiten von 600 Zeilen als Paket mit Fassade teilen) trägt eine Zuordnung `Pfad → Text`; `prepare_patch`
   leitet `profiles.<p>`/`layouts` für dateibasierte Profile in deren
   tomlkit-Dokument, alles Übrige in die Hauptdatei, validiert einmal über die
   zusammengeführte Sicht und prüft jeden erzeugten Text per `tomllib` gegen.
@@ -125,7 +128,7 @@ bleibt unverändert.
 
 ## 5. Teil A: Migration und Deploy
 
-- [ ] 5.1 `--split-config` (D4): Backup, Zuordnung Layout → Profil über das
+- [ ] 5.1 `--split-config` (D4, in `ma2pi/cli.py`): Backup, Zuordnung Layout → Profil über das
   Feld `profile`, Schreiben der Profildateien, `profiles_dir` setzen,
   Satz validieren, `redacted_config()` vor/nach vergleichen, Schreibreihenfolge
   R3; Layouts ohne Profil bleiben in der Hauptdatei; keine Kompaktierung. Tests
@@ -150,7 +153,7 @@ bleibt unverändert.
   kompakt per R6). Verifikation: Golden-Test auf `redacted_config()` bleibt
   **unverändert**; `wc -l config.toml profiles.d/*.toml` bestätigt die Größen
   aus Task 0.2.
-- [ ] 6.2 Doku: neue ADR `docs/adr/<nächste freie Nummer>-…md` (derzeit 0026; 0025 ist vergeben; Nummer beim Anlegen per `ls docs/adr` prüfen; ergänzt ADR-0006 und ADR-0009;
+- [ ] 6.2 Doku: neue ADR `docs/adr/<nächste freie Nummer>-…md` (derzeit 0029; 0028 ist die Modulstruktur; Nummer beim Anlegen per `ls docs/adr` prüfen; ergänzt ADR-0006 und ADR-0009;
   Entscheidungen R1–R9), Eintrag in `docs/adr/README.md`; `README.md` um
   Abschnitt „Geräteprofile“ (Dateiformat, `profiles_dir`, `--split-config`,
   kompakte Syntax, Upgrade-Verhalten, Rezept „zweites Gerät desselben Modells:

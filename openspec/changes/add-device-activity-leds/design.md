@@ -35,11 +35,14 @@ sie identisch.
 *Alternative:* Logik in beiden Seiten duplizieren. Verworfen, weil Pulsdauer
 und Timer-Aufräumen sonst auseinanderlaufen.
 
-### D2: Optionaler `statusStore`-Prop für die Geräte-Seite
+### D2: Vorhandenen `store`-Prop der Geräte-Seite nutzen
 
-`DevicesPage` bekommt `statusStore?: StatusStore` (wie `MappingPage` mit
-`learnStore`). `App.svelte` übergibt den bestehenden Store. Ohne Store bleiben
-die LEDs dunkel; dadurch bleiben die vorhandenen Tests ohne Store-Mock gültig.
+`DevicesPage` hat seit `mapping-device-feature-parity` bereits den optionalen
+Prop `store?: StatusStore`, und `App.svelte` übergibt den Status-Store schon
+(`<DevicesPage {api} store={statusStore} {configStore} />`). Dieser Change
+liest die Aktivitätszähler aus genau diesem Prop; es gibt keinen neuen Prop und
+keine Änderung an `App.svelte`. Ohne Store bleiben die LEDs dunkel; dadurch
+bleiben die vorhandenen Tests ohne Store-Mock gültig.
 
 *Alternative:* Pflicht-Prop. Verworfen, weil dann alle bestehenden Render-Tests
 angepasst werden müssten, ohne dass sie Aktivität prüfen.

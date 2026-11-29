@@ -58,16 +58,21 @@ ohne eigene Formulararbeit rendert.
 
 ## Impact
 
-- **Backend:** `ma2pi/config.py` (neue Bindungsfelder, Katalog, gemeinsame
-  Grenzen), `ma2pi/web/__init__.py` (Endpoint), `ma2pi/web/serialize.py`,
-  `ma2pi/mapping.py` (Modifier-Auflösung statt `SCREEN_ENCODER_MODIFIER`),
-  `ma2pi/ma2_client.py` und `ma2pi/__main__.py` (LED-Bindungen, Status).
+- **Backend** (Pfade nach `modularize-backend-packages`): `ma2pi/config/`
+  (Bindungsfelder in `config/services.py` und `config/mapping/`, benannte
+  Grenzen in `config/limits.py`, Katalog im Unterpaket `config/catalog/`),
+  `ma2pi/web/routes/config.py` (Endpoint, Registrierung in
+  `web/routes/__init__.py`), `ma2pi/web/serialize.py`, `ma2pi/mapping.py`
+  (Modifier-Auflösung statt `SCREEN_ENCODER_MODIFIER`),
+  `ma2pi/ma2_client/client.py` (Nipple-LED, Screen-Modifier), `ma2pi/daemon.py`
+  (Fine-LED-Hook) und `ma2pi/snapshots.py` (Status).
 - **Frontend:** `web/src/lib/settings/` (Renderer, Feldkomponenten, Registry),
   `web/src/lib/api.ts`, `DevicesPage.svelte`, `MappingPage.svelte`.
 - **Abhängigkeiten:** baut auf `mapping-device-feature-parity` (gemeinsamer
   Store, Feldbezug, Generation, `AssignmentDialog`) und
   `add-per-device-led-protocols` (Protokolle, Farbtabelle, Notenbesitz) auf;
-  erst nach deren Archivierung anwenden.
+  beide sind archiviert (2026-11-29 bzw. 2026-11-27) und die Voraussetzung ist
+  erfüllt. `modularize-backend-packages` ist ebenfalls archiviert (2026-11-29).
 - **Tests:** Katalog-Deckung gegen `parse_config`, Web-API-Tests, Vitest für
   Renderer und Abschnitte, Parity-Test für die Platzierung nach Scope.
 - **Risiko:** Katalog und Parser können auseinanderlaufen; das verhindern

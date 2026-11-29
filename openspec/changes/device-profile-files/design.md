@@ -288,7 +288,7 @@ danach wird pro betroffener Datei Text erzeugt und per `tomllib` gegengeprüft.
 
 ### D4: `--split-config`
 
-CLI-Flag in `__main__`/`cli.py`; arbeitet mit `ConfigPaths` auf der aktiven
+CLI-Flag in `ma2pi/cli.py` (`build_parser`, `main`; `__main__.py` ist nur noch der Einstieg); arbeitet mit `ConfigPaths` auf der aktiven
 Konfiguration, erstellt Backup (R5), liest die Hauptdatei mit tomlkit, verschiebt
 jede `[profiles.<p>]`/`[[profiles.<p>.*]]`- und die zugehörige
 `[layouts.<key>]`-Tabelle (Layout wird über sein `profile`-Feld dem Profil
@@ -316,9 +316,16 @@ das Unterverzeichnis dort liegt (Task 3.4).
   einzeln atomar, Start meldet ungültigen Zwischenstand mit Dateiname;
   Test, der den Prozess zwischen zwei Renames abbricht (Fault-Injection über
   einen injizierbaren Writer).
+- **[Risiko] `config_store.py` wächst über das 600-Zeilen-Limit** (heute 498
+  Zeilen; Dateisatz, Schreibrouting und Backups kommen dazu) →
+  `tests/test_module_structure.py` schlägt an. Dann wird `config_store` nach
+  demselben Muster wie `config/` ein Paket mit unveränderter Fassade (Pfade,
+  Patch-Vorbereitung, Backups), statt einen `ALLOWED_LARGE`-Eintrag zu setzen.
 - **[Risiko] Expansion verändert Semantik unbemerkt** → D1-Äquivalenztest mit
-  allen sechs MIDICRAFT-Profilen plus Golden-Test aus `modularize-backend-packages`
-  (Task 0.3); Fehlerfälle als Tabelle.
+  allen sechs MIDICRAFT-Profilen plus den vorhandenen Golden-Tests
+  (`tests/test_config_golden.py`, `tests/golden/config_redacted.json`,
+  `tests/golden/config_errors.json`; aus `modularize-backend-packages`);
+  Fehlerfälle als Tabelle.
 - **[Risiko] Kompaktierung beim Schreiben zerstört Kommentare oder
   Formatierung der Profildatei** → nur der `banks`-Schlüssel wird ersetzt;
   Test mit Kommentaren in `control_groups` und `[layout]`.
@@ -359,3 +366,10 @@ das Unterverzeichnis dort liegt (Task 3.4).
 - Brauchen die mitgelieferten Profile eine Versionsnummer (`profile_version`),
   damit ein künftiges Upgrade-Werkzeug veraltete Definitionen erkennen kann?
   Vorschlag: nicht jetzt.
+- Reihenfolge zu `encoder-mode-led-ui`: Beide Changes berühren `config/`, aber
+  an verschiedenen Stellen (Katalog in `config/catalog/` gegen Loader und
+  Profil-Parser). Schreibzugriffe auf `profiles.<p>.led_feedback` laufen auch
+  mit Profildateien über das Schreibrouting aus D3. Vorschlag: zuerst
+  `encoder-mode-led-ui` (Spec ist fertig, kein Review-Gate), danach dieser
+  Change; er muss dann nur die `led_feedback`-Katalogeinträge auf Dateisatz-
+  Konfigurationen testen. Im Review (Task 0.1) bestätigen.

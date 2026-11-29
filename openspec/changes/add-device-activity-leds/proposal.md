@@ -14,7 +14,8 @@ ob ein Gerät gerade sendet oder empfängt, muss die Seite wechseln.
   Es entstehen keine neuen Endpunkte und kein Polling.
 - Die Puls-Logik wird in eine gemeinsame UI-Komponente gezogen, damit Status-
   und Geräte-Seite dieselbe Anzeige verwenden.
-- Die Geräte-Seite erhält den Status-Store über `App.svelte`.
+- Die Geräte-Seite nutzt den bereits vorhandenen optionalen `store`-Prop (Status-Store);
+  `App.svelte` bleibt unverändert.
 - Auf der Geräte-Seite erscheinen nur die LEDs, keine Zählertexte; die
   Statusseite bleibt funktional unverändert.
 - **Nicht Teil**: Hardware-LEDs, neue Backend-Events, persistente
@@ -33,7 +34,7 @@ ob ein Gerät gerade sendet oder empfängt, muss die Seite wechseln.
 
 ## Impact
 
-- `web/src/lib/DevicesPage.svelte`, `web/src/App.svelte`, neue Komponente
+- `web/src/lib/DevicesPage.svelte`, neue Komponente
   `web/src/lib/ActivityLeds.svelte`, `web/src/lib/StatusPage.svelte` (Nutzung
   der Komponente), `web/src/app.css`, `web/src/lib/DevicesPage.test.ts`.
 - Backend unverändert; nutzt die bestehende Aktivitätserfassung und den

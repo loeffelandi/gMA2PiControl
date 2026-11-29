@@ -39,8 +39,13 @@ Siehe `proposal.md` für Motivation und Scope. Ausgangslage:
 
 ### 1. Katalog als Deklaration im Backend, neben den Parsern
 
-Der Katalog ist eine Liste von `FieldSpec`-Deskriptoren in `ma2pi/config.py`,
-direkt bei den zugehörigen Parsern. Jeder Eintrag beschreibt Pfad, Gruppe,
+Der Katalog ist eine Liste von `FieldSpec`-Deskriptoren im Unterpaket
+`ma2pi/config/catalog/` (je Abschnitt ein Modul: `led`, `feedback`, `profiles`,
+`mapping`), die benannten Grenzen liegen in `ma2pi/config/limits.py` und werden
+von den Parsern in `config/services.py`, `config/profiles/` und
+`config/mapping/` gemeinsam mit dem Katalog verwendet. `config` bleibt ein
+Blatt im Importgraphen (`tests/test_module_structure.py`); Module bleiben unter
+400 Zeilen, Funktionen unter 80. Jeder Eintrag beschreibt Pfad, Gruppe,
 Scope, Typ, Default, Grenzen, Einheit, Label, Hilfe, Sichtbarkeit und Flags
 (`advanced`, `restart_required`, `secret`).
 
