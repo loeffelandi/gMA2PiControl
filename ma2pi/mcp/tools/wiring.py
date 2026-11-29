@@ -134,7 +134,17 @@ def _overview(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str
 
 def _graph_entries(ctx: ToolContext) -> list[dict[str, Any]]:
     live = _runtime_graphs(ctx)
-    entries: list[dict[str, Any]] = []
+    on = ctx.config.graph.standard_scenarios == "on"
+    entries: list[dict[str, Any]] = [
+        {
+            "id": GRAPH_STANDARD_ID,
+            "title": "Standard-Szenarien",
+            "enabled": on,
+            "active": on,
+            "fault": None,
+            "read_only": True,
+        }
+    ]
     seen: set[str] = set()
     for gid, graph in ctx.config.graphs.items():
         seen.add(gid)

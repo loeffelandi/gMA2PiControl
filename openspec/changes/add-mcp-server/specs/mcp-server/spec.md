@@ -213,6 +213,11 @@ Parameter und Anschlussregeln der genannten Typen.
 - **WHEN** ein Agent `wiring_overview` aufruft
 - **THEN** sieht er je Graph Kennung, Titel, `enabled`, `active`, `fault`, dazu `standard_scenarios` und die Generation
 
+#### Scenario: Standard-Graph in der Liste
+
+- **WHEN** ein Agent `wiring_overview` aufruft
+- **THEN** steht `standard` als schreibgeschützte Zeile in der Graph-Liste, mit `enabled` und `active` gemäß `standard_scenarios`
+
 #### Scenario: Kurzliste der Typen
 
 - **WHEN** `wiring_node_types` ohne `types` aufgerufen wird

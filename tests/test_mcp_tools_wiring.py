@@ -69,6 +69,9 @@ async def test_overview_lists_graphs_standard_scenarios_and_generation(make_conf
     assert payload["standard_scenarios"] == "off"
     assert isinstance(payload["generation"], int)
     assert payload["rules"]
+    standard = next(graph for graph in payload["graphs"] if graph["id"] == "standard")
+    assert standard["read_only"] is True
+    assert standard["enabled"] is False and standard["active"] is False
     layers = next(graph for graph in payload["graphs"] if graph["id"] == "layers")
     assert layers["title"] == "Ebenen"
     assert layers["enabled"] is True
@@ -164,3 +167,12 @@ async def test_get_graph_unknown_id_is_rejected(config):
     tools, _ = _tools(config)
     with pytest.raises(ToolError, match="nicht geladen"):
         await tools["wiring_get_graph"].handler({"graph": "does-not-exist"})
+
+
+async def test_overview_standard_row_follows_standard_scenarios(make_config):
+    config = graph_config(make_config, {}, standard="on")
+    tools, _ = _tools(config)
+    payload = await tools["wiring_overview"].handler({})
+    standard = next(graph for graph in payload["graphs"] if graph["id"] == "standard")
+    assert standard["enabled"] is True and standard["active"] is True
+    assert standard["fault"] is None and standard["read_only"] is True
