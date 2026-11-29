@@ -108,6 +108,21 @@ async def test_u_keys_select_with_the_nipple_too(make_config):
     assert s.banks.active(ENC) == 3
 
 
+async def test_every_control_with_the_nipple_hardkey_is_the_modifier(make_config):
+    """The Cherry key that sends NIPPLE (here ``target``) holds the modifier like the ASL button."""
+
+    def cherry_nipple(data):
+        data["mapping"]["keys"]["target"] = {"hardkey": "NIPPLE"}
+
+    s = _setup(make_config, cherry_nipple)
+    await s.feed(key("target", 1, device=CHERRY))
+    assert [(device, held) for _, device, held in _feedback(s).holds] == [(ENC, True)]
+    await s.feed(key("mc_row1_4", 1, device=ENC), key("mc_row1_4", 0, device=ENC))
+    assert s.banks.active(ENC) == 4
+    await s.feed(key("target", 0, device=CHERRY))
+    assert [held for _, _, held in _feedback(s).holds] == [True, False]
+
+
 async def test_ma_no_longer_switches(make_config):
     s = _setup(make_config)
     await s.feed(key("ma", 1), key("u2", 1), key("u2", 0), key("ma", 0))

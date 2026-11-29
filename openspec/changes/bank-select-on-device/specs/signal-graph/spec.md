@@ -18,3 +18,7 @@ enthalten, dessen Eingang am gehaltenen Zustand des Modifiers liegt. Ohne
 
 - **WHEN** `bank_select` keinen Modifier hat
 - **THEN** enthält der Standard-Graph keinen Knoten `bank.indicator`
+
+#### Scenario: Modifier mit Hardkey
+- **WHEN** der Modifier in `mapping.modifiers` einen Hardkey sendet und ein zweites Control (zum Beispiel die Cherry-Taste `target`) denselben Hardkey sendet
+- **THEN** folgt `bank_modifier` als `input.hardkey` beiden Controls und beide schalten die Bank und halten die Anzeige

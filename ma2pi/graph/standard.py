@@ -152,7 +152,12 @@ def add_bank_select(b: _Builder, config: "AppConfig") -> None:
     if not rows:
         return
     if select.modifier:
-        b.add("bank_modifier", "input.control", 0, control=select.modifier)
+        entry = config.mapping.modifiers.get(select.modifier)
+        if entry is not None and entry.hardkey:
+            # Every control that sends this hardkey is the modifier (ASL Nipple and the Cherry key alike).
+            b.add("bank_modifier", "input.hardkey", 0, hardkey=entry.hardkey)
+        else:
+            b.add("bank_modifier", "input.control", 0, control=select.modifier)
         devices = dict.fromkeys(device for targets in rows.values() for device, _ in targets)
         for index, device in enumerate(devices, 1):
             shown = b.add(f"bank_indicator{index}", "bank.indicator", 3, device=device)

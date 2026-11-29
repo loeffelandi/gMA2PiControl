@@ -58,6 +58,12 @@ Eintrag unter `[mapping.keys]` entfällt. `[mapping.bank_select] modifier =
 "asl_button_3"`. Einzelner Modifier bleibt (`BankSelectSettings.modifier` ist ein
 String). MA schaltet keine Bänke mehr.
 
+Hat der Modifier einen Hardkey, übersetzt der Standard-Graph ihn als
+`input.hardkey` statt `input.control`. Damit gilt **jedes** Control, das diesen
+Hardkey sendet, als Modifier: die rechte ASL-Taste und die Cherry-Taste `target`
+(◎, `[mapping.keys] target = { hardkey = "NIPPLE" }`) halten die Bank-Anzeige
+und schalten gleich, ohne dass `modifier` mehrere Werte kennen muss.
+
 ### D3: Neuer Knoten `bank.indicator`, Halten statt Ablauf
 
 Ausgangsknoten „Bank-Anzeige halten“ mit Parameter `device` und Eingang `in`

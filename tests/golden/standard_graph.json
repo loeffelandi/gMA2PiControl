@@ -357,8 +357,8 @@
       "y": 1170.0
     },
     "bank_modifier": {
-      "control": "asl_button_3",
-      "type": "input.control",
+      "hardkey": "NIPPLE",
+      "type": "input.hardkey",
       "x": 0.0,
       "y": 360.0
     },
