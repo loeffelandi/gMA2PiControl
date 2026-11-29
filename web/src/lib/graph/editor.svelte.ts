@@ -649,6 +649,18 @@ export class GraphEditor {
     this.reconcileFilters();
   }
 
+  /** Apply stored filters; unknown devices and functions are dropped. */
+  restoreFilters(devices: readonly string[], functions: readonly string[]): void {
+    const named = new Set(
+      Object.keys(this.model?.nodes ?? {})
+        .map((id) => this.deviceOf(id)?.name)
+        .filter((name): name is string => Boolean(name)),
+    );
+    this.deviceFilters = devices.filter((name) => named.has(name));
+    this.functionFilters = [...functions];
+    this.reconcileFilters();
+  }
+
   /** Drop function choices the device filter no longer admits, then rebuild the view. */
   private reconcileFilters(): void {
     this.functionFilters = pruneFunctionSelection(

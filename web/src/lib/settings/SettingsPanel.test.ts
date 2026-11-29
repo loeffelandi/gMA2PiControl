@@ -300,3 +300,40 @@ describe('saves that can lock the user out', () => {
     expect(screen.queryByTestId('confirm-web')).toBeNull();
   });
 });
+
+describe('selected group survives reload', () => {
+  async function mountGeneral() {
+    const loaded = await loadedStore(withLed());
+    render(SettingsPanel, {
+      props: { store: loaded.store, id: 'general', title: 'LED', scope: 'device' },
+    });
+    await screen.findByTestId('section-led.mode');
+    return loaded;
+  }
+
+  it('restores the selected group of the general settings', async () => {
+    sessionStorage.setItem('ma2pi.ui.v1', JSON.stringify({ v: 1, settings: { group: 'led.mode' } }));
+    await mountGeneral();
+    expect(screen.getByTestId('section-led.mode').getAttribute('aria-current')).toBe('true');
+    expect(screen.getByTestId('section-led.output').getAttribute('aria-current')).toBeNull();
+  });
+
+  it('stores the group when a section is chosen', async () => {
+    await mountGeneral();
+    await fireEvent.click(screen.getByRole('button', { name: 'Modus-LED' }));
+    await waitFor(() => {
+      const saved = JSON.parse(sessionStorage.getItem('ma2pi.ui.v1') ?? '{}') as {
+        settings?: { group?: string };
+      };
+      expect(saved.settings?.group).toBe('led.mode');
+    });
+    expect(screen.getByTestId('section-led.mode').getAttribute('aria-current')).toBe('true');
+  });
+
+  it('ignores a group that is no longer in the catalog', async () => {
+    sessionStorage.setItem('ma2pi.ui.v1', JSON.stringify({ v: 1, settings: { group: 'gone' } }));
+    await mountGeneral();
+    expect(screen.getByTestId('section-led.mode').getAttribute('aria-current')).toBeNull();
+    expect(screen.getByTestId('section-led.output').getAttribute('aria-current')).toBeNull();
+  });
+});

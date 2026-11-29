@@ -11,9 +11,11 @@
     showAdvanced?: boolean;
     /** Replaces the catalog description, e.g. to point to another tab. */
     note?: string;
+    selected?: boolean;
+    onSelect?: () => void;
   }
 
-  let { form, section, showAdvanced = false, note }: Props = $props();
+  let { form, section, showAdvanced = false, note, selected = false, onSelect }: Props = $props();
 
   // A group whose table may be absent only shows its fields once it exists.
   const optional = $derived(OPTIONAL_TABLES[section.group] ?? null);
@@ -86,8 +88,17 @@
 {/snippet}
 
 {#if all.length > 0}
-  <section class={{ section: true, folded }} data-testid={`section-${section.group}`} aria-labelledby={`title-${section.group}`}>
-    {#if !folded}<h3 id={`title-${section.group}`}>{heading}</h3>{/if}
+  <section
+    class={{ section: true, folded }}
+    data-testid={`section-${section.group}`}
+    aria-labelledby={`title-${section.group}`}
+    aria-current={selected ? 'true' : undefined}
+  >
+    {#if !folded}
+      <h3 id={`title-${section.group}`}>
+        <button type="button" class="pick-group" onclick={() => onSelect?.()}>{heading}</button>
+      </h3>
+    {/if}
     {#if !folded && (note ?? section.description)}<p class="description">{note ?? section.description}</p>{/if}
     {#if optional && tablePath && !declared}
       <p class="condition" role="note" data-testid={`absent-${section.group}`}>{optional.absent}</p>
@@ -155,6 +166,12 @@
     margin: 0;
     font-size: 1.1rem;
     font-weight: 500;
+  }
+
+  .pick-group {
+    all: unset;
+    cursor: pointer;
+    font: inherit;
   }
 
   .description {

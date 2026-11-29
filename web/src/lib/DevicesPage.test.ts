@@ -197,6 +197,51 @@ describe('DevicesPage', () => {
   });
 });
 
+describe('DevicesPage reload state', () => {
+  it('restores device, bank and control from sessionStorage', async () => {
+    const other = { ...device, name: 'other', profile: 'other' };
+    sessionStorage.setItem(
+      'ma2pi.ui.v1',
+      JSON.stringify({ v: 1, devices: { device: 'other', bank: 2, control: 'bt_button' } }),
+    );
+    const api = fakeApi([device, other]);
+    render(DevicesPage, { props: { api } });
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'other' })).toBeTruthy());
+    expect((screen.getByLabelText('Bank') as HTMLSelectElement).value).toBe('2');
+    const panel = await screen.findByTestId('control-panel');
+    expect(panel.querySelector('h3')?.textContent).toContain('bt_button');
+  });
+
+  it('ignores a device, bank and control that no longer exist', async () => {
+    sessionStorage.setItem(
+      'ma2pi.ui.v1',
+      JSON.stringify({ v: 1, devices: { device: 'gone', bank: 9, control: 'nope' } }),
+    );
+    const api = fakeApi([device]);
+    render(DevicesPage, { props: { api } });
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'banktest' })).toBeTruthy());
+    expect((screen.getByLabelText('Bank') as HTMLSelectElement).value).toBe('1');
+    expect(screen.queryByTestId('control-panel')).toBeNull();
+  });
+
+  it('writes device, bank and control to sessionStorage', async () => {
+    const other = { ...device, name: 'other', profile: 'other' };
+    const api = fakeApi([device, other]);
+    render(DevicesPage, { props: { api } });
+    await screen.findByRole('heading', { name: 'banktest' });
+    await fireEvent.click(screen.getByRole('button', { name: /other/ }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'other' })).toBeTruthy());
+    await fireEvent.change(screen.getByLabelText('Bank'), { target: { value: '2' } });
+    await fireEvent.click(screen.getByText('B'));
+    await waitFor(() => {
+      const saved = JSON.parse(sessionStorage.getItem('ma2pi.ui.v1') ?? '{}') as {
+        devices?: { device?: string; bank?: number; control?: string };
+      };
+      expect(saved.devices).toEqual({ device: 'other', bank: 2, control: 'bt_button' });
+    });
+  });
+});
+
 describe('DevicesPage filtering', () => {
   it('hides configured but disconnected devices', async () => {
     const offline = { ...device, name: 'offline', profile: 'offline', detected: null };

@@ -156,6 +156,20 @@ describe('filtered view', () => {
     expect(editor.filterActive).toBe(true);
     expect(editor.filteredPlaced).toEqual([]);
   });
+
+  it('restores stored filters and drops unknown devices and functions', () => {
+    const { editor } = harness();
+    const mine = editor.functions.find((fn) => fn.nodes.includes('pad'))!;
+    editor.restoreFilters(['faderbox', 'ghost'], [mine.id, 'gone']);
+    expect(editor.deviceFilters).toEqual(['faderbox']);
+    expect(editor.functionFilters).toEqual([mine.id]);
+    expect(ids(editor)).toEqual(['not', 'not2', 'pad']);
+
+    editor.restoreFilters(['ghost'], ['gone']);
+    expect(editor.deviceFilters).toEqual([]);
+    expect(editor.functionFilters).toEqual([]);
+    expect(editor.filterActive).toBe(false);
+  });
 });
 
 describe('blockLayout', () => {

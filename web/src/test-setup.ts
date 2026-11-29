@@ -27,4 +27,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   notify.reset();
+  sessionStorage.clear();
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
 });

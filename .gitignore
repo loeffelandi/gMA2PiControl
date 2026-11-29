@@ -34,6 +34,7 @@ Thumbs.db
 
 # Local configuration and secrets
 config.local.toml
+web/vite.config.local.ts
 *.password
 *.secret
 .env
