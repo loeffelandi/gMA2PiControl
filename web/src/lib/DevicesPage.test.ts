@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
 import DevicesPage from './DevicesPage.svelte';
@@ -258,7 +258,7 @@ describe('DevicesPage encoder assignments', () => {
     await waitFor(() => expect(screen.getByText('E1')).toBeTruthy());
     await fireEvent.click(screen.getByText('E1'));
     await fireEvent.click(screen.getByText('Zuweisen'));
-    const screenSelect = screen.getByLabelText(/Screen-Encoder/) as HTMLSelectElement;
+    const screenSelect = within(document.querySelector('dialog') as HTMLElement).getByLabelText(/Screen-Encoder/) as HTMLSelectElement;
     await fireEvent.change(screenSelect, { target: { value: '7' } });
     await fireEvent.click(screen.getByText('Speichern'));
     await waitFor(() => expect(api.updateConfig).toHaveBeenCalled());
@@ -277,7 +277,7 @@ describe('DevicesPage encoder assignments', () => {
     await fireEvent.click(screen.getByText('E1'));
     await fireEvent.click(screen.getByText('Zuweisen'));
 
-    const screenSelect = screen.getByLabelText(/Screen-Encoder/) as HTMLSelectElement;
+    const screenSelect = within(document.querySelector('dialog') as HTMLElement).getByLabelText(/Screen-Encoder/) as HTMLSelectElement;
     await fireEvent.change(screenSelect, { target: { value: '0' } });
     await fireEvent.click(screen.getByText('Speichern'));
 

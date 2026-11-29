@@ -185,7 +185,7 @@ describe('control-ref', () => {
 
   it('says so when auto finds no control', () => {
     setup(spec, 'auto', { controls, resolved: null });
-    expect(screen.getByTestId('auto-control').textContent).toBe('automatisch: kein Control gefunden');
+    expect(screen.getByTestId('auto-control').textContent).toBe('automatisch: aus (kein Control gefunden)');
   });
 
   it('shows no auto text for a named control', () => {

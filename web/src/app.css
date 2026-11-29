@@ -184,6 +184,12 @@ button:hover:not(:disabled) {
   color: var(--on-accent);
 }
 
+.topbar nav .unsaved {
+  margin-left: 0.35rem;
+  font-size: 0.7em;
+  color: var(--warning);
+}
+
 button:disabled {
   opacity: 0.55;
   cursor: not-allowed;

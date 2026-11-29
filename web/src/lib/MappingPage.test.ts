@@ -46,7 +46,7 @@ describe('MappingPage control source', () => {
     const devices = render(DevicesPage, { props: { api: daemon.api, configStore } });
     await waitFor(() => expect(configStore.loaded).toBe(true));
     for (const id of ['mc_fader_1', 'mc_encoder_1', 'encoder.1']) {
-      expect(within(mapping.container).getByText(id, { exact: false })).toBeTruthy();
+      expect(mapping.container.querySelector(`tr[data-control="${id}"]`)).not.toBeNull();
       expect(within(devices.container).getByRole('button', { name: id })).toBeTruthy();
     }
     configStore.selectBank(3);

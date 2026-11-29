@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
 
   import { ApiClient, ApiError, type AuthStatus } from './lib/api';
   import { BRAND_PREFIX, BRAND_SUFFIX } from './lib/brand';
@@ -32,6 +32,12 @@
     { id: 'advanced', label: 'Erweitert' },
     { id: 'backups', label: 'Backups' },
   ];
+
+  // Draft ids of the settings sections each tab hosts (see `ConfigStore.drafts`).
+  const draftIds: Partial<Record<Page, string[]>> = {
+    devices: ['devices', 'screen-mode'],
+    mapping: ['mapping'],
+  };
 
   const statusStore = new StatusStore();
 
@@ -137,6 +143,16 @@
   // One configuration state for the mapping and the device tab.
   const configStore = new ConfigStore(api, statusStore);
 
+  async function openLed(): Promise<void> {
+    page = 'devices';
+    await tick();
+    document.getElementById('settings-devices')?.scrollIntoView?.({ block: 'start' });
+  }
+
+  function hasDraft(id: Page): boolean {
+    return (draftIds[id] ?? []).some((draft) => configStore.drafts.dirty(draft));
+  }
+
   function unlocked(): void {
     applyAuth({ pin_enabled: true, pin_set: true, authenticated: true });
   }
@@ -206,6 +222,9 @@
           onclick={() => (page = entry.id)}
         >
           {entry.label}
+          {#if hasDraft(entry.id)}
+            <span class="unsaved" title="Ungespeicherte Änderungen" role="img" aria-label="ungespeicherte Änderungen">●</span>
+          {/if}
         </button>
       {/each}
     </nav>
@@ -237,7 +256,12 @@
     {:else if page === 'network'}
       <NetworkPage {api} store={statusStore} />
     {:else if page === 'mapping'}
-      <MappingPage {api} {configStore} onOpenDevices={() => (page = 'devices')} />
+      <MappingPage
+        {api}
+        {configStore}
+        onOpenDevices={() => (page = 'devices')}
+        onOpenLed={() => void openLed()}
+      />
     {:else if page === 'devices'}
       <DevicesPage {api} store={statusStore} {configStore} />
     {:else if page === 'advanced'}

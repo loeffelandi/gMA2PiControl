@@ -19,11 +19,14 @@ interface Scenario {
   remove?: boolean;
 }
 
+// The tabs also carry settings sections; the assignment dialog owns its labels.
+const inDialog = () => within((document.querySelector('dialog') as HTMLElement | null) ?? document.body);
+
 async function set(label: string | RegExp, value: string): Promise<void> {
-  await fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  await fireEvent.change(inDialog().getByLabelText(label), { target: { value } });
 }
 async function type(label: string | RegExp, value: string): Promise<void> {
-  await fireEvent.input(screen.getByLabelText(label), { target: { value } });
+  await fireEvent.input(inDialog().getByLabelText(label), { target: { value } });
 }
 
 const midiRemote = () => ({ ...baseConfig(), midi_remote: { enabled: true } });

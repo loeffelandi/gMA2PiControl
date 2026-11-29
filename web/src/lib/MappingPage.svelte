@@ -9,6 +9,7 @@
   import ConflictNotice from './ConflictNotice.svelte';
   import type { ControlInfo } from './deviceControls';
   import LearnStatusBar from './LearnStatusBar.svelte';
+  import ScreenModeSection from './ScreenModeSection.svelte';
   import type { StatusStore } from './status';
 
   interface Props {
@@ -19,9 +20,11 @@
     configStore?: ConfigStore;
     /** Switch to the devices tab, e.g. to follow a note learning session. */
     onOpenDevices?: () => void;
+    /** Switch to the devices tab and its LED section. */
+    onOpenLed?: () => void;
   }
 
-  let { api, store, configStore, onOpenDevices }: Props = $props();
+  let { api, store, configStore, onOpenDevices, onOpenLed }: Props = $props();
 
   const cfg = untrack(() => configStore ?? new ConfigStore(api, store));
   const ownsStore = untrack(() => configStore === undefined);
@@ -205,6 +208,16 @@
         </tbody>
       </table>
     {/if}
+  {/if}
+
+  {#if cfg.loaded}
+    <ScreenModeSection
+      store={cfg}
+      status={store}
+      id="mapping"
+      {onOpenLed}
+      standalone={false}
+    />
   {/if}
 
   {#if dialogControls && device}

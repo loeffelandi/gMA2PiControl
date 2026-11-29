@@ -12,6 +12,7 @@
   import DeviceSurface from './DeviceSurface.svelte';
   import LearnPanel from './LearnPanel.svelte';
   import LearnStatusBar from './LearnStatusBar.svelte';
+  import ScreenModeSection from './ScreenModeSection.svelte';
   import SettingsPanel from './settings/SettingsPanel.svelte';
   import type { StatusStore } from './status';
 
@@ -290,6 +291,17 @@
       {/if}
     </div>
   </div>
+
+  {#if cfg.loaded}
+    <ScreenModeSection
+      store={cfg}
+      status={store}
+      id="screen-mode"
+      title="Screen-Modus"
+      groups={['mapping.screen_mode', 'mapping.screen_encoders']}
+      standalone={false}
+    />
+  {/if}
 
   <SettingsPanel
     store={cfg}

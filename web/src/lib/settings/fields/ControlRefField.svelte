@@ -21,7 +21,7 @@
     resolved = undefined,
   }: Props = $props();
 
-  const SYMBOL_LABELS: Record<string, string> = { auto: 'automatisch', none: 'keiner' };
+  const SYMBOL_LABELS: Record<string, string> = { auto: 'automatisch', none: 'keiner (aus)' };
 
   const symbols = $derived(spec.symbols ?? []);
   const current = $derived(typeof value === 'string' ? value : '');
@@ -34,7 +34,7 @@
     current !== 'auto' || resolved === undefined
       ? null
       : resolved === null
-        ? 'automatisch: kein Control gefunden'
+        ? 'automatisch: aus (kein Control gefunden)'
         : `automatisch: ${resolved}`,
   );
 

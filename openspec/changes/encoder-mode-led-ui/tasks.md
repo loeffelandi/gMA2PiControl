@@ -37,9 +37,9 @@
 
 ## 6. Mapping-Tab
 
-- [ ] 6.1 Abschnitt „Screen-Modus & Encoder“ mit Toggle-Tasten, momentanem Modifier samt aufgelöstem Control und Screen-Encoder-Zielen registrieren; Test prüft, dass dieselbe Änderung in beiden Tabs denselben Patch erzeugt.
-- [ ] 6.2 Auflösung (Normal/Fine/Ultra und Fine-/Ultra-/Cycle-Modifier) sowie Encoder- und Wert-Beschleunigung bearbeitbar machen; Test prüft Hot-Reload ohne Dienstneustart und die gespeicherten Werte.
-- [ ] 6.3 Verweis vom Mapping-Abschnitt auf den LED-Abschnitt des Geräte-Tabs ergänzen, ohne LED-Felder zu duplizieren; Test prüft Link-Ziel und dass die LED-Gruppe genau einmal registriert ist.
+- [x] 6.1 Abschnitt „Screen-Modus & Encoder“ mit Toggle-Tasten, momentanem Modifier samt aufgelöstem Control und Screen-Encoder-Zielen registrieren; Test prüft, dass dieselbe Änderung in beiden Tabs denselben Patch erzeugt.
+- [x] 6.2 Auflösung (Normal/Fine/Ultra und Fine-/Ultra-/Cycle-Modifier) sowie Encoder- und Wert-Beschleunigung bearbeitbar machen; Test prüft Hot-Reload ohne Dienstneustart und die gespeicherten Werte.
+- [x] 6.3 Verweis vom Mapping-Abschnitt auf den LED-Abschnitt des Geräte-Tabs ergänzen, ohne LED-Felder zu duplizieren; Test prüft Link-Ziel und dass die LED-Gruppe genau einmal registriert ist.
 
 ## 7. Integration und Abnahme
 

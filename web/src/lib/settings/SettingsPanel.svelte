@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, untrack, type Snippet } from 'svelte';
 
-  import type { FieldScope } from '../api';
+  import type { FieldScope, StatusInfo } from '../api';
   import type { ConfigStore } from '../configStore.svelte';
   import ConflictNotice from '../ConflictNotice.svelte';
   import type { StatusStore } from '../status';
@@ -51,6 +51,8 @@
   let query = $state('');
   let showAdvanced = $state(false);
   let saving = $state(false);
+  // `StatusStore.state` is plain data that notifies by callback, so mirror it.
+  let bindings = $state.raw<StatusInfo['bindings']>(undefined);
 
   const schema = $derived(store.schema);
   const form = $derived(
@@ -60,7 +62,7 @@
           schema,
           id,
           profile: () => profile,
-          bindings: () => status?.state.status?.bindings,
+          bindings: () => bindings,
         })
       : null,
   );
@@ -76,6 +78,13 @@
 
   onMount(() => {
     void untrack(() => store.loadSchema());
+    if (!status) return undefined;
+    const live = status;
+    const read = (): void => {
+      bindings = live.state.status?.bindings;
+    };
+    read();
+    return live.subscribe(read);
   });
 
   async function save(): Promise<void> {

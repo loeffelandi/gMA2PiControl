@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import App from './App.svelte';
+import { schema } from './lib/settings/fixtures';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -91,6 +92,64 @@ describe('App navigation', () => {
       expect(screen.getByRole('heading', { name: 'Netzwerk' })).toBeTruthy();
       expect(screen.getByText('192.168.10.50')).toBeTruthy();
     });
+  });
+
+  it('leads from the mapping tab to the LED section of the devices tab', async () => {
+    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.endsWith('/api/auth/status')) return json({ pin_enabled: false, authenticated: true });
+      if (url.endsWith('/api/version')) return json({ api: '1', package: '0.1.0', ui: 'x' });
+      if (url.endsWith('/api/config/schema')) return json(schema);
+      if (url.endsWith('/api/config')) return json({ mapping: { keys: {} }, profiles: {} });
+      if (url.endsWith('/api/devices')) return json({ devices: [] });
+      if (url.endsWith('/api/status')) return json({ connected: false });
+      return json({});
+    });
+    vi.stubGlobal('fetch', fetchImpl);
+    vi.stubGlobal('WebSocket', QuietSocket);
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+
+    render(App);
+    await waitFor(() => expect(screen.getByText('Mapping')).toBeTruthy());
+    await fireEvent.click(screen.getByText('Mapping'));
+    const link = await screen.findByRole('link', { name: 'Zum LED-Abschnitt' });
+    expect(screen.queryByTestId('section-led.mode')).toBeNull();
+
+    await fireEvent.click(link);
+    expect(await screen.findByTestId('section-led.mode')).toBeTruthy();
+    expect(screen.getByTestId('settings-devices').contains(screen.getByTestId('section-led.mode'))).toBe(true);
+    await waitFor(() => expect(scrolled).toHaveBeenCalled());
+  });
+
+  it('marks the tab that still holds unsaved settings', async () => {
+    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.endsWith('/api/auth/status')) return json({ pin_enabled: false, authenticated: true });
+      if (url.endsWith('/api/version')) return json({ api: '1', package: '0.1.0', ui: 'x' });
+      if (url.endsWith('/api/config/schema')) return json(schema);
+      if (url.endsWith('/api/config')) return json({ mapping: { keys: {} }, profiles: {} });
+      if (url.endsWith('/api/devices')) return json({ devices: [] });
+      return json({ connected: false });
+    });
+    vi.stubGlobal('fetch', fetchImpl);
+    vi.stubGlobal('WebSocket', QuietSocket);
+
+    render(App);
+    await waitFor(() => expect(screen.getByText('Mapping')).toBeTruthy());
+    await fireEvent.click(screen.getByText('Mapping'));
+    const slot = (await screen.findByLabelText('Screen-Encoder 1')) as HTMLInputElement;
+    await fireEvent.input(slot, { target: { value: '6' } });
+
+    await fireEvent.click(screen.getByText('Netzwerk'));
+    const mapping = screen.getByRole('button', { name: /Mapping/ });
+    expect(mapping.querySelector('.unsaved')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /Netzwerk/ }).querySelector('.unsaved')).toBeNull();
+
+    await fireEvent.click(mapping);
+    expect(await screen.findByTestId('unsaved-mapping')).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Mapping/ }).querySelector('.unsaved')).toBeNull());
   });
 
   it('renders a retry card when initial authStatus fails and recovers on retry', async () => {
