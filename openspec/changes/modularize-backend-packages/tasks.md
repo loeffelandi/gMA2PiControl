@@ -74,12 +74,12 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
   `ProfileRegistry` kapseln; Prüfreihenfolge unverändert. Verifikation:
   Golden-Test und alle 110 Tests in `tests/test_config.py` grün; keine Funktion
   > 80 Z.
-- [ ] 1.5 `mapping/` zerlegen: `parse_mapping` in `modifiers`, `keys`, `encoders`,
+- [x] 1.5 `mapping/` zerlegen: `parse_mapping` in `modifiers`, `keys`, `encoders`,
   `playbacks`, `device_banks`, `acceleration`, `resolution` aufteilen, Kontext
   (Controls, Encoder-IDs, Wertarten) als `MappingContext`. Verifikation:
   Golden-Test, `tests/test_config.py`, `tests/test_layouts.py`,
   `tests/test_config_api.py` grün.
-- [ ] 1.6 Querverweis-Prüfungen (`led.device`, Hardkey-Codes bei `lua`-Transport)
+- [x] 1.6 Querverweis-Prüfungen (`led.device`, Hardkey-Codes bei `lua`-Transport)
   in `loader.py` bündeln; `parse_config` auf Orchestrierung reduzieren
   (< 60 Z.). Verifikation: Suite grün; Strukturtest: kein Modul unter
   `ma2pi/config/` über 400 Z.

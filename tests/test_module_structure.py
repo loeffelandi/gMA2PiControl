@@ -78,6 +78,9 @@ ALLOWED_LARGE: dict[str, str] = {
     "hid_input.py": "evdev backend; cohesive, on the watch list",
 }
 
+#: Tighter limits for the config package (parsers read as a list of rules).
+CONFIG_MAX_MODULE_LINES = 400
+CONFIG_MAX_FUNCTION_LINES = 80
 CONFIG_ALLOWED_PREFIXES = ("ma2pi.config", "ma2pi.hardkeys", "ma2pi.palette")
 #: Function level imports of the runtime-bound cross checks (design D4).
 CONFIG_LAZY_IMPORTS = {
@@ -153,6 +156,25 @@ def _config_files() -> list[Path]:
 
 def _is_internal(name: str) -> bool:
     return name == "ma2pi" or name.startswith("ma2pi.")
+
+
+def test_config_modules_and_functions_stay_small() -> None:
+    too_long_modules = {}
+    too_long_functions = {}
+    for path in _config_files():
+        rel = path.relative_to(ROOT).as_posix()
+        text = path.read_text()
+        if len(text.splitlines()) > CONFIG_MAX_MODULE_LINES:
+            too_long_modules[rel] = len(text.splitlines())
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                length = node.end_lineno - node.lineno + 1
+                if length > CONFIG_MAX_FUNCTION_LINES:
+                    too_long_functions[f"{rel}:{node.name}"] = length
+    assert not too_long_modules, f"config modules above {CONFIG_MAX_MODULE_LINES} lines: {too_long_modules}"
+    assert not too_long_functions, (
+        f"config functions above {CONFIG_MAX_FUNCTION_LINES} lines: {too_long_functions}"
+    )
 
 
 def test_config_is_a_leaf_in_the_import_graph() -> None:

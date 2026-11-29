@@ -1,20 +1,26 @@
+"""Entry points: parse a TOML table into ``AppConfig`` and find/load the file.
+
+``parse_config`` only orchestrates; the order of the calls is the order of
+validation and decides which ``ConfigError`` a broken file reports first.
+"""
+
 from __future__ import annotations
 
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 from .app import AppConfig, check_playback_transports, check_power_controls
 from .checks import check_led_note_owner, check_midi_address_space
 from .connection import parse_ma2, parse_rate_limit, parse_reconnect
-from .devices import parse_devices
+from .devices import DeviceConfig, parse_devices
 from .errors import ConfigError
 from .fields import int_, reject_unknown, require, table
 from .hardkey_codes import parse_hardkeys, require_hardkey_codes
 from .layouts import parse_layouts
 from .mapping.parse import parse_mapping
 from .profiles.parse import parse_profiles
-from .services import parse_feedback, parse_led, parse_logging, parse_midi_remote, parse_power, parse_screen_helper, parse_web
+from .services import LedSettings, parse_feedback, parse_led, parse_logging, parse_midi_remote, parse_power, parse_screen_helper, parse_web
 
 
 DEFAULT_CONFIG_PATHS = (
@@ -24,31 +30,54 @@ DEFAULT_CONFIG_PATHS = (
 )
 
 
+_TOP_LEVEL_KEYS = {
+    "schema_version",
+    "ma2",
+    "reconnect",
+    "rate_limit",
+    "logging",
+    "devices",
+    "profiles",
+    "mapping",
+    "hardkeys",
+    "layouts",
+    "encoder",
+    "web",
+    "led",
+    "feedback",
+    "screen_helper",
+    "midi_remote",
+    "power",
+}
+
+
+def _check_led_device(led: LedSettings, devices: Mapping[str, DeviceConfig]) -> None:
+    """``led.device`` must name a device; several MIDI devices need it explicit."""
+
+    midi_devices = [name for name, device in devices.items() if device.backend == "midi"]
+    if led.device is not None and led.device not in devices:
+        raise ConfigError("led.device", f"unbekanntes Gerät {led.device!r}")
+    if len(midi_devices) > 1 and led.device is None and led.enabled:
+        raise ConfigError(
+            "led.device",
+            "bei mehreren MIDI-Geräten muss das LED-Gerät explizit gesetzt sein "
+            f"(konfiguriert: {', '.join(sorted(midi_devices))})",
+        )
+
+
+def _check_assembled(config: AppConfig, data: Mapping[str, Any]) -> None:
+    """Cross checks on the complete config; the order decides the first error."""
+
+    if "power" in data:
+        check_power_controls(config)
+    check_led_note_owner(config)
+    check_playback_transports(config)
+    check_midi_address_space(config)
+
+
 def parse_config(raw: Any, source_path: str = "") -> AppConfig:
     data = table(raw, "config")
-    reject_unknown(
-        data,
-        {
-            "schema_version",
-            "ma2",
-            "reconnect",
-            "rate_limit",
-            "logging",
-            "devices",
-            "profiles",
-            "mapping",
-            "hardkeys",
-            "layouts",
-            "encoder",
-            "web",
-            "led",
-            "feedback",
-            "screen_helper",
-            "midi_remote",
-            "power",
-        },
-        "config",
-    )
+    reject_unknown(data, _TOP_LEVEL_KEYS, "config")
     version = int_(require(data, "schema_version", "config"), "schema_version")
     if version != 1:
         raise ConfigError("schema_version", "wird nur Version 1 unterstützt")
@@ -67,21 +96,7 @@ def parse_config(raw: Any, source_path: str = "") -> AppConfig:
     web_settings = parse_web(data.get("web", {}))
     led_settings = parse_led(data.get("led", {}))
     feedback_settings = parse_feedback(data.get("feedback", {}))
-    midi_devices = [name for name, device in devices.items() if device.backend == "midi"]
-    if led_settings.device is not None and led_settings.device not in devices:
-        raise ConfigError(
-            "led.device",
-            f"unbekanntes Gerät {led_settings.device!r}",
-        )
-    if len(midi_devices) > 1 and led_settings.device is None and led_settings.enabled:
-        raise ConfigError(
-            "led.device",
-            "bei mehreren MIDI-Geräten muss das LED-Gerät explizit gesetzt sein "
-            f"(konfiguriert: {', '.join(sorted(midi_devices))})",
-        )
-    screen_helper_settings = parse_screen_helper(data.get("screen_helper", {}))
-    midi_remote_settings = parse_midi_remote(data.get("midi_remote", {}))
-    power_settings = parse_power(data.get("power", {}))
+    _check_led_device(led_settings, devices)
 
     config = AppConfig(
         schema_version=version,
@@ -97,16 +112,12 @@ def parse_config(raw: Any, source_path: str = "") -> AppConfig:
         web=web_settings,
         led=led_settings,
         feedback=feedback_settings,
-        screen_helper=screen_helper_settings,
-        midi_remote=midi_remote_settings,
-        power=power_settings,
+        screen_helper=parse_screen_helper(data.get("screen_helper", {})),
+        midi_remote=parse_midi_remote(data.get("midi_remote", {})),
+        power=parse_power(data.get("power", {})),
         source_path=source_path,
     )
-    if "power" in data:
-        check_power_controls(config)
-    check_led_note_owner(config)
-    check_playback_transports(config)
-    check_midi_address_space(config)
+    _check_assembled(config, data)
     return config
 
 
