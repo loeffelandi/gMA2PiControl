@@ -3,7 +3,7 @@
 The active configuration lives in ``/var/lib/ma2pi``: ``config.toml`` and, when
 ``profiles_dir`` is set, one file per profile next to it.  The package is split
 by concern (``paths``, ``fileset``, ``backups``, ``routing``, ``patch``,
-``migrate``); this module keeps every public name importable from
+``migrate``, ``install``); this module keeps every public name importable from
 ``ma2pi.config_store``.
 """
 
@@ -19,6 +19,7 @@ from .backups import (
     load_backup,
     rotate_backups,
 )
+from .install import install_profile_files
 from .migrate import config_paths, migrate
 from .patch import (
     PreparedConfig,
@@ -59,6 +60,7 @@ __all__ = [
     "config_paths",
     "create_backup",
     "ensure_layout",
+    "install_profile_files",
     "list_backups",
     "load_backup",
     "merge_patch",

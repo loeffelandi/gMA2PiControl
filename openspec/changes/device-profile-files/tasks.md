@@ -135,7 +135,7 @@ Zeilen in `config/`, `config_store` unter 600).
   zu den drei Szenarien von „Aufteilen einer bestehenden Konfiguration“
   (Aufteilen, zweiter Aufruf, Validierung schlägt fehl) gegen die
   mitgelieferte `config.toml`.
-- [ ] 5.2 `deploy/install.sh`: mitgelieferte `profiles.d/*.toml` nur kopieren,
+- [x] 5.2 `deploy/install.sh`: mitgelieferte `profiles.d/*.toml` nur kopieren,
   wenn Verzeichnis bzw. Datei fehlt, nie überschreiben, Modi/Owner setzen;
   Hinweis auf Upgrade-Verhalten in der Ausgabe. Verifikation: `bash -n
   deploy/install.sh` und ein Lauf gegen temporäre Verzeichnisse (Variablen

@@ -158,16 +158,27 @@ if [[ ! -f "${STATE_DIR}/ma2pi.password" && ! -f "${CONFIG_DIR}/ma2pi.password" 
     echo "Bitte das onPC-Passwort in ${CONFIG_DIR}/ma2pi.password eintragen (leer lassen, wenn der Benutzer kein Passwort hat)." >&2
 fi
 
-APP_USER="${APP_USER}" "${VENV_DIR}/bin/python" - <<'PY'
+APP_USER="${APP_USER}" REPO_DIR="${REPO_DIR}" "${VENV_DIR}/bin/python" - <<'PY'
 import os
+from pathlib import Path
 
-from ma2pi.config_store import ConfigPaths, ensure_layout, migrate
+from ma2pi.config_store import ConfigPaths, ensure_layout, install_profile_files, migrate
 
 owner = os.environ["APP_USER"]
 paths = ConfigPaths()
 ensure_layout(paths, owner=owner)
 migrate(paths, owner=owner)
 ensure_layout(paths, owner=owner)
+
+# Geräteprofile (profiles_dir): nur fehlende Dateien kopieren, vorhandene sind
+# Nutzerdaten (gelernte Noten) und werden nie überschrieben.
+result = install_profile_files(paths, Path(os.environ["REPO_DIR"]) / "profiles.d", owner=owner)
+if result is not None:
+    copied, kept = result
+    print(f"Profildateien: {len(copied)} kopiert, {len(kept)} vorhanden und unverändert.")
+    if kept:
+        print("    Hinweis: vorhandene Profildateien werden bei einem Update nicht ersetzt;")
+        print("    Änderungen an mitgelieferten Profilen müssen von Hand übernommen werden.")
 PY
 
 if [[ ! -f "${STATE_DIR}/ma2pi.password" ]]; then
