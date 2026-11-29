@@ -773,31 +773,50 @@ async def test_resume_expired_pending_rolls_back(tmp_path):
 
 
 async def test_resume_active_window_continues_timer(tmp_path):
+    # Deterministic clock/sleep: a wall-clock 80ms window flakes under CI load
+    # when resume races the real confirm timer.
+    clock = [1000.0]
+
+    async def fake_sleep(seconds: float) -> None:
+        clock[0] += seconds
+
     backend = FakeBackend()
     store = PendingStore(tmp_path / "network-pending.json")
-    first = NetworkService(
-        backend, store, port=8080, activation_delay=0, confirm_timeout=0.08
+    store.save(
+        PendingChange(
+            interface="eth0",
+            profile_uuid="uuid-1",
+            profile_name="Wired connection 1",
+            created_profile=False,
+            previous=RawIPv4(method="auto"),
+            candidate=Candidate(
+                mode="static",
+                address="192.168.10.50",
+                subnet_mask="255.255.255.0",
+            ),
+            started_at=1000.0,
+            phase="awaiting_confirmation",
+            deadline=1060.0,
+        )
     )
-    await first.apply(
-        {
-            "mode": "static",
-            "address": "192.168.10.50",
-            "subnet_mask": "255.255.255.0",
-        }
+    service = NetworkService(
+        backend,
+        store,
+        port=8080,
+        activation_delay=0,
+        confirm_timeout=60.0,
+        clock=lambda: clock[0],
+        sleep=fake_sleep,
     )
-    await _wait_phase(first, "awaiting_confirmation")
-    await first.close()
+    await service.resume()
+    assert service.pending is not None
+    assert service.pending.phase == "awaiting_confirmation"
 
-    restarted = NetworkService(
-        backend, store, port=8080, activation_delay=0, confirm_timeout=0.08
-    )
-    await restarted.resume()
-    assert restarted.pending is not None
-    for _ in range(100):
-        if restarted.pending is None:
+    for _ in range(20):
+        if service.pending is None:
             break
-        await asyncio.sleep(0.01)
-    assert restarted.pending is None
+        await asyncio.sleep(0)
+    assert service.pending is None
     assert backend.restored
     assert not store.path.exists()
 
