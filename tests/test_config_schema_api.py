@@ -51,6 +51,7 @@ async def test_schema_never_contains_secrets(make_config):
             assert forbidden not in text, forbidden
         paths = {entry["path"] for entry in json.loads(text)["fields"]}
         assert "web.pin" not in paths
+        assert "mcp.token" not in paths
         assert not {path for path in paths if path.startswith("ma2.")}
     finally:
         await client.close()

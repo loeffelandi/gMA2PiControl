@@ -56,6 +56,8 @@ MUTATIONS: dict[str, Mutation] = {
     "logging.level": lambda d: d["logging"].__setitem__("level", "LOUD"),
     "web.port": lambda d: d["web"].__setitem__("port", 70000),
     "web.pin": lambda d: d["web"].__setitem__("pin", "12"),
+    "mcp.token": lambda d: d.setdefault("mcp", {}).__setitem__("token", "short"),
+    "mcp.unknown_key": lambda d: d.setdefault("mcp", {}).__setitem__("nope", True),
     "screen_helper.port": lambda d: d["screen_helper"].__setitem__("port", 0),
     "midi_remote.channels": lambda d: d["midi_remote"].__setitem__("channels", [17]),
     "midi_remote.sync": lambda d: d["midi_remote"].__setitem__("sync", "sometimes"),

@@ -761,6 +761,24 @@
       "default": false,
       "label": "PIN-Schutz",
       "help": "Schützt API und Oberfläche mit einer numerischen PIN. Die PIN selbst ist nicht Teil des Katalogs."
+    },
+    {
+      "path": "mcp.write",
+      "group": "mcp",
+      "scope": "global",
+      "type": "boolean",
+      "default": false,
+      "label": "KI darf speichern",
+      "help": "Erlaubt einer KI, Belegungen und Verdrahtung über MCP zu speichern."
+    },
+    {
+      "path": "mcp.allow_commands",
+      "group": "mcp",
+      "scope": "global",
+      "type": "boolean",
+      "default": false,
+      "label": "Freie MA-Befehle",
+      "help": "Damit darf eine KI selbst geschriebene grandMA2-Befehlszeilen auf Tasten und in Verdrahtungs-Graphen legen. Wirkt nur, wenn „KI darf speichern“ eingeschaltet ist."
     }
   ]
 }

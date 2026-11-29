@@ -188,9 +188,9 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
     """Return the configuration in canonical TOML shape without secrets.
 
     The password value, its file and its environment variable name never leave
-    the daemon.  ``password_set`` and ``pin_set`` tell the UI whether secrets
-    are configured, while every other section matches the schema accepted by
-    ``PUT /api/config`` and ``POST /api/config/validate``.
+    the daemon.  ``password_set``, ``pin_set`` and ``token_set`` tell the UI
+    whether secrets are configured, while every other section matches the schema
+    accepted by ``PUT /api/config`` and ``POST /api/config/validate``.
     """
 
     ma2 = config.ma2
@@ -405,6 +405,11 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
             "confirm_control": config.power.confirm_control,
             "confirm_presses": config.power.confirm_presses,
             "console_notice": config.power.console_notice,
+        },
+        "mcp": {
+            "write": config.mcp.write,
+            "allow_commands": config.mcp.allow_commands,
+            "token_set": bool(config.mcp.token),
         },
         "graph": {"standard_scenarios": config.graph.standard_scenarios},
         "graphs": {

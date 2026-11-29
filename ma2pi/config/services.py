@@ -1,5 +1,5 @@
-"""Service sections: ``[logging]``, ``[web]``, ``[led]``, ``[feedback]``, ``[screen_helper]``,
-``[midi_remote]`` and ``[power]``."""
+"""Service sections: ``[logging]``, ``[web]``, ``[mcp]``, ``[led]``, ``[feedback]``,
+``[screen_helper]``, ``[midi_remote]`` and ``[power]``."""
 
 from __future__ import annotations
 
@@ -54,6 +54,15 @@ class MidiRemoteSettings:
     channels: tuple[int, ...] = (16,)
     sync: str = "auto"
     telnet_port: int = 30000
+
+
+@dataclass(frozen=True, slots=True)
+class McpSettings:
+    """MCP access for agents.  ``token`` is empty or at least 16 characters."""
+
+    write: bool = False
+    allow_commands: bool = False
+    token: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,6 +241,18 @@ def parse_web(raw: Any) -> WebSettings:
             f"{path}.pin", "muss gesetzt sein, wenn pin_enabled true ist"
         )
     return WebSettings(bind=bind, port=port, pin_enabled=pin_enabled, pin=pin)
+
+
+def parse_mcp(raw: Any) -> McpSettings:
+    path = "mcp"
+    data = table(raw, path)
+    reject_unknown(data, {"write", "allow_commands", "token"}, path)
+    write = bool_(data.get("write", False), f"{path}.write")
+    allow_commands = bool_(data.get("allow_commands", False), f"{path}.allow_commands")
+    token = string(data.get("token", ""), f"{path}.token", allow_empty=True)
+    if token and len(token) < 16:
+        raise ConfigError(f"{path}.token", "muss leer sein oder mindestens 16 Zeichen haben")
+    return McpSettings(write=write, allow_commands=allow_commands, token=token)
 
 
 def parse_screen_helper(raw: Any) -> ScreenHelperSettings:

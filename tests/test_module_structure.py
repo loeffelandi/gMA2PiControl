@@ -30,7 +30,7 @@ EXPECTED_EXPORTS: dict[str, tuple[str, ...]] = {
     "DEFAULT_CONFIG_PATHS", "DeviceBankMapping", "DeviceBankSettings", "DeviceConfig",
     "DeviceLayout", "EncoderMapping", "EncoderProfile", "FeedbackSettings",
     "HardkeyCode", "KeyMapping", "LayoutCell", "LayoutRow", "LedFeedbackProfile",
-    "LedSettings", "LoggingSettings", "Ma2Settings", "MappingSettings",
+    "LedSettings", "LoggingSettings", "Ma2Settings", "MappingSettings", "McpSettings",
     "MidiEncoderProfile", "MidiRemoteSettings", "MidiValueProfile", "ModifierMapping",
     "PALETTE", "PlaybackMapping", "PlaybackOverride", "PowerSettings", "ProfileConfig",
     "RateLimitSettings", "ReconnectSettings", "ResolutionSet", "ResolutionSettings",
