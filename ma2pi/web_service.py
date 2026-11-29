@@ -6,7 +6,7 @@ import asyncio
 import contextlib
 import logging
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable
 
 from .activity import ActivityTracker
 from .config import AppConfig
@@ -54,6 +54,45 @@ class WebService:
             await self.runner.cleanup()
 
 
+def _build_network_services(config: AppConfig) -> tuple[NetworkService, RecoveryService]:
+    paths = config_paths(config)
+    network = NetworkService(
+        NetworkManagerBackend(),
+        PendingStore(paths.state_dir / "network-pending.json"),
+        port=config.web.port,
+    )
+    recovery = RecoveryService(
+        RecoveryBackend(),
+        RecoveryStore(paths.state_dir / "recovery.json"),
+        port=config.web.port,
+    )
+    return network, recovery
+
+
+async def _resume(network: NetworkService, recovery: RecoveryService) -> None:
+    try:
+        await network.resume()
+    except Exception as exc:  # a broken pending file must not stop the daemon
+        LOGGER.error("Netzwerk-Pending-Zustand konnte nicht geladen werden: %s", exc)
+    try:
+        await recovery.resume()
+    except Exception as exc:
+        LOGGER.error("Rettungs-WLAN konnte nicht geladen werden: %s", exc)
+
+
+async def _broadcast(bus: Any, activity: ActivityTracker | None, status: Callable[[], dict]) -> None:
+    """Push status once per second and activity deltas every 250 ms."""
+    tick = 0
+    while True:
+        await asyncio.sleep(0.25)
+        event = activity_event(activity) if activity is not None else None
+        if event is not None and bus.subscriber_count:
+            bus.publish(event)
+        tick += 1
+        if tick % 4 == 0 and bus.subscriber_count:
+            bus.publish({"type": "status", "data": status()})
+
+
 async def start_web(
     config: AppConfig,
     client: Ma2Client,
@@ -78,20 +117,13 @@ async def start_web(
             return {}
         return device_presence(store.config, seen_devices, hid, midi)
 
-    paths = config_paths(config)
-    network = NetworkService(
-        NetworkManagerBackend(),
-        PendingStore(paths.state_dir / "network-pending.json"),
-        port=config.web.port,
-    )
-    recovery = RecoveryService(
-        RecoveryBackend(),
-        RecoveryStore(paths.state_dir / "recovery.json"),
-        port=config.web.port,
-    )
+    def status() -> dict:
+        return status_snapshot(client, store, activity, presence(), midi_remote, power)
+
+    network, recovery = _build_network_services(config)
     app = create_app(
         config,
-        status_provider=lambda: status_snapshot(client, store, activity, presence(), midi_remote, power),
+        status_provider=status,
         config_store=store,
         learn_manager=learn,
         device_learn_manager=device_learn,
@@ -115,30 +147,8 @@ async def start_web(
     bus = app[BUS_KEY]
     network.publish = bus.publish
     recovery.publish = bus.publish
-    try:
-        await network.resume()
-    except Exception as exc:  # a broken pending file must not stop the daemon
-        LOGGER.error("Netzwerk-Pending-Zustand konnte nicht geladen werden: %s", exc)
-    try:
-        await recovery.resume()
-    except Exception as exc:
-        LOGGER.error("Rettungs-WLAN konnte nicht geladen werden: %s", exc)
-
-    async def broadcast() -> None:
-        """Push status once per second and activity deltas every 250 ms."""
-        tick = 0
-        while True:
-            await asyncio.sleep(0.25)
-            event = activity_event(activity) if activity is not None else None
-            if event is not None and bus.subscriber_count:
-                bus.publish(event)
-            tick += 1
-            if tick % 4 == 0 and bus.subscriber_count:
-                bus.publish(
-                    {"type": "status", "data": status_snapshot(client, store, activity, presence(), midi_remote, power)}
-                )
-
-    task = asyncio.create_task(broadcast(), name="ma2pi-web-status")
+    await _resume(network, recovery)
+    task = asyncio.create_task(_broadcast(bus, activity, status), name="ma2pi-web-status")
     recovery_task = asyncio.create_task(
         recovery_loop(network, recovery), name="ma2pi-recovery"
     )

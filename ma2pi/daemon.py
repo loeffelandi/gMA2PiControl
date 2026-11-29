@@ -1,4 +1,10 @@
-"""The daemon: wire the services, run the background tasks, shut down in order."""
+"""The daemon: wire the services, run the background tasks, shut down in order.
+
+``run_daemon`` is only the sequence; ``build_services`` creates and wires the
+objects, ``start_tasks`` brings the connection and the background tasks up and
+``shutdown`` takes everything down again.  The order in ``start_tasks`` and
+``shutdown`` matters and is pinned by ``tests/test_daemon_order.py``.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +12,7 @@ import asyncio
 import contextlib
 import logging
 import signal
+from dataclasses import dataclass
 
 from . import PRODUCT_NAME, __version__
 from .activity import ActivityTracker, describe_midi, record_ma2_frame
@@ -27,16 +34,108 @@ from .playback import PlaybackRouter
 from .power import PowerService
 from .runtime import ConfigStore
 from .topology import ExecutorTopology
-from .web_service import start_web
+from .web_service import WebService, start_web
 
 LOGGER = logging.getLogger("ma2pi")
 
 
-async def run_daemon(config: AppConfig, dry_run: bool) -> int:
-    level = config.logging.level
-    setup_logging(level)
-    LOGGER.info("%s %s startet (dry_run=%s)", PRODUCT_NAME, __version__, dry_run)
+@dataclass(slots=True)
+class Services:
+    """Everything ``run_daemon`` creates, wired but not started."""
 
+    config: AppConfig
+    dry_run: bool
+    queue: "asyncio.Queue[InputEvent | DeviceLost]"
+    client: Ma2Client
+    activity: ActivityTracker
+    engine: MappingEngine
+    store: ConfigStore
+    learn: LearnManager
+    device_learn: DeviceLearnManager
+    topology: ExecutorTopology
+    midi_remote: MidiRemoteService
+    playback: PlaybackRouter
+    hid: HidManager
+    midi: MidiManager
+    power: PowerService
+    feedback: ExecutorFeedback
+    led_holder: dict
+    web: WebService | None = None
+
+
+@dataclass(slots=True)
+class Tasks:
+    """The background tasks of a running daemon."""
+
+    led: "asyncio.Task[None]"
+    encoder: "asyncio.Task[None]"
+    hid: "asyncio.Task[None]"
+    midi: "asyncio.Task[None]"
+    input: "asyncio.Task[None]"
+    learn: "asyncio.Task[None]"
+    device_learn: "asyncio.Task[None]"
+    feedback: "asyncio.Task[None]"
+
+    def watched(self) -> tuple["asyncio.Task[None]", ...]:
+        return (
+            self.encoder,
+            self.hid,
+            self.midi,
+            self.input,
+            self.learn,
+            self.device_learn,
+            self.led,
+            self.feedback,
+        )
+
+
+def _wire_learn(sv: Services) -> None:
+    """Learn sessions release every held control before they take over input."""
+
+    def release_for_learn(dev: str | None) -> None:
+        send = sv.client.authenticated or sv.client.dry_run
+        if dev is None:
+            sv.playback.cleanup(send=send)
+            sv.engine.cleanup(send=send)
+        else:
+            sv.playback.release_device(dev, send=send)
+            sv.engine.release_device(dev, send=send)
+
+    # Global Mapping-Learn intercepts events from every device in the input
+    # pipeline, so starting it must release any held controls on all devices.
+    sv.learn.on_start = lambda _dev: release_for_learn(None)
+    sv.device_learn.on_start = release_for_learn
+
+
+def _wire_connection(sv: Services) -> None:
+    client = sv.client
+    client.add_connection_lost_callback(sv.engine.on_connection_lost)
+    if hasattr(sv.playback, "on_connection_lost"):
+        client.add_connection_lost_callback(sv.playback.on_connection_lost)
+    client.add_connection_lost_callback(sv.feedback.reset)
+    # The MIDI remotes are rolled out once per Web Remote connect (a restarted MA
+    # or another show comes with a new session), never periodically.
+    client.add_connection_established_callback(sv.midi_remote.request_sync)
+
+
+def _register_activate_hooks(sv: Services) -> None:
+    store = sv.store
+    store.add_activate_hook(sv.midi_remote.set_config)
+    store.add_activate_hook(sv.power.set_config)
+    store.add_activate_hook(sv.hid.set_config)
+    store.add_activate_hook(sv.midi.set_config)
+    store.add_activate_hook(sv.feedback.set_config)
+    store.add_activate_hook(sv.learn.set_config)
+    store.add_activate_hook(sv.device_learn.set_config)
+    store.add_activate_hook(
+        lambda cfg: logging.getLogger().setLevel(cfg.logging.level.upper())
+    )
+    store.add_activate_hook(
+        lambda cfg: led_step(cfg, sv.client, sv.midi, sv.led_holder, sv.feedback.resend_device)
+    )
+
+
+def build_services(config: AppConfig, dry_run: bool) -> Services:
     queue: asyncio.Queue[InputEvent | DeviceLost] = asyncio.Queue(maxsize=1000)
     client = Ma2Client(config, dry_run=dry_run)
     activity = ActivityTracker()
@@ -48,24 +147,7 @@ async def run_daemon(config: AppConfig, dry_run: bool) -> int:
     topology = ExecutorTopology()
     midi_remote = MidiRemoteService(config, dry_run=dry_run)
     playback = PlaybackRouter(engine, client, topology=topology, midi=midi_remote)
-
-    def _release_for_learn(dev: str | None) -> None:
-        send = client.authenticated or client.dry_run
-        if dev is None:
-            playback.cleanup(send=send)
-            engine.cleanup(send=send)
-        else:
-            playback.release_device(dev, send=send)
-            engine.release_device(dev, send=send)
-
-    # Global Mapping-Learn intercepts events from every device in process_input,
-    # so starting it must release any held controls on all devices.
-    learn.on_start = lambda _dev: _release_for_learn(None)
-    device_learn.on_start = _release_for_learn
     store.set_playback(playback)
-    client.add_connection_lost_callback(engine.on_connection_lost)
-    if hasattr(playback, "on_connection_lost"):
-        client.add_connection_lost_callback(playback.on_connection_lost)
     hid = HidManager(config)
     midi = MidiManager(config)
     power = PowerService(
@@ -78,28 +160,150 @@ async def run_daemon(config: AppConfig, dry_run: bool) -> int:
     midi.set_send_hook(
         lambda device, data: activity.record_tx(device, "midi", describe_midi(data))
     )
-    feedback = ExecutorFeedback(
-        config, client, midi, dry_run=dry_run, topology=topology
+    feedback = ExecutorFeedback(config, client, midi, dry_run=dry_run, topology=topology)
+    sv = Services(
+        config=config,
+        dry_run=dry_run,
+        queue=queue,
+        client=client,
+        activity=activity,
+        engine=engine,
+        store=store,
+        learn=learn,
+        device_learn=device_learn,
+        topology=topology,
+        midi_remote=midi_remote,
+        playback=playback,
+        hid=hid,
+        midi=midi,
+        power=power,
+        feedback=feedback,
+        led_holder={},
     )
-    client.add_connection_lost_callback(feedback.reset)
-    # The MIDI remotes are rolled out once per Web Remote connect (a restarted MA
-    # or another show comes with a new session), never periodically.
-    client.add_connection_established_callback(midi_remote.request_sync)
-    led_holder: dict = {}
-    store.add_activate_hook(midi_remote.set_config)
-    store.add_activate_hook(power.set_config)
-    store.add_activate_hook(hid.set_config)
-    store.add_activate_hook(midi.set_config)
-    store.add_activate_hook(feedback.set_config)
-    store.add_activate_hook(learn.set_config)
-    store.add_activate_hook(device_learn.set_config)
-    store.add_activate_hook(
-        lambda cfg: logging.getLogger().setLevel(cfg.logging.level.upper())
+    _wire_learn(sv)
+    _wire_connection(sv)
+    _register_activate_hooks(sv)
+    return sv
+
+
+def _install_modifier_hooks(sv: Services) -> None:
+    def modifier_led(control: str, pressed: bool) -> None:
+        led = sv.led_holder.get("led")
+        if led is not None and control == sv.engine.config.mapping.resolution.cycle_modifier:
+            led.set_fine(pressed)
+
+    sv.engine.modifier_hook = modifier_led
+    sv.engine.screen_modifier_hook = sv.client.set_screen_modifier
+
+
+async def start_tasks(sv: Services) -> Tasks:
+    """Connect, bring the web UI up and start every background task."""
+
+    await sv.client.start()
+    sv.midi_remote.start()
+    if sv.client.authenticated:
+        # Logged in before the service was up: that connect still gets its sync.
+        sv.midi_remote.request_sync()
+    led_task = asyncio.create_task(
+        led_loop(sv.engine, sv.client, sv.midi, sv.led_holder, sv.feedback.resend_device),
+        name="ma2pi-led",
     )
-    store.add_activate_hook(
-        lambda cfg: led_step(cfg, client, midi, led_holder, feedback.resend_device)
+    _install_modifier_hooks(sv)
+    sv.web = await start_web(
+        sv.config,
+        sv.client,
+        sv.store,
+        sv.learn,
+        sv.device_learn,
+        sv.activity,
+        sv.hid,
+        sv.midi,
+        sv.midi_remote,
+        sv.power,
+    )
+    bus = sv.web.bus if sv.web is not None else None
+    if bus is not None and hasattr(sv.device_learn, "publish"):
+        sv.device_learn.publish = lambda payload: bus.publish(
+            {"type": "device_learn", "data": payload}
+        )
+    return Tasks(
+        led=led_task,
+        encoder=asyncio.create_task(sv.engine.run_encoder_loop(), name="ma2pi-encoder"),
+        hid=asyncio.create_task(sv.hid.run(sv.queue), name="ma2pi-hid"),
+        midi=asyncio.create_task(sv.midi.run(sv.queue), name="ma2pi-midi"),
+        input=asyncio.create_task(
+            process_input(
+                sv.queue,
+                sv.engine,
+                sv.learn,
+                bus,
+                sv.playback,
+                sv.device_learn,
+                sv.activity,
+                sv.power,
+            ),
+            name="ma2pi-input",
+        ),
+        learn=asyncio.create_task(learn_loop(sv.learn, bus), name="ma2pi-learn"),
+        device_learn=asyncio.create_task(
+            device_learn_loop(sv.device_learn, bus), name="ma2pi-device-learn"
+        ),
+        feedback=asyncio.create_task(sv.feedback.run(), name="ma2pi-feedback"),
     )
 
+
+async def _cancel(*tasks: "asyncio.Task[None]") -> None:
+    for task in tasks:
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await task
+
+
+async def shutdown(sv: Services, tasks: Tasks) -> None:
+    """Stop the tasks, release held controls, then close in dependency order."""
+
+    client = sv.client
+    tasks.input.cancel()
+    tasks.hid.cancel()
+    tasks.learn.cancel()
+    tasks.device_learn.cancel()
+    tasks.led.cancel()
+    sv.engine.stop()
+    tasks.encoder.cancel()
+    tasks.feedback.cancel()
+    await _cancel(
+        tasks.feedback,
+        tasks.input,
+        tasks.hid,
+        tasks.learn,
+        tasks.device_learn,
+        tasks.led,
+        tasks.encoder,
+    )
+    # Send ASL LED DISABLE before cancelling the midi task (whose finally closes handles).
+    if sv.led_holder.get("led") is not None:
+        sv.led_holder["led"].close()
+        client.set_led(None)
+    tasks.midi.cancel()
+    await _cancel(tasks.midi)
+    if hasattr(sv.playback, "cleanup"):
+        sv.playback.cleanup(send=client.authenticated)
+    sv.engine.cleanup(send=client.authenticated)
+    # Lets the repeated Note-Offs of the releases above leave first.
+    await asyncio.sleep(0.05)
+    await sv.midi_remote.close()
+    await sv.power.close()
+    await client.shutdown()
+    if sv.web is not None:
+        await sv.web.stop()
+    await sv.hid.close()
+    await sv.midi.close()
+
+
+async def run_daemon(config: AppConfig, dry_run: bool) -> int:
+    setup_logging(config.logging.level)
+    LOGGER.info("%s %s startet (dry_run=%s)", PRODUCT_NAME, __version__, dry_run)
+
+    sv = build_services(config, dry_run)
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -108,48 +312,10 @@ async def run_daemon(config: AppConfig, dry_run: bool) -> int:
         except (NotImplementedError, RuntimeError):  # pragma: no cover
             pass
 
-    await client.start()
-    midi_remote.start()
-    if client.authenticated:
-        # Logged in before the service was up: that connect still gets its sync.
-        midi_remote.request_sync()
-    led_task = asyncio.create_task(
-        led_loop(engine, client, midi, led_holder, feedback.resend_device),
-        name="ma2pi-led",
-    )
-    def _modifier_led(control: str, pressed: bool) -> None:
-        led = led_holder.get("led")
-        if led is not None and control == engine.config.mapping.resolution.cycle_modifier:
-            led.set_fine(pressed)
-
-    engine.modifier_hook = _modifier_led
-    engine.screen_modifier_hook = client.set_screen_modifier
-    web_service = await start_web(
-        config, client, store, learn, device_learn, activity, hid, midi, midi_remote, power
-    )
-    bus = web_service.bus if web_service is not None else None
-    if bus is not None and hasattr(device_learn, "publish"):
-        device_learn.publish = lambda payload: bus.publish(
-            {"type": "device_learn", "data": payload}
-        )
-    encoder_task = asyncio.create_task(engine.run_encoder_loop(), name="ma2pi-encoder")
-    hid_task = asyncio.create_task(hid.run(queue), name="ma2pi-hid")
-    midi_task = asyncio.create_task(midi.run(queue), name="ma2pi-midi")
-    input_task = asyncio.create_task(
-        process_input(
-            queue, engine, learn, bus, playback, device_learn, activity, power
-        ),
-        name="ma2pi-input",
-    )
-    learn_task = asyncio.create_task(learn_loop(learn, bus), name="ma2pi-learn")
-    device_learn_task = asyncio.create_task(
-        device_learn_loop(device_learn, bus), name="ma2pi-device-learn"
-    )
-    feedback_task = asyncio.create_task(feedback.run(), name="ma2pi-feedback")
-
+    tasks = await start_tasks(sv)
     failure: list[BaseException] = []
 
-    def _watch(task: asyncio.Task[None]) -> None:
+    def watch(task: "asyncio.Task[None]") -> None:
         if task.cancelled():
             return
         exc = task.exception()
@@ -158,60 +324,14 @@ async def run_daemon(config: AppConfig, dry_run: bool) -> int:
             LOGGER.error("Hintergrund-Task %s fehlgeschlagen: %s", task.get_name(), exc)
             stop.set()
 
-    for task in (
-        encoder_task,
-        hid_task,
-        midi_task,
-        input_task,
-        learn_task,
-        device_learn_task,
-        led_task,
-        feedback_task,
-    ):
-        task.add_done_callback(_watch)
+    for task in tasks.watched():
+        task.add_done_callback(watch)
 
     try:
         await stop.wait()
     finally:
         LOGGER.info("Shutdown angefordert")
-        input_task.cancel()
-        hid_task.cancel()
-        learn_task.cancel()
-        device_learn_task.cancel()
-        led_task.cancel()
-        engine.stop()
-        encoder_task.cancel()
-        feedback_task.cancel()
-        for task in (
-            feedback_task,
-            input_task,
-            hid_task,
-            learn_task,
-            device_learn_task,
-            led_task,
-            encoder_task,
-        ):
-            with contextlib.suppress(asyncio.CancelledError, Exception):
-                await task
-        # Send ASL LED DISABLE before cancelling midi_task (whose finally closes handles).
-        if led_holder.get("led") is not None:
-            led_holder["led"].close()
-            client.set_led(None)
-        midi_task.cancel()
-        with contextlib.suppress(asyncio.CancelledError, Exception):
-            await midi_task
-        if hasattr(playback, "cleanup"):
-            playback.cleanup(send=client.authenticated)
-        engine.cleanup(send=client.authenticated)
-        # Lets the repeated Note-Offs of the releases above leave first.
-        await asyncio.sleep(0.05)
-        await midi_remote.close()
-        await power.close()
-        await client.shutdown()
-        if web_service is not None:
-            await web_service.stop()
-        await hid.close()
-        await midi.close()
+        await shutdown(sv, tasks)
     if failure:
         LOGGER.error("%s wegen Fehler beendet: %s", PRODUCT_NAME, failure[0])
         return 1

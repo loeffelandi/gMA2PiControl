@@ -129,7 +129,7 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
   `list_midi_devices` in `test_led_output.py`). Verifikation: Suite grün; Test
   in `test_cli.py` bestätigt, dass der gepatchte `_start_web`/`run_dump_input`
   tatsächlich aufgerufen wurde.
-- [ ] 3.3 Vorab die heutige Start- und Shutdown-Reihenfolge von `run_daemon` als
+- [x] 3.3 Vorab die heutige Start- und Shutdown-Reihenfolge von `run_daemon` als
   Aufrufprotokoll-Test festhalten (inkl. `midi_remote.start()/close()`,
   `sleep(0.05)` vor `client.shutdown()`, Web-Abbau, `hid`/`midi.close()`); dann
   `run_daemon` gliedern: `Services`-Dataclass (inkl. `topology`,
