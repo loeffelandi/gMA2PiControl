@@ -229,6 +229,35 @@
     });
   });
 
+  type LogDirection = '' | 'rx' | 'tx';
+
+  const directionOptions: { value: LogDirection; label: string }[] = [
+    { value: '', label: 'Alle' },
+    { value: 'rx', label: 'RX' },
+    { value: 'tx', label: 'TX' },
+  ];
+
+  let deviceFilter = $state('');
+  let directionFilter = $state<LogDirection>('');
+
+  // The chosen device stays selectable after its entries left the ring, so
+  // the filter never switches on its own.
+  const deviceOptions = $derived.by(() => {
+    const names: Record<string, true> = Object.create(null);
+    for (const entry of snapshot.activity.entries) names[entry.device] = true;
+    for (const device of detectedDevices) names[device.name] = true;
+    if (deviceFilter) names[deviceFilter] = true;
+    return Object.keys(names).sort();
+  });
+
+  const visibleEntries = $derived(
+    snapshot.activity.entries.filter(
+      (entry) =>
+        (!deviceFilter || entry.device === deviceFilter) &&
+        (!directionFilter || entry.direction === directionFilter),
+    ),
+  );
+
   let stickToBottom = true;
 
   function trackLogScroll(node: HTMLOListElement): () => void {
@@ -499,15 +528,39 @@
   <section class="terminal">
     <header>
       <span>Log</span>
-      <span class="terminal-meta">RX/TX · letzte {LOG_LIMIT}</span>
+      <div class="log-filters">
+        <select
+          class="log-device-filter"
+          aria-label="Gerätefilter"
+          bind:value={deviceFilter}
+        >
+          <option value="">Alle</option>
+          {#each deviceOptions as name (name)}
+            <option value={name}>{name}</option>
+          {/each}
+        </select>
+        <div class="log-direction-filter" role="group" aria-label="Richtungsfilter">
+          {#each directionOptions as option (option.value)}
+            <button
+              type="button"
+              class={{ active: directionFilter === option.value }}
+              aria-pressed={directionFilter === option.value}
+              onclick={() => (directionFilter = option.value)}
+            >
+              {option.label}
+            </button>
+          {/each}
+        </div>
+        <span class="terminal-meta">RX/TX · letzte {LOG_LIMIT}</span>
+      </div>
     </header>
-    {#if snapshot.activity.entries.length}
+    {#if visibleEntries.length}
       <ol
         class="log"
         {@attach trackLogScroll}
-        {@attach scrollLogOnCount(snapshot.activity.entries.at(-1)?.seq ?? 0)}
+        {@attach scrollLogOnCount(visibleEntries.at(-1)?.seq ?? 0)}
       >
-        {#each snapshot.activity.entries as entry (entry.seq)}
+        {#each visibleEntries as entry (entry.seq)}
           <li
             class={{
               rx: entry.direction === 'rx',
@@ -523,6 +576,8 @@
           </li>
         {/each}
       </ol>
+    {:else if snapshot.activity.entries.length}
+      <p class="log-empty">Keine Einträge für diesen Filter.</p>
     {:else}
       <p class="log-empty">Noch keine Aktivität.</p>
     {/if}

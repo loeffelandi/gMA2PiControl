@@ -964,10 +964,12 @@ def test_poll_answer_does_not_cancel_a_queued_refresh(make_config):
 
     clock.now += 1.0
     feedback._queue_refresh()
-    queued = dict(feedback._outbox.get("midicraft-enc", {}))
+    queued = dict(feedback._refresh_out.get("midicraft-enc", {}))
     assert queued
     feedback._apply(snap, block)  # the next poll answer, nothing changed
-    assert feedback._outbox["midicraft-enc"] == queued
+    assert feedback._refresh_out["midicraft-enc"] == queued
+    drain(feedback, clock)
+    assert len(midi.sent) == len(queued)
 
 
 def test_refresh_zero_turns_it_off(make_config):
@@ -984,6 +986,108 @@ def test_refresh_zero_turns_it_off(make_config):
     feedback._queue_refresh()
     drain(feedback, clock)
     assert midi.sent == []
+
+
+def _refreshing_feedback(make_config):
+    """ENC feedback with a refresh round of all 15 bank-1 LEDs queued."""
+
+    cfg = make_config(
+        lambda data: data["profiles"]["midicraft-enc"]["led_feedback"].__setitem__(
+            "refresh_interval_ms", 900
+        )
+    )
+    clock = FakeClock()
+    midi = FakeMidi(clock=clock)
+    feedback = ExecutorFeedback(cfg, FakeClient([]), midi, clock=clock)
+    feedback._sync_devices()
+    off = feedback._encoders["midicraft-enc"].off()
+    notes = cfg.profiles["midicraft-enc"].led_feedback.notes
+    for note in notes:
+        feedback._last[("midicraft-enc", note)] = off
+    feedback._queue_refresh()
+    assert len(feedback._refresh_out["midicraft-enc"]) == 15
+    return feedback, midi, clock
+
+
+def _pump_one(feedback: ExecutorFeedback, clock: FakeClock) -> None:
+    delay = feedback.pump()
+    if delay is not None:
+        clock.now += delay
+
+
+def test_change_jumps_ahead_of_a_running_refresh_round(make_config):
+    feedback, midi, clock = _refreshing_feedback(make_config)
+    block = RequestBlock("current", 0, 5, 2, 2)
+    for _ in range(3):
+        _pump_one(feedback, clock)
+    assert [frame[1] for _, frame in midi.sent] == [65, 66, 67]
+
+    # Executor 1 lights notes 65 and 75.  Note 65 already went out with this
+    # round; neither change may wait for the refresh frames still queued.
+    feedback._apply(_running_snapshot(True), block)
+    _pump_one(feedback, clock)
+    _pump_one(feedback, clock)
+    assert [frame for _, frame in midi.sent[-2:]] == [
+        bytes((0x90, 65, 18)),
+        bytes((0x90, 75, 18)),
+    ]
+    assert len(feedback._refresh_out["midicraft-enc"]) == 11
+
+    drain(feedback, clock)
+    assert len(midi.sent) == 3 + 2 + 11
+
+
+def test_change_replaces_the_queued_refresh_of_the_same_led(make_config):
+    feedback, midi, clock = _refreshing_feedback(make_config)
+    block = RequestBlock("current", 0, 5, 2, 2)
+
+    feedback._apply(_running_snapshot(True), block)
+    drain(feedback, clock)
+
+    for note in (65, 75):
+        frames = [frame for _, frame in midi.sent if frame[1] == note]
+        assert frames == [bytes((0x90, note, 18))]
+    assert {frame for _, frame in midi.sent[:2]} == {
+        bytes((0x90, 65, 18)),
+        bytes((0x90, 75, 18)),
+    }
+    assert len(midi.sent) == 15
+
+
+def test_refresh_skips_leds_with_a_pending_change(make_config):
+    feedback, midi, clock = _refreshing_feedback(make_config)
+    drain(feedback, clock)
+    midi.sent.clear()
+
+    feedback._apply(_running_snapshot(True), RequestBlock("current", 0, 5, 2, 2))
+    clock.now += 1.0
+    feedback._queue_refresh()
+    drain(feedback, clock)
+
+    for note in (65, 75):
+        frames = [frame for _, frame in midi.sent if frame[1] == note]
+        assert frames == [bytes((0x90, note, 18))]
+
+
+def test_continuous_changes_hold_back_refresh_without_losing_one(make_config):
+    feedback, midi, clock = _refreshing_feedback(make_config)
+    block = RequestBlock("current", 0, 5, 2, 2)
+
+    running = False
+    for _ in range(40):
+        running = not running
+        feedback._apply(_running_snapshot(running), block)
+        _pump_one(feedback, clock)
+        _pump_one(feedback, clock)
+        velocity = 18 if running else 2
+        assert {frame for _, frame in midi.sent[-2:]} == {
+            bytes((0x90, 65, velocity)),
+            bytes((0x90, 75, velocity)),
+        }
+    assert len(feedback._refresh_out["midicraft-enc"]) == 13
+
+    drain(feedback, clock)
+    assert len(midi.sent) == 80 + 13
 
 
 def test_nearest_color_maps_warm_and_cool_white_to_colour_temperatures():
