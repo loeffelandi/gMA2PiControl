@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from . import PRODUCT_NAME, __version__
 from .activity import ActivityTracker, describe_midi, record_ma2_frame
 from .config import AppConfig
+from .config.bindings import FINE, NIPPLE, resolved_controls
 from .config_store import config_paths
 from .device_learn import DeviceLearnManager
 from .events import DeviceLost, InputEvent
@@ -187,12 +188,20 @@ def build_services(config: AppConfig, dry_run: bool) -> Services:
 
 
 def _install_modifier_hooks(sv: Services) -> None:
-    def modifier_led(control: str, pressed: bool) -> None:
-        led = sv.led_holder.get("led")
-        if led is not None and control == sv.engine.config.mapping.resolution.cycle_modifier:
-            led.set_fine(pressed)
+    """Route held controls to the Fine and Nipple LEDs by their configured bindings."""
 
-    sv.engine.modifier_hook = modifier_led
+    def control_led(control: str, _pressed: bool) -> None:
+        led = sv.led_holder.get("led")
+        if led is None:
+            return
+        config = sv.engine.config
+        engine = sv.engine
+        for kind, show in ((FINE, led.set_fine), (NIPPLE, led.set_nipple)):
+            bound = resolved_controls(config, kind)
+            if control in bound:
+                show(any(engine.is_control_held(name) for name in bound))
+
+    sv.engine.control_hook = control_led
     sv.engine.screen_modifier_hook = sv.client.set_screen_modifier
 
 

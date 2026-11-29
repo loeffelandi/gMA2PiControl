@@ -10,6 +10,7 @@ import tomllib
 from pathlib import Path
 from typing import Any, Mapping
 
+from .bindings import check_bindings
 from .app import AppConfig, check_playback_transports, check_power_controls
 from .checks import check_led_note_owner, check_midi_address_space
 from .connection import parse_ma2, parse_rate_limit, parse_reconnect
@@ -73,6 +74,7 @@ def _check_assembled(config: AppConfig, data: Mapping[str, Any]) -> None:
     check_led_note_owner(config)
     check_playback_transports(config)
     check_midi_address_space(config)
+    check_bindings(config)
 
 
 def parse_config(raw: Any, source_path: str = "") -> AppConfig:

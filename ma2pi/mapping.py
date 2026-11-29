@@ -23,14 +23,12 @@ from .config import (
     KeyMapping,
     MidiEncoderProfile,
 )
+from .config.bindings import MOMENTARY, resolved_controls
 from .events import InputEvent
 
 LOGGER = logging.getLogger("ma2pi.mapping")
 
 ENCODER_PREFIX = "encoder."
-
-#: Holding this hardkey turns the slot encoders into screen encoders.
-SCREEN_ENCODER_MODIFIER = "MA"
 
 
 def encoder_control(encoder_id: int) -> str:
@@ -94,10 +92,13 @@ class MappingEngine:
         self._keyname_holders: dict[str, int] = {}
         self._keyname_upgraded: set[str] = set()
         self._slot_press_holders: dict[tuple[int, bool], int] = {}
-        self.modifier_hook: Callable[[str, bool], None] | None = None
+        #: Called with ``(control, held)`` when any device starts or stops
+        #: holding a control; LED bindings follow it.
+        self.control_hook: Callable[[str, bool], None] | None = None
         #: Called with the momentary screen-encoder state when it changes.
         self.screen_modifier_hook: Callable[[bool], None] | None = None
         self._screen_modifier_active = False
+        self._momentary_cache: tuple[AppConfig, frozenset[str]] | None = None
         self._encoders: dict[int, EncoderState] = {}
         self._bank_encoder_states: dict[tuple[str, int, int], EncoderState] = {}
         self._encoder_profiles: dict[int, EncoderProfile | MidiEncoderProfile] = {}
@@ -160,6 +161,11 @@ class MappingEngine:
         """True while ``(device, control)`` is held inside the engine."""
 
         return (device, control) in self._held
+
+    def is_control_held(self, control: str) -> bool:
+        """True while any device holds ``control``."""
+
+        return self._is_control_held(control)
 
     def _is_control_held(self, control: str) -> bool:
         """True while *any* device holds ``control``."""
@@ -254,14 +260,11 @@ class MappingEngine:
             return
 
         if modifier is not None and modifier.local:
-            was_held = self._is_control_held(control)
             self.flush_all(now)
             self._add_held(
                 control, device, None, is_command=False, is_local_modifier=True
             )
             LOGGER.debug("lokaler Modifier %s gedrückt (%s)", control, device)
-            if not was_held:
-                self._notify_modifier(control, True)
             return
 
         if modifier is not None:
@@ -320,22 +323,22 @@ class MappingEngine:
             LOGGER.debug("Release ohne Press ignoriert: %s (%s)", control, device)
             return
         self._pending_hold.pop(held_key, None)
+        if not self._is_control_held(control):
+            self._notify_control(control, False)
         if held.is_local_modifier:
             self.flush_all(now)
-            if not self._is_control_held(control):
-                self._notify_modifier(control, False)
         if held.keyname is not None:
             self._release_keyname(control, held.keyname, send=True)
         target = self._press_targets.pop(held_key, None)
         if target is not None:
             self._release_encoder_press(target[0], target[1], send=True)
 
-    def _notify_modifier(self, control: str, pressed: bool) -> None:
-        if self.modifier_hook is not None:
+    def _notify_control(self, control: str, pressed: bool) -> None:
+        if self.control_hook is not None:
             try:
-                self.modifier_hook(control, pressed)
+                self.control_hook(control, pressed)
             except Exception as exc:  # LED feedback must never break input
-                LOGGER.debug("Modifier-Hook fehlgeschlagen: %s", exc)
+                LOGGER.debug("Control-Hook fehlgeschlagen: %s", exc)
 
     def _update_screen_modifier(self) -> None:
         """Report the momentary screen-encoder modifier when its state changes."""
@@ -358,6 +361,7 @@ class MappingEngine:
         is_command: bool,
         is_local_modifier: bool,
     ) -> None:
+        was_held = self._is_control_held(control)
         self._order += 1
         self._held[(device, control)] = HeldKey(
             control=control,
@@ -367,6 +371,8 @@ class MappingEngine:
             is_command=is_command,
             is_local_modifier=is_local_modifier,
         )
+        if not was_held:
+            self._notify_control(control, True)
 
     def _emit_press(self, control: str, keyname: str, hold: bool = False) -> None:
         LOGGER.debug("Press %s -> Keyname %s (hold=%s)", control, keyname, hold)
@@ -388,8 +394,8 @@ class MappingEngine:
             held_key = (held.device, held.control)
             self._held.pop(held_key, None)
             self._pending_hold.pop(held_key, None)
-            if held.is_local_modifier and not self._is_control_held(held.control):
-                self._notify_modifier(held.control, False)
+            if not self._is_control_held(held.control):
+                self._notify_control(held.control, False)
             if held.keyname is not None:
                 self._release_keyname(held.control, held.keyname, send=send)
             target = self._press_targets.pop(held_key, None)
@@ -405,8 +411,8 @@ class MappingEngine:
             held_key = (held.device, held.control)
             self._held.pop(held_key, None)
             self._pending_hold.pop(held_key, None)
-            if held.is_local_modifier and not self._is_control_held(held.control):
-                self._notify_modifier(held.control, False)
+            if not self._is_control_held(held.control):
+                self._notify_control(held.control, False)
             if held.keyname is not None:
                 self._release_keyname(held.control, held.keyname, send=send)
             target = self._press_targets.pop(held_key, None)
@@ -483,10 +489,19 @@ class MappingEngine:
     # -- encoders ---------------------------------------------------------
 
     def _screen_encoder_requested(self) -> bool:
-        """True while the MA modifier is held (MA + turn = screen encoder)."""
+        """True while the momentary screen modifier is held (default MA)."""
 
-        ma = hardkeys.resolve(SCREEN_ENCODER_MODIFIER)
-        return any(held.keyname == ma for held in self._held.values())
+        controls = self._momentary_controls()
+        return bool(controls) and any(held.control in controls for held in self._held.values())
+
+    def _momentary_controls(self) -> frozenset[str]:
+        """Controls that count as the momentary modifier; cached per config."""
+
+        cache = self._momentary_cache
+        if cache is None or cache[0] is not self.config:
+            cache = (self.config, frozenset(resolved_controls(self.config, MOMENTARY)))
+            self._momentary_cache = cache
+        return cache[1]
 
     def _resolve_encoder_id(self, control: str) -> int | None:
         mapped = self._control_encoder_ids.get(control)

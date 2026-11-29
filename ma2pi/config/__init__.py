@@ -29,6 +29,7 @@ from .mapping import (
     PlaybackOverride,
     ResolutionSet,
     ResolutionSettings,
+    ScreenModeSettings,
     ValueAccelerationSettings,
     effective_transport,
 )
@@ -87,6 +88,7 @@ __all__ = [
     "ReconnectSettings",
     "ResolutionSet",
     "ResolutionSettings",
+    "ScreenModeSettings",
     "ScreenHelperSettings",
     "ValueAccelerationSettings",
     "WebSettings",

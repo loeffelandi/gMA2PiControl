@@ -229,6 +229,8 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
         "fine_color": led.fine_color,
         "fine_idle_brightness": led.fine_idle_brightness,
         "fine_pressed_brightness": led.fine_pressed_brightness,
+        "fine_control": led.fine_control,
+        "nipple_control": led.nipple_control,
     }
     if led.device is not None:
         led_out["device"] = led.device
@@ -318,6 +320,7 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
             "device_banks": device_banks_out,
             "combined_executors": mapping.combined_executors,
             "topology_interval_ms": mapping.topology_interval_ms,
+            "screen_mode": {"momentary": mapping.screen_mode.momentary},
             "encoder_acceleration": {
                 "curve": acc.curve,
                 "window": acc.window,

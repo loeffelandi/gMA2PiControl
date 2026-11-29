@@ -746,7 +746,9 @@ async def test_encoder_press_attribute_index(make_config):
     ]
 
 
-async def test_nipple_hardkey_drives_led(make_config):
+async def test_nipple_hardkey_does_not_drive_the_led_itself(make_config):
+    """The Nipple LED follows ``led.nipple_control`` through the engine, not the hardkey."""
+
     class Led:
         def __init__(self):
             self.calls = []
@@ -758,7 +760,8 @@ async def test_nipple_hardkey_drives_led(make_config):
     client._led = Led()
     await client._dispatch(Press("NIPPLE"))
     await client._dispatch(Release("NIPPLE"))
-    assert client._led.calls == [True, False]
+    assert client._led.calls == []
+    assert len(transport.sent) == 2
 
 
 async def test_ma_modifier_turns_mode_led_green(make_config):

@@ -240,7 +240,7 @@ def test_led_write_hook_reports_labels(tmp_path) -> None:
     assert led.device_name == "asl"
 
 
-def test_status_snapshot_contains_activity() -> None:
+def test_status_snapshot_contains_activity(config) -> None:
     tracker = ActivityTracker(clock=lambda: 5.0)
     tracker.record_tx("midicraft", "midi", "note 70")
     client = SimpleNamespace(
@@ -250,6 +250,9 @@ def test_status_snapshot_contains_activity() -> None:
         queue=[],
         limiter=SimpleNamespace(effective_rate=25.0),
         screen_mode=False,
+        screen_modifier_held=False,
+        screen_encoder_active=False,
+        config=config,
         frames_sent=1,
         last_frame_types=["playbacksRequest"],
         reconnects=0,

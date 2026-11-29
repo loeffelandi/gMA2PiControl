@@ -289,9 +289,9 @@ def test_slot_delta_is_not_scaled_locally(engine, sink):
     assert ("slot", 1, pytest.approx(10.0)) in sink.actions
 
 
-def test_middle_button_notifies_modifier_hook(engine, sink):
+def test_middle_button_notifies_control_hook(engine, sink):
     calls = []
-    engine.modifier_hook = lambda control, pressed: calls.append((control, pressed))
+    engine.control_hook = lambda control, pressed: calls.append((control, pressed))
     engine.handle(key("asl_button_2", 1, "asl"))
     engine.handle(key("asl_button_2", 0, "asl"))
     assert calls == [("asl_button_2", True), ("asl_button_2", False)]
@@ -602,7 +602,7 @@ def test_two_devices_same_console_key_refcounted_and_single_hold_upgrade(make_co
     assert engine._keyname_holders == {}
 
 
-def test_cross_device_local_modifier_and_cleanup_reset_hook(make_config):
+def test_cross_device_local_modifier_and_cleanup_reset_control_hook(make_config):
     def mutate(data):
         data["mapping"]["encoders"] = [{"id": 1, "attribute": "PAN"}]
         data["mapping"]["encoder_resolution"] = {
@@ -614,7 +614,7 @@ def test_cross_device_local_modifier_and_cleanup_reset_hook(make_config):
     sink = Sink()
     engine = MappingEngine(cfg, sink, clock=lambda: 0.0)
     hook_calls: list[tuple[str, bool]] = []
-    engine.modifier_hook = lambda ctrl, pressed: hook_calls.append((ctrl, pressed))
+    engine.control_hook = lambda ctrl, pressed: hook_calls.append((ctrl, pressed))
 
     engine.handle(InputEvent("key", "asl_button_2", 1, "devA"), now=0.0)
     engine.handle(InputEvent("key", "asl_button_2", 1, "devB"), now=0.01)

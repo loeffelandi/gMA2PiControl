@@ -90,6 +90,9 @@ Mismatch einen Hinweis. `ui` ist ein Build-Stempel aus `web/dist/index.html`.
   "queue_depth": 0,
   "rate": 25.0,
   "screen_mode": false,
+  "screen_modifier_held": false,
+  "screen_encoder_active": false,
+  "bindings": { "momentary": "ma", "fine": "asl_button_2", "nipple": "asl_button_3" },
   "frames_sent": 142,
   "last_frame_types": ["keyname", "encoder"],
   "reconnects": 0,
@@ -111,6 +114,13 @@ Mismatch einen Hinweis. `ui` ist ein Build-Stempel aus `web/dist/index.html`.
   }
 }
 ```
+
+`screen_mode` ist der feste Screen-Modus, `screen_modifier_held` der gehaltene
+momentane Modifier (`mapping.screen_mode.momentary`) und `screen_encoder_active`
+der effektive Modus (`screen_mode` oder `screen_modifier_held`); die Modus-LED
+folgt dem effektiven Modus. `bindings` nennt je Bindung den aufgelösten Control
+(`auto` → Control, `none` → `null`): `momentary`, `fine` (`led.fine_control`) und
+`nipple` (`led.nipple_control`). Der Katalog verweist über `binding` darauf.
 
 `power` entspricht `GET /api/power` (siehe unten); `state` ist `idle`, `holding`
 (MA + Off gehalten, wartet auf Please) oder `shutting_down`.

@@ -99,6 +99,14 @@ class DeviceBankSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class ScreenModeSettings:
+    """``[mapping.screen_mode]``: how the screen encoders are reached."""
+
+    #: ``auto`` | control name | ``none``: held to address the screen encoders.
+    momentary: str = "auto"
+
+
+@dataclass(frozen=True, slots=True)
 class MappingSettings:
     modifiers: Mapping[str, ModifierMapping] = field(default_factory=dict)
     keys: Mapping[str, KeyMapping] = field(default_factory=dict)
@@ -111,6 +119,7 @@ class MappingSettings:
         default_factory=ValueAccelerationSettings
     )
     resolution: ResolutionSettings = field(default_factory=ResolutionSettings)
+    screen_mode: ScreenModeSettings = field(default_factory=ScreenModeSettings)
     #: ``auto`` reads wide (combined) executors from the console and resolves
     #: covered slots; ``off`` sends every target unchanged.
     combined_executors: str = "auto"

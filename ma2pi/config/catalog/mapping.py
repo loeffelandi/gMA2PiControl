@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from .. import limits as lim
-from ..mapping.model import AccelerationSettings, ValueAccelerationSettings
+from ..mapping.model import AccelerationSettings, ScreenModeSettings, ValueAccelerationSettings
 from .spec import FieldSpec
 
+_S = ScreenModeSettings()
 _A = AccelerationSettings()
 _V = ValueAccelerationSettings()
 _MAP = "mapping"
@@ -91,7 +92,18 @@ SCREEN_ENCODER_FIELDS: tuple[FieldSpec, ...] = (
     ),
 )
 
+SCREEN_MODE_FIELDS: tuple[FieldSpec, ...] = (
+    FieldSpec(
+        "mapping.screen_mode.momentary", "mapping.screen_mode", _MAP, "control-ref", _S.momentary,
+        "Momentaner Screen-Modifier",
+        "Control, dessen Halten die Slot-Encoder auf die Screen-Encoder umschaltet. `auto` bindet den "
+        "ersten Control mit Hardkey MA, `none` schaltet den momentanen Modus ab.",
+        symbols=("auto", "none"), ref_kind="control", binding="momentary", assignment=True,
+    ),
+)
+
 MAPPING_FIELDS: tuple[FieldSpec, ...] = (
+    *SCREEN_MODE_FIELDS,
     *SCREEN_ENCODER_FIELDS,
     *RESOLUTION_FIELDS,
     *ACCELERATION_FIELDS,

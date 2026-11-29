@@ -15,11 +15,11 @@
 
 ## 3. Konfigurierbare Bindungen
 
-- [ ] 3.1 `[mapping.screen_mode].momentary`, `[led].fine_control` und `[led].nipple_control` mit `auto|<control>|none` parsen, validieren, serialisieren und defaulten; Test deckt `auto` mit und ohne MA, benannten Control, `none` und unbekannten Control mit Feldfehler ab.
-- [ ] 3.2 Helfer `resolve_control_ref` implementieren und in Engine, LED-Schleife, Status und Katalog verwenden; Test prüft, dass `auto` exakt das bisherige Verhalten liefert (MA, `cycle_modifier`, `NIPPLE`).
-- [ ] 3.3 `mapping.py` von `SCREEN_ENCODER_MODIFIER` lösen: momentaner Modifier aus der Config, sowohl als Modifier als auch als normale Taste; Tests für Press/Release, `cleanup()`, `release_device()` und Konfig-Tausch.
-- [ ] 3.4 Fine-LED (`_install_modifier_hooks` in `ma2pi/daemon.py`) und Nipple-LED (`ma2pi/ma2_client/client.py`, `_dispatch`) an die aufgelösten Bindungen koppeln und die Hardkey-Vergleiche entfernen; Tests für Auto-, benannte und abgeschaltete Bindung.
-- [ ] 3.5 Status (`ma2pi/snapshots.py`, `status_snapshot`) um festen Modus, gehaltenen Modifier, effektiven Modus und aufgelöste Bindungen erweitern; Test prüft Momentan-Press/Release, Rücksetzen bei Verbindungsverlust und Konfig-Tausch.
+- [x] 3.1 `[mapping.screen_mode].momentary`, `[led].fine_control` und `[led].nipple_control` mit `auto|<control>|none` parsen, validieren, serialisieren und defaulten; Test deckt `auto` mit und ohne MA, benannten Control, `none` und unbekannten Control mit Feldfehler ab.
+- [x] 3.2 Helfer `resolve_control_ref` implementieren und in Engine, LED-Schleife, Status und Katalog verwenden; Test prüft, dass `auto` exakt das bisherige Verhalten liefert (MA, `cycle_modifier`, `NIPPLE`).
+- [x] 3.3 `mapping.py` von `SCREEN_ENCODER_MODIFIER` lösen: momentaner Modifier aus der Config, sowohl als Modifier als auch als normale Taste; Tests für Press/Release, `cleanup()`, `release_device()` und Konfig-Tausch.
+- [x] 3.4 Fine-LED (`_install_modifier_hooks` in `ma2pi/daemon.py`) und Nipple-LED (`ma2pi/ma2_client/client.py`, `_dispatch`) an die aufgelösten Bindungen koppeln und die Hardkey-Vergleiche entfernen; Tests für Auto-, benannte und abgeschaltete Bindung.
+- [x] 3.5 Status (`ma2pi/snapshots.py`, `status_snapshot`) um festen Modus, gehaltenen Modifier, effektiven Modus und aufgelöste Bindungen erweitern; Test prüft Momentan-Press/Release, Rücksetzen bei Verbindungsverlust und Konfig-Tausch.
 
 ## 4. Generischer Einstellungs-Renderer
 

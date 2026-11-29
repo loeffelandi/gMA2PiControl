@@ -64,8 +64,20 @@ LED_FIELDS: tuple[FieldSpec, ...] = (
     _level("nipple_idle_brightness", _D.nipple_idle_brightness, "Nipple: Helligkeit in Ruhe", "Helligkeit der Nipple-LED ohne Druck.", NIPPLE),
     _color("nipple_pressed_color", _D.nipple_pressed_color, "Nipple: Farbe gedrückt", "Farbindex der Nipple-LED bei Druck.", NIPPLE),
     _level("nipple_pressed_brightness", _D.nipple_pressed_brightness, "Nipple: Helligkeit gedrückt", "Helligkeit der Nipple-LED bei Druck.", NIPPLE),
+    FieldSpec(
+        "led.nipple_control", NIPPLE, _DEVICE, "control-ref", _D.nipple_control, "Nipple-LED folgt",
+        "Control, dessen Druck die Nipple-LED hell schaltet. `auto` bindet den Control mit Hardkey "
+        "NIPPLE, `none` schaltet die Funktion ab.",
+        symbols=("auto", "none"), ref_kind="control", binding="nipple",
+    ),
     _note("fine_note", _D.fine_note, FINE, "Fine-LED: Note", "MIDI-Note der Fine-LED.", FINE),
     _color("fine_color", _D.fine_color, "Fine: Farbe", "Farbindex der Fine-LED.", FINE),
     _level("fine_idle_brightness", _D.fine_idle_brightness, "Fine: Helligkeit in Ruhe", "Helligkeit der Fine-LED, solange der Fine-Modifier nicht gehalten wird.", FINE),
     _level("fine_pressed_brightness", _D.fine_pressed_brightness, "Fine: Helligkeit gehalten", "Helligkeit der Fine-LED, solange der Fine-Modifier gehalten wird.", FINE),
+    FieldSpec(
+        "led.fine_control", FINE, _DEVICE, "control-ref", _D.fine_control, "Fine-LED folgt",
+        "Control, dessen Halten die Fine-LED hell schaltet. `auto` bindet den Cycle-Modifier der "
+        "Auflösung, `none` schaltet die Funktion ab.",
+        symbols=("auto", "none"), ref_kind="control", binding="fine",
+    ),
 )

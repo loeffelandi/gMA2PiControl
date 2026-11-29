@@ -2536,9 +2536,11 @@
     "device": "asl-mk2-e4b3",
     "enabled": true,
     "fine_color": 123,
+    "fine_control": "auto",
     "fine_idle_brightness": 25,
     "fine_note": 10,
     "fine_pressed_brightness": 127,
+    "nipple_control": "auto",
     "nipple_idle_brightness": 25,
     "nipple_idle_color": 121,
     "nipple_note": 11,
@@ -3159,6 +3161,9 @@
       "2": 7,
       "3": 6,
       "4": 5
+    },
+    "screen_mode": {
+      "momentary": "auto"
     },
     "topology_interval_ms": 2000,
     "value_acceleration": {
@@ -4184,8 +4189,7 @@
           83,
           84
         ],
-        "protocol": "midicraft-v2",
-        "refresh_interval_ms": 1500
+        "protocol": "midicraft-v2"
       }
     },
     "midicraft-fade": {

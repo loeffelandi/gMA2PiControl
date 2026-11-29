@@ -707,16 +707,20 @@ class StatusClient:
     session = None
     queue: list = []
     screen_mode = False
+    screen_modifier_held = False
+    screen_encoder_active = False
     frames_sent = 0
     last_frame_types: list = []
     reconnects = 0
     last_error = None
+    config = None
 
     class limiter:
         effective_rate = 25
 
 
-def test_status_snapshot_carries_power_state():
+def test_status_snapshot_carries_power_state(config):
+    StatusClient.config = config
     service, *_ = make_service()
     snapshot = status_snapshot(StatusClient(), power=service)
     assert snapshot["power"]["state"] == "idle"

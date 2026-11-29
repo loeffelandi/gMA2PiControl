@@ -17,6 +17,7 @@ from .model import MappingSettings
 from .modifiers import parse_modifiers
 from .playbacks import parse_playbacks
 from .resolution import parse_resolution
+from .screen_mode import parse_screen_mode
 
 _MAPPING_KEYS = {
     "modifiers",
@@ -28,6 +29,7 @@ _MAPPING_KEYS = {
     "encoder_acceleration",
     "value_acceleration",
     "encoder_resolution",
+    "screen_mode",
     "combined_executors",
     "topology_interval_ms",
 }
@@ -52,6 +54,7 @@ def parse_mapping(
     acceleration = parse_acceleration(data.get("encoder_acceleration"))
     value_acceleration = parse_value_acceleration(data.get("value_acceleration"))
     resolution = parse_resolution(data.get("encoder_resolution"), modifiers)
+    screen_mode = parse_screen_mode(data.get("screen_mode"))
     combined_executors = choice(
         data.get("combined_executors", "auto"),
         f"{path}.combined_executors",
@@ -79,6 +82,7 @@ def parse_mapping(
         acceleration=acceleration,
         value_acceleration=value_acceleration,
         resolution=resolution,
+        screen_mode=screen_mode,
         combined_executors=combined_executors,
         topology_interval_ms=topology_interval_ms,
     )

@@ -75,7 +75,7 @@ class Ma2Client:
         self._page_updated = asyncio.Event()
         self._page_task: asyncio.Task[None] | None = None
         self._screen_mode = False
-        self._ma_held = False
+        self._screen_modifier_held = False
         self._cmdline_text = ""
         self._led = None
         self._screen_helper = ScreenHelper(config.screen_helper)
@@ -114,10 +114,16 @@ class Ma2Client:
         return self._screen_mode
 
     @property
-    def screen_encoder_active(self) -> bool:
-        """True while encoders act as screen encoders (toggle or held MA)."""
+    def screen_modifier_held(self) -> bool:
+        """True while the momentary screen modifier (``mapping.screen_mode``) is held."""
 
-        return self._screen_mode or self._ma_held
+        return self._screen_modifier_held
+
+    @property
+    def screen_encoder_active(self) -> bool:
+        """Effective mode: the fixed screen mode or the held momentary modifier."""
+
+        return self._screen_mode or self._screen_modifier_held
 
     @property
     def connected(self) -> bool:
@@ -161,11 +167,11 @@ class Ma2Client:
         self._led = led
 
     def set_screen_modifier(self, held: bool) -> None:
-        """Follow the engine's momentary screen-encoder modifier (MA)."""
+        """Follow the engine's momentary screen-encoder modifier."""
 
-        if held == self._ma_held:
+        if held == self._screen_modifier_held:
             return
-        self._ma_held = held
+        self._screen_modifier_held = held
         LOGGER.info("Screen-Encoder-Modifier %s", "gehalten" if held else "losgelassen")
         self._refresh_mode_led()
 
@@ -299,6 +305,11 @@ class Ma2Client:
         """Use ``config`` for subsequent dispatch and reconnects."""
 
         self.config = config
+        # The engine releases every held key before a swap; the momentary
+        # modifier must not outlive the config that defined it.
+        if self._screen_modifier_held:
+            self._screen_modifier_held = False
+            self._refresh_mode_led()
         self._limiter.rate = float(config.rate_limit.messages_per_second)
         self._limiter.burst = float(config.rate_limit.burst)
         self._screen_helper.close()
@@ -456,8 +467,8 @@ class Ma2Client:
                 break
         if was_connected:
             LOGGER.warning("Session beendet: %s", reason)
-            if self._ma_held:
-                self._ma_held = False
+            if self._screen_modifier_held:
+                self._screen_modifier_held = False
                 self._refresh_mode_led()
             if self._led is not None:
                 with contextlib.suppress(Exception):
@@ -578,10 +589,6 @@ class Ma2Client:
         await self._send_raw(frame, kind)
         if kind == "encoderResolution":
             self._schedule_page_refresh()
-        if kind in ("hardkeyPress", "hardkeyRelease") and self._led is not None:
-            if isinstance(action, (Press, Release)) and action.keyname == hardkeys.resolve("NIPPLE"):
-                with contextlib.suppress(Exception):
-                    self._led.set_nipple(kind == "hardkeyPress")
 
     async def _build_frame(
         self, action: Action, session: int

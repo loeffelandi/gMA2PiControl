@@ -21,6 +21,7 @@ from ma2pi.config import (
     LedFeedbackProfile,
     LedSettings,
     ResolutionSet,
+    ScreenModeSettings,
     ValueAccelerationSettings,
     WebSettings,
 )
@@ -170,7 +171,7 @@ def _reset(data: dict) -> None:
     for section in ("led", "feedback", "web"):
         data[section] = {}
     mapping = data.setdefault("mapping", {})
-    for section in ("encoder_resolution", "encoder_acceleration", "value_acceleration"):
+    for section in ("encoder_resolution", "encoder_acceleration", "value_acceleration", "screen_mode"):
         mapping[section] = {}
     data["profiles"][PROFILE]["led_feedback"] = {}
 
@@ -179,6 +180,7 @@ _ATTR: dict[str, tuple[str, ...]] = {
     "mapping.encoder_acceleration": ("mapping", "acceleration"),
     "mapping.value_acceleration": ("mapping", "value_acceleration"),
     "mapping.encoder_resolution": ("mapping", "resolution"),
+    "mapping.screen_mode": ("mapping", "screen_mode"),
 }
 _MODIFIER_ATTR = {"fine": "fine_modifier", "ultra": "ultra_modifier", "cycle": "cycle_modifier"}
 
@@ -206,12 +208,7 @@ def _effective(config: AppConfig, path: str) -> Any:
     return node
 
 
-_WITH_DEFAULT = [
-    spec
-    for spec in CATALOG
-    if "*" not in spec.path.replace("profiles.*", "") and spec.type != "control-ref"
-] + [spec for spec in CATALOG if spec.path.startswith("profiles.*.") and spec.type not in {"note-list"}
-     and not spec.path.endswith("colors.*")]
+_WITH_DEFAULT = [spec for spec in CATALOG if spec.default is not None]
 
 
 @pytest.mark.parametrize("spec", _WITH_DEFAULT, ids=_ids)
@@ -273,6 +270,7 @@ def _introspected() -> set[str]:
     paths |= _fields(FeedbackSettings, "feedback")
     paths |= _fields(WebSettings, "web")
     paths |= _fields(Ma2Settings, "ma2")
+    paths |= _fields(ScreenModeSettings, "mapping.screen_mode")
     paths |= _fields(AccelerationSettings, "mapping.encoder_acceleration")
     paths |= _fields(ValueAccelerationSettings, "mapping.value_acceleration")
     for kind in ("wheel", "attribute"):

@@ -62,6 +62,9 @@ class FieldSpec:
     symbols: tuple[str, ...] = ()
     #: What a ``control-ref`` points to (``control`` or ``modifier``).
     ref_kind: str | None = None
+    #: Binding kind (``momentary``, ``fine``, ``nipple``): ``/api/status`` reports
+    #: the control ``auto`` resolves to under ``bindings.<kind>``.
+    binding: str | None = None
     #: Key range of a dynamic last segment (``mapping.screen_encoders.*``).
     key_min: int | None = None
     key_max: int | None = None
@@ -98,6 +101,7 @@ class FieldSpec:
             ),
             "symbols": list(self.symbols) or None,
             "ref_kind": self.ref_kind,
+            "binding": self.binding,
             "key_min": self.key_min,
             "key_max": self.key_max,
             "key_enum": list(self.key_enum) if self.key_enum is not None else None,

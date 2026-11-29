@@ -14,6 +14,7 @@ from .model import (
     PlaybackOverride,
     ResolutionSet,
     ResolutionSettings,
+    ScreenModeSettings,
     ValueAccelerationSettings,
 )
 from .parse import parse_mapping
@@ -31,6 +32,7 @@ __all__ = [
     "PlaybackOverride",
     "ResolutionSet",
     "ResolutionSettings",
+    "ScreenModeSettings",
     "ValueAccelerationSettings",
     "effective_transport",
     "parse_mapping",

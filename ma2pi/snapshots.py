@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .activity import ActivityTracker
 from .config import AppConfig
+from .config.bindings import resolved_bindings
 from .hid_input import HidManager
 from .ma2_client import Ma2Client
 from .midi_input import MidiManager
@@ -28,6 +29,9 @@ def status_snapshot(
         "queue_depth": len(client.queue),
         "rate": client.limiter.effective_rate,
         "screen_mode": client.screen_mode,
+        "screen_modifier_held": client.screen_modifier_held,
+        "screen_encoder_active": client.screen_encoder_active,
+        "bindings": dict(resolved_bindings(client.config)),
         "frames_sent": client.frames_sent,
         "last_frame_types": list(client.last_frame_types)[-10:],
         "reconnects": client.reconnects,

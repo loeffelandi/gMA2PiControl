@@ -102,6 +102,9 @@ class LedSettings:
     fine_color: int = 123
     fine_idle_brightness: int = 25
     fine_pressed_brightness: int = 127
+    #: ``auto`` | control name | ``none``; see ``config.bindings``.
+    fine_control: str = "auto"
+    nipple_control: str = "auto"
 
 
 def parse_logging(raw: Any) -> LoggingSettings:
@@ -132,6 +135,8 @@ _LED_KEYS = {
     "fine_color",
     "fine_idle_brightness",
     "fine_pressed_brightness",
+    "fine_control",
+    "nipple_control",
 }
 
 
@@ -212,6 +217,8 @@ def parse_led(raw: Any) -> LedSettings:
     values |= _parse_led_channels(data, path)
     values |= _parse_led_nipple(data, path)
     values |= _parse_led_fine(data, path)
+    for key in ("fine_control", "nipple_control"):
+        values[key] = string(data.get(key, "auto"), f"{path}.{key}")
     return LedSettings(**values)
 
 
