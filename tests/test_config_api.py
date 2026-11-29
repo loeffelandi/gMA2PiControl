@@ -607,3 +607,51 @@ async def test_get_config_serves_the_written_out_form_of_a_compact_profile(tmp_p
         assert [bank["number"] for bank in profile["banks"]] == list(range(1, 17))
     assert body["profiles"] == written["profiles"]
     assert body["layouts"] == written["layouts"]
+
+
+async def test_ui_bank_patch_keeps_a_compact_profile_compact(tmp_path):
+    paths, store = _setup(tmp_path)
+    _compact_midicraft(paths.config)
+    config = load_config(paths.config)
+    store = ConfigStore(config, MappingEngine(config, NullSink()), paths)
+    client = await _app(store)
+    headers = {"X-Ma2pi-Request": "1"}
+    name = "midicraft-enc"
+    try:
+        before = await (await client.get("/api/config")).json()
+        banks = before["profiles"][name]["banks"]
+        assert len(banks) == 16
+        banks[1]["notes"] = {"60": banks[0]["notes"]["60"]}
+        response = await client.put(
+            "/api/config", json={"profiles": {name: {"banks": banks}}}, headers=headers
+        )
+        assert response.status == 200, await response.text()
+        text = paths.config.read_text(encoding="utf-8")
+        assert text.count(f"[[profiles.{name}.banks]]") == 2
+        assert "bank_count = 16" in text
+        after = await (await client.get("/api/config")).json()
+        assert after["profiles"][name]["banks"] == banks
+        assert after["profiles"][name]["controls"] == before["profiles"][name]["controls"]
+    finally:
+        await client.close()
+
+
+async def test_patch_with_controls_against_control_groups_is_rejected(tmp_path):
+    paths, store = _setup(tmp_path)
+    _compact_midicraft(paths.config)
+    config = load_config(paths.config)
+    store = ConfigStore(config, MappingEngine(config, NullSink()), paths)
+    client = await _app(store)
+    before = paths.config.read_bytes()
+    try:
+        response = await client.put(
+            "/api/config",
+            json={"profiles": {"midicraft-enc": {"controls": [{"id": "x", "kind": "button"}]}}},
+            headers={"X-Ma2pi-Request": "1"},
+        )
+        assert response.status == 422
+        detail = (await response.json())["detail"]
+        assert "controls" in detail and "control_groups" in detail
+        assert paths.config.read_bytes() == before
+    finally:
+        await client.close()

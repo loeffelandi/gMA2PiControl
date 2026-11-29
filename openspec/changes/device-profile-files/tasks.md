@@ -59,14 +59,14 @@ Zeilen in `config/`, `config_store` unter 600).
 
 ## 2. Teil B: Schreib-Normalisierung
 
-- [ ] 2.1 Kompaktierung des `banks`-Patches in `ConfigStore` (nur für Profile mit
+- [x] 2.1 Kompaktierung des `banks`-Patches in `ConfigStore` (nur für Profile mit
   `bank_count`): Bänke, die dem Erzeugten entsprechen, werden nicht
   ausgeschrieben; alle anderen Schlüssel des Profils bleiben unangetastet,
   Profile ohne `bank_count` schreiben wie bisher alle Bänke. Unit-Tests auf
   Textebene: erste Belegung → genau eine ausdrückliche Bank und `bank_count`
   bleibt; Belegung löschen → Bank verschwindet; Kommentare in
   `control_groups` und Layout bleiben erhalten.
-- [ ] 2.2 API-Tests in `tests/test_config_api.py`/`tests/test_runtime.py`: ein
+- [x] 2.2 API-Tests in `tests/test_config_api.py`/`tests/test_runtime.py`: ein
   UI-förmiger Bank-Patch (alle 16 Bänke) gegen eine kompakte Konfiguration lässt
   die Datei kompakt und `GET /api/config` unverändert ausgeschrieben; ein Patch
   mit `controls` gegen ein Profil mit `control_groups` wird mit `422` und beiden

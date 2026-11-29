@@ -18,6 +18,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Mapping
 
+from .config_banks import compact_banks
+
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from .config import AppConfig
 
@@ -449,6 +451,7 @@ def prepare_patch(
         raise ConfigWriteError(f"Konfiguration {paths.config} fehlt")
 
     document = tomlkit.parse(paths.config.read_text(encoding="utf-8"))
+    patch = compact_banks(patch, document.unwrap())
     candidate = merge_patch(copy.deepcopy(dict(document.unwrap())), patch)
 
     result = validate(candidate) if validate is not None else candidate
