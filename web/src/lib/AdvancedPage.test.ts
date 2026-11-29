@@ -4,13 +4,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError, type ApiClient } from './api';
 import AdvancedPage from './AdvancedPage.svelte';
 
-function fakeApi(power: Record<string, unknown> | undefined = undefined) {
+function fakeApi(
+  power: Record<string, unknown> | undefined = undefined,
+  extras: Record<string, unknown> = {},
+) {
   return {
     config: vi.fn(async () => ({
       rate_limit: { messages_per_second: 25, burst: 10 },
       logging: { level: 'INFO' },
       web: { pin_enabled: true, pin_set: true },
+      mcp: { write: false, allow_commands: false, token_set: false },
       ...(power ? { power } : {}),
+      ...extras,
     })),
     updateConfig: vi.fn(async () => ({ generation: 1 })),
     shutdown: vi.fn(async () => ({ state: 'shutting_down' })),
@@ -37,6 +42,7 @@ describe('AdvancedPage', () => {
         rate_limit: { messages_per_second: 40, burst: 10 },
         logging: { level: 'INFO' },
         web: { pin_enabled: true },
+        mcp: { write: false, allow_commands: false },
       });
     });
   });
@@ -156,6 +162,8 @@ describe('AdvancedPage general settings', () => {
     expect(screen.queryByTestId('field-mcp.allow_commands')).toBeNull();
     // The PIN form of the page stays the only place for the PIN switch.
     expect(screen.getAllByLabelText('PIN aktiv')).toHaveLength(1);
+    expect(screen.getAllByLabelText('KI darf speichern')).toHaveLength(1);
+    expect(screen.getAllByLabelText('Freie MA-Befehle')).toHaveLength(1);
   });
 
   it('saves the port and asks for a restart', async () => {
@@ -176,5 +184,110 @@ describe('AdvancedPage general settings', () => {
     render(AdvancedPage, { props: { api: fakeApi() } });
     await waitFor(() => expect(screen.getByLabelText('Frames pro Sekunde')).toBeTruthy());
     expect(screen.queryByTestId('settings-general')).toBeNull();
+  });
+});
+
+describe('AdvancedPage MCP', () => {
+  it('saves write, allow_commands and a generated token in one patch', async () => {
+    const api = fakeApi();
+    render(AdvancedPage, { props: { api } });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('KI darf speichern')).toBeTruthy();
+    });
+    await fireEvent.click(screen.getByLabelText('KI darf speichern'));
+    await fireEvent.click(screen.getByLabelText('Freie MA-Befehle'));
+    await fireEvent.click(screen.getByRole('button', { name: 'Token erzeugen' }));
+
+    const token = screen.getByTestId('mcp-generated-token').textContent ?? '';
+    expect(token.length).toBeGreaterThanOrEqual(32);
+    expect(token).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(screen.getByTestId('mcp-client-snippet').textContent).toContain(token);
+    expect(screen.getByTestId('mcp-client-snippet').textContent).toContain('/mcp');
+
+    await fireEvent.click(screen.getByText('Einstellungen speichern'));
+    await waitFor(() => {
+      expect(api.updateConfig).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mcp: { write: true, allow_commands: true, token },
+        }),
+      );
+    });
+    expect(screen.queryByTestId('mcp-generated-token')).toBeNull();
+    expect(screen.getByTestId('mcp-token-status').textContent).toBe('gesetzt');
+    expect(document.body.textContent).not.toContain(token);
+    expect((screen.getByLabelText('Neues Token') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('Neues Token') as HTMLInputElement).type).toBe('password');
+  });
+
+  it('shows token_set without the plaintext token', async () => {
+    const api = fakeApi(undefined, {
+      mcp: { write: false, allow_commands: false, token_set: true },
+    });
+    render(AdvancedPage, { props: { api } });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mcp-token-status').textContent).toBe('gesetzt');
+    });
+    expect((screen.getByLabelText('Neues Token') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('Neues Token') as HTMLInputElement).type).toBe('password');
+    expect(screen.getByTestId('mcp-client-snippet').textContent).toContain('<token>');
+    expect(screen.getByTestId('mcp-client-snippet').textContent).toContain('/mcp');
+    expect(screen.getByTestId('mcp-client-snippet').textContent).toContain('mcpServers');
+    expect(screen.queryByTestId('mcp-generated-token')).toBeNull();
+  });
+
+  it('disables allow_commands while write is off', async () => {
+    const api = fakeApi();
+    render(AdvancedPage, { props: { api } });
+
+    const allow = (await screen.findByLabelText('Freie MA-Befehle')) as HTMLInputElement;
+    expect(allow.disabled).toBe(true);
+    expect(screen.getByText(/Nur bedienbar, wenn/)).toBeTruthy();
+
+    await fireEvent.click(screen.getByLabelText('KI darf speichern'));
+    expect(allow.disabled).toBe(false);
+    expect(screen.queryByText(/Nur bedienbar, wenn/)).toBeNull();
+  });
+
+  it('offers each MCP switch exactly once', async () => {
+    const api = fakeApi();
+    render(AdvancedPage, { props: { api } });
+    await screen.findByText('KI-Zugriff (MCP)');
+    expect(screen.getAllByLabelText('KI darf speichern')).toHaveLength(1);
+    expect(screen.getAllByLabelText('Freie MA-Befehle')).toHaveLength(1);
+  });
+
+  it('warns when the PIN is on and no token is set', async () => {
+    const api = fakeApi();
+    render(AdvancedPage, { props: { api } });
+    const hint = await screen.findByTestId('mcp-pin-token-hint');
+    expect(hint.textContent).toMatch(/401/);
+    expect(hint.textContent).toMatch(/Token/);
+  });
+
+  it('omits the PIN hint when a token is already set', async () => {
+    const api = fakeApi(undefined, {
+      mcp: { write: false, allow_commands: false, token_set: true },
+    });
+    render(AdvancedPage, { props: { api } });
+    await screen.findByTestId('mcp-token-status');
+    expect(screen.queryByTestId('mcp-pin-token-hint')).toBeNull();
+  });
+
+  it('sends an empty token when the user removes it', async () => {
+    const api = fakeApi(undefined, {
+      mcp: { write: false, allow_commands: false, token_set: true },
+    });
+    render(AdvancedPage, { props: { api } });
+    await screen.findByTestId('mcp-token-status');
+    await fireEvent.click(screen.getByRole('button', { name: 'Token entfernen' }));
+    await fireEvent.click(screen.getByText('Einstellungen speichern'));
+    await waitFor(() => {
+      expect(api.updateConfig).toHaveBeenCalledWith(
+        expect.objectContaining({ mcp: { write: false, allow_commands: false, token: '' } }),
+      );
+    });
+    expect(screen.getByTestId('mcp-token-status').textContent).toBe('nicht gesetzt');
   });
 });
