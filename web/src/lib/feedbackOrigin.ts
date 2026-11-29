@@ -69,7 +69,7 @@ export function ledOrigins(input: OriginInput): LedOrigin[] {
   const standardOff = config?.graph?.standard_scenarios === 'off';
   if (!standardOff && standard) {
     for (const node of ledNodes(standard.graph, device.name, note)) {
-      origins.push({ kind: 'graph', graph: 'standard', graphTitle: 'Standard-Szenarien', node, standard: true });
+      origins.push({ kind: 'graph', graph: 'standard', graphTitle: 'Eingebaute Standard-Logik', node, standard: true });
     }
   }
   const graphs = (config?.graphs ?? {}) as Record<string, RawGraph>;

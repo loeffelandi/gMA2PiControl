@@ -18,6 +18,7 @@ import {
   type DevicePresence,
   type LearnResult,
 } from './api';
+import { parseScenarios, type ScenarioEntry, type ScenariosSnapshot } from './scenarios';
 import {
   AssignmentError,
   buildAssignPatch,
@@ -95,6 +96,12 @@ export class ConfigStore {
   devices = $state.raw<DeviceEntry[]>([]);
   presence = $state.raw<Record<string, DevicePresence>>({});
   generation = $state<number | null>(null);
+  /** `true` once `scenarios_dir` is set; without it there is one implicit scenario. */
+  scenariosManaged = $state(false);
+  activeScenarioId = $state<string | null>(null);
+  scenarios = $state.raw<ScenarioEntry[]>([]);
+  /** True while a scenario switch is in flight (MIDI-remote sync can take seconds). */
+  switching = $state(false);
   loading = $state(false);
   loaded = $state(false);
   saving = $state(false);
@@ -148,10 +155,10 @@ export class ConfigStore {
         this.generation !== null &&
         external !== this.generation &&
         !this.saving &&
-        !this.loading &&
-        this.loaded
+        !this.loading
       ) {
-        void this.reload();
+        if (this.loaded) void this.reload();
+        else void this.refreshScenarios();
       }
     };
     apply();
@@ -233,16 +240,171 @@ export class ConfigStore {
   }
 
   private async fetchAll(): Promise<void> {
-    const [snapshot, devices] = await Promise.all([
+    const previousActive = this.activeScenarioId;
+    const [snapshot, devices, scenarios] = await Promise.all([
       this.api.configSnapshot(),
       this.api.devices(),
+      this.readScenarios(),
     ]);
     this.config = snapshot.config as AnyConfig;
-    this.drafts.prune(this.config);
-    this.wiring.prune();
-    this.generation = snapshot.generation;
+    this.generation = snapshot.generation ?? scenarios?.generation ?? this.generation;
     this.devices = devices;
+    if (scenarios) this.applyScenarios(scenarios, snapshot.generation);
+    else this.applyScenariosFromConfig(snapshot.config);
+    const switched =
+      this.loaded &&
+      !this.saving &&
+      !this.switching &&
+      previousActive !== null &&
+      this.activeScenarioId !== null &&
+      previousActive !== this.activeScenarioId;
+    if (switched) this.dropDraftsAfterExternalSwitch();
+    else {
+      this.drafts.prune(this.config);
+      this.wiring.prune();
+    }
     this.ensureSelection();
+  }
+
+  private async readScenarios(): Promise<ScenariosSnapshot | null> {
+    if (typeof this.api.scenarios !== 'function') return null;
+    try {
+      return parseScenarios(await this.api.scenarios());
+    } catch {
+      return null;
+    }
+  }
+
+  private applyScenarios(snapshot: ScenariosSnapshot, configGeneration: number | null = null): void {
+    this.scenariosManaged = snapshot.managed;
+    this.activeScenarioId = snapshot.active;
+    this.scenarios = snapshot.scenarios;
+    if (configGeneration === null && typeof snapshot.generation === 'number') {
+      this.generation = snapshot.generation;
+    }
+  }
+
+  private applyScenariosFromConfig(config: Record<string, unknown>): void {
+    const scenario = config.scenario;
+    const active =
+      scenario && typeof scenario === 'object' && !Array.isArray(scenario)
+        ? (scenario as { active?: unknown }).active
+        : undefined;
+    this.activeScenarioId = typeof active === 'string' ? active : this.activeScenarioId;
+    this.scenariosManaged = typeof config.scenarios_dir === 'string' && config.scenarios_dir.length > 0;
+  }
+
+  private dropDraftsAfterExternalSwitch(): void {
+    this.discardDrafts();
+    notify.warning({
+      key: 'scenario-switched',
+      title: 'Szenario gewechselt',
+      text: 'Ein anderes Gerät hat das Szenario gewechselt. Ungespeicherte Änderungen wurden verworfen.',
+      testId: 'scenario-switched',
+    });
+  }
+
+  async refreshScenarios(): Promise<void> {
+    const snapshot = await this.readScenarios();
+    if (snapshot) this.applyScenarios(snapshot);
+  }
+
+  /**
+   * Activate another scenario. Sends the known generation as `If-Match`.
+   * Returns whether the daemon accepted the switch.
+   */
+  async activateScenario(id: string): Promise<boolean> {
+    if (this.switching || id === this.activeScenarioId) return false;
+    this.switching = true;
+    this.error = null;
+    this.conflict = false;
+    try {
+      const result = await this.api.updateConfig(
+        { scenario: { active: id } },
+        { generation: this.generation },
+      );
+      const next = (result as { config?: AnyConfig } | undefined)?.config;
+      const generation = (result as { generation?: unknown } | undefined)?.generation;
+      if (next && typeof next === 'object') {
+        this.config = next;
+        this.drafts.prune(next);
+        this.wiring.prune();
+        if (typeof generation === 'number') this.generation = generation;
+        this.applyScenariosFromConfig(next);
+        await this.refreshDevices();
+      } else {
+        await this.fetchAll();
+      }
+      this.activeScenarioId = id;
+      this.discardDrafts();
+      await this.refreshScenarios();
+      notify.clearKey('scenario-switch');
+      notify.clearKey('stale-config');
+      return true;
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 412) {
+        this.conflict = true;
+        this.error = cause.detail || 'Die Konfiguration wurde inzwischen geändert.';
+        notify.warning({
+          key: 'stale-config',
+          title: 'Konfiguration veraltet',
+          text: 'Die Konfiguration wurde inzwischen an anderer Stelle geändert. Nichts wurde überschrieben.',
+          testId: 'config-conflict',
+          actions: [
+            { label: 'Neu laden', run: () => void this.resolveConflict('reload') },
+            { label: 'Verwerfen', run: () => void this.resolveConflict('discard') },
+          ],
+        });
+        return false;
+      }
+      notify.error({
+        key: 'scenario-switch',
+        title: 'Szenario nicht gewechselt',
+        text: errorText(cause, 'Wechsel fehlgeschlagen'),
+        testId: 'scenario-switch-error',
+      });
+      return false;
+    } finally {
+      this.switching = false;
+    }
+  }
+
+  async createScenario(id: string, title: string, copyFrom?: string): Promise<void> {
+    await this.scenarioWrite(() =>
+      this.api.createScenario({
+        id,
+        title,
+        ...(copyFrom ? { copy_from: copyFrom } : {}),
+      }),
+    );
+  }
+
+  async renameScenario(id: string, title: string): Promise<void> {
+    await this.scenarioWrite(() => this.api.renameScenario(id, title));
+  }
+
+  async deleteScenario(id: string): Promise<void> {
+    await this.scenarioWrite(() => this.api.deleteScenario(id));
+  }
+
+  async restoreStandardScenario(): Promise<void> {
+    await this.scenarioWrite(() => this.api.restoreStandardScenario());
+  }
+
+  async convertScenarios(): Promise<void> {
+    await this.scenarioWrite(() => this.api.convertScenarios());
+  }
+
+  private async scenarioWrite(action: () => Promise<ScenariosSnapshot>): Promise<void> {
+    this.saving = true;
+    try {
+      const snapshot = await action();
+      this.applyScenarios(snapshot);
+      this.generation = snapshot.generation;
+      await this.reload();
+    } finally {
+      this.saving = false;
+    }
   }
 
   async refreshDevices(): Promise<void> {
@@ -296,6 +458,7 @@ export class ConfigStore {
         this.drafts.prune(next);
         this.wiring.prune();
         if (typeof generation === 'number') this.generation = generation;
+        this.applyScenariosFromConfig(next);
         await this.refreshDevices();
       } else {
         await this.fetchAll();
@@ -416,6 +579,10 @@ export class ConfigStore {
     this.wiring.discard();
     this.graphCatalog = null;
     this.generation = null;
+    this.scenariosManaged = false;
+    this.activeScenarioId = null;
+    this.scenarios = [];
+    this.switching = false;
     this.loaded = false;
     this.selectedDevice = null;
     this.bank = 1;
@@ -439,6 +606,22 @@ export class ConfigStore {
 
   get midiRemoteEnabled(): boolean {
     return this.config?.midi_remote?.enabled === true;
+  }
+
+  /** Unsaved wiring or settings drafts (devices tab, standard inspector, graphs). */
+  get hasUnsavedDrafts(): boolean {
+    return this.wiring.dirty() || this.drafts.dirty();
+  }
+
+  get showScenarioSwitcher(): boolean {
+    return this.scenariosManaged && this.scenarios.length > 1;
+  }
+
+  discardDrafts(): void {
+    if (!this.hasUnsavedDrafts) return;
+    this.discardEpoch += 1;
+    this.drafts.discard();
+    this.wiring.discard();
   }
 
   get profile(): AnyConfig | null {

@@ -27,10 +27,10 @@
 
 ## 5. Oberfläche
 
-- [ ] 5.1 Kopfzeile: aktives Szenario mit Auswahl (nur bei mehr als einem Szenario), Sperre während des Wechsels, Rückfrage bei ungespeicherten Entwürfen, Neuladen von Geräte-Tab und Editor nach `config`-Ereignis. Test: Wechsel ohne Entwurf; Wechsel mit Entwurf abgebrochen und bestätigt; Wechsel durch anderen Client lädt neu.
-- [ ] 5.2 Einstellungen: Abschnitt „Szenarien“ (Liste, Kopieren, Titel ändern, Löschen mit Bestätigung, „Standard wiederherstellen“ mit Bestätigung, Umwandlung bei Konfiguration ohne Szenarien mit Erklärung). Test: jede Aktion, aktives Szenario nicht löschbar mit Hinweis, Umwandlung sichtbar nur ohne Verzeichnis.
-- [ ] 5.3 Begriffe: „Standard-Szenarien“ (eingebaute Logik) in Oberfläche und Beschriftungen zu „Eingebaute Standard-Logik“ ändern; Schlüssel bleiben. Test: bestehende Oberflächentests angepasst, kein Text „Standard-Szenarien“ für die Logik.
-- [ ] 5.4 Fehler beim Wechsel, Kopieren, Löschen und Wiederherstellen als bleibende Meldung (Teil des Meldungssystems der Oberfläche). Test: Fehlerantwort erzeugt eine Meldung, die nicht von selbst verschwindet.
+- [x] 5.1 Kopfzeile: aktives Szenario mit Auswahl (nur bei mehr als einem Szenario), Sperre während des Wechsels, Rückfrage bei ungespeicherten Entwürfen, Neuladen von Geräte-Tab und Editor nach `config`-Ereignis. Test: Wechsel ohne Entwurf; Wechsel mit Entwurf abgebrochen und bestätigt; Wechsel durch anderen Client lädt neu.
+- [x] 5.2 Einstellungen: Abschnitt „Szenarien“ (Liste, Kopieren, Titel ändern, Löschen mit Bestätigung, „Standard wiederherstellen“ mit Bestätigung, Umwandlung bei Konfiguration ohne Szenarien mit Erklärung). Test: jede Aktion, aktives Szenario nicht löschbar mit Hinweis, Umwandlung sichtbar nur ohne Verzeichnis.
+- [x] 5.3 Begriffe: „Standard-Szenarien“ (eingebaute Logik) in Oberfläche und Beschriftungen zu „Eingebaute Standard-Logik“ ändern; Schlüssel bleiben. Test: bestehende Oberflächentests angepasst, kein Text „Standard-Szenarien“ für die Logik.
+- [x] 5.4 Fehler beim Wechsel, Kopieren, Löschen und Wiederherstellen als bleibende Meldung (Teil des Meldungssystems der Oberfläche). Test: Fehlerantwort erzeugt eine Meldung, die nicht von selbst verschwindet.
 
 ## 6. MCP
 

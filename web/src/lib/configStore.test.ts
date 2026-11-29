@@ -4,7 +4,7 @@ import { ApiError, type ApiClient, type DeviceEntry } from './api';
 import { ConfigStore, SaveError } from './configStore.svelte';
 import { controlsOf } from './deviceControls';
 import { StatusStore, type WebSocketLike } from './status';
-import { baseConfig, loadedStore, midicraft } from './testing';
+import { baseConfig, fakeDaemon, loadedStore, midicraft } from './testing';
 
 function entry(name: string, detected = true, banks = [1, 2]): DeviceEntry {
   return {
@@ -191,6 +191,29 @@ describe('ConfigStore', () => {
     });
     expect(store.visibleDevices.map((d) => d.name)).toEqual(['b']);
     expect(store.selectedDevice).toBe('b');
+  });
+
+  it('activates a scenario with the known generation', async () => {
+    const daemon = fakeDaemon(
+      { ...baseConfig(), scenarios_dir: 'scenarios.d', scenario: { active: 'standard' } },
+      [midicraft],
+    );
+    daemon.setScenarios({
+      managed: true,
+      active: 'standard',
+      scenarios: [
+        { id: 'standard', title: 'Standard' },
+        { id: 'show', title: 'Show' },
+      ],
+    });
+    const store = new ConfigStore(daemon.api);
+    await store.load();
+    expect(await store.activateScenario('show')).toBe(true);
+    expect(store.activeScenarioId).toBe('show');
+    expect(daemon.api.updateConfig).toHaveBeenCalledWith(
+      { scenario: { active: 'show' } },
+      { generation: 1 },
+    );
   });
 
   it('reloads when another client changed the configuration', async () => {

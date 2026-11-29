@@ -181,7 +181,7 @@ export const GATES: readonly Gate[] = [
     off: (value) => value === 'off',
     covers: (spec) => placeOf(spec) === 'standard',
     note:
-      'Durch Graph ersetzt: Die Standard-Szenarien sind ausgeschaltet, die LEDs steuert ein Graph. ' +
+      'Durch Graph ersetzt: Die eingebaute Standard-Logik ist ausgeschaltet, die LEDs steuert ein Graph. ' +
       'Die Werte hier bleiben gespeichert, haben aber keine Wirkung.',
   },
 ];
