@@ -176,20 +176,20 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
 
 ## 6. Abschluss
 
-- [ ] 6.1 ADR `docs/adr/<nächste freie Nummer>-modulstruktur-pakete-mit-stabiler-fassade.md`
+- [x] 6.1 ADR `docs/adr/<nächste freie Nummer>-modulstruktur-pakete-mit-stabiler-fassade.md`
   (0024 und 0025 sind vergeben, derzeit 0026; Nummer erst beim Anlegen per
   `ls docs/adr` bestimmen, da `encoder-mode-led-ui` und `device-profile-files`
   ebenfalls ADRs planen; Dateiname und Index-Eintrag müssen übereinstimmen) nach
   `docs/adr/templates/template.md` (Kontext, Entscheidung D1–D10, Folgen) und
   Eintrag in `docs/adr/README.md`. Verifikation: Datei vorhanden, ADR-Index
   verlinkt sie.
-- [ ] 6.2 Strukturtest finalisieren: `xfail`-Marker entfernt, `ALLOWED_LARGE`
+- [x] 6.2 Strukturtest finalisieren: `xfail`-Marker entfernt, `ALLOWED_LARGE`
   enthält nur noch begründete Einträge. Verifikation: `pytest
   tests/test_module_structure.py` grün; absichtlich eine Config-Datei mit
   `import ma2pi.feedback` auf Modulebene versehen lässt den Test rot werden
   (danach zurückgenommen); ein funktionslokaler Import in `checks.py` bleibt
   grün.
-- [ ] 6.3 Vollständige Prüfung: `.venv/bin/python -m pytest -q` (≥ Baseline aus 0.1),
+- [x] 6.3 Vollständige Prüfung: `.venv/bin/python -m pytest -q` (≥ Baseline aus 0.1),
   `cd web && npm run check && npm test -- --run` (unverändert grün, da
   Frontend unberührt), frisches venv `pip install .` + `python -m ma2pi --help`,
   `openspec validate modularize-backend-packages --strict`.

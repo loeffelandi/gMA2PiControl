@@ -52,8 +52,19 @@ MIDICRAFT ────────┴─ MIDI ──┘                         
   per-bank note maps, hotplug and permission handling.
 * `ma2pi/mapping.py` — held-key register, modifier chords, CMD keys, encoder
   accumulation, acceleration and Normal/Fine/Ultra resolution.
-* `ma2pi/ma2_client.py` — handshake, login, keepalive, reconnect, one global
-  send queue with control priority, token bucket and backpressure guard.
+* `ma2pi/ma2_client/` — handshake, login, keepalive, reconnect, one global
+  send queue with control priority, token bucket and backpressure guard
+  (package: `errors`, `transport`, `auth`, `sendqueue`, `client`).
+* `ma2pi/feedback/` — executor feedback: LED encodings per protocol
+  (`encoders`), parsed `playbacks` responses (`snapshot`), LED target
+  resolution (`targets`) and the polling/output service (`service`).
+* `ma2pi/network/` — wired IPv4 through NetworkManager (`parsing`, `models`,
+  `store`, `runner`, `backend`, `validation`, `service`).
+* `ma2pi/web/` — aiohttp app: `create_app` only wires; routes live in
+  `web/routes/`, guards in `web/middleware.py`, shared state in `web/keys.py`.
+* `ma2pi/cli.py`, `ma2pi/daemon.py` — command line and daemon start-up/shutdown
+  (`python -m ma2pi` is a thin entry point); `pipeline.py`, `snapshots.py`,
+  `led_service.py` and `web_service.py` hold the loops the daemon starts.
 * `ma2pi/frames.py` — exact JSON frame builders.
 * `ma2pi/wheel_protocol.py` — historical wheel builder; the encoders now use
   only the native attribute format.
@@ -73,15 +84,21 @@ split by section.
 | `profiles/` | `[profiles]`: controls, encoders, notes and banks, `led_feedback`; `ProfileRegistry` holds what must be unique across profiles |
 | `mapping/` | `[mapping]`: modifiers, keys, encoders, playbacks, device banks, acceleration, resolution; `MappingContext` carries the valid controls and encoder IDs |
 | `app.py` | `AppConfig` and the cross checks on the assembled object |
-| `checks.py` | cross checks that need runtime modules (`feedback`, `midi_remote`) |
+| `checks.py` | cross checks that need runtime modules (`feedback.targets`, `midi_remote`) |
 | `loader.py` | `parse_config`, `load_config`, `find_config` |
+
+The other packages (`network`, `ma2_client`, `feedback`, `web`) follow the same
+pattern: a facade `__init__.py` re-exports every public name, so importers and
+tests keep their paths.  The decision is recorded in
+[ADR-0028](docs/adr/0028-modulstruktur-pakete-mit-stabiler-fassade.md).
 
 Rules (guarded by `tests/test_module_structure.py`):
 
 * A dataclass and its parser live side by side in the same module.
 * `ma2pi.config` is a leaf: at module level it imports only the standard
   library, `ma2pi.hardkeys`, `ma2pi.palette` and itself. `checks.py` imports
-  `feedback`, `midi_remote` and `playback_targets` inside its functions only.
+  `feedback.targets`, `midi_remote` and `playback_targets` inside its functions
+  only.
 * Modules stay below 400 lines and functions below 80 lines in the config
   package; other modules below 600 lines unless the test lists them with a
   reason.
