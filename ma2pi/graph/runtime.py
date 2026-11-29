@@ -69,6 +69,14 @@ class GraphRuntime:
 
         self._listeners.append(listener)
 
+    def remove_change_listener(self, listener: Callable[[NodeRt, str, Any], None]) -> None:
+        """Drop ``listener`` if it was added; a missing listener is ignored."""
+
+        try:
+            self._listeners.remove(listener)
+        except ValueError:
+            return
+
     def _changed(self, node: NodeRt, port: str, value: Any) -> None:
         for listener in self._listeners:
             try:
