@@ -1,0 +1,157 @@
+# Spec Delta
+
+## Purpose
+
+Beschreibt alle in der Weboberfläche editierbaren Konfigurationsfelder und alle
+Knotenparameter der Verdrahtungsgraphen maschinenlesbar, damit Formulare,
+Wertebereiche und Hilfe aus einer Quelle entstehen und neue Einstellungen ohne
+eigene Oberflächenarbeit verfügbar werden.
+
+## ADDED Requirements
+
+### Requirement: Veröffentlichter Konfigurationskatalog
+
+Der Daemon SHALL unter `GET /api/config/schema` einen Katalog aller
+editierbaren Konfigurationsfelder ausliefern. Jeder Eintrag MUST Pfad, Gruppe,
+Scope (`device`, `mapping` oder `global`), Typ, Default, Label und Hilfe
+enthalten. Geheimnisse wie das MA2-Passwort oder die PIN MUST NOT im Katalog
+erscheinen.
+
+#### Scenario: Katalog abrufen
+
+- **WHEN** die Oberfläche `GET /api/config/schema` aufruft
+- **THEN** erhält sie je Feld Pfad, Gruppe, Scope, Typ, Default, Label und Hilfe
+
+#### Scenario: Geheimnis bleibt verborgen
+
+- **WHEN** das MA2-Passwort oder die PIN gesetzt ist
+- **THEN** enthält die Antwort weder Feld noch Wert
+
+#### Scenario: Neues Feld ist enthalten
+
+- **WHEN** die Konfiguration um ein editierbares Feld erweitert wird
+- **THEN** erscheint es genau einmal im Katalog, ohne dass die Oberfläche angepasst wurde
+
+### Requirement: Gemeinsame Grenzen mit der Validierung
+
+Wertebereich, Auswahlwerte und Defaults im Katalog SHALL aus denselben
+Konstanten stammen wie die Konfigurationsvalidierung. Ein Katalogwert außerhalb
+des akzeptierten Bereichs oder ein Default, den die Validierung ablehnt, MUST
+durch einen automatisierten Test scheitern. Der Katalog MUST `min`, `max`,
+`step` und `enum` so angeben, wie sie geprüft werden.
+
+#### Scenario: Grenzwert wird akzeptiert
+
+- **WHEN** ein Feld auf seinen im Katalog genannten Minimalwert gesetzt wird
+- **THEN** akzeptiert die Validierung den Wert
+
+#### Scenario: Wert unter dem Minimum
+
+- **WHEN** ein Feld einen Wert unterhalb des Katalog-Minimums erhält
+- **THEN** lehnt die Validierung ihn ab und nennt den gültigen Bereich
+
+#### Scenario: Default ist gültig
+
+- **WHEN** ein Feld ohne eigenen Eintrag geladen wird
+- **THEN** entspricht der wirksame Wert dem Katalog-Default und wird akzeptiert
+
+### Requirement: Scope bestimmt die Platzierung
+
+Jedes Feld MUST genau einen Scope besitzen. Felder mit Scope `device`
+erscheinen im Geräte-Tab, mit Scope `mapping` im Mapping-Tab, mit Scope
+`global` in einem gemeinsamen Abschnitt. Zuweisungsbezogene Einstellungen, die
+die Parity-Regel beiden Tabs zuordnet, MUST in beiden Tabs über denselben
+Schreibpfad erreichbar sein.
+
+#### Scenario: LED-Wert gehört zum Gerät
+
+- **WHEN** ein Feld aus `[led]` im Katalog geführt wird
+- **THEN** erscheint es im Geräte-Tab und nicht als Mapping-Feld
+
+#### Scenario: Auflösung gehört zum Mapping
+
+- **WHEN** ein Feld aus `[mapping.resolution]` im Katalog geführt wird
+- **THEN** erscheint es im Mapping-Tab
+
+### Requirement: Feldtypen und Referenzen
+
+Der Katalog SHALL die Typen `integer`, `number`, `boolean`, `text`, `enum`,
+`color-index`, `control-ref`, `note`, `note-list` und `path` verwenden. Ein
+`control-ref` MUST gegen die vorhandenen Controls aufgelöst werden. Eine
+unauflösbare Referenz MUST als Feldfehler mit Pfad und Referenz erscheinen,
+und die bisherige Konfiguration bleibt aktiv.
+
+#### Scenario: Control-Referenz wird aufgelöst
+
+- **WHEN** ein Feld auf ein vorhandenes Control verweist
+- **THEN** zeigt die Oberfläche dessen Namen und die Referenz wird gespeichert
+
+#### Scenario: Unbekanntes Control
+
+- **WHEN** ein Feld auf ein Control verweist, das nicht mehr existiert
+- **THEN** meldet die Oberfläche einen Feldfehler mit Pfad und Referenz
+
+### Requirement: Parameter von Graphknoten verwenden dieselben Felder
+
+Knotenparameter der Verdrahtungsgraphen SHALL mit denselben Feldbeschreibungen
+und Typen wie die Konfigurationsfelder angegeben werden, einschließlich
+Wertebereich, Default, Hilfe und Sichtbarkeitsbedingung, und MUST von denselben
+Grenzen geprüft werden. Ein neuer Feldtyp steht damit Formularen und
+Knotenparametern gleichzeitig zur Verfügung.
+
+#### Scenario: Gleiche Grenze
+
+- **WHEN** ein Knotenparameter einen Farbindex trägt
+- **THEN** gilt derselbe Bereich 0–127 wie im Konfigurationsfeld `[led]`
+
+#### Scenario: Neuer Feldtyp
+
+- **WHEN** ein Feldtyp im Katalog ergänzt wird
+- **THEN** steht er Formularen und Knotenparametern ohne zweite Beschreibung zur Verfügung
+
+### Requirement: Bedingte Sichtbarkeit
+
+Ein Feld MAY eine Sichtbarkeitsbedingung auf andere Felder tragen. Ein
+ausgeblendetes Feld MUST seinen gespeicherten Wert behalten und MUST NOT
+stillschweigend auf den Default zurückfallen. Ein Formular MUST nur die
+sichtbaren Felder als änderbar anbieten.
+
+#### Scenario: Feld wird wieder eingeblendet
+
+- **WHEN** ein Feld wegen einer Bedingung ausgeblendet und die Bedingung später wieder erfüllt ist
+- **THEN** erscheint der zuvor gespeicherte Wert unverändert
+
+### Requirement: Neustart-, Experten- und Veraltet-Kennzeichnung
+
+Felder, deren Änderung einen Dienstneustart benötigt, MUST als
+`restart_required` gekennzeichnet sein, selten benötigte als `advanced` und
+nur noch zur Abwärtskompatibilität gelesene als `deprecated`. Die Oberfläche
+MUST erweiterte Felder eingeklappt anzeigen, neustartpflichtige vor dem
+Speichern benennen und veraltete Felder nicht zur Eingabe anbieten.
+
+#### Scenario: Neustartpflichtiges Feld
+
+- **WHEN** ein Feld wie die Web-Bind-Adresse geändert wird
+- **THEN** weist die Oberfläche auf den erforderlichen Dienstneustart hin
+
+#### Scenario: Veraltetes Feld
+
+- **WHEN** ein Feld als `deprecated` im Katalog steht
+- **THEN** bleibt es gültig, wird aber in keinem Formular zur Eingabe angeboten
+
+### Requirement: Vollständige Abdeckung
+
+Der Katalog SHALL jedes editierbare Feld aus `config.toml` genau einmal
+beschreiben. Bewusst nicht katalogisierte Felder MUST in einer begründeten
+Ausnahmeliste stehen. Ein automatisierter Test MUST fehlende, doppelte und
+veraltete Pfade erkennen.
+
+#### Scenario: Jedes Feld genau einmal
+
+- **WHEN** der Katalog gegen die Konfigurationsfelder geprüft wird
+- **THEN** enthält er jedes editierbare Feld genau einmal
+
+#### Scenario: Veralteter Pfad
+
+- **WHEN** ein Katalogeintrag auf ein nicht mehr vorhandenes Feld zeigt
+- **THEN** scheitert der Test mit Angabe des Pfades

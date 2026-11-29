@@ -1,0 +1,364 @@
+# Spec Delta
+
+## Purpose
+
+Beschreibt den Knotentyp-Katalog der Verdrahtungsgraphen und das Verhalten der
+Standardknoten: Eingänge, Zustand und Logik, Weichen, Encoder-Verarbeitung und
+Ausgänge. Der Katalog ist die einzige Quelle, aus der die Oberfläche Knoten,
+Ports und Parameter darstellt.
+
+## ADDED Requirements
+
+### Requirement: Veröffentlichter Knotentyp-Katalog
+
+Der Daemon SHALL unter `GET /api/graph/nodes` alle Knotentypen ausliefern. Je
+Typ MUST der Katalog Kennung, Kategorie, Label, Hilfe, Ports (Name, Richtung,
+Signaltyp, Pflicht oder optional) und Parameter in der Feldbeschreibung des
+Konfigurationskatalogs enthalten. Typen mit veränderlicher Portzahl MUST die
+Regel dafür angeben. Geheimnisse MUST NOT enthalten sein.
+
+#### Scenario: Katalog abrufen
+
+- **WHEN** die Oberfläche `GET /api/graph/nodes` aufruft
+- **THEN** erhält sie jeden Typ mit Kategorie, Ports samt Signaltyp und Parametern samt Wertebereich
+
+#### Scenario: Neuer Knotentyp
+
+- **WHEN** der Daemon um einen Knotentyp erweitert wird
+- **THEN** erscheint er im Katalog und in der Palette, ohne dass die Oberfläche angepasst wurde
+
+#### Scenario: Katalog und Laufzeit stimmen überein
+
+- **WHEN** die Tests jeden Katalogeintrag mit der Laufzeit abgleichen
+- **THEN** besitzt jeder katalogisierte Typ eine Implementierung und jede Implementierung einen Eintrag
+
+### Requirement: Control-Eingang
+
+Der Knoten „Control“ SHALL die Ereignisse eines Controls bereitstellen. Für
+Tasten MUST er `held` (bool), `pressed` und `released` (pulse), für Encoder
+`delta` (delta) ausgeben. Parameter sind Control, optional Gerät und Bank sowie
+`consume`. `held` MUST wahr sein, solange irgendein passendes Gerät das
+Control hält.
+
+#### Scenario: Taste gedrückt und losgelassen
+
+- **WHEN** die Taste gedrückt und später losgelassen wird
+- **THEN** liefert `pressed` einen Impuls, `held` wird wahr und beim Loslassen liefert `released` einen Impuls und `held` wird falsch
+
+#### Scenario: Encoder gedreht
+
+- **WHEN** ein Encoder um drei Schritte nach rechts gedreht wird
+- **THEN** liefert `delta` die Schritte mit positivem Vorzeichen
+
+#### Scenario: Gerätefilter
+
+- **WHEN** ein Gerät im Knoten eingestellt ist und dasselbe Control an einem anderen Gerät gedrückt wird
+- **THEN** reagiert der Knoten nicht
+
+#### Scenario: Port passt nicht zur Art
+
+- **WHEN** der `delta`-Ausgang eines Tasten-Controls verdrahtet wird
+- **THEN** lehnt die Validierung die Leitung ab
+
+### Requirement: Hardkey-Auslöser
+
+Der Knoten „Hardkey-Auslöser“ SHALL `held`, `pressed` und `released` jedes
+Controls liefern, dessen Mapping den gewählten Hardkey sendet. Er MUST
+dieselbe Auflösung verwenden wie die bisherige Automatik für MA und NIPPLE und
+sich nach einer Mapping-Änderung ohne Anpassung neu auflösen.
+
+#### Scenario: MA auf einer anderen Taste
+
+- **WHEN** der Hardkey `MA` im Mapping einer anderen Taste zugewiesen wird
+- **THEN** folgt der Knoten dieser Taste ohne Änderung am Graphen
+
+#### Scenario: Kein Control sendet den Hardkey
+
+- **WHEN** keine Taste den Hardkey sendet
+- **THEN** bleibt `held` falsch und die Konfiguration ist gültig
+
+### Requirement: Konstante und Takt
+
+Der Knoten „Konstante“ SHALL einen festen `bool`- oder `number`-Wert liefern.
+Der Knoten „Takt“ SHALL im eingestellten Intervall einen `tick` (pulse) und
+einen wechselnden `phase`-Pegel (bool) liefern; mit angeschlossenem Eingang
+`enable` MUST er nur laufen, solange dieser wahr ist. Das Intervall MUST nach
+unten begrenzt sein.
+
+#### Scenario: Blinken
+
+- **WHEN** `enable` wahr ist und das Intervall 500 ms beträgt
+- **THEN** wechselt `phase` alle 500 ms
+
+#### Scenario: Takt gestoppt
+
+- **WHEN** `enable` falsch wird
+- **THEN** endet der Takt und `phase` ist falsch
+
+#### Scenario: Zu kleines Intervall
+
+- **WHEN** ein Intervall unter dem Minimum gespeichert werden soll
+- **THEN** lehnt die Validierung es mit dem gültigen Bereich ab
+
+### Requirement: Logik-Knoten
+
+Die Knoten „Nicht“, „Und“ und „Oder“ SHALL bool-Pegel verknüpfen; „Und“ und
+„Oder“ MUST zwei bis acht Eingänge haben. Der Knoten „Vergleich“ SHALL einen
+`number`-Eingang gegen einen Schwellwert (gleich, ungleich, kleiner, größer)
+in einen bool wandeln. Der Knoten „Flanke“ SHALL aus einem bool die Impulse
+`rising` und `falling` bilden.
+
+#### Scenario: Oder zweier Tasten
+
+- **WHEN** eine von zwei verbundenen Tasten gehalten wird
+- **THEN** ist der Ausgang wahr und wird erst falsch, wenn beide losgelassen sind
+
+#### Scenario: Flanke
+
+- **WHEN** ein bool von falsch auf wahr wechselt
+- **THEN** liefert `rising` genau einen Impuls und `falling` keinen
+
+#### Scenario: Vergleich
+
+- **WHEN** ein Zähler den Wert 2 liefert und der Vergleich auf „gleich 2“ steht
+- **THEN** ist der Ausgang wahr
+
+### Requirement: Umschalter
+
+Der Knoten „Umschalter“ SHALL einen bool-Zustand halten, der bei jedem Impuls
+am Eingang `toggle` wechselt, durch `set` wahr und durch `reset` falsch wird.
+Der Initialwert MUST einstellbar sein. Bei gleichzeitigem `set` und `reset`
+in einer Auswertung MUST `reset` Vorrang haben.
+
+#### Scenario: Wechsel
+
+- **WHEN** der Eingang `toggle` zweimal einen Impuls erhält
+- **THEN** ist der Ausgang nach dem ersten wahr und nach dem zweiten falsch
+
+#### Scenario: Reset hat Vorrang
+
+- **WHEN** `set` und `reset` in derselben Auswertung ankommen
+- **THEN** ist der Ausgang falsch
+
+### Requirement: Zähler und Zyklus
+
+Der Knoten „Zyklus“ SHALL einen ganzzahligen Index zwischen null und der
+Anzahl minus eins halten. `next` und `prev` MUST ihn verändern, `reset` auf
+den Startwert setzen. Mit `wrap` läuft er am Ende zum anderen Ende über,
+ohne `wrap` bleibt er am Rand stehen.
+
+#### Scenario: Auflösung durchschalten
+
+- **WHEN** ein Zyklus mit Anzahl 3 dreimal `next` erhält
+- **THEN** liefert er nacheinander 1, 2 und wieder 0
+
+#### Scenario: Ohne Überlauf
+
+- **WHEN** `wrap` aus ist und der Zyklus am Ende ein weiteres `next` erhält
+- **THEN** bleibt der Index am Ende
+
+### Requirement: Verzögerung
+
+Der Knoten „Verzögerung“ SHALL einen bool-Pegel um eine einstellbare
+Einschalt- und Ausschaltzeit verzögern. Wechselt der Eingang vor Ablauf der
+Zeit zurück, MUST der Ausgang unverändert bleiben. Mit nur einer
+Einschaltverzögerung entsteht ein Langdruck-Erkenner.
+
+#### Scenario: Langdruck
+
+- **WHEN** eine Taste länger als die Einschaltzeit gehalten wird
+- **THEN** wird der Ausgang nach Ablauf der Zeit wahr und beim Loslassen falsch
+
+#### Scenario: Kurzer Druck
+
+- **WHEN** die Taste vor Ablauf der Einschaltzeit losgelassen wird
+- **THEN** bleibt der Ausgang falsch
+
+### Requirement: Auswahl und Wertetabelle
+
+Der Knoten „Auswahl“ SHALL aus mehreren Eingängen gleichen Typs anhand eines
+Selektors (bool bei zwei, number bei mehr Eingängen) einen als Ausgang
+durchreichen. Der Knoten „Wertetabelle“ SHALL einen Index in einen
+eingestellten Zahlenwert übersetzen. Ein Index außerhalb der Tabelle MUST den
+letzten gültigen Wert behalten.
+
+#### Scenario: Farbe nach Modus
+
+- **WHEN** eine Wertetabelle `[48, 8]` einen Index 1 erhält
+- **THEN** liefert sie 8
+
+#### Scenario: Wenn-dann-sonst
+
+- **WHEN** eine Auswahl mit bool-Selektor wahr ist
+- **THEN** reicht sie den zweiten Eingang durch, sonst den ersten
+
+### Requirement: Weiche für Zweitbelegung
+
+Der Knoten „Weiche“ SHALL ein Signal anhand eines Selektors an genau einen
+von mehreren Ausgängen leiten; die übrigen sind inaktiv. Bei `bool`-Signalen
+MUST der gewählte Ausgang beim Drücken festgelegt werden und bis zum Loslassen
+gebunden bleiben; bei `pulse` und `delta` entscheidet der Selektor im Moment
+des Ereignisses. Inaktive bool-Ausgänge sind falsch.
+
+#### Scenario: Zweitbelegung durch Ebenen-Taste
+
+- **WHEN** eine Taste X auf eine Weiche geführt wird, deren Selektor die gehaltene Ebenen-Taste ist, mit Ausgang 0 auf Hardkey A und Ausgang 1 auf Hardkey B
+- **THEN** sendet X ohne Ebenen-Taste A und bei gehaltener Ebenen-Taste B
+
+#### Scenario: Ebene wechselt bei gehaltener Taste
+
+- **WHEN** X gehalten wird und die Ebenen-Taste währenddessen losgelassen wird
+- **THEN** bleibt X an den beim Drücken gewählten Ausgang gebunden und gibt ihn beim Loslassen frei
+
+#### Scenario: Encoder auf zwei Ziele
+
+- **WHEN** ein `delta`-Signal über eine Weiche auf zwei Encoder-Ziele geführt wird
+- **THEN** erhält pro Schritt nur das Ziel des aktuellen Selektors den Wert
+
+### Requirement: Skalieren von Encoder-Schritten
+
+Der Knoten „Skalieren“ SHALL ein `delta`-Signal mit einem Faktor
+multiplizieren, der als Parameter oder über einen `number`-Eingang kommt. Der
+Faktor MUST endlich und ungleich null sein.
+
+#### Scenario: Feine Auflösung
+
+- **WHEN** der Faktor-Eingang 0,25 liefert und der Encoder einen Schritt meldet
+- **THEN** erhält der Ausgang 0,25
+
+#### Scenario: Ungültiger Faktor
+
+- **WHEN** der Faktor-Parameter 0 ist
+- **THEN** lehnt die Validierung die Konfiguration ab
+
+### Requirement: Encoder-Ziel
+
+Der Knoten „Encoder-Ziel“ SHALL ein `delta`-Signal an einen Attribut-Slot oder
+ein festes Attribut leiten. Ein optionaler bool-Eingang `screen` MUST bei
+wahr das konfigurierte Screen-Encoder-Ziel des Slots adressieren; ein
+optionaler number-Eingang `resolution` MUST die Schritte vor der Beschleunigung
+skalieren. Ein Wechsel von `screen` MUST aufgelaufene Schritte vorher als eigenen
+Frame senden.
+
+#### Scenario: Screen-Ziel
+
+- **WHEN** `screen` wahr ist und Slot 1 einen Schritt erhält
+- **THEN** adressiert der Frame die dem Slot 1 zugeordnete Screen-Encoder-Nummer
+
+#### Scenario: Wechsel zwischen Schritten
+
+- **WHEN** ein Attribut-Schritt aussteht und `screen` vor dem nächsten Schritt wahr wird
+- **THEN** werden Attribut- und Screen-Schritt als getrennte Frames gesendet
+
+#### Scenario: Slot ohne Screen-Ziel
+
+- **WHEN** `screen` wahr ist und für den Slot kein Screen-Encoder konfiguriert ist
+- **THEN** wird kein Frame gesendet und der Knoten meldet „ohne Ziel“
+
+### Requirement: Encoder-Klick und Auflösung
+
+Der Knoten „Encoder-Klick“ SHALL einen bool-Pegel als Klick des Slot-Encoders
+senden und MUST das Ziel (Attribut oder Screen) beim Drücken festhalten. Der
+Knoten „Auflösung weiterschalten“ SHALL bei einem Impuls die onPC-Auflösung
+des Attributs hinter dem Slot weiterschalten; für Screen-Ziele ist er
+wirkungslos.
+
+#### Scenario: Klick bleibt am Ziel
+
+- **WHEN** der Klick mit `screen` wahr gedrückt und `screen` danach falsch wird
+- **THEN** wird das Loslassen am Screen-Encoder gesendet
+
+#### Scenario: Auflösung weiterschalten
+
+- **WHEN** der Knoten einen Impuls für Slot 2 erhält
+- **THEN** schaltet die onPC die Auflösung des Attributs von Slot 2 weiter
+
+### Requirement: MA-Ausgänge
+
+Der Knoten „MA-Taste“ SHALL einen bool-Pegel als Press und Release des
+gewählten Hardkeys senden. Der Knoten „MA-Befehl“ SHALL bei einem Impuls eine
+Befehlszeile senden, „Screen-Taste“ den Screen-Shortcut 1–6 auslösen.
+Ein unbekannter Hardkey MUST die Validierung ablehnen.
+
+#### Scenario: Taste halten
+
+- **WHEN** der Eingang wahr wird und später falsch
+- **THEN** sendet die Konsole Press und Release des Hardkeys
+
+#### Scenario: Befehl
+
+- **WHEN** der Knoten „MA-Befehl“ einen Impuls erhält
+- **THEN** wird die konfigurierte Befehlszeile genau einmal gesendet
+
+#### Scenario: Unbekannter Hardkey
+
+- **WHEN** ein Knoten einen nicht existierenden Hardkey nennt
+- **THEN** lehnt die Validierung ihn mit Pfad des Parameters ab
+
+### Requirement: Standard-Belegung
+
+Der Knoten „Standard-Belegung“ SHALL die Eingabe eines übernommenen Controls
+so ausführen, als hätte der Graph sie nicht übernommen: Tasten mit Press,
+Hold und Release laut Mapping, Encoder mit Zuordnung und Beschleunigung. Er
+MUST Gerät und Bank des auslösenden Ereignisses verwenden.
+
+#### Scenario: Taste durchreichen
+
+- **WHEN** eine übernommene Taste über „Standard-Belegung“ geführt wird
+- **THEN** sendet sie die im Mapping dieser Bank belegte Aktion
+
+#### Scenario: Weiche zwischen Standard und Sonderbelegung
+
+- **WHEN** eine Weiche Ausgang 0 an „Standard-Belegung“ und Ausgang 1 an eine MA-Taste legt
+- **THEN** gilt je nach Selektor die Mapping-Belegung oder die MA-Taste
+
+### Requirement: LED-Ausgang
+
+Der Knoten „LED“ SHALL eine LED eines Geräts steuern. Parameter sind Gerät,
+Note sowie Farbe und Helligkeit für „an“ und „aus“. Der bool-Eingang `on`
+wählt den Zustand; optionale number-Eingänge `color` und `brightness`
+MUST die Werte des Zustands „an“ ersetzen. Eine LED-Note MUST genau einem
+Verwender gehören. Fehlt das Gerät, MUST der Daemon normal weiterlaufen.
+
+#### Scenario: Modus-LED
+
+- **WHEN** `on` den effektiven Screen-Modus trägt, „an“ Grün und „aus“ Rot ist
+- **THEN** zeigt die LED Grün im Screen-Modus und Rot im Attribut-Modus
+
+#### Scenario: Gedimmte Ruhestufe
+
+- **WHEN** „aus“ Helligkeit 25 und „an“ Helligkeit 127 hat und `on` wahr wird
+- **THEN** wechselt die LED auf Helligkeit 127
+
+#### Scenario: Farbe aus Wertetabelle
+
+- **WHEN** der Eingang `color` eine Wertetabelle mit Farbindizes speist
+- **THEN** zeigt die LED im Zustand „an“ die aktuell gelieferte Farbe
+
+#### Scenario: Gerät fehlt
+
+- **WHEN** das LED-Gerät nicht angeschlossen ist
+- **THEN** läuft der Graph weiter und die LED wird beim nächsten Erscheinen des Geräts neu gesetzt
+
+### Requirement: Status-Signal, Log und Notiz
+
+Der Knoten „Status-Signal“ SHALL einen benannten Wert im Status
+veröffentlichen, „Log“ jede Wertänderung seines Eingangs mit Namen in das
+Terminal-Log schreiben und „Notiz“ ausschließlich Text für Leser
+tragen, ohne Ports und ohne Wirkung. Namen von Status-Signalen MUST je
+aktiver Konfiguration eindeutig sein.
+
+#### Scenario: Doppelter Name
+
+- **WHEN** zwei Status-Signale denselben Namen tragen
+- **THEN** lehnt die Validierung die Konfiguration mit beiden Knoten ab
+
+#### Scenario: Log
+
+- **WHEN** der Eingang des Log-Knotens seinen Wert ändert
+- **THEN** erscheint ein Eintrag mit Graph, Knoten und neuem Wert im Terminal-Log
+
+#### Scenario: Notiz
+
+- **WHEN** ein Graph Notizknoten enthält
+- **THEN** verändern sie weder Auswertung noch Validierung

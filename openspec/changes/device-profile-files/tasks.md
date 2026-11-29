@@ -128,7 +128,7 @@ Zeilen in `config/`, `config_store` unter 600).
 
 ## 5. Teil A: Migration und Deploy
 
-- [ ] 5.1 `--split-config` (D4, in `ma2pi/cli.py`): Backup, Zuordnung Layout → Profil über das
+- [x] 5.1 `--split-config` (D4, in `ma2pi/cli.py`): Backup, Zuordnung Layout → Profil über das
   Feld `profile`, Schreiben der Profildateien, `profiles_dir` setzen,
   Satz validieren, `redacted_config()` vor/nach vergleichen, Schreibreihenfolge
   R3; Layouts ohne Profil bleiben in der Hauptdatei; keine Kompaktierung. Tests

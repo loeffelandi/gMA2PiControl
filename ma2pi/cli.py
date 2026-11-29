@@ -33,6 +33,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Konfiguration validieren und beenden",
     )
     parser.add_argument(
+        "--split-config",
+        action="store_true",
+        help="Profile und Layouts in profiles.d/<Profil>.toml auslagern (mit Backup)",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Frames nur loggen, keine WebSocket-Verbindung öffnen",
@@ -94,6 +99,24 @@ async def run_dump_input(config: AppConfig) -> int:
     return 0
 
 
+def _split_config(config: AppConfig) -> int:
+    from .split_config import split_config
+
+    try:
+        result = split_config(config)
+    except (ConfigError, OSError) as exc:
+        print(f"Aufteilen fehlgeschlagen: {exc}", file=sys.stderr)
+        return 2
+    if not result.changed:
+        print("Nichts zu tun: Profile liegen bereits in Dateien (oder es gibt keine).")
+        return 0
+    print(f"Aufgeteilt: {len(result.profiles)} Profildateien in profiles.d ({config.source_path}).")
+    if result.backup:
+        print(f"Backup des alten Stands: {result.backup}")
+    print("Prüfen mit --check-config, danach den Dienst neu starten.")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -108,6 +131,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if config.profiles_dir is not None:
             print(f"Profildateien geladen: {len(config.profile_files)} ({config.profiles_dir})")
         return 0
+
+    if args.split_config:
+        return _split_config(config)
 
     if args.list_devices:
         devices = []
