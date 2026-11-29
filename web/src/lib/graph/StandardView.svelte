@@ -8,6 +8,7 @@
   import { ApiError, type ApiClient, type GraphStandard } from '../api';
   import type { ConfigStore } from '../configStore.svelte';
   import { notify } from '../notify.svelte';
+  import { STANDARD_LOGIC_LABEL } from '../scenarios';
   import { SettingsForm } from '../settings/form.svelte';
   import type { ControlOption } from '../settings/types';
   import { useOpenDevices } from '../settings/devicesLink';
@@ -135,7 +136,7 @@
     } catch (cause) {
       if (mine === requests) {
         loadError = cause instanceof ApiError ? cause.detail || cause.message : 'Laden fehlgeschlagen';
-        notify.error({ key: 'standard-load', title: 'Standard-Szenarien', text: loadError });
+        notify.error({ key: 'standard-load', title: STANDARD_LOGIC_LABEL, text: loadError });
       }
     }
   }
@@ -201,7 +202,7 @@
   {#if !on}
     {#if id === null || own.length > 0}
       <p class="hint" data-testid="standard-replaced">
-        Durch Graph ersetzt: Die Standard-Szenarien sind ausgeschaltet, ein Graph hat ihre Aufgaben
+        Durch Graph ersetzt: Die eingebaute Standard-Logik ist ausgeschaltet, ein Graph hat ihre Aufgaben
         übernommen. Die Werte sind hier nicht änderbar, sondern im ersetzenden Graphen.
         <WiringLink config={store.config} />
       </p>
@@ -238,7 +239,7 @@
 
 <section class="standard" data-testid="standard-view">
   <header>
-    <h2><Lock size={18} aria-hidden="true" />Standard-Szenarien</h2>
+    <h2><Lock size={18} aria-hidden="true" />{STANDARD_LOGIC_LABEL}</h2>
     <span class={{ badge: true, off: !on }}>{on ? 'aktiv' : 'aus'}</span>
     <div class="group" role="group" aria-label="Ansicht">
       <button type="button" class="icon" aria-pressed={mode === 'canvas'} onclick={() => (mode = 'canvas')}>
@@ -268,8 +269,8 @@
 
   <p class="readonly" role="note">
     Struktur schreibgeschützt, Werte im Inspektor änderbar: So sieht der Graph aus, den die
-    eingebauten Standard-Szenarien (Screen-Modus per Toggle-Taste und MA-Taste, Modus-, Fine- und
-    Nipple-LED) aus der Konfiguration ableiten. Wähle einen Knoten und ändere seine Werte im
+    eingebaute Standard-Logik (Screen-Modus per Toggle-Taste und MA-Taste, Modus-, Fine- und
+    Nipple-LED) aus der Konfiguration ableitet. Wähle einen Knoten und ändere seine Werte im
     Inspektor; „Speichern“ schreibt sie in die Konfiguration. Die Farbe am Knoten zeigt das Gerät.
     {on
       ? 'Solange sie eingeschaltet sind, erledigt der Dienst diese Aufgaben direkt.'
@@ -277,16 +278,16 @@
   </p>
 
   {#if asking}
-    <div class="ask" role="alertdialog" aria-label="Standard-Szenarien übernehmen" data-testid="takeover-prompt">
+    <div class="ask" role="alertdialog" aria-label="Eingebaute Standard-Logik übernehmen" data-testid="takeover-prompt">
       <p>
         {#if on}
           Beim Übernehmen entsteht eine Kopie als eigener Graph <code>standard-kopie</code>, und die
-          eingebauten Standard-Szenarien werden <strong>ausgeschaltet</strong>. Danach gilt nur noch
+          eingebaute Standard-Logik wird <strong>ausgeschaltet</strong>. Danach gilt nur noch
           dieser Graph: Er verhält sich zuerst genauso, folgt aber nicht mehr dem Mapping. Toggle-Tasten
           und Modifier wirken nur noch, soweit der Graph sie verdrahtet.
         {:else}
           Beim Übernehmen entsteht eine Kopie als eigener Graph <code>standard-kopie</code>. Die
-          Standard-Szenarien sind schon ausgeschaltet; nichts anderes ändert sich.
+          eingebaute Standard-Logik ist schon ausgeschaltet; nichts anderes ändert sich.
         {/if}
       </p>
       <div class="buttons">
@@ -299,9 +300,9 @@
   {/if}
 
   {#if loadError}
-    <p class="muted">Standard-Szenarien nicht geladen.</p>
+    <p class="muted">{STANDARD_LOGIC_LABEL} nicht geladen.</p>
   {:else if !standard || !store.graphCatalog}
-    <p class="muted">Lade Standard-Szenarien …</p>
+    <p class="muted">Lade {STANDARD_LOGIC_LABEL} …</p>
   {:else}
     {#if standard.notes.length}
       <ul class="notes" data-testid="standard-notes">

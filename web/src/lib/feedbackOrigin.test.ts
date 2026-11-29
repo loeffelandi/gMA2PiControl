@@ -75,7 +75,7 @@ describe('ledOrigins', () => {
 
   it('finds the LED node of the standard scenarios by device and note', () => {
     expect(origins({ standard: standard({ device: 'asl', note: 5 }) })).toEqual([
-      { kind: 'graph', graph: 'standard', graphTitle: 'Standard-Szenarien', node: 'led_x', standard: true },
+      { kind: 'graph', graph: 'standard', graphTitle: 'Eingebaute Standard-Logik', node: 'led_x', standard: true },
     ]);
   });
 

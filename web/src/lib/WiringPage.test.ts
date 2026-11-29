@@ -66,7 +66,8 @@ describe('graph list', () => {
 
   it('lists the graphs with the standard scenarios and marks drafts', async () => {
     const { configStore } = await mount();
-    expect(screen.getByTestId('graph-standard').textContent).toContain('Standard-Szenarien');
+    expect(screen.getByTestId('graph-standard').textContent).toContain('Eingebaute Standard-Logik');
+    expect(screen.getByTestId('graph-standard').textContent).not.toContain('Standard-Szenarien');
     expect(within(screen.getByTestId('graph-layers')).getByText('Ebenen')).toBeTruthy();
     expect(screen.queryByText('Entwurf')).toBeNull();
     configStore.wiring.create('Neu');
