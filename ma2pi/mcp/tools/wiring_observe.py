@@ -165,20 +165,21 @@ def _active_runtime_graph(ctx: ToolContext, gid: str) -> tuple[GraphRuntime, Gra
             "liefert keine Signale."
         )
     stored = ctx.config.graphs.get(gid)
-    if stored is None:
+    watch = ctx.graph_watch
+    runtime_graph = watch.runtime.graphs.get(gid) if watch is not None else None
+    if stored is None and runtime_graph is None:
         raise ToolError(
             f"Graph {gid!r} ist unbekannt. wiring_overview listet die geladenen Graphen."
         )
-    if not stored.enabled:
+    if stored is not None and not stored.enabled:
         raise ToolError(
             f"Graph {gid!r} ist ausgeschaltet (enabled = false): er liefert keine "
             "Signale. Mit wiring_set_enabled einschalten."
         )
-    watch = ctx.graph_watch
     if watch is None:
         raise ToolError("Kein Graph-Laufzeitsystem aktiv.")
     runtime = watch.runtime
-    graph = runtime.graphs.get(gid)
+    graph = runtime_graph
     if graph is None:
         raise ToolError(
             f"Graph {gid!r} ist in der Laufzeit nicht aktiv: er liefert keine Signale."

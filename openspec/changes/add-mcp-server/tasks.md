@@ -11,7 +11,7 @@
 
 - [x] 2.1 `ma2pi/mcp/protocol.py`: JSON-RPC für Revision `2026-07-28` (`server/discover`, Header-Validierung, `resultType`/`ttlMs`/`cacheScope`) und ältere Revisionen (`initialize` ohne Session, `ping`); Benachrichtigungen → 202; Werkzeugfehler als Ergebnis mit `isError: true`, unbekanntes Werkzeug `-32602`. Test: Discover, initialize, `notifications/initialized` 202, unbekannte Version `-32022`, HeaderMismatch `-32020`, unbekannte Methode 404/`-32601`, Ausnahme im Werkzeug → `isError` ohne Traceback.
 - [x] 2.2 `ma2pi/web/routes/mcp.py` und Registrierung vor dem SPA-Catch-all; `Content-Type` → 415, GET/DELETE → 405; Token-Prüfung zeitkonstant und PIN-ohne-Token → 401; Origin über bestehenden Guard; `/.well-known/*` → 404. Test: ohne Token bei gesetztem Token 401; PIN aktiv ohne Token 401; gültiges Bearer durch; `text/plain` 415; `/.well-known/oauth-protected-resource` 404.
-- [ ] 2.3 `tools/list` liefert die sechzehn Werkzeuge in fester Reihenfolge unabhängig von den Schaltern. Test: Reihenfolge und Vollständigkeit bei `write` aus/an.
+- [x] 2.3 `tools/list` liefert die sechzehn Werkzeuge in fester Reihenfolge unabhängig von den Schaltern. Test: Reihenfolge und Vollständigkeit bei `write` aus/an.
 - [x] 2.4 Gemeinsamer Schreibpfad für alle Schreibwerkzeuge: Prüfung von `mcp.write`, `expected_generation`, Schreibgrenze auf dem fertigen Patch, `mcp.allow_commands` gegen den Stand vor dem Schreiben, `ConfigStore.apply`, `apply_busy` als `isError`, Journal-Eintrag. Test: jeder Ablehnungsgrund ändert nichts; Patch außerhalb der Grenze wird abgelehnt; Journal enthält Werkzeug und Ziel, bei Befehlen den Text, nie das Token.
 
 ## 3. Gemeinsame Lesewerkzeuge
@@ -32,22 +32,22 @@
 - [x] 5.1 `wiring_overview` und `wiring_node_types` (Kurz/Voll) aus Runtime/Katalog. Test: Überblick enthält Generation; Vollform eines Typs stimmt mit `GET /api/graph/nodes` überein.
 - [x] 5.2 `wiring_examples` aus der Kopie `ma2pi/mcp/examples.json` mit den vorausgesetzten Controls je Vorlage. Test: Abweichung von `web/src/lib/graph/templates.fixture.json` scheitert; jede Vorlage besteht die Graph-Validierung mit einer Konfiguration, die ihre Controls enthält.
 - [x] 5.3 `wiring_get_graph` (inkl. `standard`) mit aufgelösten Ports und Generation. Test: bekannter Graph, Standard, unbekannte Kennung.
-- [ ] 5.4 `wiring_validate` ohne Schreiben; Feldpfad bei Fehler; Hinweis bei neuem `ma.command` ohne `allow_commands`. Test: typfremde Leitung, gültiger Entwurf ändert die Config nicht.
-- [ ] 5.5 `wiring_observe` mit eigenem Listener, Fenster 0–10 s, Impulse und Deltas; nur aktive Graphen. Test mit Uhr: Fenster 0 liefert Stand; simulierte Impulse erscheinen; paralleler `GraphWatch` erhält weiter Ereignisse; ausgeschalteter Graph und `standard` bei `standard_scenarios = "on"` nennen den Grund.
+- [x] 5.4 `wiring_validate` ohne Schreiben; Feldpfad bei Fehler; Hinweis bei neuem `ma.command` ohne `allow_commands`. Test: typfremde Leitung, gültiger Entwurf ändert die Config nicht.
+- [x] 5.5 `wiring_observe` mit eigenem Listener, Fenster 0–10 s, Impulse und Deltas; nur aktive Graphen. Test mit Uhr: Fenster 0 liefert Stand; simulierte Impulse erscheinen; paralleler `GraphWatch` erhält weiter Ereignisse; ausgeschalteter Graph und `standard` bei `standard_scenarios = "on"` nennen den Grund.
 
 ## 6. Verdrahtung schreiben
 
-- [ ] 6.1 Merge-Patch-Diff (Python-Gegenstück zu `diffTree`) und `wiring_save_graph`; Positionen bestehender Knoten erhalten; `enabled` unverändert, neue Graphen `false`. Test: veraltete Generation abgelehnt; Position bleibt; Backup entsteht; neuer Graph mit `enabled = true` im Entwurf landet ausgeschaltet; bestehender eingeschalteter bleibt an; neuer oder geänderter `ma.command` ohne `allow_commands` abgelehnt, unveränderter durch.
-- [ ] 6.2 `wiring_set_enabled` und `wiring_delete_graph`; `standard` abgelehnt. Test: bei `write` aus Ablehnung mit Hinweis; veraltete Generation bei beiden abgelehnt; bei `write` an nur `graphs` geändert; `config`-Ereignis auf dem Bus.
+- [x] 6.1 Merge-Patch-Diff (Python-Gegenstück zu `diffTree`) und `wiring_save_graph`; Positionen bestehender Knoten erhalten; `enabled` unverändert, neue Graphen `false`. Test: veraltete Generation abgelehnt; Position bleibt; Backup entsteht; neuer Graph mit `enabled = true` im Entwurf landet ausgeschaltet; bestehender eingeschalteter bleibt an; neuer oder geänderter `ma.command` ohne `allow_commands` abgelehnt, unveränderter durch.
+- [x] 6.2 `wiring_set_enabled` und `wiring_delete_graph`; `standard` abgelehnt. Test: bei `write` aus Ablehnung mit Hinweis; veraltete Generation bei beiden abgelehnt; bei `write` an nur `graphs` geändert; `config`-Ereignis auf dem Bus.
 
 ## 7. Oberfläche
 
 - [x] 7.1 Gruppe `mcp` in `PLACES` (Ort `advanced`) und Titel „KI-Zugriff (MCP)“ in `web/src/lib/settings/layout.ts`; `mcp.write` und `mcp.allow_commands` in `MANAGED_ELSEWHERE`. Test: `layout.test.ts` (jede Gruppe genau ein Ort) grün; Panel „Allgemein“ zeigt beide Schalter nicht.
-- [ ] 7.2 Abschnitt „KI-Zugriff (MCP)“ in `AdvancedPage.svelte`: beide Schalter (`allow_commands` mit Erklärung und Beispiel, nur bei `write` bedienbar), Token setzen/erzeugen, URL, kopierbares Client-Snippet, Hinweis bei PIN ohne Token. Test: Speichern von `write`, `allow_commands` und Token; UI zeigt `token_set`; Snippet enthält `/mcp`; jeder Schalter erscheint auf der Seite genau einmal.
+- [x] 7.2 Abschnitt „KI-Zugriff (MCP)“ in `AdvancedPage.svelte`: beide Schalter (`allow_commands` mit Erklärung und Beispiel, nur bei `write` bedienbar), Token setzen/erzeugen, URL, kopierbares Client-Snippet, Hinweis bei PIN ohne Token. Test: Speichern von `write`, `allow_commands` und Token; UI zeigt `token_set`; Snippet enthält `/mcp`; jeder Schalter erscheint auf der Seite genau einmal.
 
 ## 8. Dokumentation
 
-- [ ] 8.1 `docs/mcp.md` mit Verbindungsbeispiel, Werkzeugliste nach Bereichen, typischen Abläufen (Taste belegen, Graph bauen) und Sicherheitsmodell (zwei Schalter; Schreibgrenze gilt nur für MCP; PIN plus Token beschränkt den Agenten auf MCP); Verweise in `docs/api.md`, `docs/configuration.md`, README. Verifizieren: dokumentierte Defaults und Token-Regel stimmen mit Spec überein.
+- [x] 8.1 `docs/mcp.md` mit Verbindungsbeispiel, Werkzeugliste nach Bereichen, typischen Abläufen (Taste belegen, Graph bauen) und Sicherheitsmodell (zwei Schalter; Schreibgrenze gilt nur für MCP; PIN plus Token beschränkt den Agenten auf MCP); Verweise in `docs/api.md`, `docs/configuration.md`, README. Verifizieren: dokumentierte Defaults und Token-Regel stimmen mit Spec überein.
 
 ## 9. Integration und Abnahme
 
