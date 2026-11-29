@@ -1,0 +1,246 @@
+{
+  "devices.backend": {
+    "message": "devices.midicraft-enc.backend: muss einer von evdev, midi sein",
+    "path": "devices.midicraft-enc.backend"
+  },
+  "devices.unknown_key": {
+    "message": "devices.midicraft-enc: unbekannte Schlüssel: nope (erlaubt: backend, name_contains, product_id, profile, vendor_id)",
+    "path": "devices.midicraft-enc"
+  },
+  "devices.unknown_profile": {
+    "message": "devices.midicraft-enc.profile: unbekanntes Profil 'ghost'",
+    "path": "devices.midicraft-enc.profile"
+  },
+  "feedback.interval": {
+    "message": "feedback.interval_ms: muss zwischen 100 und 2000 liegen",
+    "path": "feedback.interval_ms"
+  },
+  "hardkeys.bad_code": {
+    "message": "hardkeys.MA: muss eine Tabelle sein",
+    "path": "hardkeys.MA"
+  },
+  "hardkeys.missing_code": {
+    "message": "hardkeys.MA: fehlender Keycode für Hardkey 'MA' (verwendet von ma)",
+    "path": "hardkeys.MA"
+  },
+  "layouts.unknown_control": {
+    "message": "layouts.midicraft-enc.rows[0].cells[0].control: Control 'ghost' kommt im Profil 'midicraft-enc' nicht vor",
+    "path": "layouts.midicraft-enc.rows[0].cells[0].control"
+  },
+  "layouts.unknown_key": {
+    "message": "layouts.cherry: unbekannte Schlüssel: nope (erlaubt: columns, profile, rows)",
+    "path": "layouts.cherry"
+  },
+  "led.color": {
+    "message": "led.attribute_color: unbekannte Farbe 'chartreuse' (erlaubt: green, red, white)",
+    "path": "led.attribute_color"
+  },
+  "led.device": {
+    "message": "led.device: unbekanntes Gerät 'ghost'",
+    "path": "led.device"
+  },
+  "led.note": {
+    "message": "led.note: muss zwischen 1 und 127 liegen",
+    "path": "led.note"
+  },
+  "logging.level": {
+    "message": "logging.level: muss ein gültiges Log-Level sein",
+    "path": "logging.level"
+  },
+  "ma2.keepalive": {
+    "message": "ma2.keepalive_interval: muss größer 0 und kleiner 10 Sekunden sein",
+    "path": "ma2.keepalive_interval"
+  },
+  "ma2.no_password": {
+    "message": "ma2: genau eine Passwortquelle angeben: password_file oder password_env",
+    "path": "ma2"
+  },
+  "ma2.port_range": {
+    "message": "ma2.port: muss zwischen 1 und 65535 liegen",
+    "path": "ma2.port"
+  },
+  "ma2.transport": {
+    "message": "ma2.hardkey_transport: muss einer von lua, native sein",
+    "path": "ma2.hardkey_transport"
+  },
+  "ma2.two_passwords": {
+    "message": "ma2: genau eine Passwortquelle angeben: password_file oder password_env",
+    "path": "ma2"
+  },
+  "ma2.unknown_key": {
+    "message": "ma2: unbekannte Schlüssel: nope (erlaubt: hardkey_hold_threshold, hardkey_press_value, hardkey_release_value, hardkey_transport, host, keepalive_interval, login_timeout, page_refresh_interval, password_env, password_file, path, port, username)",
+    "path": "ma2"
+  },
+  "mapping.device_banks_bank_size": {
+    "message": "mapping.device_banks.midicraft-enc.bank_size: muss mindestens 1 sein",
+    "path": "mapping.device_banks.midicraft-enc.bank_size"
+  },
+  "mapping.device_banks_unknown_device": {
+    "message": "mapping.device_banks.ghost: unbekanntes Gerät 'ghost'",
+    "path": "mapping.device_banks.ghost"
+  },
+  "mapping.encoder_acceleration": {
+    "message": "mapping.encoder_acceleration.curve: muss einer von exponential, exponentiell, linear, none sein",
+    "path": "mapping.encoder_acceleration.curve"
+  },
+  "mapping.encoder_duplicate": {
+    "message": "mapping.encoders[4].id: doppelte Encoder-ID 1",
+    "path": "mapping.encoders[4].id"
+  },
+  "mapping.encoder_slot": {
+    "message": "mapping.encoders[0].slot: muss zwischen 1 und 8 liegen",
+    "path": "mapping.encoders[0].slot"
+  },
+  "mapping.key_hardkey": {
+    "message": "mapping.keys.num_1.hardkey: unbekannter Hardkey 'NOPE'",
+    "path": "mapping.keys.num_1.hardkey"
+  },
+  "mapping.key_unknown_control": {
+    "message": "mapping.keys.ghost: Control 'ghost' kommt in keinem Profil vor",
+    "path": "mapping.keys.ghost"
+  },
+  "mapping.modifier": {
+    "message": "mapping.modifiers.ma.hardkey: unbekannter Hardkey 'NOPE'",
+    "path": "mapping.modifiers.ma.hardkey"
+  },
+  "mapping.playback_executor": {
+    "message": "mapping.playbacks.mc_fader_1.executor: muss mindestens 1 sein",
+    "path": "mapping.playbacks.mc_fader_1.executor"
+  },
+  "mapping.playback_kind": {
+    "message": "mapping.playbacks.mc_fader_1.kind: muss einer von button, fader sein",
+    "path": "mapping.playbacks.mc_fader_1.kind"
+  },
+  "mapping.playback_midi_without_remote": {
+    "message": "mapping.playbacks.mc_click_1.transport: transport = \"midi\" braucht [midi_remote] enabled = true",
+    "path": "mapping.playbacks.mc_click_1.transport"
+  },
+  "mapping.playback_page": {
+    "message": "mapping.playbacks.mc_fader_1.page: muss eine ganze Zahl sein",
+    "path": "mapping.playbacks.mc_fader_1.page"
+  },
+  "mapping.playback_unknown_control": {
+    "message": "mapping.playbacks.ghost: Control 'ghost' kommt in keinem Profil vor",
+    "path": "mapping.playbacks.ghost"
+  },
+  "mapping.resolution": {
+    "message": "mapping.encoder_resolution.attribute: unbekannte Schlüssel: Pan (erlaubt: fine, normal, ultra)",
+    "path": "mapping.encoder_resolution.attribute"
+  },
+  "mapping.screen_encoder": {
+    "message": "mapping.screen_encoders.1: Screen-Encoder muss zwischen 5 und 10 liegen",
+    "path": "mapping.screen_encoders.1"
+  },
+  "mapping.unknown_key": {
+    "message": "mapping: unbekannte Schlüssel: nope (erlaubt: combined_executors, device_banks, encoder_acceleration, encoder_resolution, encoders, keys, modifiers, playbacks, screen_encoders, topology_interval_ms, value_acceleration)",
+    "path": "mapping"
+  },
+  "mapping.value_acceleration": {
+    "message": "mapping.value_acceleration.max_multiplier: muss mindestens 1 sein",
+    "path": "mapping.value_acceleration.max_multiplier"
+  },
+  "midi_remote.channels": {
+    "message": "midi_remote.channels: Kanäle müssen zwischen 1 und 16 liegen",
+    "path": "midi_remote.channels"
+  },
+  "midi_remote.sync": {
+    "message": "midi_remote.sync: muss einer von auto, check, off sein",
+    "path": "midi_remote.sync"
+  },
+  "order.cross_check_midi_address": {
+    "message": "mapping.playbacks.mc_click_1.transport: transport = \"midi\" braucht [midi_remote] enabled = true",
+    "path": "mapping.playbacks.mc_click_1.transport"
+  },
+  "order.devices_before_profiles": {
+    "message": "profiles.midicraft-enc.controls[0].kind: muss einer von button, encoder, fader, poti, relative-encoder sein",
+    "path": "profiles.midicraft-enc.controls[0].kind"
+  },
+  "order.led_before_mapping": {
+    "message": "mapping.playbacks.mc_fader_1.executor: muss mindestens 1 sein",
+    "path": "mapping.playbacks.mc_fader_1.executor"
+  },
+  "order.ma2_before_profiles": {
+    "message": "profiles.midicraft-enc.controls[0].kind: muss einer von button, encoder, fader, poti, relative-encoder sein",
+    "path": "profiles.midicraft-enc.controls[0].kind"
+  },
+  "order.mapping_keys_before_playbacks": {
+    "message": "mapping.keys.ghost: Control 'ghost' kommt in keinem Profil vor",
+    "path": "mapping.keys.ghost"
+  },
+  "order.profile_controls_before_notes": {
+    "message": "profiles.midicraft-enc.controls[0].kind: muss einer von button, encoder, fader, poti, relative-encoder sein",
+    "path": "profiles.midicraft-enc.controls[0].kind"
+  },
+  "order.profiles_before_mapping": {
+    "message": "profiles.midicraft-enc.controls[0].kind: muss einer von button, encoder, fader, poti, relative-encoder sein",
+    "path": "profiles.midicraft-enc.controls[0].kind"
+  },
+  "power.hold_controls": {
+    "message": "power.hold_controls[0]: unbekanntes Control 'nope' (in keinem Profil vorhanden)",
+    "path": "power.hold_controls[0]"
+  },
+  "power.presses": {
+    "message": "power.confirm_presses: muss zwischen 1 und 5 liegen",
+    "path": "power.confirm_presses"
+  },
+  "profiles.bank_channel": {
+    "message": "profiles.midicraft-enc.banks[0].channel: muss zwischen 1 und 16 liegen",
+    "path": "profiles.midicraft-enc.banks[0].channel"
+  },
+  "profiles.bank_duplicate": {
+    "message": "profiles.midicraft-enc.banks[16].number: Bank 1 ist doppelt",
+    "path": "profiles.midicraft-enc.banks[16].number"
+  },
+  "profiles.control_kind": {
+    "message": "profiles.midicraft-enc.controls[0].kind: muss einer von button, encoder, fader, poti, relative-encoder sein",
+    "path": "profiles.midicraft-enc.controls[0].kind"
+  },
+  "profiles.duplicate_control": {
+    "message": "profiles.midicraft-enc.controls[30].id: Control 'mc_click_1' doppelt im Profil",
+    "path": "profiles.midicraft-enc.controls[30].id"
+  },
+  "profiles.led_protocol": {
+    "message": "profiles.midicraft-enc.led_feedback.protocol: muss einer von asl-mk2, midicraft-v2 sein",
+    "path": "profiles.midicraft-enc.led_feedback.protocol"
+  },
+  "profiles.midi_encoder_duplicate": {
+    "message": "profiles.asl-mk2-e4b3.midi_encoders[4].id: Encoder-ID 1 ist bereits in einem anderen Profil definiert",
+    "path": "profiles.asl-mk2-e4b3.midi_encoders[4].id"
+  },
+  "profiles.note_range": {
+    "message": "profiles.midicraft-enc.banks[0].notes.200: muss zwischen 0 und 127 liegen",
+    "path": "profiles.midicraft-enc.banks[0].notes.200"
+  },
+  "profiles.note_unknown_control": {
+    "message": "profiles.midicraft-enc.banks[0].notes.55: Control 'ghost' fehlt im Control-Inventar",
+    "path": "profiles.midicraft-enc.banks[0].notes.55"
+  },
+  "rate_limit.rate": {
+    "message": "rate_limit.messages_per_second: muss zwischen 5 und 40 liegen",
+    "path": "rate_limit.messages_per_second"
+  },
+  "reconnect.delay": {
+    "message": "reconnect.initial_delay: muss größer 0 sein",
+    "path": "reconnect.initial_delay"
+  },
+  "screen_helper.port": {
+    "message": "screen_helper.port: muss zwischen 1 und 65535 liegen",
+    "path": "screen_helper.port"
+  },
+  "top.schema_version": {
+    "message": "schema_version: wird nur Version 1 unterstützt",
+    "path": "schema_version"
+  },
+  "top.unknown_key": {
+    "message": "config: unbekannte Schlüssel: extra (erlaubt: devices, encoder, feedback, hardkeys, layouts, led, logging, ma2, mapping, midi_remote, power, profiles, rate_limit, reconnect, schema_version, screen_helper, web)",
+    "path": "config"
+  },
+  "web.pin": {
+    "message": "web.pin: muss aus 4 bis 12 Ziffern bestehen",
+    "path": "web.pin"
+  },
+  "web.port": {
+    "message": "web.port: muss zwischen 1 und 65535 liegen",
+    "path": "web.port"
+  }
+}

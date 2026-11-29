@@ -23,8 +23,8 @@ dev = [
 [project.scripts]
 ma2pi = "ma2pi.__main__:main"
 
-[tool.setuptools]
-packages = ["ma2pi", "ma2pi.web"]
+[tool.setuptools.packages.find]
+include = ["ma2pi*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

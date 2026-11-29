@@ -7,24 +7,31 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
 
 ## 0. Vorbedingungen und Sicherheitsnetz
 
-- [ ] 0.1 Vorbedingungen aus `design.md` D9.1 prüfen: `mapping-device-feature-parity`
+- [x] 0.1 Vorbedingungen aus `design.md` D9.1 prüfen: `mapping-device-feature-parity`
   abgeschlossen (LED-/Executor-Changes sind bereits archiviert); Entscheidung
   zu `encoder-mode-led-ui` und `device-profile-files` (vorher fertig oder Pfade
   nachziehen) getroffen; `add-device-activity-leds` darf offen bleiben.
   Arbeitsbaum committen (mindestens `ma2pi/`, `tests/`). Verifikation:
   `git status` ist für `ma2pi/` und `tests/` sauber, `pytest -q` grün,
   Baseline-Zahl notiert.
-- [ ] 0.2 Fassaden-Inventar erzeugen: die öffentlichen Namen von `ma2pi.config`,
+  Stand 2026-11-29: `mapping-device-feature-parity` ist archiviert, der
+  Arbeitsbaum war sauber (Commit `acb3a78`), Baseline 881 passed. Entscheidung:
+  `encoder-mode-led-ui` und `device-profile-files` (beide 0 Tasks) ziehen ihre
+  Dateipfade nach Phase 1 und 2 nach; dieser Change geht vor. Neu seit dem
+  Entwurf: `[power]` (`PowerSettings` in `config.py`, `power.py`, Routen
+  `/api/power*` in `web/__init__.py`, `PowerService` in `__main__.py`) wandert
+  mit in die Phasen 1 bis 3.
+- [x] 0.2 Fassaden-Inventar erzeugen: die öffentlichen Namen von `ma2pi.config`,
   `ma2pi.network`, `ma2pi.ma2_client`, `ma2pi.web` per Skript aus dem
   Ist-Stand ermitteln und als `EXPECTED_EXPORTS` in
   `tests/test_module_structure.py` ablegen (Test prüft `hasattr` je Name).
   Verifikation: Test ist vor dem Umbau grün.
-- [ ] 0.3 Golden-Test für die Config: `config.toml` laden, `redacted_config()` als
+- [x] 0.3 Golden-Test für die Config: `config.toml` laden, `redacted_config()` als
   JSON-Snapshot (`tests/golden/config_redacted.json`) festschreiben und
   vergleichen; zusätzlich eine Tabelle „fehlerhafte Mini-Config →
   erwartete `ConfigError.path`“ aus den Fehlerfällen von `tests/test_config.py`.
   Verifikation: Test vor dem Umbau grün; beim Ändern der Parser-Reihenfolge rot.
-- [ ] 0.4 Strukturtest-Gerüst anlegen: Importrichtung `ma2pi.config.*` (noch
+- [x] 0.4 Strukturtest-Gerüst anlegen: Importrichtung `ma2pi.config.*` (noch
   `xfail`, solange Phase 1 nicht fertig), Zeilenobergrenze 600 mit
   `ALLOWED_LARGE` (`config.py`, `network.py`, `ma2_client.py`, `web/__init__.py`,
   `__main__.py` plus `midi_input.py`, `feedback.py` (bis Phase 5), `mapping.py`,
@@ -32,7 +39,7 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
   Importregel kennt die `checks.py`-Ausnahme (Whitelist `feedback`,
   `midi_remote`, `playback_targets`, nur funktionslokal).
   Verifikation: `pytest tests/test_module_structure.py` läuft.
-- [ ] 0.5 `pyproject.toml`: `packages` auf `[tool.setuptools.packages.find]`
+- [x] 0.5 `pyproject.toml`: `packages` auf `[tool.setuptools.packages.find]`
   (`include = ["ma2pi*"]`) umstellen, damit neue Unterpakete automatisch
   mitgebaut werden. Verifikation: frisches venv, `pip install .`,
   `python -m ma2pi --help` und `python -c "import ma2pi.web"`.
