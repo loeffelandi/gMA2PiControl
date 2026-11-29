@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from aiohttp.test_utils import TestClient, TestServer
@@ -93,3 +94,16 @@ def test_documented_examples_match_the_catalog():
     assert documented, "Beispiel fehlt"
     for entry in documented:
         assert by_path[entry["path"]] == entry, entry["path"]
+
+
+def test_frontend_schema_fixture_is_the_real_catalog():
+    """The web tests render the real catalog; the fixture must not drift."""
+
+    root = Path(__file__).resolve().parents[1]
+    path = root / "web" / "src" / "lib" / "settings" / "schema.fixture.json"
+    expected = json.dumps(catalog_payload(), indent=2, ensure_ascii=False) + "\n"
+    if os.environ.get("UPDATE_GOLDEN"):
+        path.write_text(expected, encoding="utf-8")
+    assert path.read_text(encoding="utf-8") == expected, (
+        "schema.fixture.json veraltet: mit UPDATE_GOLDEN=1 pytest tests/test_config_schema_api.py neu erzeugen"
+    )

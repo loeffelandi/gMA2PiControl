@@ -92,13 +92,22 @@ export interface PowerStatus {
   error?: string | null;
 }
 
+export type BindingKind = 'momentary' | 'fine' | 'nipple';
+
 export interface StatusInfo {
   connected: boolean;
   authenticated: boolean;
   session: number | null;
   queue_depth: number;
   rate: number;
+  /** Fixed screen mode (toggle key). */
   screen_mode: boolean;
+  /** The momentary screen modifier (`mapping.screen_mode.momentary`) is held. */
+  screen_modifier_held?: boolean;
+  /** Effective mode: `screen_mode` or `screen_modifier_held`. */
+  screen_encoder_active?: boolean;
+  /** Control each binding resolves to (`auto` → control, `none` → `null`). */
+  bindings?: Partial<Record<BindingKind, string | null>>;
   frames_sent: number;
   last_frame_types: string[];
   reconnects: number;
@@ -343,6 +352,66 @@ export interface LearnResult {
   timed_out: boolean;
 }
 
+export type FieldType =
+  | 'integer'
+  | 'number'
+  | 'boolean'
+  | 'text'
+  | 'enum'
+  | 'color-index'
+  | 'control-ref'
+  | 'note'
+  | 'note-list'
+  | 'path';
+
+export type FieldScope = 'device' | 'mapping' | 'global';
+
+/** One editable config field as published by `GET /api/config/schema`. */
+export interface FieldSpec {
+  /** TOML path; `*` stands for a dynamic key (profile, slot, palette colour). */
+  path: string;
+  group: string;
+  scope: FieldScope;
+  /** Unknown types are rendered read-only. */
+  type: FieldType | (string & {});
+  default: unknown;
+  label: string;
+  help: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  /** `min` itself is invalid (`> min`). */
+  min_exclusive?: boolean;
+  /** Path of the field whose value is the exclusive lower bound. */
+  min_ref?: string;
+  /** Extra valid value outside the range (`0` = off). */
+  off_value?: number;
+  enum?: string[];
+  unit?: string;
+  visible_when?: { key: string; equals: unknown };
+  advanced?: boolean;
+  restart_required?: boolean;
+  nullable?: boolean;
+  /** `control-ref`: symbolic values besides a control name. */
+  symbols?: string[];
+  ref_kind?: 'control' | 'modifier';
+  binding?: BindingKind;
+  key_min?: number;
+  key_max?: number;
+  key_enum?: string[];
+  /** LED function this note belongs to. */
+  owner?: string;
+  /** Edited through the shared assignment model. */
+  assignment?: boolean;
+}
+
+export interface ConfigSchema {
+  version: number;
+  /** Colour name → colour index, for previews. */
+  color_names: Record<string, number>;
+  fields: FieldSpec[];
+}
+
 export interface ConfigSnapshot {
   config: Record<string, unknown>;
   /** Generation from the ETag header, `null` when the daemon sent none. */
@@ -510,6 +579,11 @@ export class ApiClient {
 
   config(): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>('GET', '/api/config');
+  }
+
+  /** The field catalog; independent of values and cacheable. */
+  configSchema(): Promise<ConfigSchema> {
+    return this.request<ConfigSchema>('GET', '/api/config/schema');
   }
 
   /** The configuration together with the generation it was read at (ETag). */

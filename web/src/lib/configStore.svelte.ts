@@ -11,6 +11,7 @@
 import {
   ApiError,
   type ApiClient,
+  type ConfigSchema,
   type DeviceEntry,
   type DeviceLearnStatus,
   type DevicePresence,
@@ -38,6 +39,7 @@ import {
   type Scope,
 } from './assignment';
 import { controlRef, controlsOf, type ControlInfo } from './deviceControls';
+import { SettingsDrafts } from './settings/drafts.svelte';
 import type { StatusStore } from './status';
 
 /** A rejected write.  `field` is the config path the daemon reported, if any. */
@@ -87,6 +89,11 @@ export class ConfigStore {
   discardEpoch = $state(0);
   selectedDevice = $state<string | null>(null);
   bank = $state(1);
+  /** Field catalog of `GET /api/config/schema`; `null` until loaded. */
+  schema = $state.raw<ConfigSchema | null>(null);
+  schemaError = $state<string | null>(null);
+  /** Unsaved edits of the settings sections, kept across tab switches. */
+  readonly drafts = new SettingsDrafts();
   /** Control detection session (`/api/learn`), fed by `learn` events. */
   learn = $state.raw<LearnResult | null>(null);
   /** Note learning session (`/api/device-learn`), fed by `device_learn` events. */
@@ -285,7 +292,21 @@ export class ConfigStore {
     this.conflict = false;
     this.error = null;
     this.fieldError = null;
-    if (choice === 'discard') this.discardEpoch += 1;
+    if (choice === 'discard') {
+      this.discardEpoch += 1;
+      this.drafts.discard();
+    }
+  }
+
+  /** Load the field catalog once; a failure is reported, never thrown. */
+  async loadSchema(): Promise<void> {
+    if (this.schema) return;
+    try {
+      this.schema = await this.api.configSchema();
+      this.schemaError = null;
+    } catch (cause) {
+      this.schemaError = errorText(cause, 'Feldkatalog nicht verfügbar');
+    }
   }
 
   clearError(): void {
@@ -297,6 +318,9 @@ export class ConfigStore {
   reset(): void {
     this.config = null;
     this.devices = [];
+    this.schema = null;
+    this.schemaError = null;
+    this.drafts.discard();
     this.generation = null;
     this.loaded = false;
     this.selectedDevice = null;

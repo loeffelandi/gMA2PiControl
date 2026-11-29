@@ -1,0 +1,209 @@
+/**
+ * Registry: which catalog groups form which section, in which tab.
+ *
+ * The catalog decides what exists.  This module only adds presentation that a
+ * group id cannot carry (a German title, a note for the whole group) and falls
+ * back to the group id for a group it has never seen, so a new catalog group
+ * appears without any change to the pages.
+ */
+
+import type { ConfigSchema, FieldScope, FieldSpec } from '../api';
+import { concretePath, getPath } from './draft';
+
+interface GroupInfo {
+  title: string;
+  description?: string;
+}
+
+export const GROUPS: Readonly<Record<string, GroupInfo>> = {
+  'led.mode': {
+    title: 'Modus-LED',
+    description: 'Zeigt am ASL den effektiven Encoder-Modus: Screen-Farbe im Screen-Modus, Attribut-Farbe sonst.',
+  },
+  'led.channels': { title: 'LED-Kanäle' },
+  'led.nipple': {
+    title: 'Nipple-LED',
+    description: 'Leuchtet, solange die Nipple-Taste gedrückt ist.',
+  },
+  'led.fine': {
+    title: 'Fine-LED',
+    description: 'Leuchtet, solange der Fine-Modifier gehalten wird.',
+  },
+  feedback: { title: 'LED-Feedback der Geräte' },
+  'profile.led_feedback': { title: 'LED-Feedback je Geräteprofil' },
+  'mapping.screen_mode': {
+    title: 'Screen-Modus',
+    description: 'Taste, die den Screen-Modus nur solange hält, wie sie gedrückt ist.',
+  },
+  'mapping.screen_encoders': {
+    title: 'Screen-Encoder',
+    description: 'Ziel-Encoder der MA-Oberfläche je Slot im Screen-Modus.',
+  },
+  'mapping.resolution': { title: 'Auflösung' },
+  'mapping.acceleration': { title: 'Encoder-Beschleunigung' },
+  'mapping.value_acceleration': { title: 'Wert-Beschleunigung' },
+  web: { title: 'Weboberfläche' },
+};
+
+/** Tab each scope is edited in; `global` has its own shared place. */
+export const SCOPE_TABS: Readonly<Record<FieldScope, 'devices' | 'mapping' | 'general'>> = {
+  device: 'devices',
+  mapping: 'mapping',
+  global: 'general',
+};
+
+export function groupTitle(group: string): string {
+  return GROUPS[group]?.title ?? group;
+}
+
+export function groupDescription(group: string): string | undefined {
+  return GROUPS[group]?.description;
+}
+
+/**
+ * A switch that makes a whole family of fields without effect.  The fields stay
+ * visible and editable; the section explains the consequence.
+ */
+export interface Gate {
+  /** Boolean field that switches the family on. */
+  field: string;
+  covers: (spec: FieldSpec) => boolean;
+  note: string;
+}
+
+export const GATES: readonly Gate[] = [
+  {
+    field: 'led.enabled',
+    covers: (spec) => spec.path.startsWith('led.') && spec.path !== 'led.enabled',
+    note:
+      'Die LED-Ausgabe am ASL ist ausgeschaltet. Die Werte unten werden gespeichert, haben aber ' +
+      'keine Wirkung, bis „LEDs am ASL schalten“ aktiv ist.',
+  },
+];
+
+export interface Section {
+  group: string;
+  title: string;
+  description?: string;
+  fields: FieldSpec[];
+}
+
+/** Sections of the given scope (or explicit groups) in catalog order. */
+export function sectionsOf(
+  schema: ConfigSchema,
+  select: { scope?: FieldScope; groups?: readonly string[] },
+): Section[] {
+  const order: string[] = [];
+  const byGroup = new Map<string, FieldSpec[]>();
+  for (const spec of schema.fields) {
+    if (select.scope && spec.scope !== select.scope) continue;
+    if (select.groups && !select.groups.includes(spec.group)) continue;
+    let list = byGroup.get(spec.group);
+    if (!list) {
+      list = [];
+      byGroup.set(spec.group, list);
+      order.push(spec.group);
+    }
+    list.push(spec);
+  }
+  const groups = select.groups ? select.groups.filter((group) => byGroup.has(group)) : order;
+  return groups.map((group) => ({
+    group,
+    title: groupTitle(group),
+    description: groupDescription(group),
+    fields: byGroup.get(group) ?? [],
+  }));
+}
+
+function haystack(spec: FieldSpec): string {
+  return `${spec.label} ${spec.help} ${spec.path}`.toLowerCase();
+}
+
+/** Sections that match the query by title or by a field; empty query keeps all. */
+export function searchSections(sections: readonly Section[], query: string): Section[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...sections];
+  const result: Section[] = [];
+  for (const section of sections) {
+    const title = `${section.title} ${section.group}`.toLowerCase();
+    if (words.every((word) => title.includes(word))) {
+      result.push(section);
+      continue;
+    }
+    const fields = section.fields.filter((spec) => {
+      const text = `${title} ${haystack(spec)}`;
+      return words.every((word) => text.includes(word));
+    });
+    if (fields.length > 0) result.push({ ...section, fields });
+  }
+  return result;
+}
+
+/** One editable instance of a catalog field: its wildcards filled in. */
+export interface Instance {
+  spec: FieldSpec;
+  path: string;
+  label: string;
+}
+
+function keysOf(spec: FieldSpec): string[] {
+  if (spec.key_enum) return [...spec.key_enum];
+  if (spec.key_min !== undefined && spec.key_max !== undefined) {
+    const keys: string[] = [];
+    for (let key = spec.key_min; key <= spec.key_max; key += 1) keys.push(String(key));
+    return keys;
+  }
+  return [];
+}
+
+/**
+ * Concrete fields of a catalog entry.  A leading `profiles.*` takes the given
+ * profile (none: no instance); another `*` yields one row per allowed key.
+ */
+export function instancesOf(spec: FieldSpec, profile: string | null): Instance[] {
+  const parts = spec.path.split('.');
+  const wildcards = parts.filter((part) => part === '*').length;
+  if (wildcards === 0) return [{ spec, path: spec.path, label: spec.label }];
+  const perProfile = parts[0] === 'profiles' && parts[1] === '*';
+  if (perProfile && !profile) return [];
+  const rest = wildcards - (perProfile ? 1 : 0);
+  if (rest === 0) return [{ spec, path: concretePath(spec.path, [profile as string]), label: spec.label }];
+  if (rest > 1) return [];
+  return keysOf(spec).map((key) => ({
+    spec,
+    path: concretePath(spec.path, perProfile ? [profile as string, key] : [key]),
+    label: `${spec.label} ${key}`,
+  }));
+}
+
+/** Catalog entry a concrete path belongs to, `undefined` for unmanaged paths. */
+export function specForPath(schema: ConfigSchema, path: string): FieldSpec | undefined {
+  const parts = path.split('.');
+  return schema.fields.find((spec) => {
+    const pattern = spec.path.split('.');
+    return (
+      pattern.length === parts.length &&
+      pattern.every((part, index) => part === '*' || part === parts[index])
+    );
+  });
+}
+
+/** The sibling a `visible_when` condition looks at, as a concrete path. */
+export function conditionPath(schema: ConfigSchema, spec: FieldSpec, path: string): string | null {
+  if (!spec.visible_when) return null;
+  const pattern = spec.path.split('.');
+  const concrete = path.split('.');
+  for (let depth = pattern.length - 1; depth > 0; depth -= 1) {
+    const candidate = `${pattern.slice(0, depth).join('.')}.${spec.visible_when.key}`;
+    if (schema.fields.some((other) => other.path === candidate)) {
+      return `${concrete.slice(0, depth).join('.')}.${spec.visible_when.key}`;
+    }
+  }
+  return null;
+}
+
+/** Current value at `path`, falling back to the catalog default. */
+export function valueOrDefault(config: unknown, schema: ConfigSchema, path: string): unknown {
+  const stored = getPath(config, path);
+  return stored !== undefined ? stored : specForPath(schema, path)?.default;
+}

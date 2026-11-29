@@ -1,0 +1,212 @@
+<script lang="ts">
+  import { onMount, untrack, type Snippet } from 'svelte';
+
+  import type { FieldScope } from '../api';
+  import type { ConfigStore } from '../configStore.svelte';
+  import ConflictNotice from '../ConflictNotice.svelte';
+  import type { StatusStore } from '../status';
+  import { SettingsForm } from './form.svelte';
+  import { searchSections, sectionsOf, specForPath } from './layout';
+  import SettingsSection from './SettingsSection.svelte';
+
+  interface Props {
+    store: ConfigStore;
+    /** Draft id and DOM anchor (`settings-<id>`). */
+    id: string;
+    title: string;
+    /** Catalog groups of this scope (all of them) ... */
+    scope?: FieldScope;
+    /** ... or exactly these groups, in this order. */
+    groups?: readonly string[];
+    /** Profile `profiles.*` fields refer to. */
+    profile?: string | null;
+    /** Live status, for the control an `auto` binding currently resolves to. */
+    status?: StatusStore;
+    /** Per-group note that replaces the catalog description. */
+    notes?: Readonly<Record<string, string>>;
+    searchable?: boolean;
+    /** Free content above the sections (hints, links to another tab). */
+    intro?: Snippet;
+  }
+
+  let {
+    store,
+    id,
+    title,
+    scope,
+    groups,
+    profile = null,
+    status,
+    notes = {},
+    searchable = true,
+    intro,
+  }: Props = $props();
+
+  let query = $state('');
+  let showAdvanced = $state(false);
+  let saving = $state(false);
+
+  const schema = $derived(store.schema);
+  const form = $derived(
+    schema
+      ? new SettingsForm({
+          store,
+          schema,
+          id,
+          profile: () => profile,
+          bindings: () => status?.state.status?.bindings,
+        })
+      : null,
+  );
+  const sections = $derived(schema ? searchSections(sectionsOf(schema, { scope, groups }), query) : []);
+  const changeCount = $derived(form ? Object.keys(form.changes).length : 0);
+  const unplaced = $derived.by(() => {
+    const error = store.fieldError;
+    if (!schema || !error) return null;
+    const spec = specForPath(schema, error.field);
+    const shown = spec !== undefined && sections.some((section) => section.fields.includes(spec));
+    return shown ? null : error;
+  });
+
+  onMount(() => {
+    void untrack(() => store.loadSchema());
+  });
+
+  async function save(): Promise<void> {
+    if (!form) return;
+    saving = true;
+    try {
+      await form.save();
+    } finally {
+      saving = false;
+    }
+  }
+</script>
+
+<section class="panel" id={`settings-${id}`} data-testid={`settings-${id}`}>
+  <header class="head">
+    <h2>{title}</h2>
+    {#if searchable && schema}
+      <div class="tools">
+        <input
+          type="search"
+          placeholder="Einstellung suchen"
+          aria-label={`${title}: Einstellung suchen`}
+          bind:value={query}
+        />
+        <label class="advanced-toggle">
+          <input type="checkbox" bind:checked={showAdvanced} />
+          Erweiterte Felder
+        </label>
+      </div>
+    {/if}
+  </header>
+
+  {@render intro?.()}
+  <ConflictNotice {store} />
+
+  {#if store.schemaError}
+    <p class="banner" role="alert">{store.schemaError}</p>
+  {:else if !schema}
+    <p class="muted">Lade Feldkatalog …</p>
+  {:else if form}
+    {#each sections as section (section.group)}
+      <SettingsSection
+        {form}
+        {section}
+        showAdvanced={showAdvanced || query.trim() !== ''}
+        note={notes[section.group]}
+      />
+    {:else}
+      <p class="muted" data-testid="no-sections">
+        {query.trim() ? 'Keine Einstellung gefunden.' : 'Keine Einstellungen vorhanden.'}
+      </p>
+    {/each}
+
+    {#if unplaced}
+      <p class="banner" role="alert" data-testid="unplaced-error">
+        {unplaced.field}: {unplaced.message}
+      </p>
+    {:else if store.error && !store.fieldError && !store.conflict && form.dirty}
+      <p class="banner" role="alert">{store.error}</p>
+    {/if}
+
+    {#if form.dirty}
+      <div class="bar" role="status" data-testid={`unsaved-${id}`}>
+        <span>
+          {changeCount === 1 ? '1 ungespeicherte Änderung' : `${changeCount} ungespeicherte Änderungen`}
+        </span>
+        {#if form.blocked}
+          <span class="blocked" role="alert">Bitte die markierten Felder korrigieren.</span>
+        {/if}
+        <span class="actions">
+          <button type="button" class="primary" disabled={saving || store.saving} onclick={save}>
+            Speichern
+          </button>
+          <button type="button" disabled={saving || store.saving} onclick={() => form.discard()}>
+            Verwerfen
+          </button>
+        </span>
+      </div>
+    {:else if form.restartPending.length > 0}
+      <p class="banner warn" role="status" data-testid={`restart-${id}`}>
+        Gespeichert. Für {form.restartPending.join(', ')} ist ein Neustart des Dienstes nötig.
+      </p>
+    {/if}
+  {/if}
+</section>
+
+<style>
+  .panel {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  h2 {
+    margin: 0;
+  }
+
+  .tools {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .advanced-toggle {
+    display: flex;
+    gap: 0.3rem;
+    align-items: center;
+    font-size: 0.85rem;
+  }
+
+  .bar {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .blocked {
+    color: var(--danger);
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+</style>

@@ -1,0 +1,706 @@
+{
+  "version": 1,
+  "color_names": {
+    "green": 8,
+    "red": 48,
+    "white": 127
+  },
+  "fields": [
+    {
+      "path": "led.enabled",
+      "group": "led.mode",
+      "scope": "device",
+      "type": "boolean",
+      "default": false,
+      "label": "LEDs am ASL schalten",
+      "help": "Schaltet die Modus-, Fine- und Nipple-LED. Ausgeschaltet bleiben alle Einstellungen dieses Abschnitts ohne Wirkung."
+    },
+    {
+      "path": "led.device",
+      "group": "led.mode",
+      "scope": "device",
+      "type": "text",
+      "default": null,
+      "label": "LED-Gerät",
+      "help": "Name des MIDI-Geräts, an das die LED-Noten gehen. Bei mehreren MIDI-Geräten Pflicht.",
+      "nullable": true
+    },
+    {
+      "path": "led.note",
+      "group": "led.mode",
+      "scope": "device",
+      "type": "note",
+      "default": 9,
+      "label": "Modus-LED: Note",
+      "help": "MIDI-Note der Modus-LED (Encoder- und Screen-Modus).",
+      "min": 1,
+      "max": 127,
+      "owner": "led.mode"
+    },
+    {
+      "path": "led.attribute_color",
+      "group": "led.mode",
+      "scope": "device",
+      "type": "color-index",
+      "default": 48,
+      "label": "Farbe im Attribut-Modus",
+      "help": "Farbindex der Modus-LED, solange die Encoder Attribute steuern.",
+      "min": 0,
+      "max": 127
+    },
+    {
+      "path": "led.screen_color",
+      "group": "led.mode",
+      "scope": "device",
+      "type": "color-index",
+      "default": 8,
+      "label": "Farbe im Screen-Modus",
+      "help": "Farbindex der Modus-LED, solange die Encoder Screens steuern.",
+      "min": 0,
+      "max": 127
+    },
+    {
+      "path": "led.brightness",
+      "group": "led.mode",
+      "scope": "device",
+      "type": "integer",
+      "default": 127,
+      "label": "Helligkeit der Modus-LED",
+      "help": "Helligkeit (Velocity) der Modus-LED.",
+      "min": 0,
+      "max": 127,
+      "step": 1
+    },
+    {
+      "path": "led.brightness_channel",
+      "group": "led.channels",
+      "scope": "device",
+      "type": "integer",
+      "default": 1,
+      "label": "MIDI-Kanal Helligkeit",
+      "help": "MIDI-Kanal für Helligkeitsnoten; muss sich vom Farbkanal unterscheiden.",
+      "min": 1,
+      "max": 16,
+      "step": 1,
+      "advanced": true
+    },
+    {
+      "path": "led.color_channel",
+      "group": "led.channels",
+      "scope": "device",
+      "type": "integer",
+      "default": 2,
+      "label": "MIDI-Kanal Farbe",
+      "help": "MIDI-Kanal für Farbnoten; muss sich vom Helligkeitskanal unterscheiden.",
+      "min": 1,
+      "max": 16,
+      "step": 1,
+      "advanced": true
+    },
+    {
+      "path": "led.nipple_note",
+      "group": "led.nipple",
+      "scope": "device",
+      "type": "note",
+      "default": 11,
+      "label": "Nipple-LED: Note",
+      "help": "MIDI-Note der Nipple-LED.",
+      "min": 1,
+      "max": 127,
+      "owner": "led.nipple"
+    },
+    {
+      "path": "led.nipple_idle_color",
+      "group": "led.nipple",
+      "scope": "device",
+      "type": "color-index",
+      "default": 121,
+      "label": "Nipple: Farbe in Ruhe",
+      "help": "Farbindex der Nipple-LED ohne Druck.",
+      "min": 0,
+      "max": 127
+    },
+    {
+      "path": "led.nipple_idle_brightness",
+      "group": "led.nipple",
+      "scope": "device",
+      "type": "integer",
+      "default": 25,
+      "label": "Nipple: Helligkeit in Ruhe",
+      "help": "Helligkeit der Nipple-LED ohne Druck.",
+      "min": 0,
+      "max": 127,
+      "step": 1
+    },
+    {
+      "path": "led.nipple_pressed_color",
+      "group": "led.nipple",
+      "scope": "device",
+      "type": "color-index",
+      "default": 116,
+      "label": "Nipple: Farbe gedrückt",
+      "help": "Farbindex der Nipple-LED bei Druck.",
+      "min": 0,
+      "max": 127
+    },
+    {
+      "path": "led.nipple_pressed_brightness",
+      "group": "led.nipple",
+      "scope": "device",
+      "type": "integer",
+      "default": 127,
+      "label": "Nipple: Helligkeit gedrückt",
+      "help": "Helligkeit der Nipple-LED bei Druck.",
+      "min": 0,
+      "max": 127,
+      "step": 1
+    },
+    {
+      "path": "led.nipple_control",
+      "group": "led.nipple",
+      "scope": "device",
+      "type": "control-ref",
+      "default": "auto",
+      "label": "Nipple-LED folgt",
+      "help": "Control, dessen Druck die Nipple-LED hell schaltet. `auto` bindet den Control mit Hardkey NIPPLE, `none` schaltet die Funktion ab.",
+      "symbols": [
+        "auto",
+        "none"
+      ],
+      "ref_kind": "control",
+      "binding": "nipple"
+    },
+    {
+      "path": "led.fine_note",
+      "group": "led.fine",
+      "scope": "device",
+      "type": "note",
+      "default": 10,
+      "label": "Fine-LED: Note",
+      "help": "MIDI-Note der Fine-LED.",
+      "min": 1,
+      "max": 127,
+      "owner": "led.fine"
+    },
+    {
+      "path": "led.fine_color",
+      "group": "led.fine",
+      "scope": "device",
+      "type": "color-index",
+      "default": 123,
+      "label": "Fine: Farbe",
+      "help": "Farbindex der Fine-LED.",
+      "min": 0,
+      "max": 127
+    },
+    {
+      "path": "led.fine_idle_brightness",
+      "group": "led.fine",
+      "scope": "device",
+      "type": "integer",
+      "default": 25,
+      "label": "Fine: Helligkeit in Ruhe",
+      "help": "Helligkeit der Fine-LED, solange der Fine-Modifier nicht gehalten wird.",
+      "min": 0,
+      "max": 127,
+      "step": 1
+    },
+    {
+      "path": "led.fine_pressed_brightness",
+      "group": "led.fine",
+      "scope": "device",
+      "type": "integer",
+      "default": 127,
+      "label": "Fine: Helligkeit gehalten",
+      "help": "Helligkeit der Fine-LED, solange der Fine-Modifier gehalten wird.",
+      "min": 0,
+      "max": 127,
+      "step": 1
+    },
+    {
+      "path": "led.fine_control",
+      "group": "led.fine",
+      "scope": "device",
+      "type": "control-ref",
+      "default": "auto",
+      "label": "Fine-LED folgt",
+      "help": "Control, dessen Halten die Fine-LED hell schaltet. `auto` bindet den Cycle-Modifier der Auflösung, `none` schaltet die Funktion ab.",
+      "symbols": [
+        "auto",
+        "none"
+      ],
+      "ref_kind": "control",
+      "binding": "fine"
+    },
+    {
+      "path": "feedback.enabled",
+      "group": "feedback",
+      "scope": "device",
+      "type": "boolean",
+      "default": false,
+      "label": "Executor-Feedback",
+      "help": "Zeigt den Zustand der Executoren an den LEDs der Geräte."
+    },
+    {
+      "path": "feedback.interval_ms",
+      "group": "feedback",
+      "scope": "device",
+      "type": "integer",
+      "default": 250,
+      "label": "Abfrageintervall",
+      "help": "Abstand zwischen zwei Abfragen der Executor-Zustände.",
+      "min": 100,
+      "max": 2000,
+      "step": 50,
+      "unit": "ms"
+    },
+    {
+      "path": "feedback.off_state",
+      "group": "feedback",
+      "scope": "device",
+      "type": "enum",
+      "default": "dark",
+      "label": "Aus-Zustand",
+      "help": "Wie ein ausgeschalteter Executor angezeigt wird: dunkel gedimmt oder ganz aus.",
+      "enum": [
+        "off",
+        "dark"
+      ]
+    },
+    {
+      "path": "feedback.fallback_color",
+      "group": "feedback",
+      "scope": "device",
+      "type": "enum",
+      "default": "white",
+      "label": "Ersatzfarbe",
+      "help": "Farbe für Executoren ohne Erscheinungsfarbe.",
+      "enum": [
+        "white",
+        "red",
+        "orange",
+        "yellow",
+        "yellowgreen",
+        "green",
+        "seagreen",
+        "cyan",
+        "lavender",
+        "blue",
+        "violet",
+        "magenta",
+        "pink",
+        "cto",
+        "ctb"
+      ]
+    },
+    {
+      "path": "profiles.*.led_feedback.protocol",
+      "group": "profile.led_feedback",
+      "scope": "device",
+      "type": "enum",
+      "default": "midicraft-v2",
+      "label": "LED-Protokoll",
+      "help": "Kodierung der LED-Frames: MIDICRAFT v2 oder ASL MK2.",
+      "enum": [
+        "midicraft-v2",
+        "asl-mk2"
+      ]
+    },
+    {
+      "path": "profiles.*.led_feedback.enabled",
+      "group": "profile.led_feedback",
+      "scope": "device",
+      "type": "boolean",
+      "default": true,
+      "label": "LED-Ausgabe für dieses Profil",
+      "help": "Schaltet die LED-Ausgabe nur für dieses Profil ab."
+    },
+    {
+      "path": "profiles.*.led_feedback.led_notes",
+      "group": "profile.led_feedback",
+      "scope": "device",
+      "type": "note-list",
+      "default": null,
+      "label": "Noten mit LED",
+      "help": "Noten dieses Profils, die eine LED haben. Leer: jede Tastennote des Profils.",
+      "owner": "profile.led_notes",
+      "nullable": true
+    },
+    {
+      "path": "profiles.*.led_feedback.frame_interval_ms",
+      "group": "profile.led_feedback",
+      "scope": "device",
+      "type": "integer",
+      "default": 20,
+      "label": "Mindestabstand der Frames",
+      "help": "Mindestabstand zwischen zwei LED-Frames an dieses Gerät.",
+      "min": 1,
+      "max": 500,
+      "step": 1,
+      "unit": "ms"
+    },
+    {
+      "path": "profiles.*.led_feedback.refresh_interval_ms",
+      "group": "profile.led_feedback",
+      "scope": "device",
+      "type": "integer",
+      "default": 0,
+      "label": "Auffrischen",
+      "help": "Sendet jede LED in diesem Abstand neu; 0 schaltet das aus. Nötig für Geräte, die LED-Noten nicht gezeigter Bänke verwerfen.",
+      "min": 200,
+      "max": 60000,
+      "step": 100,
+      "off_value": 0,
+      "unit": "ms",
+      "advanced": true
+    },
+    {
+      "path": "profiles.*.led_feedback.bright_level",
+      "group": "profile.led_feedback",
+      "scope": "device",
+      "type": "integer",
+      "default": 127,
+      "label": "Helligkeit hell",
+      "help": "Helligkeit einer leuchtenden LED (nur ASL MK2).",
+      "min": 0,
+      "max": 127,
+      "step": 1,
+      "visible_when": {
+        "key": "protocol",
+        "equals": "asl-mk2"
+      }
+    },
+    {
+      "path": "profiles.*.led_feedback.dark_level",
+      "group": "profile.led_feedback",
+      "scope": "device",
+      "type": "integer",
+      "default": 25,
+      "label": "Helligkeit gedimmt",
+      "help": "Helligkeit einer gedimmten LED (nur ASL MK2).",
+      "min": 0,
+      "max": 127,
+      "step": 1,
+      "visible_when": {
+        "key": "protocol",
+        "equals": "asl-mk2"
+      }
+    },
+    {
+      "path": "profiles.*.led_feedback.colors.*",
+      "group": "profile.led_feedback",
+      "scope": "device",
+      "type": "color-index",
+      "default": null,
+      "label": "Farbindex je Palettenfarbe",
+      "help": "Überschreibt den Farbindex einer Palettenfarbe (nur ASL MK2).",
+      "min": 0,
+      "max": 127,
+      "visible_when": {
+        "key": "protocol",
+        "equals": "asl-mk2"
+      },
+      "key_enum": [
+        "white",
+        "red",
+        "orange",
+        "yellow",
+        "yellowgreen",
+        "green",
+        "seagreen",
+        "cyan",
+        "lavender",
+        "blue",
+        "violet",
+        "magenta",
+        "pink",
+        "cto",
+        "ctb"
+      ],
+      "advanced": true,
+      "nullable": true
+    },
+    {
+      "path": "mapping.screen_mode.momentary",
+      "group": "mapping.screen_mode",
+      "scope": "mapping",
+      "type": "control-ref",
+      "default": "auto",
+      "label": "Momentaner Screen-Modifier",
+      "help": "Control, dessen Halten die Slot-Encoder auf die Screen-Encoder umschaltet. `auto` bindet den ersten Control mit Hardkey MA, `none` schaltet den momentanen Modus ab.",
+      "symbols": [
+        "auto",
+        "none"
+      ],
+      "ref_kind": "control",
+      "binding": "momentary",
+      "assignment": true
+    },
+    {
+      "path": "mapping.screen_encoders.*",
+      "group": "mapping.screen_encoders",
+      "scope": "mapping",
+      "type": "integer",
+      "default": null,
+      "label": "Screen-Encoder",
+      "help": "Encoder-Nummer, die im Screen-Modus den Slot (1–4) bedient. Gehört zum gemeinsamen Zuweisungsmodell.",
+      "min": 5,
+      "max": 10,
+      "step": 1,
+      "key_min": 1,
+      "key_max": 4,
+      "nullable": true,
+      "assignment": true
+    },
+    {
+      "path": "mapping.encoder_resolution.wheel.normal",
+      "group": "mapping.resolution",
+      "scope": "mapping",
+      "type": "number",
+      "default": 1.0,
+      "label": "Wheel normal",
+      "help": "Schrittweite des Wheels ohne Modifier.",
+      "min": 0,
+      "step": 0.01,
+      "min_exclusive": true
+    },
+    {
+      "path": "mapping.encoder_resolution.wheel.fine",
+      "group": "mapping.resolution",
+      "scope": "mapping",
+      "type": "number",
+      "default": 0.25,
+      "label": "Wheel fein",
+      "help": "Schrittweite des Wheels mit Fine-Modifier.",
+      "min": 0,
+      "step": 0.01,
+      "min_exclusive": true
+    },
+    {
+      "path": "mapping.encoder_resolution.wheel.ultra",
+      "group": "mapping.resolution",
+      "scope": "mapping",
+      "type": "number",
+      "default": 0.1,
+      "label": "Wheel ultra",
+      "help": "Schrittweite des Wheels mit Ultra-Modifier.",
+      "min": 0,
+      "step": 0.01,
+      "min_exclusive": true
+    },
+    {
+      "path": "mapping.encoder_resolution.attribute.normal",
+      "group": "mapping.resolution",
+      "scope": "mapping",
+      "type": "number",
+      "default": 1.0,
+      "label": "Attribut normal",
+      "help": "Schrittweite fester Attribut-Encoder.",
+      "min": 0,
+      "step": 0.01,
+      "min_exclusive": true
+    },
+    {
+      "path": "mapping.encoder_resolution.attribute.fine",
+      "group": "mapping.resolution",
+      "scope": "mapping",
+      "type": "number",
+      "default": 0.1,
+      "label": "Attribut fein",
+      "help": "Schrittweite mit gehaltenem Fine-Modifier.",
+      "min": 0,
+      "step": 0.01,
+      "min_exclusive": true
+    },
+    {
+      "path": "mapping.encoder_resolution.attribute.ultra",
+      "group": "mapping.resolution",
+      "scope": "mapping",
+      "type": "number",
+      "default": 0.01,
+      "label": "Attribut ultra",
+      "help": "Schrittweite mit gehaltenem Ultra-Modifier.",
+      "min": 0,
+      "step": 0.01,
+      "min_exclusive": true
+    },
+    {
+      "path": "mapping.encoder_resolution.modifiers.fine",
+      "group": "mapping.resolution",
+      "scope": "mapping",
+      "type": "control-ref",
+      "default": null,
+      "label": "Fine-Modifier",
+      "help": "Gehaltene Taste für die feine Auflösung.",
+      "symbols": [
+        "none"
+      ],
+      "ref_kind": "modifier",
+      "nullable": true,
+      "assignment": true
+    },
+    {
+      "path": "mapping.encoder_resolution.modifiers.ultra",
+      "group": "mapping.resolution",
+      "scope": "mapping",
+      "type": "control-ref",
+      "default": null,
+      "label": "Ultra-Modifier",
+      "help": "Gehaltene Taste für die ultrafeine Auflösung.",
+      "symbols": [
+        "none"
+      ],
+      "ref_kind": "modifier",
+      "nullable": true,
+      "assignment": true
+    },
+    {
+      "path": "mapping.encoder_resolution.modifiers.cycle",
+      "group": "mapping.resolution",
+      "scope": "mapping",
+      "type": "control-ref",
+      "default": null,
+      "label": "Cycle-Modifier",
+      "help": "Taste, die mit Encoder-Klick die Auflösung weiterschaltet.",
+      "symbols": [
+        "none"
+      ],
+      "ref_kind": "modifier",
+      "nullable": true,
+      "assignment": true
+    },
+    {
+      "path": "mapping.encoder_acceleration.curve",
+      "group": "mapping.acceleration",
+      "scope": "mapping",
+      "type": "enum",
+      "default": "none",
+      "label": "Beschleunigungskurve",
+      "help": "Kurve der Encoder-Beschleunigung; `none` schaltet sie ab.",
+      "enum": [
+        "none",
+        "linear",
+        "exponential"
+      ]
+    },
+    {
+      "path": "mapping.encoder_acceleration.window",
+      "group": "mapping.acceleration",
+      "scope": "mapping",
+      "type": "number",
+      "default": 0.1,
+      "label": "Zeitfenster",
+      "help": "Abstand zwischen zwei Impulsen, ab dem beschleunigt wird.",
+      "min": 0,
+      "step": 0.01,
+      "unit": "s",
+      "min_exclusive": true
+    },
+    {
+      "path": "mapping.encoder_acceleration.max_multiplier",
+      "group": "mapping.acceleration",
+      "scope": "mapping",
+      "type": "number",
+      "default": 4.0,
+      "label": "Maximaler Faktor",
+      "help": "Größter Beschleunigungsfaktor.",
+      "min": 1.0,
+      "step": 0.5
+    },
+    {
+      "path": "mapping.value_acceleration.curve",
+      "group": "mapping.value_acceleration",
+      "scope": "mapping",
+      "type": "enum",
+      "default": "linear",
+      "label": "Kurve (Wertencoder)",
+      "help": "Kurve der Beschleunigung bei Wertencodern.",
+      "enum": [
+        "none",
+        "linear",
+        "exponential"
+      ]
+    },
+    {
+      "path": "mapping.value_acceleration.window",
+      "group": "mapping.value_acceleration",
+      "scope": "mapping",
+      "type": "number",
+      "default": 0.12,
+      "label": "Zeitfenster (Wertencoder)",
+      "help": "Zeitfenster der Beschleunigung bei Wertencodern.",
+      "min": 0,
+      "step": 0.01,
+      "unit": "s",
+      "min_exclusive": true
+    },
+    {
+      "path": "mapping.value_acceleration.slow_rate",
+      "group": "mapping.value_acceleration",
+      "scope": "mapping",
+      "type": "integer",
+      "default": 2,
+      "label": "Langsame Rate",
+      "help": "Impulse pro Sekunde, unterhalb derer nicht beschleunigt wird.",
+      "min": 1,
+      "step": 1
+    },
+    {
+      "path": "mapping.value_acceleration.fast_rate",
+      "group": "mapping.value_acceleration",
+      "scope": "mapping",
+      "type": "integer",
+      "default": 10,
+      "label": "Schnelle Rate",
+      "help": "Impulse pro Sekunde, ab denen der volle Faktor gilt; größer als die langsame Rate.",
+      "step": 1,
+      "min_ref": "mapping.value_acceleration.slow_rate",
+      "min_exclusive": true
+    },
+    {
+      "path": "mapping.value_acceleration.max_multiplier",
+      "group": "mapping.value_acceleration",
+      "scope": "mapping",
+      "type": "number",
+      "default": 8.0,
+      "label": "Maximaler Faktor (Wertencoder)",
+      "help": "Größter Beschleunigungsfaktor.",
+      "min": 1.0,
+      "step": 0.5
+    },
+    {
+      "path": "web.bind",
+      "group": "web",
+      "scope": "global",
+      "type": "text",
+      "default": "0.0.0.0",
+      "label": "Bind-Adresse",
+      "help": "Adresse, auf der die Oberfläche lauscht. Wirkt erst nach einem Dienstneustart.",
+      "advanced": true,
+      "restart_required": true
+    },
+    {
+      "path": "web.port",
+      "group": "web",
+      "scope": "global",
+      "type": "integer",
+      "default": 8080,
+      "label": "Port",
+      "help": "Port der Oberfläche. Wirkt erst nach einem Dienstneustart.",
+      "min": 1,
+      "max": 65535,
+      "step": 1,
+      "advanced": true,
+      "restart_required": true
+    },
+    {
+      "path": "web.pin_enabled",
+      "group": "web",
+      "scope": "global",
+      "type": "boolean",
+      "default": false,
+      "label": "PIN-Schutz",
+      "help": "Schützt API und Oberfläche mit einer numerischen PIN. Die PIN selbst ist nicht Teil des Katalogs."
+    }
+  ]
+}

@@ -210,4 +210,55 @@ describe('ApiClient', () => {
       retryAfter: 15,
     });
   });
+
+  it('reads the config schema', async () => {
+    const schema = {
+      version: 1,
+      color_names: { red: 48 },
+      fields: [
+        {
+          path: 'led.note',
+          group: 'led.mode',
+          scope: 'device',
+          type: 'note',
+          default: 9,
+          label: 'Modus-LED: Note',
+          help: 'MIDI-Note der Modus-LED.',
+          min: 1,
+          max: 127,
+        },
+      ],
+    };
+    const fetchImpl = vi.fn().mockResolvedValue(response(schema));
+    const client = new ApiClient({ fetchImpl });
+
+    const result = await client.configSchema();
+
+    expect(result.fields[0].path).toBe('led.note');
+    expect(result.color_names.red).toBe(48);
+    expect(fetchImpl).toHaveBeenCalledWith(
+      '/api/config/schema',
+      expect.objectContaining({ method: 'GET' }),
+    );
+  });
+
+  it('reports a failing schema request as ApiError', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      response({ error: 'pin_required', detail: 'PIN erforderlich' }, 401),
+    );
+    const onUnauthorized = vi.fn();
+    const client = new ApiClient({ fetchImpl, onUnauthorized });
+
+    await expect(client.configSchema()).rejects.toMatchObject({
+      status: 401,
+      code: 'pin_required',
+    });
+    expect(onUnauthorized).toHaveBeenCalled();
+  });
+
+  it('reports a network failure while loading the schema', async () => {
+    const client = new ApiClient({ fetchImpl: vi.fn().mockRejectedValue(new Error('offline')) });
+
+    await expect(client.configSchema()).rejects.toMatchObject({ code: 'network_error' });
+  });
 });

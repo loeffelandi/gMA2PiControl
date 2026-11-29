@@ -11,9 +11,9 @@ in der `config.toml` vorläufig abgeschaltet (`refresh_interval_ms = 0`). Damit
 fehlt aber wieder das richtige LED-Bild direkt nach einem Bankwechsel am ENC,
 den das Gerät nicht meldet (auch laut Midicraft-Doku keine Bank-Change-Nachricht).
 
-Zusätzlich füllen die Auffrisch-Frames das Ereignis-Log (Ring von 100
-Einträgen) in wenigen Sekunden mit TX-Zeilen, sodass Eingaben vom Gerät
-herausfallen und das Log auf der Statusseite unbrauchbar wird.
+Zusätzlich müllen die Auffrisch-Frames das Terminal-Log auf der Statusseite
+mit TX-Zeilen zu; es fehlt eine Möglichkeit, die Anzeige nach Gerät und
+Richtung einzugrenzen.
 
 ## What Changes
 
@@ -24,8 +24,6 @@ herausfallen und das Log auf der Statusseite unbrauchbar wird.
   Auffrisch-Frame derselben LED.
 - Eine neue Auffrischrunde wird eingereiht, sobald die Auffrisch-Warteschlange
   leer ist, unabhängig davon, ob echte Änderungen warten.
-- Auffrisch-Frames zählen weiter als TX im Gerätezähler, erscheinen aber nicht
-  im Ereignis-Log (wie die wiederkehrenden `playbacksRequest`-Frames).
 - Das Terminal-Log auf der Statusseite bekommt einen Gerätefilter (Alle oder
   eine Gerätekennung aus dem Log bzw. den erkannten Geräten) und einen
   Richtungsfilter (Alle, RX, TX). Die Filter wirken nur auf die Anzeige.
@@ -44,23 +42,18 @@ _Keine._
 
 ### Modified Capabilities
 
-- `executor-feedback`: „Periodisches Auffrischen“ – echte Änderungen haben
-  Vorrang vor allen Auffrisch-Frames eines Geräts, nicht nur vor dem derselben
-  LED; Einreihen hängt nicht mehr an einer leeren Gesamtausgabe.
-- `device-activity`: „Begrenztes Ereignis-Log“ – Auffrisch-Frames werden
-  gezählt, aber nicht protokolliert.
-- `config-ui`: „Terminal-Log auf der Statusseite“ – Geräte- und
+- `executor-feedback`: „Periodisches Auffrischen“ reiht nicht mehr nur bei
+  leerer Gesamtausgabe ein; neues Requirement „Vorrang echter LED-Änderungen
+  vor der Auffrischung“ für alle Auffrisch-Frames eines Geräts, nicht nur die
+  derselben LED.
+- `config-ui`: neues Requirement „Filter im Terminal-Log“ – Geräte- und
   Richtungsfilter für die Anzeige.
 
 ## Impact
 
 - `ma2pi/feedback/service.py`: getrennte Auffrisch-Warteschlange, Pumpe mit
   Vorrang, `_queue_refresh` und `_reset_device`/`_clear_output`.
-- `ma2pi/midi_input.py` (`MidiManager.send`, Send-Hook) und
-  `ma2pi/daemon.py`: Kennzeichnung leiser Schreibzugriffe.
-- `ma2pi/activity.py`: Zählen ohne Log-Eintrag.
 - `web/src/lib/StatusPage.svelte` (+ Tests): Filter im Terminal-Log.
 - `config.toml`, `tests/golden/config_redacted.json`: Auffrischen wieder an.
-- Tests: `tests/test_feedback.py`, `tests/test_activity.py`,
-  `tests/test_midi_input.py`, `web/src/lib/StatusPage.test.ts`.
+- Tests: `tests/test_feedback.py`, `web/src/lib/StatusPage.test.ts`.
 - Keine API-Änderung am Status-Snapshot oder am `activity`-Event.

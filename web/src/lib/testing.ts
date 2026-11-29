@@ -6,6 +6,7 @@
 import { vi } from 'vitest';
 
 import { ApiError, type ApiClient, type DeviceEntry } from './api';
+import { schema as catalog } from './settings/fixtures';
 import { ConfigStore } from './configStore.svelte';
 import { StatusStore as StatusStoreImpl, type StatusStore, type WebSocketLike } from './status';
 
@@ -48,6 +49,7 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
   const api = {
     configSnapshot: vi.fn(async () => ({ config: structuredClone(config), generation })),
     config: vi.fn(async () => structuredClone(config)),
+    configSchema: vi.fn(async () => structuredClone(catalog)),
     devices: vi.fn(async () => structuredClone(deviceList)),
     updateConfig: vi.fn(async (patch: Json, options: { generation?: number | null } = {}) => {
       if (

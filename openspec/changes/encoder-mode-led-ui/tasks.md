@@ -23,11 +23,11 @@
 
 ## 4. Generischer Einstellungs-Renderer
 
-- [ ] 4.1 `web/src/lib/api.ts` um Schema-Typen und `configSchema()` erweitern; Test prüft Typen und Fehlerpfad des Clients.
-- [ ] 4.2 `web/src/lib/settings/draft.ts` implementieren: Patch nur aus geänderten Blättern, `null` entfernt Schlüssel, verschachtelte Gruppen und dynamische Slot-Maps; Tests für Ändern, Zurücksetzen und Löschen.
-- [ ] 4.3 `SettingsSection.svelte`, `Field.svelte` und die Feldkomponenten für `integer`, `number`, `boolean`, `text`, `enum`, `color-index`, `control-ref`, `note`, `note-list` und `path` bauen; Komponententests je Typ inklusive Bereichsgrenzen und unbekanntem Typ (schreibgeschützt).
-- [ ] 4.4 Registry für Katalog-Gruppen nach Scope, Abschnittssuche, „Erweiterte Felder“-Schalter und Neustart-Hinweis ergänzen; Test prüft, dass eine neue Gruppe ohne Seitenänderung erscheint und `advanced` eingeklappt ist.
-- [ ] 4.5 Feldbezogene Backend-Fehler und Generation/Konflikt aus dem gemeinsamen Store im Renderer anzeigen; Test mit abgelehntem Wert prüft die Meldung am Feld und den unveränderten Entwurf.
+- [x] 4.1 `web/src/lib/api.ts` um Schema-Typen und `configSchema()` erweitern; Test prüft Typen und Fehlerpfad des Clients.
+- [x] 4.2 `web/src/lib/settings/draft.ts` implementieren: Patch nur aus geänderten Blättern, `null` entfernt Schlüssel, verschachtelte Gruppen und dynamische Slot-Maps; Tests für Ändern, Zurücksetzen und Löschen.
+- [x] 4.3 `SettingsSection.svelte`, `Field.svelte` und die Feldkomponenten für `integer`, `number`, `boolean`, `text`, `enum`, `color-index`, `control-ref`, `note`, `note-list` und `path` bauen; Komponententests je Typ inklusive Bereichsgrenzen und unbekanntem Typ (schreibgeschützt).
+- [x] 4.4 Registry für Katalog-Gruppen nach Scope, Abschnittssuche, „Erweiterte Felder“-Schalter und Neustart-Hinweis ergänzen; Test prüft, dass eine neue Gruppe ohne Seitenänderung erscheint und `advanced` eingeklappt ist.
+- [x] 4.5 Feldbezogene Backend-Fehler und Generation/Konflikt aus dem gemeinsamen Store im Renderer anzeigen; Test mit abgelehntem Wert prüft die Meldung am Feld und den unveränderten Entwurf.
 
 ## 5. Geräte-Tab
 
