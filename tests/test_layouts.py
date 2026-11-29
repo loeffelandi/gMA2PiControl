@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from ma2pi.config import load_config
+from ma2pi.config import ConfigError, load_config
 
 
 def _controls(layout):
@@ -158,3 +158,97 @@ def test_midicraft_enc_row_order_matches_hardware(config):
     assert rows[3][0] == "mc_fader_1"
     assert rows[4][0] == "mc_row2_1"
     assert rows[5][0] == "mc_row3_1"
+
+
+# --- cell patterns (change device-profile-files, part B) -------------------------
+
+
+def _layout_with(data, cells, *, profile="midicraft-enc", columns=5):
+    data["layouts"][profile]["columns"] = columns
+    data["layouts"][profile]["rows"] = [{"cells": cells}]
+
+
+def test_a_row_from_one_pattern(make_config):
+    pattern = {"control": "mc_click_{n}", "label": "K{n}", "color": "green", "count": 5}
+    config = make_config(lambda data: _layout_with(data, [pattern]))
+    cells = config.layouts["midicraft-enc"].rows[0].cells
+    assert [(c.control, c.label, c.color) for c in cells] == [
+        (f"mc_click_{i}", f"K{i}", "green") for i in range(1, 6)
+    ]
+
+
+def test_a_pattern_equals_the_written_out_row(make_config):
+    pattern = {"control": "mc_click_{n}", "label": "K{n}", "color": "green", "count": 5}
+    written = [
+        {"control": f"mc_click_{i}", "label": f"K{i}", "color": "green"} for i in range(1, 6)
+    ]
+    compact = make_config(lambda data: _layout_with(data, [pattern]))
+    spelled = make_config(lambda data: _layout_with(data, written))
+    assert compact.layouts["midicraft-enc"] == spelled.layouts["midicraft-enc"]
+
+
+def test_a_second_row_starts_at_its_own_number(make_config):
+    pattern = {"control": "mcp_button_{n}", "label": "{n}", "count": 6, "start": 7}
+
+    def mutate(data):
+        _layout_with(data, [pattern], profile="midicraft-push", columns=6)
+
+    cells = make_config(mutate).layouts["midicraft-push"].rows[0].cells
+    assert cells[0].control == "mcp_button_7"
+    assert cells[-1].control == "mcp_button_12"
+    assert cells[-1].label == "12"
+
+
+def test_patterns_and_written_cells_mix_in_one_row(make_config):
+    cells = [
+        {"label": "Gap"},
+        {"control": "mc_click_{n}", "label": "K{n}", "count": 3},
+        {"control": "mc_click_4", "label": "four"},
+    ]
+    row = make_config(lambda data: _layout_with(data, cells)).layouts["midicraft-enc"].rows[0]
+    assert [c.label for c in row.cells] == ["Gap", "K1", "K2", "K3", "four"]
+
+
+@pytest.mark.parametrize("key", ["row", "col", "col_span", "row_span"])
+def test_a_pattern_cannot_be_positioned(make_config, key):
+    pattern = {"control": "mc_click_{n}", "label": "K{n}", "count": 2, key: 1}
+    with pytest.raises(ConfigError, match=rf"midicraft-enc\.rows\[0\]\.cells\[0\].*{key}"):
+        make_config(lambda data: _layout_with(data, [pattern]))
+
+
+def test_a_pattern_naming_an_unknown_control_is_rejected_with_its_position(make_config):
+    pattern = {"control": "mc_nothing_{n}", "label": "x", "count": 2}
+    with pytest.raises(ConfigError, match=r"cells\[0\]\.control.*mc_nothing_1"):
+        make_config(lambda data: _layout_with(data, [pattern]))
+
+
+def test_a_pattern_cannot_use_a_control_twice(make_config):
+    cells = [
+        {"control": "mc_click_{n}", "label": "K{n}", "count": 2},
+        {"control": "mc_click_2", "label": "again"},
+    ]
+    with pytest.raises(ConfigError, match=r"cells\[1\]\.control.*doppelt"):
+        make_config(lambda data: _layout_with(data, cells))
+
+
+@pytest.mark.parametrize(
+    ("pattern", "match"),
+    [
+        ({"control": "mc_click_{n}", "label": "K{x}", "count": 2}, r"label.*\{n\}"),
+        ({"control": "mc_click_{n}", "label": "K{", "count": 2}, r"label.*\{n\}"),
+        ({"control": "mc_click_{0}", "label": "K", "count": 2}, r"control.*\{n\}"),
+        ({"control": "mc_click_1", "label": "K", "count": 2}, r"control.*muss den Platzhalter"),
+        ({"control": "mc_click_{n}", "count": 0}, r"count"),
+        ({"control": "mc_click_{n}", "count": "2"}, r"count"),
+        ({"label": "K{n}", "count": 2}, r"control.*fehlt"),
+        ({"control": "mc_click_{n}", "label": "x", "count": 2, "colour": "green"}, r"unbekannte Schlüssel"),
+    ],
+)
+def test_cell_pattern_validation(make_config, pattern, match):
+    with pytest.raises(ConfigError, match=match):
+        make_config(lambda data: _layout_with(data, [pattern]))
+
+
+def test_start_without_count_is_rejected(make_config):
+    with pytest.raises(ConfigError, match=r"cells\[0\]\.start.*Zellenmuster"):
+        make_config(lambda data: _layout_with(data, [{"control": "mc_click_1", "start": 2}]))

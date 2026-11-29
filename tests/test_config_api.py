@@ -571,3 +571,39 @@ async def test_removing_a_profile_a_binding_points_at_is_refused(tmp_path):
         assert store.config.led.fine_control == "mcs_button_10"
     finally:
         await client.close()
+
+
+def _compact_midicraft(path: Path) -> None:
+    """Replace the six MIDICRAFT profiles and layouts by their compact declaration."""
+
+    import tomlkit
+
+    compact = tomlkit.parse((ROOT / "tests" / "fixtures" / "midicraft_compact.toml").read_text(encoding="utf-8"))
+    document = tomlkit.parse(path.read_text(encoding="utf-8"))
+    for model in compact["profiles"]:
+        document["profiles"][model] = compact["profiles"][model]
+        document["layouts"][model] = compact["layouts"][model]
+    path.write_text(tomlkit.dumps(document), encoding="utf-8")
+
+
+async def test_get_config_serves_the_written_out_form_of_a_compact_profile(tmp_path):
+    paths, store = _setup(tmp_path)
+    written = json.loads(json.dumps(redacted_config(store.config)))
+    _compact_midicraft(paths.config)
+    assert "bank_count" in paths.config.read_text(encoding="utf-8")
+    config = load_config(paths.config)
+    store = ConfigStore(config, MappingEngine(config, NullSink()), paths)
+    client = await _app(store)
+    try:
+        response = await client.get("/api/config")
+        assert response.status == 200
+        body = await response.json()
+    finally:
+        await client.close()
+    for name in ("midicraft-enc", "midicraft-fade"):
+        profile = body["profiles"][name]
+        assert "bank_count" not in profile and "control_groups" not in profile
+        assert len(profile["controls"]) >= 25
+        assert [bank["number"] for bank in profile["banks"]] == list(range(1, 17))
+    assert body["profiles"] == written["profiles"]
+    assert body["layouts"] == written["layouts"]

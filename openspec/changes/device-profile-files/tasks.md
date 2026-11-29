@@ -29,12 +29,12 @@ Zeilen in `config/`, `config_store` unter 600).
 
 ## 1. Teil B: Expansion der kompakten Deklaration
 
-- [ ] 1.1 `bank_count` im Profil-Parser (`ma2pi/config/profiles/notes_banks.py`): Bänke 1..N mit Kanal = Nummer ohne Noten
+- [x] 1.1 `bank_count` im Profil-Parser (`ma2pi/config/profiles/notes_banks.py`): Bänke 1..N mit Kanal = Nummer ohne Noten
   erzeugen, ausdrückliche Bänke je Nummer überschreiben, Nummer > N ablehnen;
   Bank-Regeln gelten nach der Expansion. Tests in `tests/test_config.py` zu den
   drei Szenarien des Specs (16 leere Bänke, Überschreiben, Bank über Anzahl)
   plus „gleich 16 ausgeschriebene Bänke“.
-- [ ] 1.2 `control_groups` (`prefix`, `kind`, `count`, `label`, `label_start`; neues Modul `ma2pi/config/profiles/templates.py`, `ProfileRegistry` bleibt die Eindeutigkeitsstelle):
+- [x] 1.2 `control_groups` (`prefix`, `kind`, `count`, `label`, `label_start`; neues Modul `ma2pi/config/profiles/templates.py`, `ProfileRegistry` bleibt die Eindeutigkeitsstelle):
   Controls `<prefix>_<i>` erzeugen, Label-Muster mit `{n}`; Gruppen und
   `controls` schließen sich aus; Expansion läuft **vor** der Encoder-ID-Vergabe
   für gebankte `relative-encoder`. Tests: Fader, fortlaufende Beschriftung,
@@ -42,17 +42,17 @@ Zeilen in `config/`, `config_store` unter 600).
   mit unterschiedlichem Präfix gültig, gleiches Präfix in zwei Profilen
   abgelehnt (beide Profile genannt), `relative-encoder`-Gruppe erhält IDs wie
   ausgeschriebene Controls.
-- [ ] 1.3 Layout-Zellenmuster in `ma2pi/config/layouts.py` (`_parse_cell`; `count`, `start`, Platzhalter `{n}`): Zellen
+- [x] 1.3 Layout-Zellenmuster in `ma2pi/config/layouts.py` (`_parse_cell`; `count`, `start`, Platzhalter `{n}`): Zellen
   erzeugen; nur `{n}` als Platzhalter (jede andere Klammer ist ein Fehler, kein
   `str.format`); Kombination mit `row`/`col`/`col_span`/`row_span` ablehnen;
   Control-Referenzen wie bisher prüfen. Tests in `tests/test_layouts.py` zu allen
   vier Szenarien des Specs.
-- [ ] 1.4 Äquivalenztest `tests/test_profile_templates_equivalence.py`: Fixtures
+- [x] 1.4 Äquivalenztest `tests/test_profile_templates_equivalence.py`: Fixtures
   mit den sechs MIDICRAFT-Profilen kompakt vs. ausgeschrieben (Stand der
   aktuellen `config.toml`); `ProfileConfig`, `DeviceLayout` und
   `redacted_config()` müssen identisch sein. Verifikation: Test grün; Änderung
   einer Gruppenanzahl macht ihn rot.
-- [ ] 1.5 Kompakte Schlüssel erscheinen nicht in der API: Test in
+- [x] 1.5 Kompakte Schlüssel erscheinen nicht in der API: Test in
   `tests/test_config_api.py`, dass `GET /api/config` für ein kompaktes Profil
   weder `bank_count` noch `control_groups` enthält und die ausgeschriebene
   Struktur liefert.

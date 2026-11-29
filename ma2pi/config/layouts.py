@@ -7,6 +7,7 @@ from typing import Any, Mapping
 
 from .errors import ConfigError
 from .fields import choice, int_, reject_unknown, require, string, table
+from .patterns import MAX_COUNT, check_pattern, fill
 from .profiles.model import ProfileConfig
 
 
@@ -36,6 +37,49 @@ class DeviceLayout:
 
 _COLORS = {"green", "blue", "red", "yellow", "grey", "black", "white"}
 _CELL_KEYS = {"label", "control", "col_span", "row_span", "color", "row", "col"}
+
+
+_PATTERN_KEYS = {"control", "label", "color", "count", "start"}
+_POSITION_KEYS = ("row", "col", "col_span", "row_span")
+
+
+def _expand_pattern(raw_cell: Any, cell_path: str) -> list[Any]:
+    """Written-out cells of a cell pattern; any other cell stays as it is."""
+
+    if not isinstance(raw_cell, dict):
+        return [raw_cell]
+    if "count" not in raw_cell:
+        if "start" in raw_cell:
+            raise ConfigError(f"{cell_path}.start", "gehört zu einem Zellenmuster (count)")
+        return [raw_cell]
+    reject_unknown(raw_cell, _PATTERN_KEYS | set(_POSITION_KEYS), cell_path)
+    placed = [key for key in _POSITION_KEYS if key in raw_cell]
+    if placed:
+        raise ConfigError(
+            cell_path,
+            f"ein Zellenmuster darf nicht mit {', '.join(placed)} kombiniert werden; "
+            "absolute Positionen gehören zu ausgeschriebenen Zellen",
+        )
+    count = int_(raw_cell["count"], f"{cell_path}.count")
+    if not 1 <= count <= MAX_COUNT:
+        raise ConfigError(f"{cell_path}.count", f"muss zwischen 1 und {MAX_COUNT} liegen")
+    start = int_(raw_cell.get("start", 1), f"{cell_path}.start")
+    if start < 0:
+        raise ConfigError(f"{cell_path}.start", "darf nicht negativ sein")
+    control = string(require(raw_cell, "control", cell_path), f"{cell_path}.control")
+    check_pattern(control, f"{cell_path}.control", required=True)
+    label = string(raw_cell.get("label", ""), f"{cell_path}.label", allow_empty=True)
+    check_pattern(label, f"{cell_path}.label")
+    cells = []
+    for index in range(count):
+        cell: dict[str, Any] = {
+            "label": fill(label, start + index),
+            "control": fill(control, start + index),
+        }
+        if "color" in raw_cell:
+            cell["color"] = raw_cell["color"]
+        cells.append(cell)
+    return cells
 
 
 def _parse_cell(
@@ -109,7 +153,7 @@ def _parse_row(
         raise ConfigError(f"{row_path}.cells", "muss ein Array sein")
     cells = [
         _parse_cell(
-            raw_cell,
+            cell,
             f"{row_path}.cells[{cell_index}]",
             profile,
             profile_name,
@@ -117,6 +161,7 @@ def _parse_row(
             seen_controls,
         )
         for cell_index, raw_cell in enumerate(cells_raw)
+        for cell in _expand_pattern(raw_cell, f"{row_path}.cells[{cell_index}]")
     ]
     if cells and all(cell.row is None for cell in cells):
         total_span = sum(cell.col_span for cell in cells)

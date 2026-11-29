@@ -135,19 +135,62 @@ def parse_banks(
     controls: list[ControlProfile],
     declared_controls: set[str],
 ) -> list[BankProfile]:
+    """Banks of a profile: written out, or ``bank_count`` generated plus overrides."""
+
     banks_raw = item.get("banks", [])
     if not isinstance(banks_raw, list):
         raise ConfigError(f"{item_path}.banks", "muss ein Array of Tables sein")
+    count = _bank_count(item, item_path)
     seen_numbers: set[int] = set()
     seen_channels: set[int] = set()
-    return [
-        _parse_bank(
-            raw_bank,
-            f"{item_path}.banks[{index}]",
-            controls,
-            declared_controls,
-            seen_numbers,
-            seen_channels,
+    banks = []
+    for index, raw_bank in enumerate(banks_raw):
+        bank_path = f"{item_path}.banks[{index}]"
+        bank = _parse_bank(
+            raw_bank, bank_path, controls, declared_controls, seen_numbers, seen_channels
         )
-        for index, raw_bank in enumerate(banks_raw)
-    ]
+        if count is not None and bank.number > count:
+            raise ConfigError(
+                f"{bank_path}.number",
+                f"Bank {bank.number} liegt über bank_count = {count}",
+            )
+        banks.append(bank)
+    if count is None:
+        return banks
+    return _with_generated_banks(banks, count, item_path, controls, seen_channels)
+
+
+def _bank_count(item: Mapping[str, Any], item_path: str) -> int | None:
+    if "bank_count" not in item:
+        return None
+    path = f"{item_path}.bank_count"
+    count = int_(item["bank_count"], path)
+    if not 1 <= count <= 16:
+        raise ConfigError(path, "muss zwischen 1 und 16 liegen")
+    return count
+
+
+def _with_generated_banks(
+    explicit: list[BankProfile],
+    count: int,
+    item_path: str,
+    controls: list[ControlProfile],
+    seen_channels: set[int],
+) -> list[BankProfile]:
+    """Banks 1..count (channel = number, no notes) where none is written out."""
+
+    path = f"{item_path}.bank_count"
+    if not controls:
+        raise ConfigError(path, "eine Bank erfordert ein Control-Inventar im Profil")
+    by_number = {bank.number: bank for bank in explicit}
+    for number in range(1, count + 1):
+        if number in by_number:
+            continue
+        if number in seen_channels:
+            raise ConfigError(
+                path,
+                f"die erzeugte Bank {number} braucht MIDI-Kanal {number}, den eine "
+                "ausdrücklich definierte Bank bereits verwendet",
+            )
+        by_number[number] = BankProfile(number, number, {})
+    return [by_number[number] for number in sorted(by_number)]

@@ -4,6 +4,10 @@ from dataclasses import dataclass, field
 from typing import Mapping
 
 
+#: Kinds a profile control may have (written out or from a control group).
+CONTROL_KINDS = {"button", "fader", "poti", "encoder", "relative-encoder"}
+
+
 @dataclass(frozen=True, slots=True)
 class EncoderProfile:
     id: int

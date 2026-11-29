@@ -6,7 +6,14 @@ from typing import Any, Mapping
 
 from ..errors import ConfigError
 from ..fields import choice, int_, reject_unknown, require, string, table
-from .model import ControlProfile, EncoderProfile, MidiEncoderProfile, MidiValueProfile
+from .model import (
+    CONTROL_KINDS,
+    ControlProfile,
+    EncoderProfile,
+    MidiEncoderProfile,
+    MidiValueProfile,
+)
+from .templates import parse_control_groups
 
 
 def parse_keys(item: Mapping[str, Any], item_path: str) -> dict[str, str]:
@@ -52,7 +59,7 @@ def _parse_control(
     kind = choice(
         control_item.get("kind", "button"),
         f"{control_path}.kind",
-        {"button", "fader", "poti", "encoder", "relative-encoder"},
+        CONTROL_KINDS,
     )
     label = control_item.get("label")
     if label is not None:
@@ -62,6 +69,14 @@ def _parse_control(
 
 
 def parse_controls(item: Mapping[str, Any], item_path: str) -> list[ControlProfile]:
+    if "control_groups" in item:
+        if "controls" in item:
+            raise ConfigError(
+                item_path,
+                "controls und control_groups schließen sich aus; ein Inventar "
+                "entweder ausschreiben oder als Gruppen angeben",
+            )
+        return parse_control_groups(item, item_path)
     controls_raw = item.get("controls", [])
     if not isinstance(controls_raw, list):
         raise ConfigError(f"{item_path}.controls", "muss ein Array of Tables sein")

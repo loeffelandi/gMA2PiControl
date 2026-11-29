@@ -1316,3 +1316,196 @@ def test_topology_interval_must_be_an_integer(make_config):
 
     with pytest.raises(ConfigError, match="mapping.topology_interval_ms"):
         make_config(mutate)
+
+
+# --- compact profile declarations (change device-profile-files, part B) ---------
+
+
+def _add_profile(data, name="tpl", **extra):
+    """A small profile of its own, so the shipped ones stay untouched."""
+
+    data["profiles"][name] = {
+        "controls": [{"id": f"{name}_b_{i}", "kind": "button"} for i in (1, 2)],
+        **extra,
+    }
+    return data["profiles"][name]
+
+
+def _written_banks(count, **overrides):
+    banks = [{"number": n, "channel": n, "notes": {}} for n in range(1, count + 1)]
+    for bank in banks:
+        bank.update(overrides.get(bank["number"], {}))
+    return banks
+
+
+def test_bank_count_generates_empty_banks_like_written_out_ones(make_config):
+    compact = make_config(lambda data: _add_profile(data, bank_count=16)).profiles["tpl"]
+    written = make_config(lambda data: _add_profile(data, banks=_written_banks(16))).profiles["tpl"]
+    assert [(b.number, b.channel, b.notes) for b in compact.banks] == [
+        (n, n, {}) for n in range(1, 17)
+    ]
+    assert compact == written
+
+
+def test_explicit_bank_replaces_the_generated_one(make_config):
+    notes = {"60": "tpl_b_1", "61": "tpl_b_2"}
+    config = make_config(
+        lambda data: _add_profile(
+            data, bank_count=16, banks=[{"number": 1, "channel": 1, "notes": notes}]
+        )
+    )
+    banks = config.profiles["tpl"].banks
+    assert banks[0].notes == {60: "tpl_b_1", 61: "tpl_b_2"}
+    assert all(bank.notes == {} for bank in banks[1:])
+    assert [bank.number for bank in banks] == list(range(1, 17))
+
+
+def test_bank_above_bank_count_is_rejected_with_its_position(make_config):
+    with pytest.raises(ConfigError, match=r"profiles\.tpl\.banks\[0\]\.number.*bank_count = 4"):
+        make_config(
+            lambda data: _add_profile(
+                data, bank_count=4, banks=[{"number": 5, "channel": 5, "notes": {}}]
+            )
+        )
+
+
+@pytest.mark.parametrize("value", [0, 17, "16", True])
+def test_bank_count_range_and_type(make_config, value):
+    with pytest.raises(ConfigError, match=r"profiles\.tpl\.bank_count"):
+        make_config(lambda data: _add_profile(data, bank_count=value))
+
+
+def test_bank_rules_apply_after_the_expansion(make_config):
+    # Bank 1 takes channel 2; the generated bank 2 would need the same channel.
+    with pytest.raises(ConfigError, match=r"bank_count.*erzeugte Bank 2 braucht"):
+        make_config(
+            lambda data: _add_profile(
+                data, bank_count=3, banks=[{"number": 1, "channel": 2, "notes": {}}]
+            )
+        )
+
+
+def test_bank_count_needs_a_control_inventory(make_config):
+    def mutate(data):
+        data["profiles"]["tpl"] = {"bank_count": 2, "keys": {"x": "tpl_key"}}
+
+    with pytest.raises(ConfigError, match=r"profiles\.tpl\.bank_count.*Control-Inventar"):
+        make_config(mutate)
+
+
+def test_control_groups_expand_to_written_out_controls(make_config):
+    def mutate(data):
+        data["profiles"]["tpl"] = {
+            "control_groups": [
+                {"prefix": "tp_fader", "kind": "fader", "count": 5, "label": "F{n}"},
+                {"prefix": "tp_btn", "count": 2, "label": "B{n}"},
+                {"prefix": "tp_btn2", "count": 2, "label": "B{n}", "label_start": 3},
+                {"prefix": "tp_plain", "count": 1},
+            ]
+        }
+
+    controls = make_config(mutate).profiles["tpl"].controls
+    assert [(c.id, c.kind, c.label) for c in controls] == [
+        *((f"tp_fader_{i}", "fader", f"F{i}") for i in range(1, 6)),
+        ("tp_btn_1", "button", "B1"),
+        ("tp_btn_2", "button", "B2"),
+        ("tp_btn2_1", "button", "B3"),
+        ("tp_btn2_2", "button", "B4"),
+        ("tp_plain_1", "button", None),
+    ]
+
+
+def test_control_groups_equal_written_out_controls(make_config):
+    def grouped(data):
+        data["profiles"]["tpl"] = {
+            "control_groups": [{"prefix": "tp_k", "kind": "poti", "count": 3, "label": "P{n}"}]
+        }
+
+    def written(data):
+        data["profiles"]["tpl"] = {
+            "controls": [{"id": f"tp_k_{i}", "kind": "poti", "label": f"P{i}"} for i in (1, 2, 3)]
+        }
+
+    assert make_config(grouped).profiles["tpl"] == make_config(written).profiles["tpl"]
+
+
+def test_groups_and_written_controls_exclude_each_other(make_config):
+    def mutate(data):
+        _add_profile(data, control_groups=[{"prefix": "tp_x", "count": 1}])
+
+    with pytest.raises(ConfigError, match=r"profiles\.tpl.*controls und control_groups"):
+        make_config(mutate)
+
+
+def test_groups_producing_the_same_name_are_rejected(make_config):
+    def mutate(data):
+        data["profiles"]["tpl"] = {
+            "control_groups": [
+                {"prefix": "tp_k", "count": 2},
+                {"prefix": "tp_k", "count": 3},
+            ]
+        }
+
+    with pytest.raises(ConfigError, match=r"control_groups\[1\].*'tp_k_1' doppelt"):
+        make_config(mutate)
+
+
+def test_two_models_with_other_prefixes_are_both_valid(make_config):
+    def mutate(data):
+        for name, prefix in (("tpl_a", "mca"), ("tpl_b", "mcb")):
+            data["profiles"][name] = {
+                "control_groups": [{"prefix": f"{prefix}_btn", "count": 4, "label": "B{n}"}]
+            }
+
+    profiles = make_config(mutate).profiles
+    assert {c.id for c in profiles["tpl_a"].controls}.isdisjoint(c.id for c in profiles["tpl_b"].controls)
+
+
+def test_the_same_prefix_in_two_profiles_names_control_and_both_profiles(make_config):
+    def mutate(data):
+        for name in ("tpl_a", "tpl_b"):
+            data["profiles"][name] = {"control_groups": [{"prefix": "same", "count": 2}]}
+
+    with pytest.raises(ConfigError, match=r"profiles\.tpl_b.*'same_1'.*'tpl_a'"):
+        make_config(mutate)
+
+
+@pytest.mark.parametrize(
+    ("group", "match"),
+    [
+        ({"prefix": "tp_x", "count": 0}, r"count.*zwischen 1 und"),
+        ({"prefix": "tp_x", "count": 2, "kind": "knob"}, r"kind"),
+        ({"prefix": "tp_x", "count": 2, "label": "B{n}{m}"}, r"label.*\{n\}"),
+        ({"prefix": "tp_x", "count": 2, "label": "{0}"}, r"label.*\{n\}"),
+        ({"prefix": "tp_x", "count": 2, "colour": "red"}, r"unbekannte Schlüssel: colour"),
+        ({"count": 2}, r"prefix"),
+        ({"prefix": "tp_x"}, r"count"),
+    ],
+)
+def test_control_group_validation(make_config, group, match):
+    def mutate(data):
+        data["profiles"]["tpl"] = {"control_groups": [group]}
+
+    with pytest.raises(ConfigError, match=match):
+        make_config(mutate)
+
+
+def test_relative_encoder_group_gets_the_ids_of_written_out_controls(make_config):
+    banks = _written_banks(2)
+
+    def grouped(data):
+        data["profiles"]["tpl"] = {
+            "control_groups": [{"prefix": "tp_enc", "kind": "relative-encoder", "count": 3}],
+            "banks": banks,
+        }
+
+    def written(data):
+        data["profiles"]["tpl"] = {
+            "controls": [{"id": f"tp_enc_{i}", "kind": "relative-encoder"} for i in (1, 2, 3)],
+            "banks": banks,
+        }
+
+    grouped_ids = [c.encoder_id for c in make_config(grouped).profiles["tpl"].controls]
+    written_ids = [c.encoder_id for c in make_config(written).profiles["tpl"].controls]
+    assert grouped_ids == written_ids
+    assert None not in grouped_ids

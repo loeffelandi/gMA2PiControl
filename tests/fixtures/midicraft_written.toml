@@ -1,0 +1,1962 @@
+# Ausgeschriebene Fassung der sechs MIDICRAFT-Profile und -Layouts (Stand config.toml
+# vor device-profile-files). Referenz für tests/test_profile_templates_equivalence.py.
+
+# MIDICRAFT ENC (USB 04d8:e78c). Noten sind geraetespezifisch und werden
+# ueber den Learn-Modus pro Bank erfasst; Bank 1 enthaelt die Messwerte.
+[profiles.midicraft-enc]
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_click_1"
+kind = "button"
+label = "B1"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_click_2"
+kind = "button"
+label = "B2"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_click_3"
+kind = "button"
+label = "B3"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_click_4"
+kind = "button"
+label = "B4"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_click_5"
+kind = "button"
+label = "B5"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row1_1"
+kind = "button"
+label = "B6"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row1_2"
+kind = "button"
+label = "B7"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row1_3"
+kind = "button"
+label = "B8"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row1_4"
+kind = "button"
+label = "B9"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row1_5"
+kind = "button"
+label = "B10"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row2_1"
+kind = "button"
+label = "B11"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row2_2"
+kind = "button"
+label = "B12"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row2_3"
+kind = "button"
+label = "B13"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row2_4"
+kind = "button"
+label = "B14"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row2_5"
+kind = "button"
+label = "B15"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row3_1"
+kind = "button"
+label = "B16"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row3_2"
+kind = "button"
+label = "B17"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row3_3"
+kind = "button"
+label = "B18"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row3_4"
+kind = "button"
+label = "B19"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_row3_5"
+kind = "button"
+label = "B20"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_fader_1"
+kind = "fader"
+label = "F1"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_fader_2"
+kind = "fader"
+label = "F2"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_fader_3"
+kind = "fader"
+label = "F3"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_fader_4"
+kind = "fader"
+label = "F4"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_fader_5"
+kind = "fader"
+label = "F5"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_encoder_1"
+kind = "encoder"
+label = "E1"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_encoder_2"
+kind = "encoder"
+label = "E2"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_encoder_3"
+kind = "encoder"
+label = "E3"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_encoder_4"
+kind = "encoder"
+label = "E4"
+
+
+[[profiles.midicraft-enc.controls]]
+id = "mc_encoder_5"
+kind = "encoder"
+label = "E5"
+
+
+[[profiles.midicraft-enc.banks]]
+number = 1
+channel = 1
+notes = { "55" = "mc_click_1", "56" = "mc_click_2", "57" = "mc_click_3", "58" = "mc_click_4", "59" = "mc_click_5", "60" = "mc_encoder_1", "61" = "mc_encoder_2", "62" = "mc_encoder_3", "63" = "mc_encoder_4", "64" = "mc_encoder_5", "65" = "mc_row1_1", "66" = "mc_row1_2", "67" = "mc_row1_3", "68" = "mc_row1_4", "69" = "mc_row1_5", "70" = "mc_fader_1", "71" = "mc_fader_2", "72" = "mc_fader_3", "73" = "mc_fader_4", "74" = "mc_fader_5", "75" = "mc_row2_1", "76" = "mc_row2_2", "77" = "mc_row2_3", "78" = "mc_row2_4", "79" = "mc_row2_5", "80" = "mc_row3_1", "81" = "mc_row3_2", "82" = "mc_row3_3", "83" = "mc_row3_4", "84" = "mc_row3_5" }
+
+
+[[profiles.midicraft-enc.banks]]
+number = 2
+channel = 2
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 3
+channel = 3
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 4
+channel = 4
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 5
+channel = 5
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 6
+channel = 6
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 7
+channel = 7
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 8
+channel = 8
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 9
+channel = 9
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 10
+channel = 10
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 11
+channel = 11
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 12
+channel = 12
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 13
+channel = 13
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 14
+channel = 14
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 15
+channel = 15
+notes = {}
+
+
+[[profiles.midicraft-enc.banks]]
+number = 16
+channel = 16
+notes = {}
+
+
+# LED-Rückmeldung: Nur die 15 RGB-Tasten der ersten Bank haben LEDs (led_notes
+# nennt sie); die anderen Bänke leuchten auf denselben Controls mit ihren
+# eigenen Noten. Encoder-Klicks (Noten 55-59) und Fader bleiben unbeleuchtet.
+# Am Gerät gemessen (OpenSpec fix-midicraft-led-output): mit 20 ms Abstand
+# zwischen den Frames bleibt die Eingabe stabil. frame_interval_ms ist der
+# Mindestabstand zwischen zwei LED-Frames an dieses Gerät.
+[profiles.midicraft-enc.led_feedback]
+protocol = "midicraft-v2"
+led_notes = [65, 66, 67, 68, 69, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84]
+enabled = true
+frame_interval_ms = 20
+# Das ENC verwirft LED-Noten von Bänken, die es gerade nicht zeigt, und meldet
+# den Bankwechsel nicht. Ein Wert (ms) sendet jede Bank innerhalb dieser Zeit
+# einmal neu; 0 schaltet das aus. 1500 ms: Echte LED-Änderungen gehen vor der
+# Auffrischung hinaus (OpenSpec prioritize-live-led-output), ein Bankwechsel
+# am Gerät zeigt so nach spätestens rund 1,5 s die richtigen Farben.
+refresh_interval_ms = 1500
+
+
+[layouts.midicraft-enc]
+profile = "midicraft-enc"
+columns = 5
+
+
+[[layouts.midicraft-enc.rows]]
+cells = [
+  { label = "E1", control = "mc_encoder_1", color = "blue" },
+  { label = "E2", control = "mc_encoder_2", color = "blue" },
+  { label = "E3", control = "mc_encoder_3", color = "blue" },
+  { label = "E4", control = "mc_encoder_4", color = "blue" },
+  { label = "E5", control = "mc_encoder_5", color = "blue" },
+]
+
+
+[[layouts.midicraft-enc.rows]]
+cells = [
+  { label = "K1", control = "mc_click_1", color = "green" },
+  { label = "K2", control = "mc_click_2", color = "green" },
+  { label = "K3", control = "mc_click_3", color = "green" },
+  { label = "K4", control = "mc_click_4", color = "green" },
+  { label = "K5", control = "mc_click_5", color = "green" },
+]
+
+
+[[layouts.midicraft-enc.rows]]
+cells = [
+  { label = "R1-1", control = "mc_row1_1", color = "green" },
+  { label = "R1-2", control = "mc_row1_2", color = "green" },
+  { label = "R1-3", control = "mc_row1_3", color = "green" },
+  { label = "R1-4", control = "mc_row1_4", color = "green" },
+  { label = "R1-5", control = "mc_row1_5", color = "green" },
+]
+
+
+[[layouts.midicraft-enc.rows]]
+cells = [
+  { label = "F1", control = "mc_fader_1", color = "blue" },
+  { label = "F2", control = "mc_fader_2", color = "blue" },
+  { label = "F3", control = "mc_fader_3", color = "blue" },
+  { label = "F4", control = "mc_fader_4", color = "blue" },
+  { label = "F5", control = "mc_fader_5", color = "blue" },
+]
+
+
+[[layouts.midicraft-enc.rows]]
+cells = [
+  { label = "R2-1", control = "mc_row2_1", color = "green" },
+  { label = "R2-2", control = "mc_row2_2", color = "green" },
+  { label = "R2-3", control = "mc_row2_3", color = "green" },
+  { label = "R2-4", control = "mc_row2_4", color = "green" },
+  { label = "R2-5", control = "mc_row2_5", color = "green" },
+]
+
+
+[[layouts.midicraft-enc.rows]]
+cells = [
+  { label = "R3-1", control = "mc_row3_1", color = "green" },
+  { label = "R3-2", control = "mc_row3_2", color = "green" },
+  { label = "R3-3", control = "mc_row3_3", color = "green" },
+  { label = "R3-4", control = "mc_row3_4", color = "green" },
+  { label = "R3-5", control = "mc_row3_5", color = "green" },
+]
+
+
+[profiles.midicraft-push]
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_1"
+kind = "button"
+label = "B1"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_2"
+kind = "button"
+label = "B2"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_3"
+kind = "button"
+label = "B3"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_4"
+kind = "button"
+label = "B4"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_5"
+kind = "button"
+label = "B5"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_6"
+kind = "button"
+label = "B6"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_7"
+kind = "button"
+label = "B7"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_8"
+kind = "button"
+label = "B8"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_9"
+kind = "button"
+label = "B9"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_10"
+kind = "button"
+label = "B10"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_11"
+kind = "button"
+label = "B11"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_12"
+kind = "button"
+label = "B12"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_13"
+kind = "button"
+label = "B13"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_14"
+kind = "button"
+label = "B14"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_15"
+kind = "button"
+label = "B15"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_16"
+kind = "button"
+label = "B16"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_17"
+kind = "button"
+label = "B17"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_18"
+kind = "button"
+label = "B18"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_19"
+kind = "button"
+label = "B19"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_20"
+kind = "button"
+label = "B20"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_21"
+kind = "button"
+label = "B21"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_22"
+kind = "button"
+label = "B22"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_23"
+kind = "button"
+label = "B23"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_24"
+kind = "button"
+label = "B24"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_25"
+kind = "button"
+label = "B25"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_26"
+kind = "button"
+label = "B26"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_27"
+kind = "button"
+label = "B27"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_28"
+kind = "button"
+label = "B28"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_29"
+kind = "button"
+label = "B29"
+
+
+[[profiles.midicraft-push.controls]]
+id = "mcp_button_30"
+kind = "button"
+label = "B30"
+
+
+[[profiles.midicraft-push.banks]]
+number = 1
+channel = 1
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 2
+channel = 2
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 3
+channel = 3
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 4
+channel = 4
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 5
+channel = 5
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 6
+channel = 6
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 7
+channel = 7
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 8
+channel = 8
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 9
+channel = 9
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 10
+channel = 10
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 11
+channel = 11
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 12
+channel = 12
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 13
+channel = 13
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 14
+channel = 14
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 15
+channel = 15
+notes = {}
+
+
+[[profiles.midicraft-push.banks]]
+number = 16
+channel = 16
+notes = {}
+
+
+[layouts.midicraft-push]
+profile = "midicraft-push"
+columns = 6
+
+
+[[layouts.midicraft-push.rows]]
+cells = [
+  { label = "B1", control = "mcp_button_1", color = "green" },
+  { label = "B2", control = "mcp_button_2", color = "green" },
+  { label = "B3", control = "mcp_button_3", color = "green" },
+  { label = "B4", control = "mcp_button_4", color = "green" },
+  { label = "B5", control = "mcp_button_5", color = "green" },
+  { label = "B6", control = "mcp_button_6", color = "green" },
+]
+
+
+[[layouts.midicraft-push.rows]]
+cells = [
+  { label = "B7", control = "mcp_button_7", color = "green" },
+  { label = "B8", control = "mcp_button_8", color = "green" },
+  { label = "B9", control = "mcp_button_9", color = "green" },
+  { label = "B10", control = "mcp_button_10", color = "green" },
+  { label = "B11", control = "mcp_button_11", color = "green" },
+  { label = "B12", control = "mcp_button_12", color = "green" },
+]
+
+
+[[layouts.midicraft-push.rows]]
+cells = [
+  { label = "B13", control = "mcp_button_13", color = "green" },
+  { label = "B14", control = "mcp_button_14", color = "green" },
+  { label = "B15", control = "mcp_button_15", color = "green" },
+  { label = "B16", control = "mcp_button_16", color = "green" },
+  { label = "B17", control = "mcp_button_17", color = "green" },
+  { label = "B18", control = "mcp_button_18", color = "green" },
+]
+
+
+[[layouts.midicraft-push.rows]]
+cells = [
+  { label = "B19", control = "mcp_button_19", color = "green" },
+  { label = "B20", control = "mcp_button_20", color = "green" },
+  { label = "B21", control = "mcp_button_21", color = "green" },
+  { label = "B22", control = "mcp_button_22", color = "green" },
+  { label = "B23", control = "mcp_button_23", color = "green" },
+  { label = "B24", control = "mcp_button_24", color = "green" },
+]
+
+
+[[layouts.midicraft-push.rows]]
+cells = [
+  { label = "B25", control = "mcp_button_25", color = "green" },
+  { label = "B26", control = "mcp_button_26", color = "green" },
+  { label = "B27", control = "mcp_button_27", color = "green" },
+  { label = "B28", control = "mcp_button_28", color = "green" },
+  { label = "B29", control = "mcp_button_29", color = "green" },
+  { label = "B30", control = "mcp_button_30", color = "green" },
+]
+
+
+[profiles.midicraft-fade]
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_1"
+kind = "button"
+label = "B1"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_2"
+kind = "button"
+label = "B2"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_3"
+kind = "button"
+label = "B3"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_4"
+kind = "button"
+label = "B4"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_5"
+kind = "button"
+label = "B5"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_6"
+kind = "button"
+label = "B6"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_7"
+kind = "button"
+label = "B7"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_8"
+kind = "button"
+label = "B8"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_9"
+kind = "button"
+label = "B9"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_10"
+kind = "button"
+label = "B10"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_11"
+kind = "button"
+label = "B11"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_12"
+kind = "button"
+label = "B12"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_13"
+kind = "button"
+label = "B13"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_14"
+kind = "button"
+label = "B14"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_15"
+kind = "button"
+label = "B15"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_16"
+kind = "button"
+label = "B16"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_17"
+kind = "button"
+label = "B17"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_18"
+kind = "button"
+label = "B18"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_19"
+kind = "button"
+label = "B19"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_button_20"
+kind = "button"
+label = "B20"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_fader_1"
+kind = "fader"
+label = "F1"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_fader_2"
+kind = "fader"
+label = "F2"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_fader_3"
+kind = "fader"
+label = "F3"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_fader_4"
+kind = "fader"
+label = "F4"
+
+
+[[profiles.midicraft-fade.controls]]
+id = "mcf_fader_5"
+kind = "fader"
+label = "F5"
+
+
+[[profiles.midicraft-fade.banks]]
+number = 1
+channel = 1
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 2
+channel = 2
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 3
+channel = 3
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 4
+channel = 4
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 5
+channel = 5
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 6
+channel = 6
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 7
+channel = 7
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 8
+channel = 8
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 9
+channel = 9
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 10
+channel = 10
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 11
+channel = 11
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 12
+channel = 12
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 13
+channel = 13
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 14
+channel = 14
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 15
+channel = 15
+notes = {}
+
+
+[[profiles.midicraft-fade.banks]]
+number = 16
+channel = 16
+notes = {}
+
+
+[layouts.midicraft-fade]
+profile = "midicraft-fade"
+columns = 5
+
+
+[[layouts.midicraft-fade.rows]]
+cells = [
+  { label = "F1", control = "mcf_fader_1", color = "blue" },
+  { label = "F2", control = "mcf_fader_2", color = "blue" },
+  { label = "F3", control = "mcf_fader_3", color = "blue" },
+  { label = "F4", control = "mcf_fader_4", color = "blue" },
+  { label = "F5", control = "mcf_fader_5", color = "blue" },
+]
+
+
+[[layouts.midicraft-fade.rows]]
+cells = [
+  { label = "B1", control = "mcf_button_1", color = "green" },
+  { label = "B2", control = "mcf_button_2", color = "green" },
+  { label = "B3", control = "mcf_button_3", color = "green" },
+  { label = "B4", control = "mcf_button_4", color = "green" },
+  { label = "B5", control = "mcf_button_5", color = "green" },
+]
+
+
+[[layouts.midicraft-fade.rows]]
+cells = [
+  { label = "B6", control = "mcf_button_6", color = "green" },
+  { label = "B7", control = "mcf_button_7", color = "green" },
+  { label = "B8", control = "mcf_button_8", color = "green" },
+  { label = "B9", control = "mcf_button_9", color = "green" },
+  { label = "B10", control = "mcf_button_10", color = "green" },
+]
+
+
+[[layouts.midicraft-fade.rows]]
+cells = [
+  { label = "B11", control = "mcf_button_11", color = "green" },
+  { label = "B12", control = "mcf_button_12", color = "green" },
+  { label = "B13", control = "mcf_button_13", color = "green" },
+  { label = "B14", control = "mcf_button_14", color = "green" },
+  { label = "B15", control = "mcf_button_15", color = "green" },
+]
+
+
+[[layouts.midicraft-fade.rows]]
+cells = [
+  { label = "B16", control = "mcf_button_16", color = "green" },
+  { label = "B17", control = "mcf_button_17", color = "green" },
+  { label = "B18", control = "mcf_button_18", color = "green" },
+  { label = "B19", control = "mcf_button_19", color = "green" },
+  { label = "B20", control = "mcf_button_20", color = "green" },
+]
+
+
+[profiles.midicraft-turn]
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_1"
+kind = "button"
+label = "B1"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_2"
+kind = "button"
+label = "B2"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_3"
+kind = "button"
+label = "B3"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_4"
+kind = "button"
+label = "B4"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_5"
+kind = "button"
+label = "B5"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_6"
+kind = "button"
+label = "B6"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_7"
+kind = "button"
+label = "B7"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_8"
+kind = "button"
+label = "B8"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_9"
+kind = "button"
+label = "B9"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_10"
+kind = "button"
+label = "B10"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_11"
+kind = "button"
+label = "B11"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_12"
+kind = "button"
+label = "B12"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_13"
+kind = "button"
+label = "B13"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_14"
+kind = "button"
+label = "B14"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_button_15"
+kind = "button"
+label = "B15"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_1"
+kind = "poti"
+label = "P1"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_2"
+kind = "poti"
+label = "P2"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_3"
+kind = "poti"
+label = "P3"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_4"
+kind = "poti"
+label = "P4"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_5"
+kind = "poti"
+label = "P5"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_6"
+kind = "poti"
+label = "P6"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_7"
+kind = "poti"
+label = "P7"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_8"
+kind = "poti"
+label = "P8"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_9"
+kind = "poti"
+label = "P9"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_10"
+kind = "poti"
+label = "P10"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_11"
+kind = "poti"
+label = "P11"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_12"
+kind = "poti"
+label = "P12"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_13"
+kind = "poti"
+label = "P13"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_14"
+kind = "poti"
+label = "P14"
+
+
+[[profiles.midicraft-turn.controls]]
+id = "mct_poti_15"
+kind = "poti"
+label = "P15"
+
+
+[[profiles.midicraft-turn.banks]]
+number = 1
+channel = 1
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 2
+channel = 2
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 3
+channel = 3
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 4
+channel = 4
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 5
+channel = 5
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 6
+channel = 6
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 7
+channel = 7
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 8
+channel = 8
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 9
+channel = 9
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 10
+channel = 10
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 11
+channel = 11
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 12
+channel = 12
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 13
+channel = 13
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 14
+channel = 14
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 15
+channel = 15
+notes = {}
+
+
+[[profiles.midicraft-turn.banks]]
+number = 16
+channel = 16
+notes = {}
+
+
+[layouts.midicraft-turn]
+profile = "midicraft-turn"
+columns = 5
+
+
+[[layouts.midicraft-turn.rows]]
+cells = [
+  { label = "B1", control = "mct_button_1", color = "green" },
+  { label = "B2", control = "mct_button_2", color = "green" },
+  { label = "B3", control = "mct_button_3", color = "green" },
+  { label = "B4", control = "mct_button_4", color = "green" },
+  { label = "B5", control = "mct_button_5", color = "green" },
+]
+
+
+[[layouts.midicraft-turn.rows]]
+cells = [
+  { label = "B6", control = "mct_button_6", color = "green" },
+  { label = "B7", control = "mct_button_7", color = "green" },
+  { label = "B8", control = "mct_button_8", color = "green" },
+  { label = "B9", control = "mct_button_9", color = "green" },
+  { label = "B10", control = "mct_button_10", color = "green" },
+]
+
+
+[[layouts.midicraft-turn.rows]]
+cells = [
+  { label = "B11", control = "mct_button_11", color = "green" },
+  { label = "B12", control = "mct_button_12", color = "green" },
+  { label = "B13", control = "mct_button_13", color = "green" },
+  { label = "B14", control = "mct_button_14", color = "green" },
+  { label = "B15", control = "mct_button_15", color = "green" },
+]
+
+
+[[layouts.midicraft-turn.rows]]
+cells = [
+  { label = "P1", control = "mct_poti_1", color = "blue" },
+  { label = "P2", control = "mct_poti_2", color = "blue" },
+  { label = "P3", control = "mct_poti_3", color = "blue" },
+  { label = "P4", control = "mct_poti_4", color = "blue" },
+  { label = "P5", control = "mct_poti_5", color = "blue" },
+]
+
+
+[[layouts.midicraft-turn.rows]]
+cells = [
+  { label = "P6", control = "mct_poti_6", color = "blue" },
+  { label = "P7", control = "mct_poti_7", color = "blue" },
+  { label = "P8", control = "mct_poti_8", color = "blue" },
+  { label = "P9", control = "mct_poti_9", color = "blue" },
+  { label = "P10", control = "mct_poti_10", color = "blue" },
+]
+
+
+[[layouts.midicraft-turn.rows]]
+cells = [
+  { label = "P11", control = "mct_poti_11", color = "blue" },
+  { label = "P12", control = "mct_poti_12", color = "blue" },
+  { label = "P13", control = "mct_poti_13", color = "blue" },
+  { label = "P14", control = "mct_poti_14", color = "blue" },
+  { label = "P15", control = "mct_poti_15", color = "blue" },
+]
+
+
+[profiles.midicraft-mix]
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_1"
+kind = "button"
+label = "B1"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_2"
+kind = "button"
+label = "B2"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_3"
+kind = "button"
+label = "B3"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_4"
+kind = "button"
+label = "B4"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_5"
+kind = "button"
+label = "B5"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_6"
+kind = "button"
+label = "B6"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_7"
+kind = "button"
+label = "B7"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_8"
+kind = "button"
+label = "B8"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_9"
+kind = "button"
+label = "B9"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_10"
+kind = "button"
+label = "B10"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_11"
+kind = "button"
+label = "B11"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_12"
+kind = "button"
+label = "B12"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_13"
+kind = "button"
+label = "B13"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_14"
+kind = "button"
+label = "B14"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_button_15"
+kind = "button"
+label = "B15"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_fader_1"
+kind = "fader"
+label = "F1"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_fader_2"
+kind = "fader"
+label = "F2"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_fader_3"
+kind = "fader"
+label = "F3"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_fader_4"
+kind = "fader"
+label = "F4"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_fader_5"
+kind = "fader"
+label = "F5"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_poti_1"
+kind = "poti"
+label = "P1"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_poti_2"
+kind = "poti"
+label = "P2"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_poti_3"
+kind = "poti"
+label = "P3"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_poti_4"
+kind = "poti"
+label = "P4"
+
+
+[[profiles.midicraft-mix.controls]]
+id = "mcm_poti_5"
+kind = "poti"
+label = "P5"
+
+
+[[profiles.midicraft-mix.banks]]
+number = 1
+channel = 1
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 2
+channel = 2
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 3
+channel = 3
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 4
+channel = 4
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 5
+channel = 5
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 6
+channel = 6
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 7
+channel = 7
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 8
+channel = 8
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 9
+channel = 9
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 10
+channel = 10
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 11
+channel = 11
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 12
+channel = 12
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 13
+channel = 13
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 14
+channel = 14
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 15
+channel = 15
+notes = {}
+
+
+[[profiles.midicraft-mix.banks]]
+number = 16
+channel = 16
+notes = {}
+
+
+[layouts.midicraft-mix]
+profile = "midicraft-mix"
+columns = 5
+
+
+[[layouts.midicraft-mix.rows]]
+cells = [
+  { label = "F1", control = "mcm_fader_1", color = "blue" },
+  { label = "F2", control = "mcm_fader_2", color = "blue" },
+  { label = "F3", control = "mcm_fader_3", color = "blue" },
+  { label = "F4", control = "mcm_fader_4", color = "blue" },
+  { label = "F5", control = "mcm_fader_5", color = "blue" },
+]
+
+
+[[layouts.midicraft-mix.rows]]
+cells = [
+  { label = "B1", control = "mcm_button_1", color = "green" },
+  { label = "B2", control = "mcm_button_2", color = "green" },
+  { label = "B3", control = "mcm_button_3", color = "green" },
+  { label = "B4", control = "mcm_button_4", color = "green" },
+  { label = "B5", control = "mcm_button_5", color = "green" },
+]
+
+
+[[layouts.midicraft-mix.rows]]
+cells = [
+  { label = "B6", control = "mcm_button_6", color = "green" },
+  { label = "B7", control = "mcm_button_7", color = "green" },
+  { label = "B8", control = "mcm_button_8", color = "green" },
+  { label = "B9", control = "mcm_button_9", color = "green" },
+  { label = "B10", control = "mcm_button_10", color = "green" },
+]
+
+
+[[layouts.midicraft-mix.rows]]
+cells = [
+  { label = "B11", control = "mcm_button_11", color = "green" },
+  { label = "B12", control = "mcm_button_12", color = "green" },
+  { label = "B13", control = "mcm_button_13", color = "green" },
+  { label = "B14", control = "mcm_button_14", color = "green" },
+  { label = "B15", control = "mcm_button_15", color = "green" },
+]
+
+
+[[layouts.midicraft-mix.rows]]
+cells = [
+  { label = "P1", control = "mcm_poti_1", color = "blue" },
+  { label = "P2", control = "mcm_poti_2", color = "blue" },
+  { label = "P3", control = "mcm_poti_3", color = "blue" },
+  { label = "P4", control = "mcm_poti_4", color = "blue" },
+  { label = "P5", control = "mcm_poti_5", color = "blue" },
+]
+
+
+[profiles.midicraft-spot]
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_button_1"
+kind = "button"
+label = "B1"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_button_2"
+kind = "button"
+label = "B2"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_button_3"
+kind = "button"
+label = "B3"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_button_4"
+kind = "button"
+label = "B4"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_button_5"
+kind = "button"
+label = "B5"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_button_6"
+kind = "button"
+label = "B6"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_button_7"
+kind = "button"
+label = "B7"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_button_8"
+kind = "button"
+label = "B8"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_button_9"
+kind = "button"
+label = "B9"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_button_10"
+kind = "button"
+label = "B10"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_fader_1"
+kind = "fader"
+label = "F1"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_fader_2"
+kind = "fader"
+label = "F2"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_fader_3"
+kind = "fader"
+label = "F3"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_fader_4"
+kind = "fader"
+label = "F4"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_fader_5"
+kind = "fader"
+label = "F5"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_poti_1"
+kind = "poti"
+label = "P1"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_poti_2"
+kind = "poti"
+label = "P2"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_poti_3"
+kind = "poti"
+label = "P3"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_poti_4"
+kind = "poti"
+label = "P4"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_poti_5"
+kind = "poti"
+label = "P5"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_poti_6"
+kind = "poti"
+label = "P6"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_poti_7"
+kind = "poti"
+label = "P7"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_poti_8"
+kind = "poti"
+label = "P8"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_poti_9"
+kind = "poti"
+label = "P9"
+
+
+[[profiles.midicraft-spot.controls]]
+id = "mcs_poti_10"
+kind = "poti"
+label = "P10"
+
+
+[[profiles.midicraft-spot.banks]]
+number = 1
+channel = 1
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 2
+channel = 2
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 3
+channel = 3
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 4
+channel = 4
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 5
+channel = 5
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 6
+channel = 6
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 7
+channel = 7
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 8
+channel = 8
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 9
+channel = 9
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 10
+channel = 10
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 11
+channel = 11
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 12
+channel = 12
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 13
+channel = 13
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 14
+channel = 14
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 15
+channel = 15
+notes = {}
+
+
+[[profiles.midicraft-spot.banks]]
+number = 16
+channel = 16
+notes = {}
+
+
+
+[layouts.midicraft-spot]
+profile = "midicraft-spot"
+columns = 5
+
+
+[[layouts.midicraft-spot.rows]]
+cells = [
+  { label = "F1", control = "mcs_fader_1", color = "blue" },
+  { label = "F2", control = "mcs_fader_2", color = "blue" },
+  { label = "F3", control = "mcs_fader_3", color = "blue" },
+  { label = "F4", control = "mcs_fader_4", color = "blue" },
+  { label = "F5", control = "mcs_fader_5", color = "blue" },
+]
+
+
+[[layouts.midicraft-spot.rows]]
+cells = [
+  { label = "B1", control = "mcs_button_1", color = "green" },
+  { label = "B2", control = "mcs_button_2", color = "green" },
+  { label = "B3", control = "mcs_button_3", color = "green" },
+  { label = "B4", control = "mcs_button_4", color = "green" },
+  { label = "B5", control = "mcs_button_5", color = "green" },
+]
+
+
+[[layouts.midicraft-spot.rows]]
+cells = [
+  { label = "B6", control = "mcs_button_6", color = "green" },
+  { label = "B7", control = "mcs_button_7", color = "green" },
+  { label = "B8", control = "mcs_button_8", color = "green" },
+  { label = "B9", control = "mcs_button_9", color = "green" },
+  { label = "B10", control = "mcs_button_10", color = "green" },
+]
+
+
+[[layouts.midicraft-spot.rows]]
+cells = [
+  { label = "P1", control = "mcs_poti_1", color = "blue" },
+  { label = "P2", control = "mcs_poti_2", color = "blue" },
+  { label = "P3", control = "mcs_poti_3", color = "blue" },
+  { label = "P4", control = "mcs_poti_4", color = "blue" },
+  { label = "P5", control = "mcs_poti_5", color = "blue" },
+]
+
+
+[[layouts.midicraft-spot.rows]]
+cells = [
+  { label = "P6", control = "mcs_poti_6", color = "blue" },
+  { label = "P7", control = "mcs_poti_7", color = "blue" },
+  { label = "P8", control = "mcs_poti_8", color = "blue" },
+  { label = "P9", control = "mcs_poti_9", color = "blue" },
+  { label = "P10", control = "mcs_poti_10", color = "blue" },
+]

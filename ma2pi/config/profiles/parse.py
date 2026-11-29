@@ -20,6 +20,8 @@ _PROFILE_KEYS = {
     "midi_encoders",
     "midi_values",
     "controls",
+    "control_groups",
+    "bank_count",
     "banks",
     "led_feedback",
 }
