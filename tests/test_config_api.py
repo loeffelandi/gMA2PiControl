@@ -655,3 +655,26 @@ async def test_patch_with_controls_against_control_groups_is_rejected(tmp_path):
         assert paths.config.read_bytes() == before
     finally:
         await client.close()
+
+
+async def test_patch_cannot_set_profiles_dir_and_the_api_never_shows_it(tmp_path):
+    paths, store = _setup(tmp_path)
+    client = await _app(store)
+    try:
+        body = await (await client.get("/api/config")).json()
+        assert "profiles_dir" not in json.dumps(body)
+        response = await client.put(
+            "/api/config",
+            json={"profiles_dir": "/etc/passwd.d", "web": {"pin_enabled": False}},
+            headers={"X-Ma2pi-Request": "1"},
+        )
+        assert response.status == 200, await response.text()
+        assert "profiles_dir" not in paths.config.read_text(encoding="utf-8")
+        assert "passwd" not in await response.text()
+        response = await client.put(
+            "/api/config", json={"profiles_dir": "../x"}, headers={"X-Ma2pi-Request": "1"}
+        )
+        assert response.status == 200
+        assert "profiles_dir" not in paths.config.read_text(encoding="utf-8")
+    finally:
+        await client.close()

@@ -92,3 +92,30 @@ async def test_run_daemon_shutdown_leaves_no_ma2pi_tasks(monkeypatch, make_confi
         if t is not asyncio.current_task() and t.get_name().startswith("ma2pi-") and not t.done()
     ]
     assert leaked == []
+
+
+def test_check_config_counts_profile_files(tmp_path, raw_config, capsys):
+    from .test_profile_files import _split, _write_set
+
+    main_table, files = _split(raw_config)
+    path = _write_set(tmp_path, main_table, files)
+    assert main(["--config", str(path), "--check-config"]) == 0
+    out = capsys.readouterr().out
+    assert "Profildateien geladen: 2" in out
+
+
+def test_check_config_names_a_missing_profile_directory(tmp_path, raw_config, capsys):
+    from .test_profile_files import _split, _write_set
+
+    main_table, files = _split(raw_config)
+    path = _write_set(tmp_path, main_table, files)
+    for entry in (tmp_path / "profiles.d").iterdir():
+        entry.unlink()
+    (tmp_path / "profiles.d").rmdir()
+    assert main(["--config", str(path), "--check-config"]) == 2
+    assert "profiles.d" in capsys.readouterr().err
+
+
+def test_check_config_without_profiles_dir_prints_no_file_count(config, capsys):
+    assert main(["--config", str(config.source_path), "--check-config"]) == 0
+    assert "Profildateien" not in capsys.readouterr().out

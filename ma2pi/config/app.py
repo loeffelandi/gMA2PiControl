@@ -33,6 +33,9 @@ class AppConfig:
     midi_remote: MidiRemoteSettings = field(default_factory=MidiRemoteSettings)
     power: PowerSettings = field(default_factory=PowerSettings)
     source_path: str = ""
+    # Not serialised: where the profiles come from (``profiles_dir`` and file per profile).
+    profiles_dir: str | None = None
+    profile_files: Mapping[str, str] = field(default_factory=dict)
 
     def profile_for_device(self, name: str) -> ProfileConfig:
         return self.profiles[self.devices[name].profile]

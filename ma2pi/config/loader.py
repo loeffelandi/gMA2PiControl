@@ -20,6 +20,7 @@ from .fields import int_, reject_unknown, require, table
 from .hardkey_codes import parse_hardkeys, require_hardkey_codes
 from .layouts import parse_layouts
 from .mapping.parse import parse_mapping
+from .profiles.files import ProfileFileReader, check_profiles_dir, fs_reader, locate_error, merge_profile_files
 from .profiles.parse import parse_profiles
 from .services import LedSettings, parse_feedback, parse_led, parse_logging, parse_midi_remote, parse_power, parse_screen_helper, parse_web
 
@@ -49,6 +50,7 @@ _TOP_LEVEL_KEYS = {
     "screen_helper",
     "midi_remote",
     "power",
+    "profiles_dir",
 }
 
 
@@ -77,13 +79,43 @@ def _check_assembled(config: AppConfig, data: Mapping[str, Any]) -> None:
     check_bindings(config)
 
 
-def parse_config(raw: Any, source_path: str = "") -> AppConfig:
+def parse_config(
+    raw: Any,
+    source_path: str = "",
+    *,
+    read_profile_files: ProfileFileReader | None = None,
+) -> AppConfig:
+    """Validate ``raw``; ``read_profile_files`` supplies the files of ``profiles_dir``."""
+
     data = table(raw, "config")
     reject_unknown(data, _TOP_LEVEL_KEYS, "config")
     version = int_(require(data, "schema_version", "config"), "schema_version")
     if version != 1:
         raise ConfigError("schema_version", "wird nur Version 1 unterstützt")
 
+    profiles_dir = None
+    sources: dict[str, str] = {}
+    if "profiles_dir" in data:
+        profiles_dir = check_profiles_dir(data["profiles_dir"])
+        if read_profile_files is None:
+            raise ConfigError("profiles_dir", "Profildateien können hier nicht gelesen werden")
+        data, sources = merge_profile_files(data, profiles_dir, read_profile_files(profiles_dir))
+    try:
+        return _parse_merged(data, version, source_path, profiles_dir, sources)
+    except ConfigError as exc:
+        located = locate_error(exc, sources)
+        if located is exc:
+            raise
+        raise located from exc
+
+
+def _parse_merged(
+    data: Mapping[str, Any],
+    version: int,
+    source_path: str,
+    profiles_dir: str | None,
+    sources: Mapping[str, str],
+) -> AppConfig:
     profiles = parse_profiles(require(data, "profiles", "config"))
     devices = parse_devices(require(data, "devices", "config"), profiles)
     ma2 = parse_ma2(require(data, "ma2", "config"))
@@ -118,6 +150,8 @@ def parse_config(raw: Any, source_path: str = "") -> AppConfig:
         midi_remote=parse_midi_remote(data.get("midi_remote", {})),
         power=parse_power(data.get("power", {})),
         source_path=source_path,
+        profiles_dir=profiles_dir,
+        profile_files=dict(sources),
     )
     _check_assembled(config, data)
     return config
@@ -135,8 +169,12 @@ def load_config(path: str | Path) -> AppConfig:
     except tomllib.TOMLDecodeError as exc:
         raise ConfigError(str(source), f"ungültiges TOML: {exc}") from exc
     try:
-        return parse_config(raw, source_path=str(source))
+        return parse_config(
+            raw, source_path=str(source), read_profile_files=fs_reader(source.parent)
+        )
     except ConfigError as exc:
+        if exc.file:
+            raise
         location = f"{source}:{exc.path}" if exc.path else str(source)
         raise ConfigError(location, exc.detail) from exc
 

@@ -74,26 +74,26 @@ Zeilen in `config/`, `config_store` unter 600).
 
 ## 3. Teil A: Profildateien laden
 
-- [ ] 3.1 `profiles_dir` im Schema (`_TOP_LEVEL_KEYS` in `ma2pi/config/loader.py`): relativer Pfad, keine `..`-Segmente,
+- [x] 3.1 `profiles_dir` im Schema (`_TOP_LEVEL_KEYS` in `ma2pi/config/loader.py`): relativer Pfad, keine `..`-Segmente,
   aufgelöster Pfad im Konfigurationsverzeichnis, Symlinks hinaus abgelehnt;
   `AppConfig` erhält eine nicht serialisierte Zuordnung „Profil → Quelldatei“.
   Tests: ohne Schlüssel unverändert, absoluter Pfad, `..`, Symlink-Ausbruch.
-- [ ] 3.2 Loader (`ma2pi/config/loader.py`, Dateileser in `ma2pi/config/profiles/files.py`): `*.toml` sortiert einlesen, Profilname aus dem Dateinamen
+- [x] 3.2 Loader (`ma2pi/config/loader.py`, Dateileser in `ma2pi/config/profiles/files.py`): `*.toml` sortiert einlesen, Profilname aus dem Dateinamen
   (Namensregel wie bisher), nur `[profile]` und `[layout]` zulassen, mit der
   Hauptdatei zusammenführen, Doppeldefinition mit beiden Fundstellen ablehnen,
   danach laufen die bestehenden Querverweis-Prüfungen unverändert. Fehlerpfade
   für Dateien mit `profiles.d/<datei>.toml:`-Präfix. Tests (`tmp_path`) zu allen
   Szenarien von „Eine Datei je Profil“, „Profilnamen sind eindeutig“ und „Fehler
   nennen die Datei“; ein Test, dass Fehlertexte der Hauptdatei unverändert sind.
-- [ ] 3.3 `parse_config(raw, …)` bleibt ohne Dateisystemzugriff nutzbar
+- [x] 3.3 `parse_config(raw, …)` bleibt ohne Dateisystemzugriff nutzbar
   (injizierbarer Reader für Profildateien), `load_config` nutzt das Dateisystem.
   Verifikation: alle bestehenden Config-Tests laufen unverändert; ein neuer
   Test lädt einen Dateisatz über den Reader ohne `tmp_path`.
-- [ ] 3.4 `_clean_patch` verwirft `profiles_dir` aus API-Patches (analog
+- [x] 3.4 `_clean_patch` verwirft `profiles_dir` aus API-Patches (analog
   `ma2.password_file`); `GET /api/config` gibt `profiles_dir` nicht preis.
   Test in `tests/test_config_api.py`: Patch mit `profiles_dir` ändert nichts und
   liefert keinen Fehlerhinweis auf den Dateisystempfad.
-- [ ] 3.5 `--check-config` (`ma2pi/cli.py`) lädt den Dateisatz, nennt die Zahl der Profildateien
+- [x] 3.5 `--check-config` (`ma2pi/cli.py`) lädt den Dateisatz, nennt die Zahl der Profildateien
   und scheitert bei fehlendem Verzeichnis mit dessen Namen. Tests in
   `tests/test_cli.py` für Erfolg und Fehlerfall.
 

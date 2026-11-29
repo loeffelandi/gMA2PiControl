@@ -309,7 +309,9 @@ def test_secrets_are_never_catalogued():
 
 
 def test_every_config_section_is_managed_or_justified():
-    sections = {f.name for f in dataclasses.fields(AppConfig)} - {"schema_version", "source_path"}
+    # profiles_dir/profile_files sind Herkunftsangaben des Loaders (nicht per API änderbar).
+    not_sections = {"schema_version", "source_path", "profiles_dir", "profile_files"}
+    sections = {f.name for f in dataclasses.fields(AppConfig)} - not_sections
     assert sections - _MANAGED_TOP - set(UNMANAGED_SECTIONS) == set(), (
         "neuer Config-Abschnitt: in den Katalog aufnehmen oder in UNMANAGED_SECTIONS begründen"
     )

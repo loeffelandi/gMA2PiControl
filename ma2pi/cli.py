@@ -105,6 +105,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.check_config:
         print(f"Konfiguration gültig: {config.source_path}")
+        if config.profiles_dir is not None:
+            print(f"Profildateien geladen: {len(config.profile_files)} ({config.profiles_dir})")
         return 0
 
     if args.list_devices:

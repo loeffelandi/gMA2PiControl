@@ -168,6 +168,8 @@ class ConfigStore:
         self, patch: Mapping[str, Any], password: str | None
     ) -> dict[str, Any]:
         cleaned = copy.deepcopy(dict(patch))
+        # Where profile files live is deployment, not something the API may change.
+        cleaned.pop("profiles_dir", None)
         ma2 = cleaned.get("ma2")
         if ma2 is not None and not isinstance(ma2, dict):
             raise ValueError("ma2 muss eine Tabelle sein")
