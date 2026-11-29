@@ -84,8 +84,8 @@ async def get_state(request: web.Request) -> web.Response:
             "signals": status["signals"],
             "graphs": {
                 gid: {
-                    "active": status["graphs"][gid]["active"],
-                    "fault": status["graphs"][gid]["fault"],
+                    "active": runtime.graphs[gid].enabled and runtime.graphs[gid].fault is None,
+                    "fault": runtime.graphs[gid].fault,
                     "nodes": nodes[gid],
                 }
                 for gid in ids

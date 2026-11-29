@@ -252,6 +252,24 @@ def _check_led_notes(config: "AppConfig", compiled: Mapping[str, CompiledGraph])
         owners[key] = where
 
 
+def validate_config_shadow(
+    config: "AppConfig",
+) -> tuple[dict[str, CompiledGraph], dict[str, CompiledGraph]]:
+    """``validate_config`` plus the graph that is only watched: ``(executed, shadow)``.
+
+    While the standard scenarios are "on" the built-in implementation does the
+    work of the standard graph; the runtime still evaluates it, without any
+    effect, so the editor can show what a key press does.
+    """
+
+    compiled = compile_active(config)
+    _check_status_names(config, compiled)
+    _check_led_notes(config, compiled)
+    executed = {gid: graph for gid, graph in compiled.items() if gid != STANDARD_ID}
+    shadow = {gid: graph for gid, graph in compiled.items() if gid == STANDARD_ID}
+    return executed, shadow
+
+
 def validate_config(config: "AppConfig") -> dict[str, CompiledGraph]:
     """The cross check used by ``parse_config``; returns the graphs the runtime executes.
 
@@ -261,7 +279,4 @@ def validate_config(config: "AppConfig") -> dict[str, CompiledGraph]:
     graph (``standard_banks``) is executed as a graph of its own.
     """
 
-    compiled = compile_active(config)
-    _check_status_names(config, compiled)
-    _check_led_notes(config, compiled)
-    return {gid: graph for gid, graph in compiled.items() if gid != STANDARD_ID}
+    return validate_config_shadow(config)[0]
