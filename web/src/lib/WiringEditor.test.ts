@@ -53,6 +53,61 @@ describe('canvas', () => {
     expect(node('delay').querySelector('.device-band')).toBeNull();
   });
 
+  it('filters the canvas and the list by device, keeps nodes without a device', async () => {
+    const other: DeviceEntry = {
+      ...midicraft,
+      name: 'faderbox',
+      controls: {
+        ...midicraft.controls,
+        inventory: [{ id: 'fb_fader_1', kind: 'fader', label: 'Fader 1' }],
+        logical: ['fb_fader_1'],
+      },
+    };
+    await open(
+      {
+        title: 'Zwei Geräte',
+        nodes: {
+          key: { type: 'input.control', control: 'mc_click_1', x: 0, y: 0 },
+          fader: { type: 'input.control', control: 'fb_fader_1', x: 0, y: 160 },
+          delay: { type: 'state.delay', on_ms: 5, x: 300, y: 0 },
+        },
+        wires: { 'delay.in': 'key.held' },
+      },
+      [midicraft, other],
+    );
+
+    const filter = await screen.findByTestId('wiring-device-filter');
+    expect(within(filter).getByRole('option', { name: 'Alle Geräte' })).toBeTruthy();
+    expect(within(filter).getByRole('option', { name: 'midicraft' })).toBeTruthy();
+    expect(within(filter).getByRole('option', { name: 'faderbox' })).toBeTruthy();
+
+    expect(node('key')).toBeTruthy();
+    expect(node('fader')).toBeTruthy();
+    expect(node('delay')).toBeTruthy();
+
+    await fireEvent.change(filter, { target: { value: 'midicraft' } });
+    expect(node('key')).toBeTruthy();
+    expect(screen.queryByTestId('node-fader')).toBeNull();
+    expect(node('delay')).toBeTruthy();
+    expect(screen.getByTestId('wire-delay.in')).toBeTruthy();
+
+    await fireEvent.change(filter, { target: { value: 'faderbox' } });
+    expect(screen.queryByTestId('node-key')).toBeNull();
+    expect(node('fader')).toBeTruthy();
+    expect(node('delay')).toBeTruthy();
+    expect(screen.queryByTestId('wire-delay.in')).toBeNull();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Liste' }));
+    expect(screen.getByTestId('list-node-fader')).toBeTruthy();
+    expect(screen.queryByTestId('list-node-key')).toBeNull();
+    expect(screen.getByTestId('list-node-delay')).toBeTruthy();
+
+    await fireEvent.change(filter, { target: { value: '' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Fläche' }));
+    expect(node('key')).toBeTruthy();
+    expect(node('fader')).toBeTruthy();
+  });
+
   it('arranges all nodes in one undoable step', async () => {
     const { configStore } = await open();
     await fireEvent.click(screen.getByRole('button', { name: 'Anordnen' }));

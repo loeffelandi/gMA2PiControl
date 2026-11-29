@@ -93,6 +93,8 @@ export class GraphEditor {
   notice = $state<string | null>(null);
   pendingReplace = $state.raw<PendingReplace | null>(null);
   clip = $state.raw<Clip | null>(null);
+  /** Empty = all devices; otherwise only that device's nodes (plus nodes without a device). */
+  deviceFilter = $state('');
 
   constructor(options: EditorOptions) {
     this.options = options;
@@ -138,6 +140,23 @@ export class GraphEditor {
     const catalog = this.options.catalog();
     return this.shown && catalog ? placeNodes(this.shown, catalog) : [];
   });
+
+  /** Devices named by at least one node of this graph (for the filter control). */
+  deviceOptions = $derived.by((): string[] => {
+    const names = new Set<string>();
+    if (!this.model) return this.deviceFilter ? [this.deviceFilter] : [];
+    for (const id of Object.keys(this.model.nodes)) {
+      const tag = this.deviceOf(id);
+      if (tag) names.add(tag.name);
+    }
+    if (this.deviceFilter) names.add(this.deviceFilter);
+    return [...names].sort();
+  });
+
+  /** Placed nodes that pass the active device filter. */
+  filteredPlaced = $derived.by((): PlacedNode[] =>
+    this.placed.filter((node) => this.passesDeviceFilter(node.id)),
+  );
 
   /** Required inputs without a wire. */
   missing = $derived.by(() => {
@@ -502,8 +521,25 @@ export class GraphEditor {
     return node ? deviceOf(node.params, this.options.devices?.() ?? null) : null;
   }
 
+  /**
+   * Whether a node belongs in the current view. With a device filter, nodes of
+   * other devices are hidden; nodes without a device stay (shared logic).
+   */
+  passesDeviceFilter(id: string): boolean {
+    if (!this.deviceFilter) return true;
+    const tag = this.deviceOf(id);
+    return tag === null || tag.name === this.deviceFilter;
+  }
+
+  /** Apply a device filter and frame the remaining nodes. */
+  setDeviceFilter(name: string): void {
+    this.deviceFilter = name;
+    this.fit();
+  }
+
   fit(): void {
-    this.view = fitView(boundsOf(this.placed), this.size);
+    const nodes = this.filteredPlaced.length ? this.filteredPlaced : this.placed;
+    this.view = fitView(boundsOf(nodes), this.size);
   }
 
   centerOn(id: string): void {
@@ -517,12 +553,13 @@ export class GraphEditor {
     };
   }
 
-  /** Nodes whose id, type label or parameters mention `text`. */
+  /** Nodes whose id, type label or parameters mention `text` (within the device filter). */
   find(text: string): string[] {
     const needle = text.trim().toLowerCase();
     if (!needle || !this.model) return [];
     return Object.entries(this.model.nodes)
       .filter(([id, node]) => {
+        if (!this.passesDeviceFilter(id)) return false;
         const type = this.types.get(node.type);
         const hay = `${id} ${type?.label ?? node.type} ${node.type} ${JSON.stringify(node.params)}`;
         return hay.toLowerCase().includes(needle);

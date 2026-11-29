@@ -8,8 +8,16 @@
 
   let { editor }: Props = $props();
 
-  const nodes = $derived(Object.entries(editor.model?.nodes ?? {}));
-  const wires = $derived(Object.entries(editor.model?.wires ?? {}));
+  const nodes = $derived(
+    Object.entries(editor.model?.nodes ?? {}).filter(([id]) => editor.passesDeviceFilter(id)),
+  );
+  const wires = $derived(
+    Object.entries(editor.model?.wires ?? {}).filter(([target, source]) => {
+      const to = target.slice(0, target.indexOf('.'));
+      const from = source.slice(0, source.indexOf('.'));
+      return editor.passesDeviceFilter(to) && editor.passesDeviceFilter(from);
+    }),
+  );
 
   function label(type: string): string {
     return editor.types.get(type)?.label ?? type;
