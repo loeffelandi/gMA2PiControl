@@ -1,0 +1,559 @@
+{
+  "description": "Cases shared by tests/test_mcp_assignment.py (ma2pi/mcp/assignment) and web/src/lib/assignment.test.ts (assignment.ts). Each case gives a config, a scope, a control and the expected resolution (`resolve`), the expected patch of an assignment (`assign`) and/or of removing the entry (`clear`). `after` is the resolution of the control after the patch is applied as RFC 7386 merge patch (default scope: the case scope). Assignments and scopes use the TypeScript spelling.",
+  "device": "midicraft-enc",
+  "cases": [
+    {
+      "name": "empty config resolves to none/default",
+      "config": {"mapping": {}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {"assignment": {"kind": "none"}, "source": "default", "offset": 0, "conflict": null}
+    },
+    {
+      "name": "hardkey in the global layer",
+      "config": {"mapping": {}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "key", "hardkey": "PAUSE"},
+        "patch": {"mapping": {
+          "keys": {"btn_a": {"hardkey": "PAUSE", "command": null, "screen_mode": null, "encoder_press": null, "screen": null}},
+          "playbacks": {"btn_a": null}
+        }},
+        "after": {"assignment": {"kind": "key", "hardkey": "PAUSE"}, "source": "explicit-global", "offset": 0}
+      }
+    },
+    {
+      "name": "global key replaces a modifier of the control",
+      "config": {"mapping": {"modifiers": {"btn_a": {"hardkey": "SHIFT"}}}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {"assignment": {"kind": "modifier", "hardkey": "SHIFT"}, "source": "explicit-global", "offset": 0, "conflict": null},
+      "assign": {
+        "assignment": {"kind": "key", "hardkey": "PAUSE"},
+        "patch": {"mapping": {
+          "keys": {"btn_a": {"hardkey": "PAUSE", "command": null, "screen_mode": null, "encoder_press": null, "screen": null}},
+          "playbacks": {"btn_a": null},
+          "modifiers": {"btn_a": null}
+        }},
+        "after": {"assignment": {"kind": "key", "hardkey": "PAUSE"}, "source": "explicit-global", "offset": 0}
+      }
+    },
+    {
+      "name": "bank key overrides the global key and leaves it in place",
+      "config": {"mapping": {"keys": {"btn_a": {"hardkey": "PAUSE"}}, "device_banks": {"midicraft-enc": {"bank_size": 5}}}},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {"assignment": {"kind": "key", "hardkey": "PAUSE"}, "source": "inherited-global", "offset": 0, "conflict": null},
+      "assign": {
+        "assignment": {"kind": "key", "command": "Go+ Sequence 1"},
+        "patch": {"mapping": {"device_banks": {"midicraft-enc": {"2": {
+          "keys": {"btn_a": {"hardkey": null, "command": "Go+ Sequence 1", "screen_mode": null, "encoder_press": null, "screen": null}},
+          "playbacks": {"btn_a": null}
+        }}}}},
+        "after": {"assignment": {"kind": "key", "command": "Go+ Sequence 1"}, "source": "explicit-layer", "offset": 0}
+      }
+    },
+    {
+      "name": "switching the action leaves no old fields: hardkey to screen mode",
+      "config": {"mapping": {"keys": {"btn_a": {"hardkey": "PAUSE"}}}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "key", "screenMode": true},
+        "patch": {"mapping": {
+          "keys": {"btn_a": {"hardkey": null, "command": null, "screen_mode": true, "encoder_press": null, "screen": null}},
+          "playbacks": {"btn_a": null}
+        }},
+        "after": {"assignment": {"kind": "key", "screenMode": true}, "source": "explicit-global", "offset": 0}
+      }
+    },
+    {
+      "name": "switching the action: screen and encoder press",
+      "config": {"mapping": {"keys": {"btn_a": {"command": "Go+"}}}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "key", "screen": 3},
+        "patch": {"mapping": {
+          "keys": {"btn_a": {"hardkey": null, "command": null, "screen_mode": null, "encoder_press": null, "screen": 3}},
+          "playbacks": {"btn_a": null}
+        }},
+        "after": {"assignment": {"kind": "key", "screen": 3}, "source": "explicit-global", "offset": 0}
+      }
+    },
+    {
+      "name": "encoder press key",
+      "config": {"mapping": {}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "key", "encoderPress": 2},
+        "patch": {"mapping": {
+          "keys": {"btn_a": {"hardkey": null, "command": null, "screen_mode": null, "encoder_press": 2, "screen": null}},
+          "playbacks": {"btn_a": null}
+        }},
+        "after": {"assignment": {"kind": "key", "encoderPress": 2}, "source": "explicit-global", "offset": 0}
+      }
+    },
+    {
+      "name": "executor inherited into bank 3 gets the bank offset",
+      "config": {"mapping": {"playbacks": {"btn_a": {"page": 1, "executor": 1, "kind": "button", "button": 1}}, "device_banks": {"midicraft-enc": {"bank_size": 5}}}},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 3},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {
+        "assignment": {"kind": "playback", "page": 1, "executor": 11, "target": "button", "button": 1, "accelerated": false, "transport": null},
+        "source": "inherited-offset", "offset": 10, "conflict": null
+      }
+    },
+    {
+      "name": "bank 1 has no offset",
+      "config": {"mapping": {"playbacks": {"btn_a": {"page": 1, "executor": 4, "kind": "button", "button": 2}}, "device_banks": {"midicraft-enc": {"bank_size": 5}}}},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 1},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {
+        "assignment": {"kind": "playback", "page": 1, "executor": 4, "target": "button", "button": 2, "accelerated": false, "transport": null},
+        "source": "inherited-global", "offset": 0, "conflict": null
+      }
+    },
+    {
+      "name": "a bank with an MA page has no offset",
+      "config": {"mapping": {"playbacks": {"btn_a": {"page": 1, "executor": 1, "kind": "button", "button": 1}}, "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {"ma_page": 3}}}}},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {
+        "assignment": {"kind": "playback", "page": 1, "executor": 1, "target": "button", "button": 1, "accelerated": false, "transport": null},
+        "source": "inherited-global", "offset": 0, "conflict": null
+      }
+    },
+    {
+      "name": "no device_banks entry: no offset in any bank",
+      "config": {"mapping": {"playbacks": {"btn_a": {"page": 1, "executor": 1, "kind": "button", "button": 1}}}},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 4},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {
+        "assignment": {"kind": "playback", "page": 1, "executor": 1, "target": "button", "button": 1, "accelerated": false, "transport": null},
+        "source": "inherited-global", "offset": 0, "conflict": null
+      }
+    },
+    {
+      "name": "bank entry with its own executor takes no offset",
+      "config": {"mapping": {
+        "playbacks": {"btn_a": {"page": 2, "executor": 1, "kind": "button", "button": 1}},
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {"playbacks": {"btn_a": {"executor": 7}}}}}
+      }},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {
+        "assignment": {"kind": "playback", "page": 2, "executor": 7, "target": "button", "button": 1, "accelerated": false, "transport": null},
+        "source": "explicit-layer", "offset": 0, "conflict": null
+      }
+    },
+    {
+      "name": "playback in a bank writes only the bank layer",
+      "config": {"mapping": {"playbacks": {"btn_a": {"page": 1, "executor": 1, "kind": "button", "button": 1}}, "device_banks": {"midicraft-enc": {"bank_size": 5}}}},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "playback", "page": 1, "executor": 7, "target": "button", "button": 2},
+        "patch": {"mapping": {"device_banks": {"midicraft-enc": {"2": {
+          "keys": {"btn_a": null},
+          "playbacks": {"btn_a": {"page": 1, "executor": 7, "kind": "button", "button": 2, "accelerated": null, "transport": null}}
+        }}}}},
+        "after": {
+          "assignment": {"kind": "playback", "page": 1, "executor": 7, "target": "button", "button": 2, "accelerated": false, "transport": null},
+          "source": "explicit-layer", "offset": 0
+        }
+      }
+    },
+    {
+      "name": "global button target with midi transport and current page",
+      "config": {"mapping": {"keys": {"btn_a": {"hardkey": "PAUSE"}}}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "playback", "page": "current", "executor": 3, "target": "button", "button": 1, "transport": "midi"},
+        "patch": {"mapping": {
+          "keys": {"btn_a": null},
+          "playbacks": {"btn_a": {"page": "current", "executor": 3, "kind": "button", "button": 1, "accelerated": null, "transport": "midi"}}
+        }},
+        "after": {
+          "assignment": {"kind": "playback", "page": "current", "executor": 3, "target": "button", "button": 1, "accelerated": false, "transport": "midi"},
+          "source": "explicit-global", "offset": 0
+        }
+      }
+    },
+    {
+      "name": "fader target drops button and midi transport; accelerated only on absolute encoders",
+      "config": {"mapping": {}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "enc_abs", "kind": "encoder", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "playback", "page": 1, "executor": 2, "target": "fader", "accelerated": true, "transport": "midi"},
+        "patch": {"mapping": {
+          "keys": {"enc_abs": null},
+          "playbacks": {"enc_abs": {"page": 1, "executor": 2, "kind": "fader", "button": null, "accelerated": true, "transport": null}}
+        }},
+        "after": {
+          "assignment": {"kind": "playback", "page": 1, "executor": 2, "target": "fader", "button": 1, "accelerated": true, "transport": null},
+          "source": "explicit-global", "offset": 0
+        }
+      }
+    },
+    {
+      "name": "fader on a poti stays without accelerated",
+      "config": {"mapping": {}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "fader_1", "kind": "fader", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "playback", "page": 1, "executor": 2, "target": "fader", "accelerated": true},
+        "patch": {"mapping": {
+          "keys": {"fader_1": null},
+          "playbacks": {"fader_1": {"page": 1, "executor": 2, "kind": "fader", "button": null, "accelerated": null, "transport": null}}
+        }}
+      }
+    },
+    {
+      "name": "a bank fader does not inherit a global midi transport",
+      "config": {"mapping": {"playbacks": {"fader_1": {"page": 1, "executor": 1, "kind": "fader", "transport": "midi"}}, "device_banks": {"midicraft-enc": {"bank_size": 5}}}},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2},
+      "ref": {"control": "fader_1", "kind": "fader", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "playback", "page": 1, "executor": 4, "target": "fader"},
+        "patch": {"mapping": {"device_banks": {"midicraft-enc": {"2": {
+          "keys": {"fader_1": null},
+          "playbacks": {"fader_1": {"page": 1, "executor": 4, "kind": "fader", "button": null, "accelerated": null, "transport": "web"}}
+        }}}}}
+      }
+    },
+    {
+      "name": "encoder with slot and screen encoder in the global layer",
+      "config": {"mapping": {"encoders": [{"id": 2, "attribute": "Pan"}]}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "enc_1", "kind": "relative-encoder", "encoderId": 1, "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "encoder", "slot": 3, "screenEncoder": 6},
+        "patch": {"mapping": {
+          "encoders": [{"id": 1, "slot": 3}, {"id": 2, "attribute": "Pan"}],
+          "screen_encoders": {"3": 6}
+        }},
+        "after": {"assignment": {"kind": "encoder", "slot": 3, "attribute": null, "screenEncoder": 6}, "source": "explicit-global", "offset": 0}
+      }
+    },
+    {
+      "name": "encoder switched to an attribute drops the old screen encoder",
+      "config": {"mapping": {"encoders": [{"id": 1, "slot": 3}], "screen_encoders": {"3": 6}}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "enc_1", "kind": "relative-encoder", "encoderId": 1, "bankSize": 5},
+      "resolve": {"assignment": {"kind": "encoder", "slot": 3, "attribute": null, "screenEncoder": 6}, "source": "explicit-global", "offset": 0, "conflict": null},
+      "assign": {
+        "assignment": {"kind": "encoder", "attribute": "Pan"},
+        "patch": {"mapping": {"encoders": [{"id": 1, "attribute": "Pan"}], "screen_encoders": {"3": null}}},
+        "after": {"assignment": {"kind": "encoder", "slot": null, "attribute": "Pan", "screenEncoder": null}, "source": "explicit-global", "offset": 0}
+      }
+    },
+    {
+      "name": "encoder moved to another slot moves the screen encoder entry",
+      "config": {"mapping": {"encoders": [{"id": 1, "slot": 3}], "screen_encoders": {"3": 6}}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "enc_1", "kind": "relative-encoder", "encoderId": 1, "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "encoder", "slot": 2, "screenEncoder": 7},
+        "patch": {"mapping": {"encoders": [{"id": 1, "slot": 2}], "screen_encoders": {"2": 7, "3": null}}},
+        "after": {"assignment": {"kind": "encoder", "slot": 2, "attribute": null, "screenEncoder": 7}, "source": "explicit-global", "offset": 0}
+      }
+    },
+    {
+      "name": "screen encoder 0 removes the entry of the slot",
+      "config": {"mapping": {"encoders": [{"id": 1, "slot": 3}], "screen_encoders": {"3": 6}}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "enc_1", "kind": "relative-encoder", "encoderId": 1, "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "encoder", "slot": 3, "screenEncoder": 0},
+        "patch": {"mapping": {"encoders": [{"id": 1, "slot": 3}], "screen_encoders": {"3": null}}},
+        "after": {"assignment": {"kind": "encoder", "slot": 3, "attribute": null, "screenEncoder": null}, "source": "explicit-global", "offset": 0}
+      }
+    },
+    {
+      "name": "encoder in a bank replaces only the layer list and sorts by id",
+      "config": {"mapping": {
+        "encoders": [{"id": 1, "slot": 1}],
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {"encoders": [{"id": 2, "slot": 2}]}}}
+      }},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2},
+      "ref": {"control": "enc_1", "kind": "relative-encoder", "encoderId": 1, "bankSize": 5},
+      "resolve": {"assignment": {"kind": "encoder", "slot": 1, "attribute": null, "screenEncoder": null}, "source": "inherited-global", "offset": 0, "conflict": null},
+      "assign": {
+        "assignment": {"kind": "encoder", "slot": 4},
+        "patch": {"mapping": {"device_banks": {"midicraft-enc": {"2": {"encoders": [{"id": 1, "slot": 4}, {"id": 2, "slot": 2}]}}}}},
+        "after": {"assignment": {"kind": "encoder", "slot": 4, "attribute": null, "screenEncoder": null}, "source": "explicit-layer", "offset": 0}
+      }
+    },
+    {
+      "name": "encoder assignment on a control without encoder id is rejected",
+      "config": {"mapping": {}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {"assignment": {"kind": "encoder", "slot": 1}, "error": {"field": "control"}}
+    },
+    {
+      "name": "modifier replaces key and playback",
+      "config": {"mapping": {"keys": {"btn_a": {"hardkey": "PAUSE"}}, "playbacks": {"btn_a": {"page": 1, "executor": 1, "kind": "button", "button": 1}}}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "modifier", "hardkey": "SHIFT"},
+        "patch": {"mapping": {
+          "modifiers": {"btn_a": {"hardkey": "SHIFT", "local": null}},
+          "keys": {"btn_a": null},
+          "playbacks": {"btn_a": null}
+        }},
+        "after": {"assignment": {"kind": "modifier", "hardkey": "SHIFT"}, "source": "explicit-global", "offset": 0}
+      }
+    },
+    {
+      "name": "local modifier",
+      "config": {"mapping": {}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "modifier", "local": true},
+        "patch": {"mapping": {
+          "modifiers": {"btn_a": {"local": true, "hardkey": null}},
+          "keys": {"btn_a": null},
+          "playbacks": {"btn_a": null}
+        }},
+        "after": {"assignment": {"kind": "modifier", "local": true}, "source": "explicit-global", "offset": 0}
+      }
+    },
+    {
+      "name": "invalid hardkey names the field",
+      "config": {"mapping": {}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {"assignment": {"kind": "key", "hardkey": "  "}, "error": {"field": "hardkey"}}
+    },
+    {
+      "name": "invalid executor names the field",
+      "config": {"mapping": {}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {"assignment": {"kind": "playback", "page": 1, "executor": 0, "target": "button", "button": 1}, "error": {"field": "executor"}}
+    },
+    {
+      "name": "clear the global entry",
+      "config": {"mapping": {"keys": {"btn_a": {"hardkey": "PAUSE"}}}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "clear": {
+        "patch": {"mapping": {"keys": {"btn_a": null}, "playbacks": {"btn_a": null}}},
+        "after": {"assignment": {"kind": "none"}, "source": "default", "offset": 0}
+      }
+    },
+    {
+      "name": "clear the global entry keeps the override of another bank",
+      "config": {"mapping": {
+        "keys": {"btn_a": {"hardkey": "PAUSE"}},
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {"keys": {"btn_a": {"hardkey": "STOP"}}}}}
+      }},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "clear": {
+        "patch": {"mapping": {"keys": {"btn_a": null}, "playbacks": {"btn_a": null}}},
+        "after": {"scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2}, "assignment": {"kind": "key", "hardkey": "STOP"}, "source": "explicit-layer", "offset": 0}
+      }
+    },
+    {
+      "name": "clear a global entry with a modifier removes the modifier too",
+      "config": {"mapping": {"modifiers": {"btn_a": {"hardkey": "SHIFT"}}, "keys": {"btn_a": {"hardkey": "PAUSE"}}}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "clear": {
+        "patch": {"mapping": {"keys": {"btn_a": null}, "playbacks": {"btn_a": null}, "modifiers": {"btn_a": null}}},
+        "after": {"assignment": {"kind": "none"}, "source": "default", "offset": 0}
+      }
+    },
+    {
+      "name": "clear a bank entry shows the inherited assignment again",
+      "config": {"mapping": {
+        "keys": {"btn_a": {"hardkey": "PAUSE"}},
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {"keys": {"btn_a": {"command": "Go+"}}}}}
+      }},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {"assignment": {"kind": "key", "command": "Go+"}, "source": "explicit-layer", "offset": 0, "conflict": null},
+      "clear": {
+        "patch": {"mapping": {"device_banks": {"midicraft-enc": {"2": {"keys": {"btn_a": null}, "playbacks": {"btn_a": null}}}}}},
+        "after": {"assignment": {"kind": "key", "hardkey": "PAUSE"}, "source": "inherited-global", "offset": 0}
+      }
+    },
+    {
+      "name": "clear a bank entry shows the inherited executor with offset again",
+      "config": {"mapping": {
+        "playbacks": {"btn_a": {"page": 1, "executor": 1, "kind": "button", "button": 1}},
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "3": {"playbacks": {"btn_a": {"executor": 20}}}}}
+      }},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 3},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "clear": {
+        "patch": {"mapping": {"device_banks": {"midicraft-enc": {"3": {"keys": {"btn_a": null}, "playbacks": {"btn_a": null}}}}}},
+        "after": {
+          "assignment": {"kind": "playback", "page": 1, "executor": 11, "target": "button", "button": 1, "accelerated": false, "transport": null},
+          "source": "inherited-offset", "offset": 10
+        }
+      }
+    },
+    {
+      "name": "clear the global encoder removes the orphaned screen encoder",
+      "config": {"mapping": {"encoders": [{"id": 1, "slot": 3}, {"id": 2, "slot": 4}], "screen_encoders": {"3": 6}}},
+      "scope": {"kind": "global"},
+      "ref": {"control": "enc_1", "kind": "relative-encoder", "encoderId": 1, "bankSize": 5},
+      "clear": {
+        "patch": {"mapping": {"encoders": [{"id": 2, "slot": 4}], "screen_encoders": {"3": null}}},
+        "after": {"assignment": {"kind": "none"}, "source": "default", "offset": 0}
+      }
+    },
+    {
+      "name": "clear the encoder entry of a bank keeps the other entries",
+      "config": {"mapping": {
+        "encoders": [{"id": 1, "slot": 1}],
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {"encoders": [{"id": 1, "slot": 4}, {"id": 2, "slot": 2}]}}}
+      }},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2},
+      "ref": {"control": "enc_1", "kind": "relative-encoder", "encoderId": 1, "bankSize": 5},
+      "clear": {
+        "patch": {"mapping": {"device_banks": {"midicraft-enc": {"2": {"encoders": [{"id": 2, "slot": 2}]}}}}},
+        "after": {"assignment": {"kind": "encoder", "slot": 1, "attribute": null, "screenEncoder": null}, "source": "inherited-global", "offset": 0}
+      }
+    },
+    {
+      "name": "global write with replace_override_in replaces the hiding bank entry",
+      "config": {"mapping": {
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {
+          "keys": {"btn_a": {"hardkey": "STOP"}},
+          "playbacks": {"btn_a": {"page": 1, "executor": 9, "kind": "button", "button": 1}}
+        }}}
+      }},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "key", "hardkey": "PAUSE"},
+        "replace_override_in": {"device": "midicraft-enc", "bank": 2},
+        "patch": {"mapping": {
+          "keys": {"btn_a": {"hardkey": "PAUSE", "command": null, "screen_mode": null, "encoder_press": null, "screen": null}},
+          "playbacks": {"btn_a": null},
+          "device_banks": {"midicraft-enc": {"2": {"keys": {"btn_a": null}, "playbacks": {"btn_a": null}}}}
+        }},
+        "after": {"scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2}, "assignment": {"kind": "key", "hardkey": "PAUSE"}, "source": "inherited-global", "offset": 0}
+      }
+    },
+    {
+      "name": "global write without replace_override_in stays hidden behind the bank entry",
+      "config": {"mapping": {
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {"keys": {"btn_a": {"hardkey": "STOP"}}}}}
+      }},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "key", "hardkey": "PAUSE"},
+        "patch": {"mapping": {
+          "keys": {"btn_a": {"hardkey": "PAUSE", "command": null, "screen_mode": null, "encoder_press": null, "screen": null}},
+          "playbacks": {"btn_a": null}
+        }},
+        "after": {"scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2}, "assignment": {"kind": "key", "hardkey": "STOP"}, "source": "explicit-layer", "offset": 0}
+      }
+    },
+    {
+      "name": "global encoder write replaces the encoder entry of a bank in view",
+      "config": {"mapping": {
+        "encoders": [{"id": 1, "slot": 1}],
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {"encoders": [{"id": 1, "slot": 4}, {"id": 2, "slot": 2}]}}}
+      }},
+      "scope": {"kind": "global"},
+      "ref": {"control": "enc_1", "kind": "relative-encoder", "encoderId": 1, "bankSize": 5},
+      "assign": {
+        "assignment": {"kind": "encoder", "slot": 2},
+        "replace_override_in": {"device": "midicraft-enc", "bank": 2},
+        "patch": {"mapping": {
+          "encoders": [{"id": 1, "slot": 2}],
+          "device_banks": {"midicraft-enc": {"2": {"encoders": [{"id": 2, "slot": 2}]}}}
+        }},
+        "after": {"scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2}, "assignment": {"kind": "encoder", "slot": 2, "attribute": null, "screenEncoder": null}, "source": "inherited-global", "offset": 0}
+      }
+    },
+    {
+      "name": "layer key beats the playback target",
+      "config": {"mapping": {
+        "playbacks": {"btn_a": {"page": 1, "executor": 1, "kind": "button", "button": 1}},
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {"keys": {"btn_a": {"hardkey": "STOP"}}}}}
+      }},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {"assignment": {"kind": "key", "hardkey": "STOP"}, "source": "explicit-layer", "offset": 0, "conflict": {"winner": "layer-key", "shadowed": ["playback"]}}
+    },
+    {
+      "name": "playback target beats the global key",
+      "config": {"mapping": {
+        "keys": {"btn_a": {"hardkey": "PAUSE"}},
+        "playbacks": {"btn_a": {"page": 1, "executor": 1, "kind": "button", "button": 1}}
+      }},
+      "scope": {"kind": "global"},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {
+        "assignment": {"kind": "playback", "page": 1, "executor": 1, "target": "button", "button": 1, "accelerated": false, "transport": null},
+        "source": "explicit-global", "offset": 0, "conflict": {"winner": "playback", "shadowed": ["key"]}
+      }
+    },
+    {
+      "name": "modifier beats the layer key",
+      "config": {"mapping": {
+        "modifiers": {"btn_a": {"hardkey": "SHIFT"}},
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {"keys": {"btn_a": {"hardkey": "STOP"}}}}}
+      }},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2},
+      "ref": {"control": "btn_a", "kind": "button", "bankSize": 5},
+      "resolve": {"assignment": {"kind": "modifier", "hardkey": "SHIFT"}, "source": "inherited-global", "offset": 0, "conflict": {"winner": "modifier", "shadowed": ["layer-key"]}}
+    },
+    {
+      "name": "value controls report no layer-key conflict and prefer the playback target",
+      "config": {"mapping": {
+        "playbacks": {"fader_1": {"page": 1, "executor": 3, "kind": "fader"}},
+        "device_banks": {"midicraft-enc": {"bank_size": 5, "2": {"keys": {"fader_1": {"hardkey": "STOP"}}}}}
+      }},
+      "scope": {"kind": "bank", "device": "midicraft-enc", "bank": 2},
+      "ref": {"control": "fader_1", "kind": "fader", "bankSize": 5},
+      "resolve": {
+        "assignment": {"kind": "playback", "page": 1, "executor": 8, "target": "fader", "button": 1, "accelerated": false, "transport": null},
+        "source": "inherited-offset", "offset": 5, "conflict": null
+      }
+    }
+  ],
+  "validation": [
+    {"name": "hardkey empty", "assignment": {"kind": "key", "hardkey": ""}, "field": "hardkey"},
+    {"name": "hardkey given", "assignment": {"kind": "key", "hardkey": "PAUSE"}, "field": null},
+    {"name": "command blank", "assignment": {"kind": "key", "command": "   "}, "field": "command"},
+    {"name": "command given", "assignment": {"kind": "key", "command": "Go+"}, "field": null},
+    {"name": "screen 0", "assignment": {"kind": "key", "screen": 0}, "field": "screen"},
+    {"name": "screen 2", "assignment": {"kind": "key", "screen": 2}, "field": null},
+    {"name": "encoder press 5", "assignment": {"kind": "key", "encoderPress": 5}, "field": "encoder_press"},
+    {"name": "encoder press 4", "assignment": {"kind": "key", "encoderPress": 4}, "field": null},
+    {"name": "screen mode", "assignment": {"kind": "key", "screenMode": true}, "field": null},
+    {"name": "page 0", "assignment": {"kind": "playback", "page": 0, "executor": 1, "target": "button", "button": 1}, "field": "page"},
+    {"name": "page current", "assignment": {"kind": "playback", "page": "current", "executor": 1, "target": "button", "button": 1}, "field": null},
+    {"name": "executor 0", "assignment": {"kind": "playback", "page": 1, "executor": 0, "target": "button", "button": 1}, "field": "executor"},
+    {"name": "executor fraction", "assignment": {"kind": "playback", "page": 1, "executor": 1.5, "target": "fader"}, "field": "executor"},
+    {"name": "button 4", "assignment": {"kind": "playback", "page": 1, "executor": 1, "target": "button", "button": 4}, "field": "button"},
+    {"name": "button default", "assignment": {"kind": "playback", "page": 1, "executor": 1, "target": "button"}, "field": null},
+    {"name": "fader ignores button", "assignment": {"kind": "playback", "page": 1, "executor": 1, "target": "fader", "button": 9}, "field": null},
+    {"name": "encoder without slot and attribute", "assignment": {"kind": "encoder"}, "field": "slot"},
+    {"name": "encoder attribute", "assignment": {"kind": "encoder", "attribute": "Pan"}, "field": null},
+    {"name": "encoder slot 0", "assignment": {"kind": "encoder", "slot": 0}, "field": "slot"},
+    {"name": "screen encoder 3", "assignment": {"kind": "encoder", "slot": 1, "screenEncoder": 3}, "field": "screen"},
+    {"name": "screen encoder 11", "assignment": {"kind": "encoder", "slot": 1, "screenEncoder": 11}, "field": "screen"},
+    {"name": "screen encoder 0", "assignment": {"kind": "encoder", "slot": 1, "screenEncoder": 0}, "field": null},
+    {"name": "screen encoder 10", "assignment": {"kind": "encoder", "slot": 1, "screenEncoder": 10}, "field": null},
+    {"name": "modifier without hardkey", "assignment": {"kind": "modifier"}, "field": "hardkey"},
+    {"name": "modifier local", "assignment": {"kind": "modifier", "local": true}, "field": null},
+    {"name": "none", "assignment": {"kind": "none"}, "field": null}
+  ]
+}

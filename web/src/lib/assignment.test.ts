@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import goldenRaw from '../../../tests/fixtures/assignment_golden.json?raw';
+import patchesRaw from '../../../tests/fixtures/assignment_patches.json?raw';
 
 import {
   AssignmentError,
@@ -15,6 +16,7 @@ import {
   mergePatches,
   rawGlobalExecutor,
   resolveAssignment,
+  validateAssignment,
   type AnyConfig,
   type Assignment,
   type ControlRef,
@@ -112,6 +114,98 @@ describe('golden fixtures shared with the daemon', () => {
           expect(flat).toEqual(query.key);
         }
       }
+    });
+  }
+});
+
+describe('patch fixtures shared with the MCP mapping tools', () => {
+  interface Expected {
+    scope?: Scope;
+    assignment: Assignment;
+    source: string;
+    offset: number;
+  }
+  interface PatchCase {
+    name: string;
+    config: AnyConfig;
+    scope: Scope;
+    ref: Omit<ControlRef, 'device'>;
+    resolve?: Expected & { conflict: AnyConfig | null };
+    assign?: {
+      assignment: Assignment;
+      replace_override_in?: { device: string; bank: number };
+      patch?: AnyConfig;
+      error?: { field: string };
+      after?: Expected;
+    };
+    clear?: { patch: AnyConfig; after?: Expected };
+  }
+  const fixture = JSON.parse(patchesRaw) as {
+    device: string;
+    cases: PatchCase[];
+    validation: { name: string; assignment: Assignment; field: string | null }[];
+  };
+
+  const controlOf = (entry: PatchCase): ControlRef => ({ ...entry.ref, device: fixture.device });
+
+  /** The resolution after the patch, in the scope the case asks for. */
+  function expectAfter(entry: PatchCase, patch: AnyConfig, after: Expected): void {
+    const resolved = resolveAssignment(
+      applyPatch(entry.config, patch),
+      after.scope ?? entry.scope,
+      controlOf(entry),
+    );
+    expect(resolved.assignment).toEqual(after.assignment);
+    expect(resolved.source).toBe(after.source);
+    expect(resolved.offset).toBe(after.offset);
+  }
+
+  for (const entry of fixture.cases) {
+    it(entry.name, () => {
+      const before = structuredClone(entry.config);
+      if (entry.resolve) {
+        const got = resolveAssignment(entry.config, entry.scope, controlOf(entry));
+        expect(got.assignment).toEqual(entry.resolve.assignment);
+        expect(got.source).toBe(entry.resolve.source);
+        expect(got.offset).toBe(entry.resolve.offset);
+        expect(got.conflict).toEqual(entry.resolve.conflict);
+      }
+      if (entry.assign) {
+        const spec = entry.assign;
+        const options = spec.replace_override_in
+          ? { replaceOverrideIn: spec.replace_override_in }
+          : {};
+        const build = (): AnyConfig =>
+          buildAssignPatch(entry.config, entry.scope, controlOf(entry), spec.assignment, options);
+        if (spec.error) {
+          expect(build).toThrow(AssignmentError);
+          try {
+            build();
+          } catch (error) {
+            expect((error as AssignmentError).field).toBe(spec.error.field);
+          }
+        } else {
+          const patch = build();
+          expect(patch).toEqual(spec.patch);
+          if (spec.after) expectAfter(entry, patch, spec.after);
+          expect(buildAssignPatch(entry.config, entry.scope, controlOf(entry), { kind: 'none' })).toEqual(
+            buildDeletePatch(entry.config, entry.scope, controlOf(entry)),
+          );
+        }
+      }
+      if (entry.clear) {
+        const patch = buildDeletePatch(entry.config, entry.scope, controlOf(entry));
+        expect(patch).toEqual(entry.clear.patch);
+        if (entry.clear.after) expectAfter(entry, patch, entry.clear.after);
+      }
+      expect(entry.config).toEqual(before);
+    });
+  }
+
+  for (const entry of fixture.validation) {
+    it(`validation: ${entry.name}`, () => {
+      const error = validateAssignment(entry.assignment);
+      expect(error ? error.field : null).toBe(entry.field);
     });
   }
 });
