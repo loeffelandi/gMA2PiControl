@@ -610,12 +610,20 @@
 </dialog>
 
 <style>
+  /*
+   * The dialog sits inside the page that opened it, so the page's global rules
+   * (`.mapping-page input { width: 100% }`, `.mapping-page button { margin-bottom }`,
+   * `.hint { grid-column: 2 }`, `.actions { grid-column: 1 / -1 }`) would reach in
+   * and give it a different layout per tab. Everything that could be inherited
+   * is set explicitly here; `grid-column: 1` is spelled out because the minifier
+   * drops `grid-column: auto` and with it the override.
+   */
   .assign-dialog {
     padding: 0;
     border: none;
     background: transparent;
     color: inherit;
-    max-width: min(26rem, calc(100vw - 2rem));
+    max-width: min(28rem, calc(100vw - 2rem));
     width: 100%;
   }
 
@@ -625,12 +633,18 @@
 
   .assign {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.6rem;
-    max-width: 26rem;
+    max-width: 28rem;
     padding: 0.8rem;
     background: var(--surface);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
+  }
+
+  .assign > :global(*) {
+    grid-column: 1;
+    min-width: 0;
   }
 
   h3 {
@@ -643,6 +657,7 @@
     display: grid;
     gap: 0.2rem;
     font-size: 0.8rem;
+    color: inherit;
   }
 
   .row {
@@ -652,12 +667,20 @@
 
   .row label {
     flex: 1;
+    min-width: 0;
   }
 
   .check {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 0.4rem;
+  }
+
+  .check input {
+    flex: none;
+    width: auto;
+    margin: 0;
   }
 
   .preview,
@@ -685,17 +708,28 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: 0.5rem;
+    margin: 0;
+  }
+
+  .actions button {
+    margin: 0;
+    padding: 0.35rem 0.6rem;
   }
 
   .actions .danger {
     margin-right: auto;
   }
 
-  input,
+  input:not([type='checkbox']),
   select {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
     padding: 0.3rem;
+    font: inherit;
     background: var(--surface-inset);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);

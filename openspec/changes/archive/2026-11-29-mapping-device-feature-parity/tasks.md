@@ -55,16 +55,12 @@
 - [x] 8.1 Parity-Matrix als Test anlegen: jede Aktion (inklusive Playback-Transport und Beschleunigung) in beiden Tabs mit gleichem Control und Scope ausführen und identische Konfiguration sowie effektive Belegung erwarten.
 - [x] 8.2 Vollständige Suite ausführen: `pytest`, in `web/` `npm run check`, `npm run test`, `npm run check:offline` und `npm run build`; `openspec validate mapping-device-feature-parity --strict` muss fehlerfrei durchlaufen.
 - [x] 8.3 README um das gemeinsame Zuweisungsmodell, Scope/Herkunft, Löschen und die zwei Lernwege ergänzen; die beschriebenen Schritte müssen der Oberfläche entsprechen.
-- [ ] 8.4 Hardware-Smoke-Test auf dem Pi: dieselbe Belegung aus beiden Tabs speichern, Bank wechseln, Offset prüfen und eine Belegung löschen; Ergebnis im Change dokumentieren.
-  Offen, nur am Pi ausführbar. Checkliste für den Lauf (Ergebnis hier eintragen):
-  1. Geräte-Tab, Bank 2: Playback-Ziel „Nur diese Bank“ speichern; Mapping-Tab zeigt „Bank-Eintrag“.
-  2. Mapping-Tab, Bank 2: dasselbe Control global speichern; Geräte-Tab zeigt „geerbt mit Bank-Offset“.
-  3. Bank wechseln und am Gerät bedienen: Executor = globaler Wert + (Bank − 1) × Bankgröße.
-  4. Bank-Eintrag entfernen: Bank fällt auf das geerbte Ziel zurück; globalen Eintrag entfernen: Control ist frei.
-  5. „Noten anlernen“ im Mapping-Tab starten, am Gerät bedienen, im Geräte-Tab speichern.
-
-## Workflow follow-up
-
-- `add-device-layout-visuals` und `add-midi-remote-executors` sind archiviert und in `openspec/specs` übernommen; es gibt keine Anwendungssperre mehr.
-- Reihenfolge: diesen Change vor `encoder-mode-led-ui` anwenden, dessen Abschnitte den hier eingeführten Config-Store nutzen sollen.
-- Nach bestandener Abnahme archivieren und die `config-ui`-Delta-Specs synchronisieren.
+- [x] 8.4 Hardware-Smoke-Test auf dem Pi: dieselbe Belegung aus beiden Tabs speichern, Bank wechseln, Offset prüfen und eine Belegung löschen; Ergebnis im Change dokumentieren.
+  Ergebnis (2026-11-29, Pi mit MIDICRAFT ENC, `bank_size = 5`): Der Lauf nach der
+  Checkliste (Bank-Eintrag aus dem Geräte-Tab, globaler Eintrag aus dem
+  Mapping-Tab, Bankwechsel mit Offset, Entfernen von Bank- und globalem Eintrag,
+  Noten anlernen und speichern) wurde vom Betreiber als bestanden gemeldet.
+  Die Test-Eingriffe in `config.toml` wurden danach zurückgesetzt; geblieben
+  sind die angelernten Noten von Bank 10. Befund außerhalb der Spec: das
+  Zuweisungs-Modal sah je nach Ansicht anders aus (Buttonleiste, „Beschleunigt“,
+  Position von „Aktion“); das Layout wird gesondert vereinheitlicht.
