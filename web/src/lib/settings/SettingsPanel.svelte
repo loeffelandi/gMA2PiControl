@@ -70,7 +70,7 @@
   const changeCount = $derived(form ? Object.keys(form.changes).length : 0);
   const unplaced = $derived.by(() => {
     const error = store.fieldError;
-    if (!schema || !error) return null;
+    if (!form?.failed || !schema || !error) return null;
     const spec = specForPath(schema, error.field);
     const shown = spec !== undefined && sections.some((section) => section.fields.includes(spec));
     return shown ? null : error;

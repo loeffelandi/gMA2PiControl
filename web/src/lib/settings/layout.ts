@@ -8,7 +8,7 @@
  */
 
 import type { ConfigSchema, FieldScope, FieldSpec } from '../api';
-import { concretePath, getPath } from './draft';
+import { concretePath } from './draft';
 
 interface GroupInfo {
   title: string;
@@ -53,13 +53,6 @@ export const GROUPS: Readonly<Record<string, GroupInfo>> = {
  */
 export const MANAGED_ELSEWHERE: Readonly<Record<string, string>> = {
   'web.pin_enabled': 'Erweitert → PIN-Sperre',
-};
-
-/** Tab each scope is edited in; `global` has its own shared place. */
-export const SCOPE_TABS: Readonly<Record<FieldScope, 'devices' | 'mapping' | 'general'>> = {
-  device: 'devices',
-  mapping: 'mapping',
-  global: 'general',
 };
 
 export function groupTitle(group: string): string {
@@ -235,10 +228,4 @@ export function conditionPath(schema: ConfigSchema, spec: FieldSpec, path: strin
     }
   }
   return null;
-}
-
-/** Current value at `path`, falling back to the catalog default. */
-export function valueOrDefault(config: unknown, schema: ConfigSchema, path: string): unknown {
-  const stored = getPath(config, path);
-  return stored !== undefined ? stored : specForPath(schema, path)?.default;
 }

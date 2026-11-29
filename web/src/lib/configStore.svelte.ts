@@ -213,6 +213,7 @@ export class ConfigStore {
       this.api.devices(),
     ]);
     this.config = snapshot.config as AnyConfig;
+    this.drafts.prune(this.config);
     this.generation = snapshot.generation;
     this.devices = devices;
     this.ensureSelection();
@@ -265,6 +266,7 @@ export class ConfigStore {
       const generation = (result as { generation?: unknown } | undefined)?.generation;
       if (next && typeof next === 'object') {
         this.config = next;
+        this.drafts.prune(next);
         if (typeof generation === 'number') this.generation = generation;
         await this.refreshDevices();
       } else {

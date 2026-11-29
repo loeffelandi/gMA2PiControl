@@ -37,6 +37,8 @@ export class SettingsForm {
   restartPending = $state<string[]>([]);
   /** Shown when a save was refused before it left the browser. */
   blocked = $state(false);
+  /** The last save of this form was refused by the daemon. */
+  failed = $state(false);
 
   private readonly options: FormOptions;
 
@@ -83,6 +85,7 @@ export class SettingsForm {
   set(path: string, value: unknown): void {
     this.restartPending = [];
     this.blocked = false;
+    this.failed = false;
     // Editing a field of a table marked for removal takes the removal back.
     let changes = this.changes;
     for (const key of Object.keys(changes)) {
@@ -144,6 +147,7 @@ export class SettingsForm {
   discard(): void {
     this.restartPending = [];
     this.blocked = false;
+    this.failed = false;
     this.store.drafts.discard(this.options.id);
     this.store.clearError();
   }
@@ -237,14 +241,7 @@ export class SettingsForm {
   /** Message of the daemon for exactly this field. */
   backendError(path: string): string | null {
     const error = this.store.fieldError;
-    return error && error.field === path ? error.message : null;
-  }
-
-  /** Rejection of the daemon that names a path of this form but no shown field. */
-  unplacedError(shown: ReadonlySet<string>): string | null {
-    const error = this.store.fieldError;
-    if (!error || shown.has(error.field)) return null;
-    return `${error.field}: ${error.message}`;
+    return this.failed && error && error.field === path ? error.message : null;
   }
 
   /** Changed paths the browser already knows will be refused. */
@@ -269,9 +266,11 @@ export class SettingsForm {
       return false;
     }
     this.blocked = false;
+    this.failed = false;
     try {
       await this.store.save(buildPatch(pending));
     } catch {
+      this.failed = true;
       return false; // the store keeps the message; the draft stays as typed
     }
     this.restartPending = Object.keys(pending).filter(

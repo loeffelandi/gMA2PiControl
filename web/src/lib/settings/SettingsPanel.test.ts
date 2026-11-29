@@ -199,6 +199,25 @@ describe('backend answers', () => {
     expect((await screen.findByTestId('unplaced-error')).textContent).toContain('mapping.screen_mode.momentary');
   });
 
+  it('ignores an error that stems from another writer, e.g. the assignment dialog', async () => {
+    const { store } = await mount();
+    store.fieldError = { field: 'led.brightness', message: 'aus dem Zuweisungsdialog' };
+    await fireEvent.input(input('led.screen_color'), { target: { value: '16' } });
+    expect(screen.queryByTestId('error-led.brightness')).toBeNull();
+    store.fieldError = { field: 'mapping.keys.x.hardkey', message: 'fremd' };
+    await waitFor(() => expect(screen.getByTestId('unsaved-test')).toBeTruthy());
+    expect(screen.queryByTestId('unplaced-error')).toBeNull();
+  });
+
+  it('forgets a draft that another save already made true', async () => {
+    const { store, daemon } = await mount();
+    await fireEvent.input(input('led.brightness'), { target: { value: '90' } });
+    expect(screen.getByTestId('unsaved-test')).toBeTruthy();
+    await store.save({ led: { brightness: 90 } });
+    await waitFor(() => expect(screen.queryByTestId('unsaved-test')).toBeNull());
+    expect(daemon.patches()).toEqual([{ led: { brightness: 90 } }]);
+  });
+
   it('reports a stale draft as a conflict and does not overwrite the newer config', async () => {
     const { daemon } = await mount();
     daemon.externalWrite({ led: { brightness: 50 } });
