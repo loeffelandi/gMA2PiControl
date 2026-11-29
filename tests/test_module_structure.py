@@ -48,6 +48,15 @@ EXPECTED_EXPORTS: dict[str, tuple[str, ...]] = {
     "RawIPv4", "Runner", "SubprocessRunner", "ValidationResult", "fallback_candidate",
     "mask_to_prefix", "prefix_to_mask", "split_terse", "target_url",
 ),
+    "ma2pi.feedback": (
+    "ASL_DEFAULT_COLORS", "AslEncoder", "DarkLed", "ExecutorFeedback", "ExecutorState",
+    "LedEncoder", "LedTarget", "MODE_BASE", "MidicraftEncoder", "NOTE_ON",
+    "OUTPUT_STALL_SECONDS", "PALETTE", "PALETTE_RGB", "PlaybackSnapshot", "RequestBlock",
+    "_belongs_to_block", "_block_key", "blocks_from_ranges", "build_dark_leds",
+    "build_feedback_targets", "encoder_for", "led_notes_by_bank", "led_owned_notes",
+    "led_velocity", "nearest_color", "palette_index", "parse_playbacks",
+    "resolve_playback_target", "response_page",
+),
     "ma2pi.ma2_client": (
     "BackpressureGuard", "ConnectionCheck", "ConnectionClosed", "DryRunTransport",
     "HandshakeError", "LoginError", "Ma2Client", "SendQueue", "TokenBucket",
@@ -73,7 +82,6 @@ ALLOWED_LARGE: dict[str, str] = {
         "dispatch); its tests poke the private state, so splitting it would only "
         "add indirection"
     ),
-    "feedback.py": "five responsibilities, split in phase 5",
     "midi_input.py": "rawmidi ioctl, parser and manager; cohesive, on the watch list",
     "mapping.py": "mapping engine; cohesive, on the watch list",
     "hid_input.py": "evdev backend; cohesive, on the watch list",
@@ -85,7 +93,7 @@ CONFIG_MAX_FUNCTION_LINES = 80
 CONFIG_ALLOWED_PREFIXES = ("ma2pi.config", "ma2pi.hardkeys", "ma2pi.palette")
 #: Function level imports of the runtime-bound cross checks (design D4).
 CONFIG_LAZY_IMPORTS = {
-    "ma2pi/config/checks.py": {"ma2pi.feedback", "ma2pi.midi_remote", "ma2pi.playback_targets"},
+    "ma2pi/config/checks.py": {"ma2pi.feedback.targets", "ma2pi.midi_remote", "ma2pi.playback_targets"},
 }
 
 

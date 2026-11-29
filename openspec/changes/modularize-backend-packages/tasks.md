@@ -157,11 +157,11 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
 
 ## 5. Phase 5: `ma2pi/feedback/` (`design.md` D10)
 
-- [ ] 5.1 Voraussetzung prüfen: `feedback.py` wird von keinem offenen Change mehr
+- [x] 5.1 Voraussetzung prüfen: `feedback.py` wird von keinem offenen Change mehr
   geändert (`encoder-mode-led-ui`, `add-device-activity-leds` darauf prüfen).
   Verifikation: `rg feedback openspec/changes/*/tasks.md` (ohne Archiv) zeigt
   keine offene Arbeit an `ma2pi/feedback.py`.
-- [ ] 5.2 Verschieben: `feedback.py` → Paket `ma2pi/feedback/` mit Fassade
+- [x] 5.2 Verschieben: `feedback.py` → Paket `ma2pi/feedback/` mit Fassade
   (`encoders`, `snapshot`, `targets`, `service`); alle bisherigen Namen
   (`PALETTE`, `build_feedback_targets`, `led_notes_by_bank`,
   `resolve_playback_target`, `parse_playbacks`, `ExecutorFeedback`, …) bleiben
@@ -170,7 +170,7 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
   Verifikation: `tests/test_feedback.py`, `tests/test_poller.py`,
   `tests/test_led_output.py`, `tests/test_playback.py` unverändert grün;
   Fassaden-Test erweitert.
-- [ ] 5.3 `config/checks.py` auf `feedback.targets` umstellen und `feedback.py`
+- [x] 5.3 `config/checks.py` auf `feedback.targets` umstellen und `feedback.py`
   aus `ALLOWED_LARGE` streichen. Verifikation: Strukturtest grün; kein Modul
   unter `ma2pi/feedback/` über 600 Z.
 

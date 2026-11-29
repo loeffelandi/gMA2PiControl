@@ -29,7 +29,7 @@ def check_led_note_owner(config: AppConfig) -> None:
         led.fine_note: "led.fine_note",
         led.nipple_note: "led.nipple_note",
     }
-    from ..feedback import build_feedback_targets
+    from ..feedback.targets import build_feedback_targets
 
     targets, _ = build_feedback_targets(config)
     for target in targets:
