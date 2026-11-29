@@ -24,13 +24,11 @@
     /** Selected controls in click order; never empty. */
     controls: ControlInfo[];
     tab?: 'control' | 'feedback';
-    /** Take one control out of the selection. */
-    onRemove?: (control: string) => void;
     /** Extra buttons next to the selection (re-learn). */
     actions?: Snippet;
   }
 
-  let { api, store, status, device, controls, tab = $bindable('control'), onRemove, actions }: Props =
+  let { api, store, status, device, controls, tab = $bindable('control'), actions }: Props =
     $props();
 
   let root: HTMLElement | null = null;
@@ -72,15 +70,6 @@
 >
   <header>
     <h3>{multi ? `${controls.length} Controls` : primary.id} · Bank {store.bank}</h3>
-    {#if multi}
-      <div class="chips" data-testid="selection-order">
-        {#each controls as control, index (control.id)}
-          <button type="button" onclick={() => onRemove?.(control.id)}>
-            {index + 1}. {control.id} ×
-          </button>
-        {/each}
-      </div>
-    {/if}
     {@render actions?.()}
   </header>
 
@@ -170,13 +159,6 @@
     margin: 0;
     font-size: 0.95rem;
     font-weight: 500;
-  }
-
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    font-size: 0.8rem;
   }
 
   .sentence {

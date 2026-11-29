@@ -31,6 +31,7 @@
 - [x] 4.6 Umschalter „Fläche / Liste“ je Gerät mit Layout; Liste mit Herkunft und „in dieser Bank nicht gebunden“. Test: Umschalten, Gerät ohne Layout ohne Umschalter, Auswahl aus Liste und Fläche erzeugt denselben Patch.
 - [x] 4.7 Eintrag „Ohne Gerät“ mit Anzahl in der Geräteliste; Liste verwaister Einträge aus `MappingPage` als Komponente, inklusive `mapping.screen_encoders`-Slots ohne Encoder. Test: Entfernen löscht den Eintrag, ohne verwaiste Einträge kein Listeneintrag.
 - [x] 4.8 `settings/layout.ts`: Gruppentitel, Gates und Platzierung aufräumen; Test, dass jedes nicht veraltete Katalogfeld genau einen Ort hat (Control, Feedback, Geräteeinstellungen, Standard-Szenarien, Erweitert).
+- [x] 4.9 Mehrfachauswahl per Checkbox (Listenzeile, Zellenecke, Kopf-Checkbox in der Liste) und Auswahlleiste mit Anzahl, Chips und „Auswahl leeren“; Hinweistext angepasst; Tests für Toggle-Reihenfolge, Entwurfsabfrage, Lernmodus-Bindung und Leiste.
 
 ## 5. Geräte-Tab: Lernmodus
 

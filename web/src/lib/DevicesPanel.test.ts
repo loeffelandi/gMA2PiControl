@@ -255,6 +255,155 @@ describe('selection', () => {
   });
 });
 
+const pick = (control: string): HTMLInputElement =>
+  screen.getByLabelText(`${control} mitnehmen`) as HTMLInputElement;
+const bar = () => screen.queryByTestId('selection-bar');
+
+describe('checkboxes and the selection bar', () => {
+  it('keeps plain clicks as single selection and shows no bar for an empty selection', async () => {
+    await open();
+    expect(bar()).toBeNull();
+    await click('k1');
+    await click('k2');
+    expect(selectedCells()).toEqual(['k2']);
+    expect(screen.getByTestId('selection-count').textContent).toBe('1 ausgewählt');
+    expect(screen.queryByTestId('selection-order')).toBeNull();
+  });
+
+  it('adds controls in click order with the checkboxes, also from an empty selection', async () => {
+    await open();
+    await fireEvent.click(pick('k3'));
+    expect(heading()).toBe('k3 · Bank 1');
+    await fireEvent.click(pick('k1'));
+    await fireEvent.click(pick('k2'));
+    expect(heading()).toBe('3 Controls · Bank 1');
+    expect(order()).toEqual(['1. k3 ×', '2. k1 ×', '3. k2 ×']);
+    expect(screen.getByTestId('selection-count').textContent).toBe('3 ausgewählt');
+    expect(selectedCells()).toEqual(['k1', 'k2', 'k3']);
+    expect(pick('k1').checked).toBe(true);
+    expect(pick('k4').checked).toBe(false);
+  });
+
+  it('does not select the cell a second time, and a plain click still replaces the picks', async () => {
+    await open();
+    await click('k1');
+    await fireEvent.click(pick('k2'));
+    expect(order()).toEqual(['1. k1 ×', '2. k2 ×']);
+    await click('k4');
+    expect(selectedCells()).toEqual(['k4']);
+    expect(pick('k2').checked).toBe(false);
+  });
+
+  it('takes a control out with its checkbox and with its chip', async () => {
+    await open();
+    await fireEvent.click(pick('k1'));
+    await fireEvent.click(pick('k2'));
+    await fireEvent.click(pick('k3'));
+    await fireEvent.click(pick('k2'));
+    expect(order()).toEqual(['1. k1 ×', '2. k3 ×']);
+    await fireEvent.click(within(screen.getByTestId('selection-order')).getByText('1. k1 ×'));
+    expect(selectedCells()).toEqual(['k3']);
+    expect(pick('k1').checked).toBe(false);
+  });
+
+  it('empties the selection with "Auswahl leeren"', async () => {
+    await open();
+    await fireEvent.click(pick('k1'));
+    await fireEvent.click(pick('k2'));
+    await fireEvent.click(screen.getByText('Auswahl leeren'));
+    expect(panel()).toBeNull();
+    expect(bar()).toBeNull();
+    expect(selectedCells()).toEqual([]);
+    expect(screen.getByTestId('panel-hint').textContent).toContain('Haken');
+  });
+
+  it('assigns the picked controls stepwise in click order', async () => {
+    const { daemon } = await open();
+    await fireEvent.click(pick('k2'));
+    await fireEvent.click(pick('k1'));
+    expect(heading()).toBe('2 Controls · Bank 1');
+    expect(screen.getByLabelText('Aktion')).toBeTruthy();
+    expect(daemon.patches()).toEqual([]);
+  });
+
+  it('asks about an unsaved draft before a toggle and keeps the box as it was', async () => {
+    await open();
+    await click('k3');
+    await fireEvent.change(screen.getByLabelText('Aktion'), { target: { value: 'command' } });
+    await fireEvent.input(screen.getByLabelText('Command'), { target: { value: 'Go+' } });
+
+    await fireEvent.click(pick('k1'));
+    expect(screen.getByTestId('confirm-switch')).toBeTruthy();
+    expect(heading()).toBe('k3 · Bank 1');
+    await waitFor(() => expect(pick('k1').checked).toBe(false));
+
+    await fireEvent.click(screen.getByText('Verwerfen und wechseln'));
+    expect(order()).toEqual(['1. k3 ×', '2. k1 ×']);
+    expect(pick('k1').checked).toBe(true);
+  });
+
+  it('asks before "Auswahl leeren" drops a draft', async () => {
+    await open();
+    await click('k3');
+    await fireEvent.change(screen.getByLabelText('Aktion'), { target: { value: 'command' } });
+    await fireEvent.input(screen.getByLabelText('Command'), { target: { value: 'Go+' } });
+    await fireEvent.click(screen.getByText('Auswahl leeren'));
+    expect(screen.getByTestId('confirm-switch')).toBeTruthy();
+    expect(heading()).toBe('k3 · Bank 1');
+    await fireEvent.click(screen.getByText('Verwerfen und wechseln'));
+    expect(panel()).toBeNull();
+  });
+});
+
+describe('checkboxes in the list', () => {
+  const row = (id: string) => document.querySelector(`tr[data-control="${id}"]`) as HTMLElement;
+  const all = () => screen.getByTestId('pick-all') as HTMLInputElement;
+
+  async function openList(): Promise<Opened> {
+    const opened = await open();
+    await fireEvent.click(screen.getByText('lister'));
+    await waitFor(() => expect(row('r1')).toBeTruthy());
+    return opened;
+  }
+
+  it('picks rows without the row click selecting them', async () => {
+    await openList();
+    await fireEvent.click(pick('r2'));
+    await fireEvent.click(pick('r1'));
+    expect(order()).toEqual(['1. r2 ×', '2. r1 ×']);
+    expect(row('r3').classList.contains('selected')).toBe(false);
+    // a click on the row itself replaces the picks
+    await fireEvent.click(row('r3'));
+    expect(heading()).toBe('r3 · Bank 1');
+    expect(pick('r1').checked).toBe(false);
+  });
+
+  it('a right-click or long press on the checkbox does not select the row', async () => {
+    await openList();
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
+    pick('r2').dispatchEvent(menu);
+    expect(panel()).toBeNull();
+    expect(row('r2').classList.contains('selected')).toBe(false);
+  });
+
+  it('the header checkbox picks all rows, keeps the click order and clears again', async () => {
+    await openList();
+    expect(all().checked).toBe(false);
+    await fireEvent.click(pick('r3'));
+    expect(all().checked).toBe(false);
+    expect(all().indeterminate).toBe(true);
+
+    await fireEvent.click(all());
+    await waitFor(() => expect(all().checked).toBe(true));
+    expect(order()).toEqual(['1. r3 ×', '2. r1 ×', '3. r2 ×']);
+    expect(all().indeterminate).toBe(false);
+
+    await fireEvent.click(all());
+    await waitFor(() => expect(panel()).toBeNull());
+    expect(all().checked).toBe(false);
+  });
+});
+
 describe('the panel', () => {
   it('says what an executor control does', async () => {
     await open();

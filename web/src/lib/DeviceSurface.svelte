@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+
   import type { DeviceLayout, LayoutCell } from './api';
   import AssignmentBadges from './AssignmentBadges.svelte';
   import { selectGesture, type SelectGestureOptions } from './selectGesture';
@@ -9,6 +11,8 @@
     /** Origin and conflict text per control, shown as badges. */
     markers?: Record<string, { source: string | null; conflict: string | null }>;
     selected?: string[];
+    /** Controls whose corner checkbox is ticked; the selection, without the highlight of a detected control. */
+    picked?: string[];
     activeControl?: string | null;
     activeKind?: string | null;
     /** A control the learn mode just recognised; it flashes once. */
@@ -16,6 +20,8 @@
     interactive?: boolean;
     /** A cell was chosen: click, Shift/Ctrl-click, right-click or long press. */
     onSelect?: SelectGestureOptions['onSelect'];
+    /** The cell's corner checkbox: add the control to the selection or take it out. */
+    onToggle?: (control: string) => void;
   }
 
   let {
@@ -23,12 +29,25 @@
     assignments = {},
     markers = {},
     selected = [],
+    picked,
     activeControl = null,
     activeKind = null,
     flashControl = null,
     interactive = true,
     onSelect,
+    onToggle,
   }: Props = $props();
+
+  const pickedIds = $derived(picked ?? selected);
+
+  function toggleCell(event: Event & { currentTarget: HTMLInputElement }, control: string): void {
+    const box = event.currentTarget;
+    onToggle?.(control);
+    // The selection decides; a change the page holds back must not leave the box flipped.
+    void tick().then(() => {
+      box.checked = pickedIds.includes(control);
+    });
+  }
 
   function hintFor(kind: string | null): string {
     if (kind === 'encoder' || kind === 'relative-encoder' || kind === 'poti') {
@@ -73,7 +92,8 @@
     white: '#f4f4f4',
   };
 
-  function styleFor(cell: LayoutCell): string {
+  /** Where the cell sits in the grid (on the slot that holds button and checkbox). */
+  function placementFor(cell: LayoutCell): string {
     const parts: string[] = [];
     if (cell.row !== null && cell.col !== null) {
       parts.push(`grid-row: ${cell.row} / span ${cell.row_span}`);
@@ -82,6 +102,12 @@
       parts.push(`grid-row: span ${cell.row_span}`);
       parts.push(`grid-column: span ${cell.col_span}`);
     }
+    return parts.join('; ');
+  }
+
+  /** The keycap colour of the cell's button. */
+  function colorFor(cell: LayoutCell): string {
+    const parts: string[] = [];
     if (cell.color && palette[cell.color]) {
       parts.push(`background: ${palette[cell.color]}`);
       parts.push(
@@ -136,43 +162,57 @@
 >
   {#each keyedCells as { key, cell } (key)}
     {@const assignment = showAssignment(cell)}
-    <button
-      type="button"
-      class={[
-        'cell',
-        {
-          selected: cell.control !== null && selected.includes(cell.control),
-          active: cell.control !== null && cell.control === activeControl,
-          flash: cell.control !== null && cell.control === flashControl,
-          static: cell.control === null,
-        },
-      ]}
-      disabled={cell.control === null}
-      data-control={cell.control ?? undefined}
-      style={styleFor(cell)}
-      {@attach selectGesture(() => ({
-        control: cell.control,
-        enabled: interactive,
-        onSelect: (control, how) => onSelect?.(control, how),
-      }))}
-    >
-      <span class="label">{cell.label}</span>
-      {#if assignment !== null}
-        <span class="assignment">{assignment}</span>
-      {/if}
-      {#if cell.control !== null && markers[cell.control]}
-        <span class="markers">
-          <AssignmentBadges
-            source={markers[cell.control].source}
-            conflict={markers[cell.control].conflict}
-            compact
+    <div class="slot" style={placementFor(cell)}>
+      <button
+        type="button"
+        class={[
+          'cell',
+          {
+            selected: cell.control !== null && selected.includes(cell.control),
+            active: cell.control !== null && cell.control === activeControl,
+            flash: cell.control !== null && cell.control === flashControl,
+            static: cell.control === null,
+          },
+        ]}
+        disabled={cell.control === null}
+        data-control={cell.control ?? undefined}
+        style={colorFor(cell)}
+        {@attach selectGesture(() => ({
+          control: cell.control,
+          enabled: interactive,
+          onSelect: (control, how) => onSelect?.(control, how),
+        }))}
+      >
+        <span class="label">{cell.label}</span>
+        {#if assignment !== null}
+          <span class="assignment">{assignment}</span>
+        {/if}
+        {#if cell.control !== null && markers[cell.control]}
+          <span class="markers">
+            <AssignmentBadges
+              source={markers[cell.control].source}
+              conflict={markers[cell.control].conflict}
+              compact
+            />
+          </span>
+        {/if}
+        {#if cell.control !== null && cell.control === activeControl}
+          <span class="active-hint">{hintFor(activeKind)}</span>
+        {/if}
+      </button>
+      {#if cell.control !== null && onToggle && cell.control !== activeControl}
+        {@const control = cell.control}
+        <label class="pick" data-testid="pick-cell">
+          <input
+            type="checkbox"
+            aria-label="{control} mitnehmen"
+            checked={pickedIds.includes(control)}
+            disabled={!interactive}
+            onchange={(event) => toggleCell(event, control)}
           />
-        </span>
+        </label>
       {/if}
-      {#if cell.control !== null && cell.control === activeControl}
-        <span class="active-hint">{hintFor(activeKind)}</span>
-      {/if}
-    </button>
+    </div>
   {/each}
 </div>
 
@@ -187,6 +227,13 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow-x: auto;
+  }
+
+  /* Holds the cell's button and its checkbox side by side: a button cannot contain one. */
+  .slot {
+    position: relative;
+    display: grid;
+    min-width: 0;
   }
 
   .cell {
@@ -205,6 +252,30 @@
     text-align: left;
     overflow-wrap: normal;
     word-break: normal;
+  }
+
+  /* The checkbox sits in the top right corner; the label's padding is the touch target. */
+  .pick {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    cursor: pointer;
+  }
+
+  .pick input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    cursor: inherit;
+  }
+
+  .slot:has(.pick) .label {
+    padding-right: 1.1rem;
   }
 
   .cell.static {

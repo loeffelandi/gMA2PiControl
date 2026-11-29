@@ -14,6 +14,7 @@
   import { LearnMode } from './learnMode.svelte';
   import LearnState from './LearnState.svelte';
   import OrphanEntries from './OrphanEntries.svelte';
+  import SelectionBar from './SelectionBar.svelte';
   import type { StatusStore } from './status';
 
   interface Props {
@@ -245,6 +246,30 @@
     guard(() => setSelection(next));
   }
 
+  /** The pick checkbox adds a control to the selection (or takes it out) in click order. */
+  function toggle(control: string): void {
+    // A note learned without a control waits for the field it belongs to.
+    if (mode.unknown) {
+      void mode.bind(control);
+      return;
+    }
+    const next = selection.includes(control)
+      ? selection.filter((entry) => entry !== control)
+      : [...selection, control];
+    guard(() => setSelection(next));
+  }
+
+  /** The list's header checkbox picks the given controls at once (none empties the selection). */
+  function pickAll(ids: string[]): void {
+    if (mode.unknown || sameList(ids, selection)) return;
+    guard(() => setSelection(ids));
+  }
+
+  function clearSelection(): void {
+    if (selection.length === 0) return;
+    guard(() => setSelection([]));
+  }
+
   /** The learn mode found a control (or bound a note to one): select it, open its panel. */
   function showLearned(control: string): void {
     cfg.clearDetectedControl();
@@ -398,11 +423,13 @@
             )}
             markers={Object.fromEntries(controls.map((item) => [item.id, cfg.markerFor(item)]))}
             selected={highlighted}
+            picked={selection}
             activeControl={activeLearn}
             activeKind={activeLearnKind}
             flashControl={mode.flash}
             interactive={!learningHere}
             onSelect={select}
+            onToggle={toggle}
           />
         {:else}
           <ControlList
@@ -413,6 +440,17 @@
             detectedControl={mode.flash ?? detectedHere}
             enabled={!learningHere}
             onSelect={select}
+            onToggle={toggle}
+            onPickAll={pickAll}
+          />
+        {/if}
+
+        {#if selection.length}
+          <SelectionBar
+            controls={selectedControls}
+            enabled={!learningHere}
+            onRemove={remove}
+            onClear={clearSelection}
           />
         {/if}
 
@@ -433,7 +471,6 @@
             status={store}
             {device}
             controls={selectedControls}
-            onRemove={remove}
           >
             {#snippet actions()}
               {#if selectedControls.length === 1 && device.backend === 'midi' && banks.length}
@@ -445,8 +482,9 @@
           </ControlPanel>
         {:else}
           <p class="muted panel-hint" data-testid="panel-hint">
-            Ein Klick auf ein Control zeigt hier seine Belegung. Shift- oder Strg-Klick wählt weitere in
-            Klick-Reihenfolge dazu; Rechtsklick oder langes Drücken wählt ebenfalls aus.
+            Ein Klick auf ein Control zeigt hier seine Belegung. Der Haken am Control nimmt es zur Auswahl
+            dazu (in Klick-Reihenfolge); Shift- oder Strg-Klick geht als Abkürzung. Rechtsklick oder langes
+            Drücken wählt ebenfalls aus.
           </p>
         {/if}
       {:else}

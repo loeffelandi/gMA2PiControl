@@ -29,8 +29,8 @@ describe('DeviceSurface', () => {
     });
 
     const pause = screen.getByText('Pause').closest('button')!;
-    expect(pause.getAttribute('style')).toContain('grid-column: 1 / span 2');
-    expect(pause.getAttribute('style')).toContain('grid-row: 1 / span 2');
+    expect(pause.parentElement?.getAttribute('style')).toContain('grid-column: 1 / span 2');
+    expect(pause.parentElement?.getAttribute('style')).toContain('grid-row: 1 / span 2');
     expect(pause.getAttribute('style')).toContain('rgb(126, 203, 138)');
     expect(screen.getByText('Exec 1 Fader')).toBeTruthy();
     expect(screen.getByText('GO')).toBeTruthy();
@@ -271,5 +271,52 @@ describe('DeviceSurface selection gestures', () => {
       vi.advanceTimersByTime(LONG_PRESS_MS * 2);
       expect(onSelect).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('DeviceSurface pick checkboxes', () => {
+  const box = (control: string) => screen.getByLabelText(`${control} mitnehmen`) as HTMLInputElement;
+
+  it('offers a checkbox only on cells that reference a control, outside the button', () => {
+    render(DeviceSurface, { props: { layout, onToggle: vi.fn() } });
+    expect(screen.getAllByTestId('pick-cell')).toHaveLength(2);
+    expect(screen.queryByLabelText('null mitnehmen')).toBeNull();
+    expect(box('fix').closest('button')).toBeNull();
+    // the button keeps the control id; the checkbox does not duplicate it
+    expect(document.querySelectorAll('[data-control="fix"]')).toHaveLength(1);
+  });
+
+  it('toggles without selecting the cell', async () => {
+    const onSelect = vi.fn();
+    const onToggle = vi.fn();
+    render(DeviceSurface, { props: { layout, onSelect, onToggle } });
+
+    await fireEvent.click(box('fix'));
+    expect(onToggle).toHaveBeenCalledWith('fix');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('shows the picked controls as checked', () => {
+    render(DeviceSurface, {
+      props: { layout, selected: ['fix', 'pause_big'], picked: ['pause_big'], onToggle: vi.fn() },
+    });
+    expect(box('pause_big').checked).toBe(true);
+    expect(box('fix').checked).toBe(false);
+  });
+
+  it('puts the box back when the page holds the change back', async () => {
+    render(DeviceSurface, { props: { layout, picked: [], onToggle: vi.fn() } });
+    await fireEvent.click(box('fix'));
+    await vi.waitFor(() => expect(box('fix').checked).toBe(false));
+  });
+
+  it('is disabled while the surface is not interactive', () => {
+    render(DeviceSurface, { props: { layout, interactive: false, onToggle: vi.fn() } });
+    expect(box('fix').disabled).toBe(true);
+  });
+
+  it('has no checkboxes without an onToggle handler', () => {
+    render(DeviceSurface, { props: { layout } });
+    expect(screen.queryAllByTestId('pick-cell')).toHaveLength(0);
   });
 });

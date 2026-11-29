@@ -210,6 +210,24 @@ describe('unknown note', () => {
     await waitFor(() => expect(daemon.api.startLearn).toHaveBeenCalledTimes(2));
   });
 
+  it('binds the note to the field whose checkbox is ticked', async () => {
+    const { daemon, push } = await setup();
+    await switchOn(daemon);
+    push('learn', unknownNote);
+    await screen.findByTestId('learn-unknown');
+
+    await fireEvent.click(screen.getByLabelText('mc_click_2 mitnehmen'));
+    await waitFor(() =>
+      expect(daemon.api.bindDeviceLearn).toHaveBeenCalledWith({
+        device: 'midicraft',
+        bank: 1,
+        control: 'mc_click_2',
+        channel: 2,
+        note: 37,
+      }),
+    );
+  });
+
   it('binds the note to the clicked field and saves at once', async () => {
     const { daemon, push } = await setup();
     await switchOn(daemon);

@@ -32,7 +32,7 @@ einem Knoten, gehört er auch dorthin, wo der Knoten zu sehen ist.
   - **„Einstellungen“ am Gerät** für Bänke und LED-Ausgabe.
   - **„Ohne Gerät“** als Eintrag in der Geräteliste für verwaiste Belegungen.
   - **Fläche / Liste** umschaltbar je Gerät.
-  - Mehrfachauswahl mit Shift- oder Strg-Klick.
+  - Mehrfachauswahl per Checkbox am Control (tablettauglich), Shift- oder Strg-Klick als Abkürzung, mit Auswahlleiste.
 - **Ein Schalter „Lernen“** statt „Anlernen“, „Taste erkennen“ und
   „Encoder erkennen“: Bedienen am Gerät markiert das Control und öffnet das
   Panel; eine unbekannte Note wird per Klick auf ein Feld gebunden und sofort

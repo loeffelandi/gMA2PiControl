@@ -1104,8 +1104,11 @@ only to the inventory or to a single bank can therefore be selected.
 * The tab shows the schematic surface from `[layouts.*]` (**Fläche**) or the
   controls as a table with the effective assignment and its origin (**Liste**;
   the only view for a device without a layout). Surface and list select alike:
-  one click selects a control, Shift/Ctrl-click or a long press collects a
-  selection in click order.
+  one click selects a control; the checkbox at each control (row or corner of
+  the cell) adds it to the selection or takes it out, in click order, so the
+  selection also works on a tablet. Shift/Ctrl-click is a shortcut for the
+  same. The selection bar above the panel shows the count and the order and
+  empties the selection; the list's header checkbox picks all rows.
 * The panel below the surface shows the selection: **Control** with the
   assignment form and **Feedback** with the origin of the LED. With several
   controls selected the form distributes executor numbers consecutively (start

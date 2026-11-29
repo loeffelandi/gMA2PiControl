@@ -157,8 +157,9 @@ nennen.
 ### Requirement: Mehrfachauswahl auf einer Fläche
 
 Die Fläche SHALL mehrere Controls desselben Geräts zur Mehrfachzuweisung
-auswählen können: Ein Klick wählt ein Control, Shift- oder Strg-Klick nimmt
-weitere hinzu oder heraus. Die Auswahlreihenfolge MUST der Klick-Reihenfolge
+auswählen können: Ein Klick wählt ein Control, eine Checkbox am Control
+(auch ohne Tastatur bedienbar, etwa auf dem Tablet) oder Shift- oder Strg-Klick
+nimmt weitere hinzu oder heraus. Die Auswahlreihenfolge MUST der Klick-Reihenfolge
 entsprechen und sichtbar sein. Ein Wechsel von Gerät oder Bank MUST die
 Auswahl leeren. Controls verschiedener Geräte MUST NOT gemeinsam ausgewählt
 werden können.
@@ -167,6 +168,11 @@ werden können.
 
 - **WHEN** eine Taste angeklickt und vier weitere mit Shift-Klick nacheinander hinzugenommen werden
 - **THEN** sind sie in genau dieser Reihenfolge markiert und das Panel zeigt die Anzahl und die verteilte Zuweisung
+
+#### Scenario: Auswahl per Checkbox auf dem Tablet
+
+- **WHEN** ohne Tastatur bei drei Controls die Checkbox angetippt wird
+- **THEN** sind sie in Tipp-Reihenfolge ausgewählt und eine Auswahlleiste zeigt die Anzahl, die Reihenfolge und „Auswahl leeren“
 
 #### Scenario: Gerätewechsel leert die Auswahl
 

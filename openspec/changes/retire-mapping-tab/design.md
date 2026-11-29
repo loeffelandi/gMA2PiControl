@@ -114,8 +114,10 @@ das Panel der Auswahl. Sonst nichts.
   gemeinsamen Zuweisungsmodell („Drücken: Executor 5, Taste 1, Page 1 · global,
   geerbt“). Speichern und Verwerfen bleiben explizit; ein Wechsel der Auswahl
   mit ungespeicherten Änderungen fragt nach.
-- **Auswahl:** Klick wählt genau ein Control, Shift/Strg-Klick erweitert in
-  Klick-Reihenfolge. Rechtsklick (`contextmenu` mit `preventDefault`) und
+- **Auswahl:** Klick wählt genau ein Control, eine Checkbox am Control (Zeile
+  oder Zellenecke) erweitert in Klick-Reihenfolge und geht damit auch auf dem
+  Tablet; Shift/Strg-Klick bleibt als Abkürzung. Eine Auswahlleiste zeigt
+  Anzahl und Reihenfolge und leert die Auswahl. Rechtsklick (`contextmenu` mit `preventDefault`) und
   langes Drücken auf dem Tablet wählen ebenfalls aus.
 - **Gruppeneinstellungen im Reiter „Control“:** Bei Attribut-Encodern
   `mapping.resolution` und `mapping.acceleration`, bei beschleunigten
