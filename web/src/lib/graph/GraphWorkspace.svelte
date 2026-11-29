@@ -30,6 +30,7 @@
   import { GraphLive } from './live.svelte';
   import { setTitle } from './model';
   import NodeList from './NodeList.svelte';
+  import ViewFilter from './ViewFilter.svelte';
   import Palette from './Palette.svelte';
   import { fillViewport } from './viewport';
 
@@ -272,23 +273,6 @@
       {/if}
     </div>
 
-    {#if editor.deviceOptions.length > 0}
-      <label class="device-filter">
-        <span class="visually-hidden">Gerätefilter</span>
-        <select
-          class="log-device-filter"
-          aria-label="Gerätefilter"
-          data-testid="wiring-device-filter"
-          value={editor.deviceFilter}
-          onchange={(event) => editor.setDeviceFilter(event.currentTarget.value)}
-        >
-          <option value="">Alle Geräte</option>
-          {#each editor.deviceOptions as name (name)}
-            <option value={name}>{name}</option>
-          {/each}
-        </select>
-      </label>
-    {/if}
 
     <form
       class="search"
@@ -323,6 +307,19 @@
       </button>
     </div>
   </header>
+
+  <ViewFilter
+    devices={editor.deviceChips}
+    selectedDevices={editor.deviceFilters}
+    functions={editor.functionChoices}
+    selectedFunctions={editor.functionFilters}
+    active={editor.filterActive}
+    onToggleDevice={(name) => editor.toggleDeviceFilter(name)}
+    onClearDevices={() => editor.clearDeviceFilters()}
+    onToggleFunction={(id) => editor.toggleFunctionFilter(id)}
+    onToggleGroup={(title) => editor.toggleFunctionGroup(title)}
+    onClearFunctions={() => editor.clearFunctionFilters()}
+  />
 
   {#if blocked.length}
     <p class="blocked" role="status" data-testid="save-blocked">
@@ -446,11 +443,6 @@
   .search {
     display: flex;
     gap: 0.3rem;
-    align-items: center;
-  }
-
-  .device-filter {
-    display: inline-flex;
     align-items: center;
   }
 

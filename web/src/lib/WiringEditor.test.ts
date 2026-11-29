@@ -53,7 +53,7 @@ describe('canvas', () => {
     expect(node('delay').querySelector('.device-band')).toBeNull();
   });
 
-  it('filters the canvas and the list by device, keeps nodes without a device', async () => {
+  it('filters the canvas and the list by device chips, arranged in blocks, without touching the draft', async () => {
     const other: DeviceEntry = {
       ...midicraft,
       name: 'faderbox',
@@ -63,49 +63,55 @@ describe('canvas', () => {
         logical: ['fb_fader_1'],
       },
     };
-    await open(
+    const { configStore } = await open(
       {
         title: 'Zwei Geräte',
         nodes: {
           key: { type: 'input.control', control: 'mc_click_1', x: 0, y: 0 },
           fader: { type: 'input.control', control: 'fb_fader_1', x: 0, y: 160 },
           delay: { type: 'state.delay', on_ms: 5, x: 300, y: 0 },
+          not: { type: 'logic.not', x: 300, y: 160 },
         },
-        wires: { 'delay.in': 'key.held' },
+        wires: { 'delay.in': 'key.held', 'not.in': 'fader.value' },
       },
       [midicraft, other],
     );
 
     const filter = await screen.findByTestId('wiring-device-filter');
-    expect(within(filter).getByRole('option', { name: 'Alle Geräte' })).toBeTruthy();
-    expect(within(filter).getByRole('option', { name: 'midicraft' })).toBeTruthy();
-    expect(within(filter).getByRole('option', { name: 'faderbox' })).toBeTruthy();
-
+    expect(within(filter).getByRole('button', { name: 'Alle' })).toBeTruthy();
+    const midi = within(filter).getByRole('button', { name: /midicraft/ });
+    const fader = within(filter).getByRole('button', { name: /faderbox/ });
     expect(node('key')).toBeTruthy();
     expect(node('fader')).toBeTruthy();
-    expect(node('delay')).toBeTruthy();
 
-    await fireEvent.change(filter, { target: { value: 'midicraft' } });
+    await fireEvent.click(midi);
+    expect(midi.getAttribute('aria-pressed')).toBe('true');
     expect(node('key')).toBeTruthy();
+    expect(node('delay')).toBeTruthy();
     expect(screen.queryByTestId('node-fader')).toBeNull();
-    expect(node('delay')).toBeTruthy();
+    expect(screen.queryByTestId('node-not')).toBeNull();
     expect(screen.getByTestId('wire-delay.in')).toBeTruthy();
+    expect(screen.getByTestId('wiring-filter-note')).toBeTruthy();
 
-    await fireEvent.change(filter, { target: { value: 'faderbox' } });
-    expect(screen.queryByTestId('node-key')).toBeNull();
+    await fireEvent.click(fader);
     expect(node('fader')).toBeTruthy();
-    expect(node('delay')).toBeTruthy();
-    expect(screen.queryByTestId('wire-delay.in')).toBeNull();
+    expect(node('key')).toBeTruthy();
+
+    await fireEvent.click(midi);
+    expect(screen.queryByTestId('node-key')).toBeNull();
+    expect(node('not')).toBeTruthy();
 
     await fireEvent.click(screen.getByRole('button', { name: 'Liste' }));
     expect(screen.getByTestId('list-node-fader')).toBeTruthy();
     expect(screen.queryByTestId('list-node-key')).toBeNull();
-    expect(screen.getByTestId('list-node-delay')).toBeTruthy();
 
-    await fireEvent.change(filter, { target: { value: '' } });
+    await fireEvent.click(within(filter).getByRole('button', { name: 'Alle' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Fläche' }));
     expect(node('key')).toBeTruthy();
     expect(node('fader')).toBeTruthy();
+    expect(screen.queryByTestId('wiring-filter-note')).toBeNull();
+    expect(model(configStore).nodes.key).toMatchObject({ x: 0, y: 0 });
+    expect(configStore.wiring.canUndo('w')).toBe(false);
   });
 
   it('arranges all nodes in one undoable step', async () => {

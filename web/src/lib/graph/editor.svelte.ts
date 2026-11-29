@@ -54,7 +54,17 @@ import {
   type PortRef,
 } from './model';
 import { editableParams } from './catalog';
+import { blockLayout } from './blocks';
 import { deviceOf, type DeviceContext, type DeviceTag } from './devices';
+import {
+  admittedFunctions,
+  functionsOf,
+  nodesOf,
+  pruneFunctionSelection,
+  visibleFunctions,
+  type GraphFunction,
+} from './functions';
+import { nodeDetail } from './nodeDetail';
 import { validateValue } from '../settings/validate';
 
 export interface EditorOptions {
@@ -93,8 +103,22 @@ export class GraphEditor {
   notice = $state<string | null>(null);
   pendingReplace = $state.raw<PendingReplace | null>(null);
   clip = $state.raw<Clip | null>(null);
-  /** Empty = all devices; otherwise only that device's nodes (plus nodes without a device). */
-  deviceFilter = $state('');
+  /** Selected devices; none = no device filter. */
+  deviceFilters = $state.raw<string[]>([]);
+  /** Selected functions (ids of `functions`); none = every admitted function. */
+  functionFilters = $state.raw<string[]>([]);
+  /**
+   * What the filters showed when they last changed: the visible node ids and
+   * every node id that existed then.  A node that did not exist yet (just
+   * added, pasted, restored) counts as visible, so editing never hides a node.
+   * `null` without a filter.
+   */
+  private filterView = $state.raw<{ visible: ReadonlySet<string>; known: ReadonlySet<string> } | null>(null);
+  /**
+   * Positions of the filtered view (functions as blocks).  Only the view uses
+   * them; the draft keeps its own coordinates.  `null` without a filter.
+   */
+  private overlay = $state.raw<Record<string, Point> | null>(null);
 
   constructor(options: EditorOptions) {
     this.options = options;
@@ -120,9 +144,16 @@ export class GraphEditor {
   /** The graph as stored in the draft, without a drag in progress. */
   model = $derived.by(() => this.options.model());
 
+  /** The graph with the positions of the filtered view, if a filter is active. */
+  private arranged = $derived.by(() => {
+    const model = this.model;
+    const overlay = this.overlay;
+    return model && overlay ? moveNodes(model, overlay) : model;
+  });
+
   /** The graph as drawn: a node drag in progress already moves its nodes. */
   shown = $derived.by(() => {
-    const model = this.model;
+    const model = this.arranged;
     const drag = this.nodeDrag;
     const catalog = this.options.catalog();
     if (!model || !catalog || !drag) return model;
@@ -141,21 +172,62 @@ export class GraphEditor {
     return this.shown && catalog ? placeNodes(this.shown, catalog) : [];
   });
 
-  /** Devices named by at least one node of this graph (for the filter control). */
-  deviceOptions = $derived.by((): string[] => {
-    const names = new Set<string>();
-    if (!this.model) return this.deviceFilter ? [this.deviceFilter] : [];
-    for (const id of Object.keys(this.model.nodes)) {
-      const tag = this.deviceOf(id);
-      if (tag) names.add(tag.name);
-    }
-    if (this.deviceFilter) names.add(this.deviceFilter);
-    return [...names].sort();
+  /** Nodes placed as the draft stores them: no filtered view, no drag in progress. */
+  storedPlaced = $derived.by((): PlacedNode[] => {
+    const catalog = this.options.catalog();
+    return this.model && catalog ? placeNodes(this.model, catalog) : [];
   });
 
-  /** Placed nodes that pass the active device filter. */
+  /** The functions of the graph, from the draft (not from a drag in progress). */
+  functions = $derived.by((): GraphFunction[] =>
+    this.model
+      ? functionsOf(this.model, {
+          typeLabel: (id) => nodeDetail(this, id).typeLabel,
+          // The device is in the filter already; the name keeps what tells functions apart.
+          detail: (id) => {
+            const { tag, text } = nodeDetail(this, id);
+            const prefix = tag ? `${tag.name} · ` : '';
+            return prefix && text.startsWith(prefix) ? text.slice(prefix.length) : text === tag?.name ? '' : text;
+          },
+        })
+      : [],
+  );
+
+  private nodeDevice = (id: string): string | null => this.deviceOf(id)?.name ?? null;
+
+  /** Devices named by at least one node (plus a chosen one that is gone), with their colour. */
+  deviceChips = $derived.by((): { name: string; color: string }[] => {
+    const chips = new Map<string, string>();
+    for (const id of Object.keys(this.model?.nodes ?? {})) {
+      const tag = this.deviceOf(id);
+      if (tag) chips.set(tag.name, tag.color);
+    }
+    for (const name of this.deviceFilters) if (!chips.has(name)) chips.set(name, 'var(--text-muted)');
+    return [...chips].map(([name, color]) => ({ name, color })).sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+  /** The functions the user may pick now: those the device filter admits. */
+  functionChoices = $derived.by(() =>
+    admittedFunctions(this.functions, this.nodeDevice, this.deviceFilters).map(({ id, name, group }) => ({
+      id,
+      name,
+      group,
+    })),
+  );
+
+  get filterActive(): boolean {
+    return this.filterView !== null;
+  }
+
+  /** Whether a node belongs in the view: always without a filter. */
+  passesFilter(id: string): boolean {
+    const view = this.filterView;
+    return !view || view.visible.has(id) || !view.known.has(id);
+  }
+
+  /** Placed nodes that pass the filter. */
   filteredPlaced = $derived.by((): PlacedNode[] =>
-    this.placed.filter((node) => this.passesDeviceFilter(node.id)),
+    this.filterView ? this.placed.filter((node) => this.passesFilter(node.id)) : this.placed,
   );
 
   /** Required inputs without a wire. */
@@ -289,10 +361,11 @@ export class GraphEditor {
       x: this.view.x + this.size.width / 2 / this.view.zoom - 105,
       y: this.view.y + this.size.height / 2 / this.view.zoom - 40,
     };
-    const start = at ?? (this.placed.length ? centre : freeSpot(this.placed, centre));
-    let spot = freeSpot(this.placed, start);
+    const visible = this.filteredPlaced;
+    const start = at ?? (visible.length ? centre : freeSpot(visible, centre));
+    let spot = freeSpot(visible, start);
     const covers = (point: Point): boolean =>
-      this.placed.some(
+      visible.some(
         (node) =>
           Math.abs(node.box.x - point.x) < 40 && Math.abs(node.box.y - point.y) < 40,
       );
@@ -334,7 +407,16 @@ export class GraphEditor {
       const node = shown.nodes[id];
       if (node && node.x !== undefined && node.y !== undefined) positions[id] = { x: node.x, y: node.y };
     }
-    this.change((model) => moveNodes(model, positions));
+    this.commitPositions(positions);
+  }
+
+  /**
+   * Store new positions: in the draft, or, while a filter is active, only in
+   * the view (the draft keeps its coordinates and gets no undo step).
+   */
+  private commitPositions(positions: Record<string, Point>): void {
+    if (this.overlay) this.overlay = { ...this.overlay, ...positions };
+    else this.change((model) => moveNodes(model, positions));
   }
 
   /** Move the selection by grid steps (keyboard). */
@@ -347,7 +429,7 @@ export class GraphEditor {
       const box = origin.get(id);
       if (box) positions[id] = { x: box.x + dx * GRID, y: box.y + dy * GRID };
     }
-    this.change((model) => moveNodes(model, positions));
+    this.commitPositions(positions);
   }
 
   setParam(node: string, path: string, value: unknown): void {
@@ -441,7 +523,8 @@ export class GraphEditor {
 
   copy(): void {
     if (!this.model || !this.selection.length) return;
-    this.clip = copyNodes(this.model, this.selection);
+    // With a filter the copies are placed as the view shows the nodes.
+    this.clip = copyNodes((this.overlay ? this.shown : this.model) ?? this.model, this.selection);
     this.notice = `${this.selection.length} Knoten kopiert`;
   }
 
@@ -462,9 +545,10 @@ export class GraphEditor {
   /** Paste a clip (a template) right of everything, or into the middle of an empty view; the new nodes are selected. */
   insert(clip: Clip): string[] {
     if (!this.model || this.readOnly) return [];
-    const origin = this.placed.length
+    const visible = this.filteredPlaced;
+    const origin = visible.length
       ? (() => {
-          const box = boundsOf(this.placed);
+          const box = boundsOf(visible);
           return { x: snap(box.x + box.width + 3 * GRID), y: snap(box.y) };
         })()
       : { x: snap(this.view.x + 40), y: snap(this.view.y + 40) };
@@ -494,7 +578,7 @@ export class GraphEditor {
   setSize(width: number, height: number): void {
     if (width <= 0 || height <= 0) return;
     this.size = { width, height };
-    if (this.framing && this.placed.length > 0) this.fit();
+    if (this.framing && this.filteredPlaced.length > 0) this.fit();
   }
 
   zoomBy(factor: number, anchor?: Point): void {
@@ -507,38 +591,101 @@ export class GraphEditor {
     this.view = { ...this.view, x: this.view.x - dx / this.view.zoom, y: this.view.y - dy / this.view.zoom };
   }
 
-  /** Lay the whole graph out anew (one undo step), then show all of it. */
+  /**
+   * Lay the graph out anew, then show all of it.  Without a filter this is
+   * one undo step; with a filter it only rebuilds the blocks of the view.
+   */
   arrangeAll(): void {
     const model = this.options.model();
     const catalog = this.options.catalog();
     if (!model || !catalog) return;
+    if (this.filterView) {
+      this.applyFilters();
+      return;
+    }
     if (this.change((current) => moveNodes(current, arrange(current, catalog)))) this.fit();
   }
 
   /** The device a node belongs to, `null` for nodes without one. */
   deviceOf(id: string): DeviceTag | null {
-    const node = this.shown?.nodes[id];
+    const node = this.model?.nodes[id];
     return node ? deviceOf(node.params, this.options.devices?.() ?? null) : null;
   }
 
-  /**
-   * Whether a node belongs in the current view. With a device filter, nodes of
-   * other devices are hidden; nodes without a device stay (shared logic).
-   */
-  passesDeviceFilter(id: string): boolean {
-    if (!this.deviceFilter) return true;
-    const tag = this.deviceOf(id);
-    return tag === null || tag.name === this.deviceFilter;
+  // -------------------------------------------------------------------------
+  // Filter
+
+  toggleDeviceFilter(name: string): void {
+    this.deviceFilters = this.deviceFilters.includes(name)
+      ? this.deviceFilters.filter((item) => item !== name)
+      : [...this.deviceFilters, name];
+    this.reconcileFilters();
   }
 
-  /** Apply a device filter and frame the remaining nodes. */
-  setDeviceFilter(name: string): void {
-    this.deviceFilter = name;
+  clearDeviceFilters(): void {
+    this.deviceFilters = [];
+    this.reconcileFilters();
+  }
+
+  toggleFunctionFilter(id: string): void {
+    this.functionFilters = this.functionFilters.includes(id)
+      ? this.functionFilters.filter((item) => item !== id)
+      : [...this.functionFilters, id];
+    this.reconcileFilters();
+  }
+
+  /** Select all functions of a group, or unselect them when all are selected. */
+  toggleFunctionGroup(title: string): void {
+    const members = this.functionChoices.filter((item) => item.group === title).map((item) => item.id);
+    const all = members.length > 0 && members.every((id) => this.functionFilters.includes(id));
+    this.functionFilters = all
+      ? this.functionFilters.filter((id) => !members.includes(id))
+      : [...new Set([...this.functionFilters, ...members])];
+    this.reconcileFilters();
+  }
+
+  clearFunctionFilters(): void {
+    this.functionFilters = [];
+    this.reconcileFilters();
+  }
+
+  /** Drop function choices the device filter no longer admits, then rebuild the view. */
+  private reconcileFilters(): void {
+    this.functionFilters = pruneFunctionSelection(
+      this.functions,
+      this.nodeDevice,
+      this.deviceFilters,
+      this.functionFilters,
+    );
+    this.applyFilters();
+  }
+
+  /** Take a new snapshot of what is visible, arrange it in blocks, clean up and frame it. */
+  private applyFilters(): void {
+    const model = this.model;
+    const catalog = this.options.catalog();
+    if (!model || (this.deviceFilters.length === 0 && this.functionFilters.length === 0)) {
+      this.filterView = null;
+      this.overlay = null;
+    } else {
+      const visible = visibleFunctions(this.functions, this.nodeDevice, this.deviceFilters, this.functionFilters);
+      this.filterView = { visible: nodesOf(visible), known: new Set(Object.keys(model.nodes)) };
+      this.overlay = catalog ? blockLayout(model, catalog, visible) : null;
+    }
+    // What is hidden can be neither selected nor wired.
+    this.selection = this.selection.filter((id) => this.passesFilter(id));
+    if (this.selectedWire) {
+      const ends = [this.selectedWire, this.model?.wires[this.selectedWire] ?? ''].map((ref) => parseRef(ref)?.node);
+      if (!ends.every((id) => id !== undefined && this.passesFilter(id))) this.selectedWire = null;
+    }
+    if (this.armed && !this.passesFilter(this.armed.node)) this.armed = null;
+    this.pendingReplace = null;
     this.fit();
   }
 
   fit(): void {
-    const nodes = this.filteredPlaced.length ? this.filteredPlaced : this.placed;
+    const nodes = this.filteredPlaced;
+    if (nodes.length === 0 && this.filterView) return;
     this.view = fitView(boundsOf(nodes), this.size);
   }
 
@@ -553,13 +700,13 @@ export class GraphEditor {
     };
   }
 
-  /** Nodes whose id, type label or parameters mention `text` (within the device filter). */
+  /** Nodes whose id, type label or parameters mention `text` (within the filter). */
   find(text: string): string[] {
     const needle = text.trim().toLowerCase();
     if (!needle || !this.model) return [];
     return Object.entries(this.model.nodes)
       .filter(([id, node]) => {
-        if (!this.passesDeviceFilter(id)) return false;
+        if (!this.passesFilter(id)) return false;
         const type = this.types.get(node.type);
         const hay = `${id} ${type?.label ?? node.type} ${node.type} ${JSON.stringify(node.params)}`;
         return hay.toLowerCase().includes(needle);

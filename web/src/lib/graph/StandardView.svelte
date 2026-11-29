@@ -19,6 +19,7 @@
   import { fromRaw, moveNodes, toRaw, uniqueId, type GraphModel } from './model';
   import NodeList from './NodeList.svelte';
   import StandardSettings from './StandardSettings.svelte';
+  import ViewFilter from './ViewFilter.svelte';
   import { fillViewport } from './viewport';
 
   interface Props {
@@ -142,7 +143,7 @@
   function takeoverPatch(id: string): { graph: { standard_scenarios: 'off' }; graphs: Record<string, unknown> } {
     const base = model ?? fromRaw(undefined);
     const positions = Object.fromEntries(
-      editor.placed.map((node) => [node.id, { x: node.box.x, y: node.box.y }]),
+      editor.storedPlaced.map((node) => [node.id, { x: node.box.x, y: node.box.y }]),
     );
     const copy = { ...moveNodes(base, positions), title: 'Standard (Kopie)', enabled: true };
     return { graph: { standard_scenarios: 'off' }, graphs: { [id]: toRaw(copy) } };
@@ -217,27 +218,23 @@
         <List size={16} aria-hidden="true" />Liste
       </button>
     </div>
-    {#if editor.deviceOptions.length > 0}
-      <label class="device-filter">
-        <span class="visually-hidden">Gerätefilter</span>
-        <select
-          class="log-device-filter"
-          aria-label="Gerätefilter"
-          data-testid="wiring-device-filter"
-          value={editor.deviceFilter}
-          onchange={(event) => editor.setDeviceFilter(event.currentTarget.value)}
-        >
-          <option value="">Alle Geräte</option>
-          {#each editor.deviceOptions as name (name)}
-            <option value={name}>{name}</option>
-          {/each}
-        </select>
-      </label>
-    {/if}
     <button type="button" class="primary icon" disabled={standard === null} onclick={() => (asking = true)}>
       <CopyPlus size={16} aria-hidden="true" />Zum Bearbeiten übernehmen
     </button>
   </header>
+
+  <ViewFilter
+    devices={editor.deviceChips}
+    selectedDevices={editor.deviceFilters}
+    functions={editor.functionChoices}
+    selectedFunctions={editor.functionFilters}
+    active={editor.filterActive}
+    onToggleDevice={(name) => editor.toggleDeviceFilter(name)}
+    onClearDevices={() => editor.clearDeviceFilters()}
+    onToggleFunction={(id) => editor.toggleFunctionFilter(id)}
+    onToggleGroup={(title) => editor.toggleFunctionGroup(title)}
+    onClearFunctions={() => editor.clearFunctionFilters()}
+  />
 
   <p class="readonly" role="note">
     Struktur schreibgeschützt, Werte im Inspektor änderbar: So sieht der Graph aus, den die
@@ -341,19 +338,6 @@
   .group {
     display: flex;
     gap: 0.3rem;
-  }
-
-  .device-filter {
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 
   .group button[aria-pressed='true'] {

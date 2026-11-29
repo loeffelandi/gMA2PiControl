@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Attachment } from 'svelte/attachments';
 
-  import { SIGNAL_STYLES, editableParams, paramValue, portText, type SignalType } from './catalog';
+  import { SIGNAL_STYLES, portText, type SignalType } from './catalog';
   import type { GraphEditor } from './editor.svelte';
   import {
     NODE_WIDTH,
@@ -18,6 +18,7 @@
   import type { GraphLive } from './live.svelte';
   import type { DeviceTag } from './devices';
   import { refOf, type PortRef } from './model';
+  import { clip, nodeDetail } from './nodeDetail';
   import PortMarker from './PortMarker.svelte';
 
   interface Props {
@@ -64,9 +65,10 @@
       const to = locate(target, 'in');
       const from = locate(source, 'out');
       if (!to || !from) continue;
-      // Device filter: both ends must belong in the view. Viewport cull: either end on screen.
-      if (editor.deviceFilter) {
-        if (!visible.has(to.node) || !visible.has(from.node)) continue;
+      // Filter: both ends must belong in the view. Viewport cull: either end on screen.
+      if (editor.filterActive) {
+        if (!editor.passesFilter(to.node) || !editor.passesFilter(from.node)) continue;
+        if (!visible.has(to.node) && !visible.has(from.node)) continue;
       } else if (!visible.has(to.node) && !visible.has(from.node)) {
         continue;
       }
@@ -105,25 +107,10 @@
 
   const missingKeys = $derived(new Set(editor.missing.map((item) => refOf(item.node, item.port))));
 
-  function clip(text: string, length: number): string {
-    return text.length > length ? `${text.slice(0, length - 1)}…` : text;
-  }
-
   /** The line under the header: the device (when the node has one) and the key parameters. */
   function detail(node: PlacedNode): { tag: DeviceTag | null; text: string } {
-    const raw = editor.shown?.nodes[node.id];
-    const type = editor.types.get(node.type);
-    const tag = editor.deviceOf(node.id);
-    if (!raw || !type) return { tag, text: '' };
-    const values = editableParams(type)
-      .filter((spec) => !(tag && spec.path === 'device'))
-      .filter((spec) => raw.params[spec.path] !== undefined && raw.params[spec.path] !== null)
-      .map((spec) => {
-        const value = paramValue(type, raw.params, spec.path);
-        return typeof value === 'string' ? value : `${spec.label} ${String(value)}`;
-      });
-    const parts = tag ? [tag.name, ...values.slice(0, 1)] : values.slice(0, 2);
-    return { tag, text: clip(parts.join(' · '), tag ? 29 : 32) };
+    const { tag, text } = nodeDetail(editor, node.id);
+    return { tag, text };
   }
 
   /** Header shape: rounded on top, straight where it meets the body. */
@@ -364,7 +351,7 @@
 <div
   class="surface"
   role="group"
-  aria-label={`Verdrahtungsfläche: ${editor.filteredPlaced.length} Knoten${editor.deviceFilter ? ` (Gerät ${editor.deviceFilter})` : ''}, ${Object.keys(editor.shown?.wires ?? {}).length} Leitungen. Die Listenansicht bietet dieselben Möglichkeiten als Liste.`}
+  aria-label={`Verdrahtungsfläche: ${editor.filteredPlaced.length} Knoten${editor.filterActive ? ' (gefilterte Ansicht)' : ''}, ${Object.keys(editor.shown?.wires ?? {}).length} Leitungen. Die Listenansicht bietet dieselben Möglichkeiten als Liste.`}
   tabindex="0"
   onkeydown={wrapperKey}
   {@attach measure}
@@ -579,9 +566,9 @@
     </g>
   </svg>
 
-  {#if editor.placed.length === 0}
+  {#if editor.filteredPlaced.length === 0}
     <p class="empty">
-      {editor.readOnly ? 'Dieser Graph hat keine Knoten.' : 'Noch keine Knoten. Wähle links einen Knotentyp oder eine Vorlage.'}
+      {editor.filterActive ? 'Die Filter blenden alle Knoten aus.' : editor.readOnly ? 'Dieser Graph hat keine Knoten.' : 'Noch keine Knoten. Wähle links einen Knotentyp oder eine Vorlage.'}
     </p>
   {/if}
 </div>
