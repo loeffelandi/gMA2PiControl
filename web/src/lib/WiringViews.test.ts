@@ -196,6 +196,24 @@ describe('standard scenarios', () => {
     }
   });
 
+  it('watches the standard graph itself and lights its wires when a key is pressed', async () => {
+    const status = fakeStatus();
+    const daemon = fakeDaemon({ ...baseConfig(), graphs: {}, graph: { standard_scenarios: 'on' } }, [midicraft]);
+    daemon.setStandard(standard);
+    const configStore = new ConfigStore(daemon.api, status.status);
+    render(WiringPage, {
+      props: { api: daemon.api, configStore, status: status.status, selected: 'standard', onSelect: () => undefined },
+    });
+    await screen.findByTestId('node-key');
+    await waitFor(() => expect(daemon.api.graphWatch).toHaveBeenCalledWith('standard'));
+    expect(daemon.api.graphWatch).not.toHaveBeenCalledWith('standard_banks');
+    status.open();
+    await waitFor(() => expect(screen.getByTestId('live-state').textContent).toContain('aktiv'));
+    expect(screen.getByTestId('wire-sig.in').classList.contains('on')).toBe(false);
+    status.push('graph_signals', { graph: 'standard', nodes: { key: { held: true } }, signals: {} });
+    await waitFor(() => expect(screen.getByTestId('wire-sig.in').classList.contains('on')).toBe(true));
+  });
+
   it('explains the consequence and writes the graph plus the switch in one patch', async () => {
     const status = fakeStatus();
     const daemon = fakeDaemon({ ...baseConfig(), graphs: {}, graph: { standard_scenarios: 'on' } }, [midicraft]);

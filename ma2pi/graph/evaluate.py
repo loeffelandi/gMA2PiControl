@@ -62,6 +62,8 @@ class GraphRt:
         self.delayed_sources: list[NodeRt] = []
         self.timed: list[NodeRt] = []
         self.fault: str | None = None
+        #: observe-only: evaluated for the live view, but takes nothing and does nothing
+        self.shadow = False
         self.dropped = 0
         self.last_warn = -1e9
 

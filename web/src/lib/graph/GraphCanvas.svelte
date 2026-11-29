@@ -667,8 +667,10 @@
     pointer-events: none;
   }
 
+  /* Widths stay in screen pixels: zoomed far out (the whole standard graph), a lit wire still shows. */
   .wire .line {
     fill: none;
+    vector-effect: non-scaling-stroke;
     stroke-width: 2;
     opacity: 0.28;
   }
@@ -710,6 +712,7 @@
 
   .wire .flash {
     fill: none;
+    vector-effect: non-scaling-stroke;
     stroke-width: 7;
     animation: flash 1.2s ease-out forwards;
     pointer-events: none;

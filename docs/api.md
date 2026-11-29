@@ -823,6 +823,11 @@ Ohne Anmeldung wird nichts berechnet oder gesendet. `404 unknown_graph`, wenn
 der Graph nicht geladen ist; wie jeder schreibende Aufruf nur mit PIN-Anmeldung
 und `X-Ma2pi-Request: 1`.
 
+Auch der Standardgraph (`standard`) lässt sich beobachten, solange die eingebaute
+Standard-Logik an ist: Der Dienst wertet ihn dann mit denselben Eingaben aus, aber
+nur zum Anzeigen (ohne Wirkung, ohne Tasten zu übernehmen und ohne Status-Signale zu
+setzen). Er steht weder in `GET /api/status` noch in der MCP-Graphenliste.
+
 ```json
 { "type": "graph_signals", "data": {
   "graph": "layers",

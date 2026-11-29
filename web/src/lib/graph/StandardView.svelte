@@ -125,10 +125,12 @@
 
   onDestroy(() => live?.stop());
 
-  // Bank switching of the standard scenarios runs as the loaded graph `standard_banks`.
+  // The daemon evaluates the standard graph without acting on it (a shadow graph) while the
+  // built-in logic is on: a key press lights the wires it travels, though the built-in code
+  // does the work.
   $effect(() => {
     if (!live || !on) return;
-    untrack(() => void live.start('standard_banks'));
+    untrack(() => void live.start('standard'));
     return () => live.stop();
   });
 

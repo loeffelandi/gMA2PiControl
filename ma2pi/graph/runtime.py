@@ -86,8 +86,18 @@ class GraphRuntime:
 
     # -- loading ------------------------------------------------------------
 
-    def load(self, config: "AppConfig", compiled: Mapping[str, "CompiledGraph"], now: float | None = None) -> None:
-        """Replace the loaded graphs; carry state nodes over, settle displays."""
+    def load(
+        self,
+        config: "AppConfig",
+        compiled: Mapping[str, "CompiledGraph"],
+        now: float | None = None,
+        shadow: Mapping[str, "CompiledGraph"] | None = None,
+    ) -> None:
+        """Replace the loaded graphs; carry state nodes over, settle displays.
+
+        ``shadow`` graphs are only evaluated: they see the input but take no
+        control, act on nothing and set no status signal.
+        """
 
         moment = self._clock() if now is None else now
         self.release_all()
@@ -97,15 +107,22 @@ class GraphRuntime:
         for gid, item in compiled.items():
             graph = self._build(gid, item, old.get(gid))
             self.graphs[gid] = graph
+        for gid, item in (shadow or {}).items():
+            if gid in self.graphs:
+                continue
+            graph = self._build(gid, item, old.get(gid))
+            graph.shadow = True
+            self.graphs[gid] = graph
         self._index(config)
         self._settle(moment)
 
     def load_config(self, config: "AppConfig", now: float | None = None) -> None:
         """Validate and load the graphs of ``config`` (the apply path)."""
 
-        from .validate import validate_config
+        from .validate import validate_config_shadow
 
-        self.load(config, validate_config(config), now)
+        executed, shadow = validate_config_shadow(config)
+        self.load(config, executed, now, shadow)
 
     def _build(self, gid: str, item: "CompiledGraph", old: GraphRt | None) -> GraphRt:
         graph = GraphRt(gid, item.config.title, item.config.enabled)
@@ -179,6 +196,7 @@ class GraphRuntime:
     def _claims(self, event: InputEvent, bank: int) -> bool:
         return any(
             graph.fault is None
+            and not graph.shadow
             and node.params.get("consume")
             and self._matches(node, event.device, bank)
             for graph, node in self._by_control.get(event.control, ())
@@ -336,6 +354,11 @@ class GraphRuntime:
             self._release_graph(graph, send=send)
 
     def _release_graph(self, graph: GraphRt, *, send: bool) -> None:
+        if graph.shadow:
+            for node in graph.order:
+                if node.type.kind not in ("state", "logic", "source"):
+                    node.state.clear()
+            return
         try:
             self.sinks.release_owners(f"graph:{graph.id}.", send=send)
         except Exception:  # releasing must never raise into the caller
@@ -359,6 +382,8 @@ class GraphRuntime:
             self._flush_banks(self._clock())
 
     def _apply_effects(self, graph: GraphRt, effects: list[Effect]) -> None:
+        if graph.shadow:
+            return
         if graph.fault is not None:
             self._release_graph(graph, send=True)
             return
@@ -383,7 +408,7 @@ class GraphRuntime:
         return {
             (node.params["page"], node.params["executor"])
             for graph in self.graphs.values()
-            if graph.enabled and graph.fault is None
+            if graph.enabled and graph.fault is None and not graph.shadow
             for node in graph.order
             if node.type.id == "input.executor"
         }
@@ -426,6 +451,7 @@ class GraphRuntime:
             "graphs": {
                 gid: {"active": graph.enabled and graph.fault is None, "fault": graph.fault}
                 for gid, graph in self.graphs.items()
+                if not graph.shadow
             },
         }
 
