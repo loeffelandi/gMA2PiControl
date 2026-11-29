@@ -14,6 +14,66 @@
       "x": 440.0,
       "y": 90.0
     },
+    "bank_default10": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 1710.0
+    },
+    "bank_default11": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 1890.0
+    },
+    "bank_default12": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 2070.0
+    },
+    "bank_default13": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 2250.0
+    },
+    "bank_default14": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 2430.0
+    },
+    "bank_default15": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 2610.0
+    },
+    "bank_default16": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 2790.0
+    },
+    "bank_default17": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 2970.0
+    },
+    "bank_default18": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 3150.0
+    },
+    "bank_default19": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 3330.0
+    },
     "bank_default2": {
       "signal": "bool",
       "type": "mapping.default",
@@ -32,10 +92,90 @@
       "x": 440.0,
       "y": 630.0
     },
+    "bank_default5": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 810.0
+    },
+    "bank_default6": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 990.0
+    },
+    "bank_default7": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 1170.0
+    },
+    "bank_default8": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 1350.0
+    },
+    "bank_default9": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 1530.0
+    },
     "bank_edge1": {
       "type": "logic.edge",
       "x": 440.0,
       "y": 180.0
+    },
+    "bank_edge10": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 1800.0
+    },
+    "bank_edge11": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 1980.0
+    },
+    "bank_edge12": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 2160.0
+    },
+    "bank_edge13": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 2340.0
+    },
+    "bank_edge14": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 2520.0
+    },
+    "bank_edge15": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 2700.0
+    },
+    "bank_edge16": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 2880.0
+    },
+    "bank_edge17": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 3060.0
+    },
+    "bank_edge18": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 3240.0
+    },
+    "bank_edge19": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 3420.0
     },
     "bank_edge2": {
       "type": "logic.edge",
@@ -52,12 +192,113 @@
       "x": 440.0,
       "y": 720.0
     },
+    "bank_edge5": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 900.0
+    },
+    "bank_edge6": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 1080.0
+    },
+    "bank_edge7": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 1260.0
+    },
+    "bank_edge8": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 1440.0
+    },
+    "bank_edge9": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 1620.0
+    },
+    "bank_indicator1": {
+      "device": "midicraft-enc",
+      "type": "bank.indicator",
+      "x": 660.0,
+      "y": 270.0
+    },
     "bank_key1": {
       "consume": true,
       "control": "u1",
       "type": "input.control",
       "x": 0.0,
       "y": 450.0
+    },
+    "bank_key10": {
+      "consume": true,
+      "control": "mc_row2_1",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 1260.0
+    },
+    "bank_key11": {
+      "consume": true,
+      "control": "mc_row2_2",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 1350.0
+    },
+    "bank_key12": {
+      "consume": true,
+      "control": "mc_row2_3",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 1440.0
+    },
+    "bank_key13": {
+      "consume": true,
+      "control": "mc_row2_4",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 1530.0
+    },
+    "bank_key14": {
+      "consume": true,
+      "control": "mc_row2_5",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 1620.0
+    },
+    "bank_key15": {
+      "consume": true,
+      "control": "mc_row3_1",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 1710.0
+    },
+    "bank_key16": {
+      "consume": true,
+      "control": "mc_row3_2",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 1800.0
+    },
+    "bank_key17": {
+      "consume": true,
+      "control": "mc_row3_3",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 1890.0
+    },
+    "bank_key18": {
+      "consume": true,
+      "control": "mc_row3_4",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 1980.0
+    },
+    "bank_key19": {
+      "consume": true,
+      "control": "mc_row3_5",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 2070.0
     },
     "bank_key2": {
       "consume": true,
@@ -80,39 +321,179 @@
       "x": 0.0,
       "y": 720.0
     },
+    "bank_key5": {
+      "consume": true,
+      "control": "mc_row1_1",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 810.0
+    },
+    "bank_key6": {
+      "consume": true,
+      "control": "mc_row1_2",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 900.0
+    },
+    "bank_key7": {
+      "consume": true,
+      "control": "mc_row1_3",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 990.0
+    },
+    "bank_key8": {
+      "consume": true,
+      "control": "mc_row1_4",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 1080.0
+    },
+    "bank_key9": {
+      "consume": true,
+      "control": "mc_row1_5",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 1170.0
+    },
     "bank_modifier": {
-      "control": "ma",
+      "control": "asl_button_3",
       "type": "input.control",
       "x": 0.0,
       "y": 360.0
+    },
+    "bank_select10_1": {
+      "bank": 1,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 1170.0
+    },
+    "bank_select11_1": {
+      "bank": 2,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 1260.0
+    },
+    "bank_select12_1": {
+      "bank": 3,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 1350.0
+    },
+    "bank_select13_1": {
+      "bank": 4,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 1440.0
+    },
+    "bank_select14_1": {
+      "bank": 5,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 1530.0
+    },
+    "bank_select15_1": {
+      "bank": 1,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 1620.0
+    },
+    "bank_select16_1": {
+      "bank": 2,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 1710.0
+    },
+    "bank_select17_1": {
+      "bank": 3,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 1800.0
+    },
+    "bank_select18_1": {
+      "bank": 4,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 1890.0
+    },
+    "bank_select19_1": {
+      "bank": 5,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 1980.0
     },
     "bank_select1_1": {
       "bank": 1,
       "device": "midicraft-enc",
       "type": "bank.select",
       "x": 660.0,
-      "y": 270.0
+      "y": 360.0
     },
     "bank_select2_1": {
       "bank": 2,
       "device": "midicraft-enc",
       "type": "bank.select",
       "x": 660.0,
-      "y": 360.0
+      "y": 450.0
     },
     "bank_select3_1": {
       "bank": 3,
       "device": "midicraft-enc",
       "type": "bank.select",
       "x": 660.0,
-      "y": 450.0
+      "y": 540.0
     },
     "bank_select4_1": {
       "bank": 4,
       "device": "midicraft-enc",
       "type": "bank.select",
       "x": 660.0,
-      "y": 540.0
+      "y": 630.0
+    },
+    "bank_select5_1": {
+      "bank": 1,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 720.0
+    },
+    "bank_select6_1": {
+      "bank": 2,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 810.0
+    },
+    "bank_select7_1": {
+      "bank": 3,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 900.0
+    },
+    "bank_select8_1": {
+      "bank": 4,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 990.0
+    },
+    "bank_select9_1": {
+      "bank": 5,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 1080.0
     },
     "bank_switch1": {
       "outputs": 2,
@@ -121,6 +502,86 @@
       "type": "route.switch",
       "x": 220.0,
       "y": 0.0
+    },
+    "bank_switch10": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 810.0
+    },
+    "bank_switch11": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 900.0
+    },
+    "bank_switch12": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 990.0
+    },
+    "bank_switch13": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 1080.0
+    },
+    "bank_switch14": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 1170.0
+    },
+    "bank_switch15": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 1260.0
+    },
+    "bank_switch16": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 1350.0
+    },
+    "bank_switch17": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 1440.0
+    },
+    "bank_switch18": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 1530.0
+    },
+    "bank_switch19": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 1620.0
     },
     "bank_switch2": {
       "outputs": 2,
@@ -145,6 +606,46 @@
       "type": "route.switch",
       "x": 220.0,
       "y": 270.0
+    },
+    "bank_switch5": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 360.0
+    },
+    "bank_switch6": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 450.0
+    },
+    "bank_switch7": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 540.0
+    },
+    "bank_switch8": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 630.0
+    },
+    "bank_switch9": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 720.0
     },
     "fine_key1": {
       "control": "asl_button_2",
@@ -237,25 +738,101 @@
     "active.in1": "mode.out",
     "active.in2": "modifier_key1.held",
     "bank_default1.in": "bank_switch1.out0",
+    "bank_default10.in": "bank_switch10.out0",
+    "bank_default11.in": "bank_switch11.out0",
+    "bank_default12.in": "bank_switch12.out0",
+    "bank_default13.in": "bank_switch13.out0",
+    "bank_default14.in": "bank_switch14.out0",
+    "bank_default15.in": "bank_switch15.out0",
+    "bank_default16.in": "bank_switch16.out0",
+    "bank_default17.in": "bank_switch17.out0",
+    "bank_default18.in": "bank_switch18.out0",
+    "bank_default19.in": "bank_switch19.out0",
     "bank_default2.in": "bank_switch2.out0",
     "bank_default3.in": "bank_switch3.out0",
     "bank_default4.in": "bank_switch4.out0",
+    "bank_default5.in": "bank_switch5.out0",
+    "bank_default6.in": "bank_switch6.out0",
+    "bank_default7.in": "bank_switch7.out0",
+    "bank_default8.in": "bank_switch8.out0",
+    "bank_default9.in": "bank_switch9.out0",
     "bank_edge1.in": "bank_switch1.out1",
+    "bank_edge10.in": "bank_switch10.out1",
+    "bank_edge11.in": "bank_switch11.out1",
+    "bank_edge12.in": "bank_switch12.out1",
+    "bank_edge13.in": "bank_switch13.out1",
+    "bank_edge14.in": "bank_switch14.out1",
+    "bank_edge15.in": "bank_switch15.out1",
+    "bank_edge16.in": "bank_switch16.out1",
+    "bank_edge17.in": "bank_switch17.out1",
+    "bank_edge18.in": "bank_switch18.out1",
+    "bank_edge19.in": "bank_switch19.out1",
     "bank_edge2.in": "bank_switch2.out1",
     "bank_edge3.in": "bank_switch3.out1",
     "bank_edge4.in": "bank_switch4.out1",
+    "bank_edge5.in": "bank_switch5.out1",
+    "bank_edge6.in": "bank_switch6.out1",
+    "bank_edge7.in": "bank_switch7.out1",
+    "bank_edge8.in": "bank_switch8.out1",
+    "bank_edge9.in": "bank_switch9.out1",
+    "bank_indicator1.in": "bank_modifier.held",
+    "bank_select10_1.in": "bank_edge10.rising",
+    "bank_select11_1.in": "bank_edge11.rising",
+    "bank_select12_1.in": "bank_edge12.rising",
+    "bank_select13_1.in": "bank_edge13.rising",
+    "bank_select14_1.in": "bank_edge14.rising",
+    "bank_select15_1.in": "bank_edge15.rising",
+    "bank_select16_1.in": "bank_edge16.rising",
+    "bank_select17_1.in": "bank_edge17.rising",
+    "bank_select18_1.in": "bank_edge18.rising",
+    "bank_select19_1.in": "bank_edge19.rising",
     "bank_select1_1.in": "bank_edge1.rising",
     "bank_select2_1.in": "bank_edge2.rising",
     "bank_select3_1.in": "bank_edge3.rising",
     "bank_select4_1.in": "bank_edge4.rising",
+    "bank_select5_1.in": "bank_edge5.rising",
+    "bank_select6_1.in": "bank_edge6.rising",
+    "bank_select7_1.in": "bank_edge7.rising",
+    "bank_select8_1.in": "bank_edge8.rising",
+    "bank_select9_1.in": "bank_edge9.rising",
     "bank_switch1.in": "bank_key1.held",
     "bank_switch1.select": "bank_modifier.held",
+    "bank_switch10.in": "bank_key10.held",
+    "bank_switch10.select": "bank_modifier.held",
+    "bank_switch11.in": "bank_key11.held",
+    "bank_switch11.select": "bank_modifier.held",
+    "bank_switch12.in": "bank_key12.held",
+    "bank_switch12.select": "bank_modifier.held",
+    "bank_switch13.in": "bank_key13.held",
+    "bank_switch13.select": "bank_modifier.held",
+    "bank_switch14.in": "bank_key14.held",
+    "bank_switch14.select": "bank_modifier.held",
+    "bank_switch15.in": "bank_key15.held",
+    "bank_switch15.select": "bank_modifier.held",
+    "bank_switch16.in": "bank_key16.held",
+    "bank_switch16.select": "bank_modifier.held",
+    "bank_switch17.in": "bank_key17.held",
+    "bank_switch17.select": "bank_modifier.held",
+    "bank_switch18.in": "bank_key18.held",
+    "bank_switch18.select": "bank_modifier.held",
+    "bank_switch19.in": "bank_key19.held",
+    "bank_switch19.select": "bank_modifier.held",
     "bank_switch2.in": "bank_key2.held",
     "bank_switch2.select": "bank_modifier.held",
     "bank_switch3.in": "bank_key3.held",
     "bank_switch3.select": "bank_modifier.held",
     "bank_switch4.in": "bank_key4.held",
     "bank_switch4.select": "bank_modifier.held",
+    "bank_switch5.in": "bank_key5.held",
+    "bank_switch5.select": "bank_modifier.held",
+    "bank_switch6.in": "bank_key6.held",
+    "bank_switch6.select": "bank_modifier.held",
+    "bank_switch7.in": "bank_key7.held",
+    "bank_switch7.select": "bank_modifier.held",
+    "bank_switch8.in": "bank_key8.held",
+    "bank_switch8.select": "bank_modifier.held",
+    "bank_switch9.in": "bank_key9.held",
+    "bank_switch9.select": "bank_modifier.held",
     "led_fine.on": "fine_key1.held",
     "led_mode.on": "active.out",
     "led_nipple.on": "nipple_key1.held",

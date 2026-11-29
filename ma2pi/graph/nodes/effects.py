@@ -129,6 +129,18 @@ def _bank_select(ctx) -> None:
         ctx.emit(Effect("bank_select", (ctx.owner, ctx.params["device"], ctx.params["bank"])))
 
 
+def _bank_indicator(ctx) -> None:
+    """Hold the bank indicator while the input is true; it only lights LEDs, so no brake."""
+
+    previous, current = level_edge(ctx)
+    device = ctx.params["device"]
+    if current and not previous:
+        ctx.state["holding"] = True
+        ctx.emit(Effect("bank_indicator", (ctx.owner, device, True)))
+    elif previous and not current and ctx.state.pop("holding", False):
+        ctx.emit(Effect("bank_indicator", (ctx.owner, device, False), release=True))
+
+
 def _slot(name: str = "slot", default: int = 1, low: int = lim.ENCODER_SLOT_MIN):
     return param(name, "integer", default, "Slot", "Encoder-Slot der onPC", min=low, max=lim.ENCODER_SLOT_MAX)
 
@@ -148,7 +160,7 @@ def _check_hardkey(params, ctx) -> None:
         ctx.fail("hardkey", f"unbekannter Hardkey {params['hardkey']!r}")
 
 
-def _check_bank_select(params, ctx) -> None:
+def _check_software_device(params, ctx):
     config = ctx.config
     device = params["device"]
     entry = config.devices.get(device)
@@ -157,8 +169,17 @@ def _check_bank_select(params, ctx) -> None:
     settings = config.mapping.device_banks.get(device)
     if settings is None or not settings.software_banks:
         ctx.fail("device", f"Gerät {device!r} nutzt keine Software-Bänke (software_banks = true)")
-    profile = config.profiles[entry.profile]
+    return entry
+
+
+def _check_bank_select(params, ctx) -> None:
+    entry = _check_software_device(params, ctx)
+    profile = ctx.config.profiles[entry.profile]
     ctx.require(profile.bank(params["bank"]) is not None, "bank", f"Bank {params['bank']} ist im Profil nicht definiert")
+
+
+def _check_bank_indicator(params, ctx) -> None:
+    _check_software_device(params, ctx)
 
 
 def _check_transport(params, ctx) -> None:
@@ -248,6 +269,14 @@ BANK_SELECT = NodeType(
     evaluate=_bank_select,
     check=_check_bank_select,
 )
+BANK_INDICATOR = NodeType(
+    "bank.indicator", _CATEGORY, EFFECT, "Bank-Anzeige halten",
+    "Zeigt die aktive Bank des Geräts auf den LEDs, solange der Eingang wahr ist (Spalte der Bank in der Anzeigefarbe).",
+    params=(param("device", "text", None, "Gerät", "Gerät mit Software-Bänken"),),
+    ports=(PortRule("in", IN, BOOL, required=True),),
+    evaluate=_bank_indicator,
+    check=_check_bank_indicator,
+)
 DEFAULT = NodeType(
     "mapping.default", _CATEGORY, EFFECT, "Standard-Belegung",
     "Führt die Eingabe eines übernommenen Controls aus, als hätte der Graph sie nicht übernommen (Playback-Router und Mapping).",
@@ -258,5 +287,5 @@ DEFAULT = NodeType(
 
 NODES = (
     HARDKEY_OUT, COMMAND_OUT, SCREEN_OUT, ENCODER_TARGET, ENCODER_CLICK,
-    RESOLUTION, PLAYBACK_BUTTON, PLAYBACK_FADER, BANK_SELECT, DEFAULT,
+    RESOLUTION, PLAYBACK_BUTTON, PLAYBACK_FADER, BANK_SELECT, BANK_INDICATOR, DEFAULT,
 )

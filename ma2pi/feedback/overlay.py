@@ -41,7 +41,8 @@ def controls_in_column(layout: "DeviceLayout | None", column: int) -> frozenset[
 class Overlay:
     """The indicator of one device while it is shown."""
 
-    until: float
+    #: when it ends; ``None`` while a graph node holds it (the modifier is down)
+    until: float | None
     #: ``(channel, note)`` of every Feedback-owned LED of the shown bank
     keys: tuple[tuple[int, int], ...]
     #: the subset that lights up

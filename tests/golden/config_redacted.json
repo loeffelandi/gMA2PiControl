@@ -2594,9 +2594,84 @@
           "bank": 4,
           "control": "u4",
           "device": "midicraft-enc"
+        },
+        {
+          "bank": 1,
+          "control": "mc_row1_1",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 2,
+          "control": "mc_row1_2",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 3,
+          "control": "mc_row1_3",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 4,
+          "control": "mc_row1_4",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 5,
+          "control": "mc_row1_5",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 1,
+          "control": "mc_row2_1",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 2,
+          "control": "mc_row2_2",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 3,
+          "control": "mc_row2_3",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 4,
+          "control": "mc_row2_4",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 5,
+          "control": "mc_row2_5",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 1,
+          "control": "mc_row3_1",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 2,
+          "control": "mc_row3_2",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 3,
+          "control": "mc_row3_3",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 4,
+          "control": "mc_row3_4",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 5,
+          "control": "mc_row3_5",
+          "device": "midicraft-enc"
         }
       ],
-      "modifier": "ma"
+      "modifier": "asl_button_3"
     },
     "combined_executors": "auto",
     "device_banks": {
@@ -2649,9 +2724,6 @@
       },
       "asl_bank": {
         "screen_mode": true
-      },
-      "asl_button_3": {
-        "hardkey": "NIPPLE"
       },
       "asl_click_1": {
         "encoder_press": 1
@@ -3014,6 +3086,9 @@
     "modifiers": {
       "asl_button_2": {
         "local": true
+      },
+      "asl_button_3": {
+        "hardkey": "NIPPLE"
       },
       "ma": {
         "hardkey": "MA"

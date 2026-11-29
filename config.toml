@@ -256,6 +256,9 @@ topology_interval_ms = 2000
 ma = { hardkey = "MA" }
 # ASL-Taste 2 halten: Encoder-Klick wechselt die Auflösung in der onPC.
 asl_button_2 = { local = true }
+# Rechte ASL-Taste (Nipple) sendet den NIPPLE-Hardkey der onPC und ist zugleich
+# der Modifier der Bank-Umschaltung am ENC (siehe Abschnitt bank_select).
+asl_button_3 = { hardkey = "NIPPLE" }
 
 [mapping.keys]
 # Seite/Tasten ohne Web-Remote-Namen, aber mit Canbus-Code.
@@ -388,8 +391,6 @@ asl_click_4 = { encoder_press = 4 }
 # Zusätzlich schaltet MA halten (Cherry-Logo) die Encoder vorübergehend auf
 # die Screen-Encoder.
 asl_bank = { screen_mode = true }
-# Rechte ASL-Taste sendet den NIPPLE-Hardkey der onPC.
-asl_button_3 = { hardkey = "NIPPLE" }
 
 # Screen-Encoder-Nummern (5-10), die im Screen-Modus auf Slot 1-4 gelegt
 # werden: Slot 1 -> 8, Slot 2 -> 7, Slot 3 -> 6, Slot 4 -> 5.
@@ -418,34 +419,38 @@ id = 4
 slot = 4
 
 # Das ENC bleibt auf seiner Bank 1; ma2pi schaltet die Belegung selbst um
-# (MA + U1-U4 an der Cherry). Fader 1-5 und Encoder 6-10 belegen je Bank zehn
+# (Nipple + Spaltentaste am ENC oder Nipple + U1-U4). Fader 1-5 und Encoder 6-10 belegen je Bank zehn
 # Executoren, Bank 2 beginnt daher bei Executor 11.
 [mapping.device_banks.midicraft-enc]
 software_banks = true
 bank_size = 10
 
+# Umschalten am Gerät: Nipple (rechte ASL-Taste) halten, dann leuchtet die Spalte der
+# aktiven Bank am ENC; eine Taste der Reihen 1-3 in Spalte n wählt Bank n. U1-U4
+# an der Cherry wählen mit gehaltenem Nipple ebenfalls Bank 1-4.
 [mapping.bank_select]
-modifier = "ma"
-
-[[mapping.bank_select.assign]]
-control = "u1"
-device = "midicraft-enc"
-bank = 1
-
-[[mapping.bank_select.assign]]
-control = "u2"
-device = "midicraft-enc"
-bank = 2
-
-[[mapping.bank_select.assign]]
-control = "u3"
-device = "midicraft-enc"
-bank = 3
-
-[[mapping.bank_select.assign]]
-control = "u4"
-device = "midicraft-enc"
-bank = 4
+modifier = "asl_button_3"
+assign = [
+  { control = "u1", device = "midicraft-enc", bank = 1 },
+  { control = "u2", device = "midicraft-enc", bank = 2 },
+  { control = "u3", device = "midicraft-enc", bank = 3 },
+  { control = "u4", device = "midicraft-enc", bank = 4 },
+  { control = "mc_row1_1", device = "midicraft-enc", bank = 1 },
+  { control = "mc_row1_2", device = "midicraft-enc", bank = 2 },
+  { control = "mc_row1_3", device = "midicraft-enc", bank = 3 },
+  { control = "mc_row1_4", device = "midicraft-enc", bank = 4 },
+  { control = "mc_row1_5", device = "midicraft-enc", bank = 5 },
+  { control = "mc_row2_1", device = "midicraft-enc", bank = 1 },
+  { control = "mc_row2_2", device = "midicraft-enc", bank = 2 },
+  { control = "mc_row2_3", device = "midicraft-enc", bank = 3 },
+  { control = "mc_row2_4", device = "midicraft-enc", bank = 4 },
+  { control = "mc_row2_5", device = "midicraft-enc", bank = 5 },
+  { control = "mc_row3_1", device = "midicraft-enc", bank = 1 },
+  { control = "mc_row3_2", device = "midicraft-enc", bank = 2 },
+  { control = "mc_row3_3", device = "midicraft-enc", bank = 3 },
+  { control = "mc_row3_4", device = "midicraft-enc", bank = 4 },
+  { control = "mc_row3_5", device = "midicraft-enc", bank = 5 },
+]
 
 [mapping.encoder_acceleration]
 curve = "linear"          # none | linear | exponential

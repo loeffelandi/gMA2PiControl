@@ -170,7 +170,8 @@
       "route.switch",
       "logic.edge",
       "mapping.default",
-      "bank.select"
+      "bank.select",
+      "bank.indicator"
     ],
     "graph": {
       "title": "Bank per Modifier + Taste",
@@ -214,6 +215,12 @@
           "bank": 2,
           "x": 880,
           "y": 130
+        },
+        "shown": {
+          "type": "bank.indicator",
+          "device": "midicraft-enc",
+          "x": 300,
+          "y": 260
         }
       },
       "wires": {
@@ -221,7 +228,8 @@
         "switch.select": "modifier.held",
         "normal.in": "switch.out0",
         "edge.in": "switch.out1",
-        "bank.in": "edge.rising"
+        "bank.in": "edge.rising",
+        "shown.in": "modifier.held"
       }
     }
   }

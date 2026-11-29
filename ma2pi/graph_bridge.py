@@ -80,6 +80,9 @@ class GraphBridge:
         if self._banks is not None:
             self._banks.set(device, bank)
 
+    def bank_indicator(self, owner: str, device: str, held: bool, *, send: bool = True) -> None:
+        self._feedback.hold_bank_indicator(owner, device, held)
+
     # -- LEDs ----------------------------------------------------------------------
 
     def led(self, owner: str, device: str, note: int, color: int, level: int) -> None:
@@ -111,4 +114,5 @@ class GraphBridge:
     def release_owners(self, prefix: str, *, send: bool = True) -> None:
         self._playback.release_owners(prefix, send=send)
         self._engine.release_owners(prefix, send=send)
+        self._feedback.release_bank_indicators(prefix)
 

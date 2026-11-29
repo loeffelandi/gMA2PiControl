@@ -708,6 +708,7 @@ still (`status.graphs.<id>.fault`); Mapping und andere Graphen laufen weiter.
 | `playback.button` | Ausgänge | `effect` | Playback-Taste |
 | `playback.fader` | Ausgänge | `effect` | Playback-Fader |
 | `bank.select` | Ausgänge | `effect` | Bank wählen |
+| `bank.indicator` | Ausgänge | `effect` | Bank-Anzeige halten |
 | `mapping.default` | Ausgänge | `effect` | Standard-Belegung |
 | `led.set` | Anzeige | `display` | LED |
 | `status.signal` | Anzeige | `display` | Status-Signal |

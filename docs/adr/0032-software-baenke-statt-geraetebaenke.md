@@ -23,7 +23,7 @@ der angezeigten Bank. ma2pi führte deshalb LEDs aller Bänke und frischte sie
 periodisch auf (`refresh_interval_ms`). Das Auffrischen verzögert echte
 LED-Änderungen. Gleichzeitig kennt ma2pi die angezeigte Bank nicht.
 
-Gewollt: Die Bank in der Software halten und per Modifier + Taste (MA + U1–U4)
+Gewollt: Die Bank in der Software halten und per Modifier + Taste (zuerst MA + U1–U4, später Nipple + Spaltentasten)
 umschalten, ohne die Hardware-Bänke zu nutzen. Bankunterstützung in Profil und
 Mapping bleibt; das Auffrischen entfällt.
 
@@ -61,6 +61,13 @@ entstehen im Verdrahtungs-Editor. Beim Wechsel auf eine Bank mit MA-Page geht
 `Page <n>` sofort hinaus. Periodisches Auffrischen entfällt;
 `refresh_interval_ms` wird nur noch als veraltet gelesen. Nach jedem Wechsel
 leuchtet kurz Spalte n der LED-fähigen Reihen als Bank-Anzeige.
+
+Nachtrag (Change `bank-select-on-device`): Am ENC selbst wird mit der
+Nipple-Taste (`asl_button_3`, jetzt ein Modifier mit `hardkey = "NIPPLE"`) als
+Modifier umgeschaltet: Nipple halten, Taste der Reihen 1–3 in Spalte n drücken
+wählt Bank n; U1–U4 bleiben. Der Ausgangsknoten „Bank-Anzeige halten“
+(`bank.indicator`) zeigt die aktive Spalte, solange der Modifier gehalten wird;
+das kurze Aufleuchten bleibt für Wechsel ohne gehaltenen Modifier.
 
 ADR 0022 bleibt für Kanal/Note, Offset und Mapping-Ebenen gültig; die Aussage,
 eine aktive Bank könne nicht angezeigt werden, gilt für Geräte mit

@@ -17,7 +17,7 @@ def _neutral_main_text() -> str:
     """``config.toml`` without the ENC software-bank example.
 
     The shipped file turns software banks on for the ENC (``bank_size = 10``
-    and the MA + U1..U4 selection).  Most tests describe the plain device
+    and the Nipple + column keys / U1..U4 selection).  Most tests describe the plain device
     banks and would otherwise all have to know about it; the golden files and
     ``test_software_banks_*`` read the real file.
     """

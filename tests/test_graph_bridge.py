@@ -64,12 +64,21 @@ class Feedback:
     def __init__(self) -> None:
         self.leds: list[tuple] = []
         self.forgotten = 0
+        #: ``(owner, device, held)`` of every ``hold_bank_indicator`` call, and released prefixes.
+        self.holds: list[tuple] = []
+        self.released: list[str] = []
 
     def set_graph_led(self, device, note, color, level) -> None:
         self.leds.append((device, note, color, level))
 
     def forget_graph_leds(self) -> None:
         self.forgotten += 1
+
+    def hold_bank_indicator(self, owner, device, held) -> None:
+        self.holds.append((owner, device, held))
+
+    def release_bank_indicators(self, prefix) -> None:
+        self.released.append(prefix)
 
 
 class Led:

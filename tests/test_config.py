@@ -184,8 +184,9 @@ def test_screen_encoders_default_order(make_config):
 
 def test_rightmost_asl_button_is_nipple(make_config):
     config = make_config()
-    assert config.mapping.keys["asl_button_3"].hardkey == "NIPPLE"
-    assert "asl_button_3" not in config.mapping.modifiers
+    # a modifier, so the bank selection can use it; the hardkey stays NIPPLE
+    assert config.mapping.modifiers["asl_button_3"].hardkey == "NIPPLE"
+    assert "asl_button_3" not in config.mapping.keys
 
 
 def test_screen_encoder_slot_out_of_range(make_config):

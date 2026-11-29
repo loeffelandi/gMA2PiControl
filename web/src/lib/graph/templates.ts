@@ -144,8 +144,8 @@ export const TEMPLATES: readonly Template[] = [
     id: 'bank-modifier',
     title: 'Bank per Modifier + Taste',
     description:
-      'Ein Modifier gehalten plus Taste wählt eine Bank des Geräts. Ohne Modifier behält die Taste ihre normale Belegung.',
-    requires: ['input.control', 'route.switch', 'logic.edge', 'mapping.default', 'bank.select'],
+      'Ein Modifier gehalten plus Taste wählt eine Bank des Geräts. Solange der Modifier gehalten wird, zeigt das Gerät die aktive Bank. Ohne Modifier behält die Taste ihre normale Belegung.',
+    requires: ['input.control', 'route.switch', 'logic.edge', 'mapping.default', 'bank.select', 'bank.indicator'],
     slots: [
       { id: 'modifier', label: 'Modifier', kind: 'control', value: 'asl_bank' },
       { id: 'key', label: 'Taste', kind: 'control', value: 'asl_click_1' },
@@ -160,6 +160,7 @@ export const TEMPLATES: readonly Template[] = [
         normal: node('mapping.default', 600, 0, { signal: 'bool' }),
         edge: node('logic.edge', 600, 130),
         bank: node('bank.select', 880, 130, { device: text(values, 'device'), bank: whole(values, 'bank') }),
+        shown: node('bank.indicator', 300, 260, { device: text(values, 'device') }),
       },
       wires: {
         'switch.in': 'key.held',
@@ -167,6 +168,7 @@ export const TEMPLATES: readonly Template[] = [
         'normal.in': 'switch.out0',
         'edge.in': 'switch.out1',
         'bank.in': 'edge.rising',
+        'shown.in': 'modifier.held',
       },
     }),
   },

@@ -141,7 +141,8 @@ def add_bank_select(b: _Builder, config: "AppConfig") -> None:
     Per assigned control the key is taken (``consume``); a ``route.switch``
     keyed by the modifier decides: modifier held -> a rising edge selects the
     banks, otherwise the key goes on to the standard assignment.  Without a
-    modifier every press selects.
+    modifier every press selects.  With a modifier a ``bank.indicator`` per
+    device shows the active bank for as long as it is held.
     """
 
     select = config.mapping.bank_select
@@ -152,6 +153,10 @@ def add_bank_select(b: _Builder, config: "AppConfig") -> None:
         return
     if select.modifier:
         b.add("bank_modifier", "input.control", 0, control=select.modifier)
+        devices = dict.fromkeys(device for targets in rows.values() for device, _ in targets)
+        for index, device in enumerate(devices, 1):
+            shown = b.add(f"bank_indicator{index}", "bank.indicator", 3, device=device)
+            b.wire(f"{shown}.in", "bank_modifier.held")
     for number, (control, targets) in enumerate(rows.items(), 1):
         key = b.add(f"bank_key{number}", "input.control", 0, control=control, consume=True)
         if select.modifier:
