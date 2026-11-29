@@ -58,6 +58,8 @@ describe('App navigation', () => {
   afterEach(() => {
     QuietSocket.instances = [];
     vi.unstubAllGlobals();
+    // The address follows the tab; a test must not leave its tab to the next one.
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
   });
 
   it('opens the network page from the navigation', async () => {
@@ -126,7 +128,35 @@ describe('App navigation', () => {
       render(App);
       expect(await screen.findByText('Keine Geräte konfiguriert.')).toBeTruthy();
       expect(screen.getByRole('button', { name: /Geräte/ }).classList.contains('active')).toBe(true);
-      expect(window.location.hash).toBe('');
+      expect(window.location.hash).toBe('#/devices');
+    } finally {
+      window.location.hash = '';
+    }
+  });
+
+  it('stays on the tab named by the address after a reload', async () => {
+    stubDaemon();
+    window.location.hash = '#/devices';
+    try {
+      render(App);
+      expect(await screen.findByText('Keine Geräte konfiguriert.')).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Geräte/ }).classList.contains('active')).toBe(true);
+      expect(window.location.hash).toBe('#/devices');
+    } finally {
+      window.location.hash = '';
+    }
+  });
+
+  it('writes the tab into the address and clears it on the status tab', async () => {
+    stubDaemon();
+    window.location.hash = '';
+    try {
+      render(App);
+      await screen.findByRole('button', { name: /Geräte/ });
+      await fireEvent.click(screen.getByRole('button', { name: /Geräte/ }));
+      await waitFor(() => expect(window.location.hash).toBe('#/devices'));
+      await fireEvent.click(screen.getByRole('button', { name: /Status/ }));
+      await waitFor(() => expect(window.location.hash).toBe(''));
     } finally {
       window.location.hash = '';
     }

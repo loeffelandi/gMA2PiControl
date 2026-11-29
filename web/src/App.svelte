@@ -58,11 +58,27 @@
     wiring: ['standard'],
   };
 
+  const WIRING_HASH = /^#\/wiring(?:\/([a-z0-9_-]+))?$/;
+  /** The other tabs have a plain address (`#/devices`), so a reload stays on the tab. */
+  const TAB_HASH = /^#\/(ma2|network|devices|advanced|backups)\/?$/;
+  /** The retired mapping tab; old bookmarks land on the devices tab. */
+  const RETIRED_MAPPING_HASH = /^#\/mapping\/?$/;
+
+  /** The tab and graph an address names; the start page when it names none. */
+  function fromAddress(hash: string): { page: Page; graph: string | null } {
+    const tab = TAB_HASH.exec(hash);
+    if (tab) return { page: tab[1] as Page, graph: null };
+    const wiring = WIRING_HASH.exec(hash);
+    if (wiring) return { page: 'wiring', graph: wiring[1] ?? null };
+    return { page: 'status', graph: null };
+  }
+  const start = fromAddress(window.location.hash);
+
   const statusStore = new StatusStore();
 
-  let page = $state<Page>('status');
+  let page = $state<Page>(start.page);
   /** Graph shown in the wiring tab; it is part of the address (`#/wiring/<id>`). */
-  let wiringGraph = $state<string | null>(null);
+  let wiringGraph = $state<string | null>(start.graph);
   /** Node a link selected in the wiring tab; forgotten with the next plain tab visit. */
   let wiringNode = $state<string | null>(null);
   /** Control a link selected in the devices tab until the tab has taken it over. */
@@ -174,15 +190,16 @@
     return (draftIds[id] ?? []).some((draft) => configStore.drafts.dirty(draft));
   }
 
-  const WIRING_HASH = /^#\/wiring(?:\/([a-z0-9_-]+))?$/;
-  /** The retired mapping tab; old bookmarks land on the devices tab. */
-  const RETIRED_MAPPING_HASH = /^#\/mapping\/?$/;
-
   /** An address like `#/wiring/layers` opens that graph; other tabs link to it this way. */
   function readHash(): void {
     if (RETIRED_MAPPING_HASH.test(window.location.hash)) {
       page = 'devices';
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      return;
+    }
+    const tab = TAB_HASH.exec(window.location.hash);
+    if (tab) {
+      page = tab[1] as Page;
       return;
     }
     const match = WIRING_HASH.exec(window.location.hash);
@@ -196,13 +213,20 @@
     wiringNode = null;
   }
 
-  // The address follows the tab: `#/wiring/<id>` on the wiring tab, none elsewhere.
+  // The address follows the tab: `#/wiring/<id>` on the wiring tab, `#/<tab>` on the others,
+  // none on the status tab (the start page).  A reload therefore stays where the user was.
+  function addressOf(current: Page): string | null {
+    if (current === 'wiring') return `#/wiring${wiringGraph ? `/${wiringGraph}` : ''}`;
+    if (current === 'status') return null;
+    return `#/${current}`;
+  }
+
   $effect(() => {
-    const wanted = page === 'wiring' ? `#/wiring${wiringGraph ? `/${wiringGraph}` : ''}` : null;
+    const wanted = addressOf(page);
     const current = window.location.hash;
     if (wanted !== null && current !== wanted) {
       window.history.replaceState(null, '', wanted);
-    } else if (wanted === null && WIRING_HASH.test(current)) {
+    } else if (wanted === null && (WIRING_HASH.test(current) || TAB_HASH.test(current))) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   });
