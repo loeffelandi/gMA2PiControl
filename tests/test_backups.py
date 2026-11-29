@@ -17,13 +17,13 @@ from ma2pi.web import create_app
 ROOT = Path(__file__).resolve().parents[1]
 
 
-from .conftest import NullSink
+from .conftest import NullSink, copy_shipped_config
 
 
 def _setup(tmp_path: Path) -> tuple[ConfigPaths, ConfigStore]:
     paths = ConfigPaths(state_dir=tmp_path / "state", etc_dir=tmp_path / "etc")
     paths.state_dir.mkdir(parents=True)
-    shutil.copy(ROOT / "config.toml", paths.config)
+    copy_shipped_config(paths.config)
     _disable_pin(paths.config)
     config = load_config(paths.config)
     engine = MappingEngine(config, NullSink())
@@ -53,7 +53,7 @@ async def test_create_list_and_restore_backup(tmp_path):
 
     assert load_config(paths.config).logging.level == "INFO"
     assert store.generation == 2
-    assert (paths.backups / LAST_GOOD).is_file()
+    assert (paths.backups / "last-good" / "config.toml").is_file()  # a set: config.toml + profiles.d
 
 
 async def test_invalid_backup_keeps_active_config(tmp_path):

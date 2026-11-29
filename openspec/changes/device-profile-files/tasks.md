@@ -148,7 +148,7 @@ Zeilen in `config/`, `config_store` unter 600).
 
 ## 6. Beispielkonfiguration, Dokumentation und Abnahme
 
-- [ ] 6.1 Repository-`config.toml` auf die schlanke Form umstellen: `profiles_dir`
+- [x] 6.1 Repository-`config.toml` auf die schlanke Form umstellen: `profiles_dir`
   und neun `profiles.d/*.toml`-Dateien (Cherry, ASL, sechs MIDICRAFT; Letztere
   kompakt per R6). Verifikation: Golden-Test auf `redacted_config()` bleibt
   **unverändert**; `wc -l config.toml profiles.d/*.toml` bestätigt die Größen

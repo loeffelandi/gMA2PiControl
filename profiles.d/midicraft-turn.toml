@@ -1,0 +1,39 @@
+[profile]
+bank_count = 16
+control_groups = [
+  { prefix = "mct_button", kind = "button", count = 15, label = "B{n}" },
+  { prefix = "mct_poti", kind = "poti", count = 15, label = "P{n}" },
+]
+
+[layout]
+columns = 5
+
+[[layout.rows]]
+cells = [
+  { control = "mct_button_{n}", label = "B{n}", count = 5, color = "green" },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mct_button_{n}", label = "B{n}", count = 5, color = "green", start = 6 },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mct_button_{n}", label = "B{n}", count = 5, color = "green", start = 11 },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mct_poti_{n}", label = "P{n}", count = 5, color = "blue" },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mct_poti_{n}", label = "P{n}", count = 5, color = "blue", start = 6 },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mct_poti_{n}", label = "P{n}", count = 5, color = "blue", start = 11 },
+]

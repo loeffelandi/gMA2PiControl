@@ -1,0 +1,44 @@
+[profile.notes]
+5 = "asl_click_1"
+6 = "asl_click_2"
+7 = "asl_click_3"
+8 = "asl_click_4"
+9 = "asl_bank"
+10 = "asl_button_2"
+11 = "asl_button_3"
+
+# Jeder Encoder hat genau eine Note; die Richtung steckt in der Velocity.
+[[profile.midi_encoders]]
+id = 1
+note = 1
+cw_velocity = 127
+ccw_velocity = 1
+direction = 1
+
+[[profile.midi_encoders]]
+id = 2
+note = 2
+direction = 1
+
+[[profile.midi_encoders]]
+id = 3
+note = 3
+direction = 1
+
+[[profile.midi_encoders]]
+id = 4
+note = 4
+direction = 1
+
+# Executor-Feedback an der ASL (Protokoll asl-mk2). Nur die drei Tasten
+# (Noten 9-11) haben LEDs, und [led] belegt sie standardmaessig; eine Taste
+# kann nur eine Funktion haben. Zum Aktivieren [led] enabled = false setzen
+# und die Tasten in [mapping.playbacks] auf Executoren legen. Der Farbindex
+# ist RGB mit 2 Bit je Kanal (16*R + 4*G + B); die Voreinstellung fuer alle
+# 15 Palettenfarben ist am Geraet geprueft, colors ueberschreibt einzelne.
+#[profile.led_feedback]
+#protocol = "asl-mk2"
+#led_notes = [9, 10, 11]
+#bright_level = 127
+#dark_level = 25
+#colors = { green = 8 }

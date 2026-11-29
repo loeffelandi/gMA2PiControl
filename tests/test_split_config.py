@@ -21,10 +21,14 @@ def _view(config) -> dict:
 
 
 @pytest.fixture
-def monolith(tmp_path):
+def monolith(tmp_path, raw_config):
+    """The shipped configuration as one monolithic file (all profiles written out)."""
+
+    import tomlkit
+
     path = tmp_path / "state" / "config.toml"
     path.parent.mkdir()
-    shutil.copy(ROOT / "config.toml", path)
+    path.write_text(tomlkit.dumps(raw_config), encoding="utf-8")
     return path
 
 
@@ -44,20 +48,62 @@ def test_split_creates_one_file_per_profile_and_keeps_the_merged_view(monolith):
     assert {p.name for p in (monolith.parent / "profiles.d").glob("*.toml")} == {f"{n}.toml" for n in before.profiles}
     assert _view(after) == _view(before)
     assert after.profiles == before.profiles and after.layouts == before.layouts
-    assert len(monolith.read_text(encoding="utf-8").splitlines()) < len(original.splitlines()) // 3
+    # Layouts keyed differently from their profile (cherry, asl) stay in the main file.
+    assert len(monolith.read_text(encoding="utf-8").splitlines()) < len(original.splitlines()) * 0.6
     assert result.backup and (monolith.parent / "backups" / result.backup).read_text(encoding="utf-8") == original
 
 
-def test_comments_survive_the_split(monolith):
-    original = _comment_lines(monolith.read_text(encoding="utf-8"))
-    split_config(load_config(monolith), owner=None)
-    combined = _comment_lines(monolith.read_text(encoding="utf-8"))
-    for entry in (monolith.parent / "profiles.d").glob("*.toml"):
-        combined += _comment_lines(entry.read_text(encoding="utf-8"))
-    kept = sorted(combined)
-    # The profiles_dir remark is new; nothing else may disappear.
-    missing = [line for line in original if line not in kept]
-    assert missing == []
+COMMENTED = """\
+# Kopf der Datei
+schema_version = 1
+
+[ma2]
+host = "10.0.0.5"
+port = 80
+path = "/?ma=1"
+username = "svt"
+password_env = "X"   # Passwort aus der Umgebung
+hardkey_transport = "native"
+
+[devices.d]
+vendor_id = 1
+product_id = 2
+name_contains = "X"
+profile = "p"
+
+# Profil p: Tasten
+[profiles.p.keys]
+KEY_F1 = "fix"  # F1
+
+# Layout-Kopf
+[layouts.p]
+profile = "p"   # Zugehörigkeit
+columns = 2
+# erste Zeile
+[[layouts.p.rows]]
+cells = [{ control = "fix", label = "Fix" }]
+
+# Mapping-Kopf
+[mapping.keys]
+fix = { hardkey = "Fix" }
+"""
+
+
+def test_comments_survive_the_split(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text(COMMENTED, encoding="utf-8")
+    result = split_config(load_config(path), owner=None)
+    assert result.changed and result.profiles == ("p",)
+
+    main = path.read_text(encoding="utf-8")
+    profile = (tmp_path / "profiles.d" / "p.toml").read_text(encoding="utf-8")
+    assert "# Kopf der Datei" in main and "# Passwort aus der Umgebung" in main and "# Mapping-Kopf" in main
+    assert "# Profil p: Tasten" in profile and "# F1" in profile
+    assert "# Layout-Kopf" in profile and "# erste Zeile" in profile
+    assert "# Zugehörigkeit" not in profile and "profile =" not in profile.split("[layout]")[1]
+    assert "[profiles" not in main and "[layouts" not in main
+    assert "[profile.keys]" in profile and "[layout]" in profile and "[[layout.rows]]" in profile
+    assert load_config(path).layouts["p"].columns == 2
 
 
 def test_second_call_changes_nothing(monolith):

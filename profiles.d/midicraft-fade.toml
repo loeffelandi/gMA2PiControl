@@ -1,0 +1,34 @@
+[profile]
+bank_count = 16
+control_groups = [
+  { prefix = "mcf_button", kind = "button", count = 20, label = "B{n}" },
+  { prefix = "mcf_fader", kind = "fader", count = 5, label = "F{n}" },
+]
+
+[layout]
+columns = 5
+
+[[layout.rows]]
+cells = [
+  { control = "mcf_fader_{n}", label = "F{n}", count = 5, color = "blue" },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mcf_button_{n}", label = "B{n}", count = 5, color = "green" },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mcf_button_{n}", label = "B{n}", count = 5, color = "green", start = 6 },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mcf_button_{n}", label = "B{n}", count = 5, color = "green", start = 11 },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mcf_button_{n}", label = "B{n}", count = 5, color = "green", start = 16 },
+]

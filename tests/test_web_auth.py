@@ -171,11 +171,11 @@ async def test_put_config_with_unchanged_pin_enabled_keeps_other_sessions(
     from ma2pi.mapping import MappingEngine
     from ma2pi.runtime import ConfigStore
     from ma2pi.web import PIN_SESSIONS_KEY, redacted_config
-    from .conftest import NullSink
+    from .conftest import NullSink, copy_shipped_config
 
     paths = ConfigPaths(state_dir=tmp_path / "state", etc_dir=tmp_path / "etc")
     paths.state_dir.mkdir(parents=True)
-    shutil.copy(Path(__file__).resolve().parents[1] / "config.toml", paths.config)
+    copy_shipped_config(paths.config)
     initial = load_config(paths.config)
     store = ConfigStore(initial, MappingEngine(initial, NullSink()), paths)
     await store.apply({"web": {"pin_enabled": True, "pin": "424242"}})
@@ -187,7 +187,9 @@ async def test_put_config_with_unchanged_pin_enabled_keeps_other_sessions(
     await client.start_server()
     try:
         await client.post("/api/auth/login", json={"pin": "424242"}, headers=HEADERS)
-        payload = redacted_config(store.config)
+        from .conftest import full_payload
+
+        payload = full_payload(store.config)
         # UI submits full web section including unchanged pin_enabled=True without changing PIN
         saved = await client.put("/api/config", json=payload, headers=HEADERS)
         assert saved.status == 200

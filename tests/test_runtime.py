@@ -13,6 +13,8 @@ from ma2pi.events import InputEvent
 from ma2pi.mapping import MappingEngine
 from ma2pi.runtime import ApplyBusy, ConfigStore
 
+from .conftest import copy_shipped_config
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -50,7 +52,7 @@ def _setup(
 ) -> tuple[ConfigPaths, ConfigStore, MappingEngine, Sink]:
     paths = ConfigPaths(state_dir=tmp_path / "state", etc_dir=tmp_path / "etc")
     paths.state_dir.mkdir(parents=True)
-    shutil.copy(ROOT / "config.toml", paths.config)
+    copy_shipped_config(paths.config)
     config = load_config(paths.config)
     sink = Sink()
     engine = MappingEngine(config, sink, clock=lambda: 0.0)
@@ -169,7 +171,7 @@ async def test_failed_credential_test_does_not_freeze_live_input(tmp_path):
 
     paths = ConfigPaths(state_dir=tmp_path / "state", etc_dir=tmp_path / "etc")
     paths.state_dir.mkdir(parents=True)
-    shutil.copy(ROOT / "config.toml", paths.config)
+    copy_shipped_config(paths.config)
     config = load_config(paths.config)
     sink = Sink()
     engine = MappingEngine(config, sink)

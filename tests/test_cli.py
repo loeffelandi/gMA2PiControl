@@ -116,6 +116,10 @@ def test_check_config_names_a_missing_profile_directory(tmp_path, raw_config, ca
     assert "profiles.d" in capsys.readouterr().err
 
 
-def test_check_config_without_profiles_dir_prints_no_file_count(config, capsys):
-    assert main(["--config", str(config.source_path), "--check-config"]) == 0
+def test_check_config_without_profiles_dir_prints_no_file_count(tmp_path, raw_config, capsys):
+    import tomlkit
+
+    path = tmp_path / "config.toml"
+    path.write_text(tomlkit.dumps(raw_config), encoding="utf-8")
+    assert main(["--config", str(path), "--check-config"]) == 0
     assert "Profildateien" not in capsys.readouterr().out

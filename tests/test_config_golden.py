@@ -165,8 +165,9 @@ MUTATIONS: dict[str, Mutation] = {
 
 
 def _raw() -> dict[str, Any]:
-    with (ROOT / "config.toml").open("rb") as handle:
-        return tomllib.load(handle)
+    from .conftest import load_raw_config
+
+    return load_raw_config()
 
 
 def _outcome(name: str) -> dict[str, str | None]:

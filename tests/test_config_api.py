@@ -19,13 +19,13 @@ from ma2pi.web.serialize import redacted_config
 ROOT = Path(__file__).resolve().parents[1]
 
 
-from .conftest import NullSink
+from .conftest import NullSink, copy_shipped_config
 
 
 def _setup(tmp_path: Path, *, tester=None) -> tuple[ConfigPaths, ConfigStore]:
     paths = ConfigPaths(state_dir=tmp_path / "state", etc_dir=tmp_path / "etc")
     paths.state_dir.mkdir(parents=True)
-    shutil.copy(ROOT / "config.toml", paths.config)
+    copy_shipped_config(paths.config)
     _disable_pin(paths.config)
     config = load_config(paths.config)
     engine = MappingEngine(config, NullSink())
@@ -277,8 +277,10 @@ def test_redacted_config_contains_layouts_profiles_and_bank_layers(make_config):
 async def test_redacted_config_roundtrips_cleanly_through_prepare_patch(tmp_path):
     from ma2pi.config_store import prepare_patch
 
+    from .conftest import full_payload
+
     paths, store = _setup(tmp_path)
-    payload = redacted_config(store.config)
+    payload = full_payload(store.config)
     cleaned = store._clean_patch(payload, None)
     prepared = prepare_patch(
         paths,
@@ -573,26 +575,14 @@ async def test_removing_a_profile_a_binding_points_at_is_refused(tmp_path):
         await client.close()
 
 
-def _compact_midicraft(path: Path) -> None:
-    """Replace the six MIDICRAFT profiles and layouts by their compact declaration."""
+async def test_get_config_serves_the_written_out_form_of_a_compact_profile(tmp_path, raw_config):
+    from .test_profile_templates_equivalence import _config, _fixture
 
-    import tomlkit
-
-    compact = tomlkit.parse((ROOT / "tests" / "fixtures" / "midicraft_compact.toml").read_text(encoding="utf-8"))
-    document = tomlkit.parse(path.read_text(encoding="utf-8"))
-    for model in compact["profiles"]:
-        document["profiles"][model] = compact["profiles"][model]
-        document["layouts"][model] = compact["layouts"][model]
-    path.write_text(tomlkit.dumps(document), encoding="utf-8")
-
-
-async def test_get_config_serves_the_written_out_form_of_a_compact_profile(tmp_path):
+    written = json.loads(
+        json.dumps(redacted_config(_config(raw_config, _fixture("midicraft_written.toml"))))
+    )
     paths, store = _setup(tmp_path)
-    written = json.loads(json.dumps(redacted_config(store.config)))
-    _compact_midicraft(paths.config)
-    assert "bank_count" in paths.config.read_text(encoding="utf-8")
-    config = load_config(paths.config)
-    store = ConfigStore(config, MappingEngine(config, NullSink()), paths)
+    assert "bank_count" in (paths.state_dir / "profiles.d" / "midicraft-enc.toml").read_text(encoding="utf-8")
     client = await _app(store)
     try:
         response = await client.get("/api/config")
@@ -611,12 +601,11 @@ async def test_get_config_serves_the_written_out_form_of_a_compact_profile(tmp_p
 
 async def test_ui_bank_patch_keeps_a_compact_profile_compact(tmp_path):
     paths, store = _setup(tmp_path)
-    _compact_midicraft(paths.config)
-    config = load_config(paths.config)
-    store = ConfigStore(config, MappingEngine(config, NullSink()), paths)
     client = await _app(store)
     headers = {"X-Ma2pi-Request": "1"}
     name = "midicraft-enc"
+    profile_file = paths.state_dir / "profiles.d" / f"{name}.toml"
+    main_before = paths.config.read_bytes()
     try:
         before = await (await client.get("/api/config")).json()
         banks = before["profiles"][name]["banks"]
@@ -626,9 +615,10 @@ async def test_ui_bank_patch_keeps_a_compact_profile_compact(tmp_path):
             "/api/config", json={"profiles": {name: {"banks": banks}}}, headers=headers
         )
         assert response.status == 200, await response.text()
-        text = paths.config.read_text(encoding="utf-8")
-        assert text.count(f"[[profiles.{name}.banks]]") == 2
+        text = profile_file.read_text(encoding="utf-8")
+        assert text.count("[[profile.banks]]") == 2
         assert "bank_count = 16" in text
+        assert paths.config.read_bytes() == main_before
         after = await (await client.get("/api/config")).json()
         assert after["profiles"][name]["banks"] == banks
         assert after["profiles"][name]["controls"] == before["profiles"][name]["controls"]
@@ -638,9 +628,6 @@ async def test_ui_bank_patch_keeps_a_compact_profile_compact(tmp_path):
 
 async def test_patch_with_controls_against_control_groups_is_rejected(tmp_path):
     paths, store = _setup(tmp_path)
-    _compact_midicraft(paths.config)
-    config = load_config(paths.config)
-    store = ConfigStore(config, MappingEngine(config, NullSink()), paths)
     client = await _app(store)
     before = paths.config.read_bytes()
     try:
@@ -669,12 +656,13 @@ async def test_patch_cannot_set_profiles_dir_and_the_api_never_shows_it(tmp_path
             headers={"X-Ma2pi-Request": "1"},
         )
         assert response.status == 200, await response.text()
-        assert "profiles_dir" not in paths.config.read_text(encoding="utf-8")
+        assert paths.config.read_text(encoding="utf-8").count("profiles_dir") == 1
+        assert 'profiles_dir = "profiles.d"' in paths.config.read_text(encoding="utf-8")
         assert "passwd" not in await response.text()
         response = await client.put(
             "/api/config", json={"profiles_dir": "../x"}, headers={"X-Ma2pi-Request": "1"}
         )
         assert response.status == 200
-        assert "profiles_dir" not in paths.config.read_text(encoding="utf-8")
+        assert 'profiles_dir = "profiles.d"' in paths.config.read_text(encoding="utf-8")
     finally:
         await client.close()

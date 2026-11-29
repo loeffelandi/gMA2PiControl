@@ -22,10 +22,57 @@ def config() -> AppConfig:
     )
 
 
+def load_raw_config() -> dict:
+    """The shipped configuration as one raw table: ``config.toml`` plus ``profiles.d``."""
+
+    from ma2pi.config.profiles.files import fs_reader, merge_profile_files
+
+    with CONFIG_PATH.open("rb") as handle:
+        main = tomllib.load(handle)
+    if "profiles_dir" not in main:
+        return main
+    merged, _ = merge_profile_files(main, main["profiles_dir"], fs_reader(CONFIG_PATH.parent)(main["profiles_dir"]))
+    merged.pop("profiles_dir")
+    # The MIDICRAFT profiles ship compact; most tests edit the written-out form,
+    # which test_profile_templates_equivalence proves to mean the same.
+    written = tomllib.loads((Path(__file__).parent / "fixtures" / "midicraft_written.toml").read_text(encoding="utf-8"))
+    merged["profiles"].update(written["profiles"])
+    merged["layouts"].update(written["layouts"])
+    return merged
+
+
+def copy_shipped_config(destination: Path) -> None:
+    """Copy ``config.toml`` and ``profiles.d`` next to ``destination`` (a ``config.toml`` path)."""
+
+    import shutil
+
+    shutil.copy(CONFIG_PATH, destination)
+    profiles = CONFIG_PATH.parent / "profiles.d"
+    if profiles.is_dir():
+        shutil.copytree(profiles, destination.parent / "profiles.d", dirs_exist_ok=True)
+
+
+def full_payload(config: AppConfig) -> dict:
+    """What a full GET -> PUT round trip sends, minus what the UI never writes.
+
+    Control inventories of compact profiles (``control_groups``) and layouts are
+    hardware description; a patch carrying them is refused or would write them
+    out, so a round trip leaves them out.
+    """
+
+    from ma2pi.web.serialize import redacted_config
+
+    payload = redacted_config(config)
+    payload.pop("layouts", None)
+    for name, profile in payload.get("profiles", {}).items():
+        if name in config.profile_files and profile.get("banks"):
+            profile.pop("controls", None)
+    return payload
+
+
 @pytest.fixture
 def raw_config() -> dict:
-    with CONFIG_PATH.open("rb") as handle:
-        return tomllib.load(handle)
+    return load_raw_config()
 
 
 @pytest.fixture

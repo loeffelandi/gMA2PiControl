@@ -1,0 +1,33 @@
+[profile]
+bank_count = 16
+control_groups = [
+  { prefix = "mcp_button", kind = "button", count = 30, label = "B{n}" },
+]
+
+[layout]
+columns = 6
+
+[[layout.rows]]
+cells = [
+  { control = "mcp_button_{n}", label = "B{n}", count = 6, color = "green" },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mcp_button_{n}", label = "B{n}", count = 6, color = "green", start = 7 },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mcp_button_{n}", label = "B{n}", count = 6, color = "green", start = 13 },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mcp_button_{n}", label = "B{n}", count = 6, color = "green", start = 19 },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mcp_button_{n}", label = "B{n}", count = 6, color = "green", start = 25 },
+]

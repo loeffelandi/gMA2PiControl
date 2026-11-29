@@ -1,0 +1,68 @@
+# MIDICRAFT ENC (USB 04d8:e78c). Noten sind geraetespezifisch und werden
+# ueber den Learn-Modus pro Bank erfasst; Bank 1 enthaelt die Messwerte.
+[profile]
+bank_count = 16
+control_groups = [
+  { prefix = "mc_click", kind = "button", count = 5, label = "B{n}" },
+  { prefix = "mc_row1", kind = "button", count = 5, label = "B{n}", label_start = 6 },
+  { prefix = "mc_row2", kind = "button", count = 5, label = "B{n}", label_start = 11 },
+  { prefix = "mc_row3", kind = "button", count = 5, label = "B{n}", label_start = 16 },
+  { prefix = "mc_fader", kind = "fader", count = 5, label = "F{n}" },
+  { prefix = "mc_encoder", kind = "encoder", count = 5, label = "E{n}" },
+]
+
+[[profile.banks]]
+number = 1
+channel = 1
+notes = { 55 = "mc_click_1", 56 = "mc_click_2", 57 = "mc_click_3", 58 = "mc_click_4", 59 = "mc_click_5", 60 = "mc_encoder_1", 61 = "mc_encoder_2", 62 = "mc_encoder_3", 63 = "mc_encoder_4", 64 = "mc_encoder_5", 65 = "mc_row1_1", 66 = "mc_row1_2", 67 = "mc_row1_3", 68 = "mc_row1_4", 69 = "mc_row1_5", 70 = "mc_fader_1", 71 = "mc_fader_2", 72 = "mc_fader_3", 73 = "mc_fader_4", 74 = "mc_fader_5", 75 = "mc_row2_1", 76 = "mc_row2_2", 77 = "mc_row2_3", 78 = "mc_row2_4", 79 = "mc_row2_5", 80 = "mc_row3_1", 81 = "mc_row3_2", 82 = "mc_row3_3", 83 = "mc_row3_4", 84 = "mc_row3_5" }
+
+# LED-Rückmeldung: Nur die 15 RGB-Tasten der ersten Bank haben LEDs (led_notes
+# nennt sie); die anderen Bänke leuchten auf denselben Controls mit ihren
+# eigenen Noten. Encoder-Klicks (Noten 55-59) und Fader bleiben unbeleuchtet.
+# Am Gerät gemessen (OpenSpec fix-midicraft-led-output): mit 20 ms Abstand
+# zwischen den Frames bleibt die Eingabe stabil. frame_interval_ms ist der
+# Mindestabstand zwischen zwei LED-Frames an dieses Gerät.
+[profile.led_feedback]
+protocol = "midicraft-v2"
+led_notes = [65, 66, 67, 68, 69, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84]
+enabled = true
+frame_interval_ms = 20
+# Das ENC verwirft LED-Noten von Bänken, die es gerade nicht zeigt, und meldet
+# den Bankwechsel nicht. Ein Wert (ms) sendet jede Bank innerhalb dieser Zeit
+# einmal neu; 0 schaltet das aus. 1500 ms: Echte LED-Änderungen gehen vor der
+# Auffrischung hinaus (OpenSpec prioritize-live-led-output), ein Bankwechsel
+# am Gerät zeigt so nach spätestens rund 1,5 s die richtigen Farben.
+refresh_interval_ms = 1500
+
+[layout]
+columns = 5
+
+[[layout.rows]]
+cells = [
+  { control = "mc_encoder_{n}", label = "E{n}", count = 5, color = "blue" },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mc_click_{n}", label = "K{n}", count = 5, color = "green" },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mc_row1_{n}", label = "R1-{n}", count = 5, color = "green" },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mc_fader_{n}", label = "F{n}", count = 5, color = "blue" },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mc_row2_{n}", label = "R2-{n}", count = 5, color = "green" },
+]
+
+[[layout.rows]]
+cells = [
+  { control = "mc_row3_{n}", label = "R3-{n}", count = 5, color = "green" },
+]

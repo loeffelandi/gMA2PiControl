@@ -1230,8 +1230,8 @@ def test_commented_asl_feedback_example_is_valid(raw_config):
     import copy
     from pathlib import Path
 
-    text = (Path(__file__).resolve().parents[1] / "config.toml").read_text(encoding="utf-8")
-    start = text.index("#[profiles.asl-mk2-e4b3.led_feedback]")
+    text = (Path(__file__).resolve().parents[1] / "profiles.d" / "asl-mk2-e4b3.toml").read_text(encoding="utf-8")
+    start = text.index("#[profile.led_feedback]")
     lines = []
     for line in text[start:].splitlines():
         if not line.startswith("#"):
@@ -1240,9 +1240,9 @@ def test_commented_asl_feedback_example_is_valid(raw_config):
     example = tomllib.loads("\n".join(lines))
 
     data = copy.deepcopy(raw_config)
-    data["profiles"]["asl-mk2-e4b3"]["led_feedback"] = example["profiles"][
-        "asl-mk2-e4b3"
-    ]["led_feedback"]
+    data["profiles"]["asl-mk2-e4b3"]["led_feedback"] = example["profile"][
+        "led_feedback"
+    ]
     data["led"]["enabled"] = False
     for control in ("asl_bank", "asl_button_2", "asl_button_3"):
         data["mapping"]["playbacks"][control] = {
