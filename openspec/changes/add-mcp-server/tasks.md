@@ -16,8 +16,8 @@
 
 ## 3. Gemeinsame Lesewerkzeuge
 
-- [ ] 3.1 `ma2pi_status` mit Verbindung, Geräten, jüngster Aktivität, Generation und beiden Schaltern, ohne Geheimnisse. Test: kein Passwort/PIN/Token in der Antwort.
-- [ ] 3.2 `ma2pi_controls` (Geräte, Profil, Bänke, Bankgröße, Controls mit Art, Encoder-Kennung, Ports, LED-Noten) und `ma2pi_hardkeys`. Test: Control-Art und Ports; Bankgröße; Hardkey-Liste deckt `is_known`-Namen ab, Unbekanntes fehlt.
+- [x] 3.1 `ma2pi_status` mit Verbindung, Geräten, jüngster Aktivität, Generation und beiden Schaltern, ohne Geheimnisse. Test: kein Passwort/PIN/Token in der Antwort.
+- [x] 3.2 `ma2pi_controls` (Geräte, Profil, Bänke, Bankgröße, Controls mit Art, Encoder-Kennung, Ports, LED-Noten) und `ma2pi_hardkeys`. Test: Control-Art und Ports; Bankgröße; Hardkey-Liste deckt `is_known`-Namen ab, Unbekanntes fehlt.
 
 ## 4. Mapping
 
@@ -29,9 +29,9 @@
 
 ## 5. Verdrahtung lesen
 
-- [ ] 5.1 `wiring_overview` und `wiring_node_types` (Kurz/Voll) aus Runtime/Katalog. Test: Überblick enthält Generation; Vollform eines Typs stimmt mit `GET /api/graph/nodes` überein.
-- [ ] 5.2 `wiring_examples` aus der Kopie `ma2pi/mcp/examples.json` mit den vorausgesetzten Controls je Vorlage. Test: Abweichung von `web/src/lib/graph/templates.fixture.json` scheitert; jede Vorlage besteht die Graph-Validierung mit einer Konfiguration, die ihre Controls enthält.
-- [ ] 5.3 `wiring_get_graph` (inkl. `standard`) mit aufgelösten Ports und Generation. Test: bekannter Graph, Standard, unbekannte Kennung.
+- [x] 5.1 `wiring_overview` und `wiring_node_types` (Kurz/Voll) aus Runtime/Katalog. Test: Überblick enthält Generation; Vollform eines Typs stimmt mit `GET /api/graph/nodes` überein.
+- [x] 5.2 `wiring_examples` aus der Kopie `ma2pi/mcp/examples.json` mit den vorausgesetzten Controls je Vorlage. Test: Abweichung von `web/src/lib/graph/templates.fixture.json` scheitert; jede Vorlage besteht die Graph-Validierung mit einer Konfiguration, die ihre Controls enthält.
+- [x] 5.3 `wiring_get_graph` (inkl. `standard`) mit aufgelösten Ports und Generation. Test: bekannter Graph, Standard, unbekannte Kennung.
 - [ ] 5.4 `wiring_validate` ohne Schreiben; Feldpfad bei Fehler; Hinweis bei neuem `ma.command` ohne `allow_commands`. Test: typfremde Leitung, gültiger Entwurf ändert die Config nicht.
 - [ ] 5.5 `wiring_observe` mit eigenem Listener, Fenster 0–10 s, Impulse und Deltas; nur aktive Graphen. Test mit Uhr: Fenster 0 liefert Stand; simulierte Impulse erscheinen; paralleler `GraphWatch` erhält weiter Ereignisse; ausgeschalteter Graph und `standard` bei `standard_scenarios = "on"` nennen den Grund.
 
