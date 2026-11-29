@@ -7,7 +7,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 Related to [24. Executor-Tasten über MA-MIDI-Remotes per RTP-MIDI](0024-executor-tasten-ueber-ma-midi-remotes-per-rtp-midi.md)
 
@@ -68,9 +68,10 @@ Gewählt: Abgleich einmal je Connect, bei Config-Apply und per Knopf.
 
 ### Bestätigung
 
-Proposed. Gilt als Accepted, wenn nach einem Lauf ohne Fehler kein weiterer
-Telnet-Zugriff erfolgt, bis die Sitzung neu aufgebaut, die Konfiguration
-aktiviert oder der Knopf gedrückt wird.
+Accepted (2026-11-29). Nach dem Deploy auf dem Pi sind die Dropouts der
+Executor-Tasten weg; nach einem Lauf ohne Fehler erfolgt kein weiterer
+Telnet-Zugriff, bis die Sitzung neu aufgebaut, die Konfiguration aktiviert
+oder der Knopf gedrückt wird.
 
 ## Vor- und Nachteile der Optionen
 
