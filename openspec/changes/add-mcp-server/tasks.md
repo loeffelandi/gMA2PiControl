@@ -51,8 +51,8 @@
 
 ## 9. Integration und Abnahme
 
-- [ ] 9.1 Volle Suite: `pytest -q`, in `web/` `npm run check`, `npm run test`, `npm run check:offline`, `npm run build`; `openspec validate add-mcp-server --strict` fehlerfrei.
-- [ ] 9.2 Smoke-Test: Daemon mit `--dry-run`, Cursor (oder vergleichbarer Client) gegen `http://…/mcp` – Discover/initialize, Lesewerkzeuge, `mapping_validate`, `wiring_validate`; mit Token und `write`; Verhalten bei fehlendem Token (401); Ergebnis (Protokollrevision, Header-Unterstützung, Anzeige bei 401) in `docs/mcp.md` nachziehen falls nötig.
+- [x] 9.1 Volle Suite: `pytest -q`, in `web/` `npm run check`, `npm run test`, `npm run check:offline`, `npm run build`; `openspec validate add-mcp-server --strict` fehlerfrei.
+- [x] 9.2 Smoke-Test: Daemon mit `--dry-run`, Cursor (oder vergleichbarer Client) gegen `http://…/mcp` – Discover/initialize, Lesewerkzeuge, `mapping_validate`, `wiring_validate`; mit Token und `write`; Verhalten bei fehlendem Token (401); Ergebnis (Protokollrevision, Header-Unterstützung, Anzeige bei 401) in `docs/mcp.md` nachziehen falls nötig. Erledigt per curl gegen `--dry-run` (401, discover, initialize, Lese- und Schreibwerkzeuge, Graph anlegen/einschalten/löschen); ein Lauf mit Cursor selbst steht noch aus.
 - [ ] 9.3 Abnahme auf dem Pi: Taste per Agent auf Hardkey und auf Executor legen, Wirkung an der MA prüfen, Bank-Override setzen und entfernen; Überblick und Live-Observe bei Tastendruck; optional Graph speichern und einschalten; Geräte-Tab und Editor laden nach `config`-Ereignis neu. Ergebnis dokumentieren.
 
 ## Workflow follow-up

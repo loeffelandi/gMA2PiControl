@@ -30,6 +30,19 @@ Unterstützt sind die Protokollrevisionen `2026-07-28` (zustandslos, `server/dis
 und `2025-03-26` bis `2025-11-25` (`initialize`, ohne Sitzung). Der Daemon bietet
 kein OAuth an: `/.well-known/…` antwortet mit `404`.
 
+Wer den Server von Hand mit `curl` prüft: Bei Revision `2026-07-28` müssen die Header
+`MCP-Protocol-Version` und `Mcp-Method` zum Inhalt passen, und die Version steht
+zusätzlich in `params._meta["io.modelcontextprotocol/protocolVersion"]`, sonst
+antwortet der Server mit `-32020` (Header passt nicht zum Inhalt). Bei den älteren
+Revisionen genügt der Header `MCP-Protocol-Version`.
+
+```bash
+curl -s -X POST http://<pi-adresse>:8080/mcp \
+  -H 'Content-Type: application/json' -H 'Authorization: Bearer <token>' \
+  -H 'MCP-Protocol-Version: 2026-07-28' -H 'Mcp-Method: server/discover' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}'
+```
+
 ## Zugriff und Schalter
 
 | Einstellung | Standard | Wirkung |

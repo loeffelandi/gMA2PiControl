@@ -284,3 +284,17 @@ async def test_default_window_is_three_seconds(make_config):
     payload = await tool.handler({"graph": "layers"})
     assert slept == [3]
     assert payload["window_seconds"] == 3
+
+
+async def test_built_in_bank_graph_can_be_observed(make_config):
+    """``standard_banks`` is run by the runtime but is not a stored graph."""
+
+    config = _layers(make_config, standard="on")
+    compiled = validate_config(config)
+    runtime = GraphRuntime()
+    runtime.load(config, {"standard_banks": compiled["layers"]}, 0.0)
+    assert "standard_banks" in runtime.graphs
+    assert "standard_banks" not in config.graphs
+    tool, _, _ = _tools(config, runtime)
+    payload = await tool.handler({"graph": "standard_banks", "seconds": 0})
+    assert payload["graph"] == "standard_banks"
