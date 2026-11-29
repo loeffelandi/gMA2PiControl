@@ -4207,7 +4207,7 @@
       ],
       "led_feedback": {
         "enabled": true,
-        "frame_interval_ms": 20,
+        "frame_interval_ms": 5,
         "led_notes": [
           65,
           66,

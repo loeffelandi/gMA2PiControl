@@ -159,6 +159,35 @@ und U1–U4 → Bank 1–4.
 - [Trade-off] Bank über der Spaltenzahl hat keine LED-Anzeige; das Web-Badge
   zeigt sie trotzdem.
 
+## Live-Test
+
+Am ENC auf dem Pi am 2026-11-29, Software-Bänke mit `bank_size = 5` (siehe
+unten), MA + U1–U4 → Bank 1–4:
+
+- **Umschalten:** MA + U1 bis U4 schalten zuverlässig um, auch schnell
+  hintereinander; die Executor-LEDs folgen ohne spürbaren Verzug, die Spalte
+  der aktiven Bank leuchtet magenta.
+- **Anzeigedauer:** 2000 ms waren zu lang; `bank_indicator_ms = 800` passt.
+- **`bank_size`:** `bank_size = 10` für alle 16 Bänke ergibt 290
+  MIDI-Remote-Ziele bei nur 256 freien Adressen (`midi_remote.channels = 2`);
+  die Validierung lehnt das ab. Live läuft deshalb `bank_size = 5`. D8 gilt erst,
+  wenn mehr Adressraum zur Verfügung steht.
+- **Abfragetakt:** Bei `feedback.interval_ms = 250` zeigten die LEDs schnelle
+  Tastendrücke (Exec 101/102) nicht immer. Gemessen im Journal: die Web Remote
+  antwortet im Median nach 8 ms (95 %: 28 ms, maximal 83 ms), keine Anfrage
+  blieb ohne Antwort; der Takt war die Grenze, weil eine Taste zwischen zwei
+  Abfragen gedrückt und losgelassen werden kann. Mit 100 ms (Minimum des
+  Pollers) zeigt der Bediener „viel besser“.
+- **`frame_interval_ms`:** Ohne Auffrisch-Polling läuft der ENC bei 20, 10, 5
+  und 2 ms sauber (je Runde mit mehreren Bankwechseln und schnellen
+  Tastendrücken; keine verlorenen LED-Frames, keine USB- oder MIDI-Fehler im
+  Kernel-Log, keine Ausgabe-Staus im Journal). Das mitgelieferte
+  ENC-Profil nutzt 5 ms; der Code-Default für andere Geräte bleibt 20 ms, weil
+  nur der ENC gemessen wurde.
+- **Noch nicht bestätigt:** Badge „Bank 2“ in der Web-UI, U1 ohne MA verhält
+  sich wie bisher, ein physischer Bankwechsel mit bekannter Note setzt die
+  Bank.
+
 ## Migration Plan
 
 1. Umsetzen in der Reihenfolge der Tasks; jede Gruppe mit eigenen Tests.

@@ -602,8 +602,9 @@ def test_frames_are_paced_per_device(config):
     drain(feedback, clock)
 
     assert len(midi.sent) == 10
+    interval = config.profiles["midicraft-enc"].led_feedback.frame_interval_ms / 1000.0
     gaps = [b - a for a, b in zip(midi.times, midi.times[1:])]
-    assert all(gap >= 0.02 - 1e-9 for gap in gaps)
+    assert all(gap >= interval - 1e-9 for gap in gaps)
 
 
 def test_pending_frame_is_replaced_by_newer_state(config):

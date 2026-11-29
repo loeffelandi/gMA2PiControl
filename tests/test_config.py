@@ -1059,7 +1059,7 @@ def test_profile_led_feedback_rejects_note_not_in_profile(make_config):
 def test_profile_led_feedback_defaults(config):
     feedback = config.profiles["midicraft-enc"].led_feedback
     assert feedback is not None
-    assert feedback.frame_interval_ms == 20
+    assert feedback.frame_interval_ms == 5
 
 
 def test_profile_led_feedback_enabled_defaults_to_true(make_config):

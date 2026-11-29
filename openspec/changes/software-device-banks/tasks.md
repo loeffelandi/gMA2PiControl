@@ -38,8 +38,8 @@
 
 - [x] 6.1 `config.toml`: ENC mit `software_banks = true`, `bank_size = 10`, `[mapping.bank_select]` mit `modifier = "ma"` und U1–U4 → Bank 1–4; `refresh_interval_ms` aus `profiles.d/midicraft-enc.toml` entfernen. Prüfen: `--check-config` grün, Golden-Dateien aktualisiert.
 - [x] 6.2 Gesamte Testsuite und Web-Build. Prüfen: `.venv/bin/python -m pytest -q` und die Web-Scripts grün.
-- [ ] 6.3 Deploy auf den Pi mit der bisherigen Konfiguration. Prüfen: Dienst startet, genau eine Warnung zu `refresh_interval_ms`.
-- [ ] 6.4 Live-Test am ENC (Hardware-Bank 1): MA + U2 schaltet Bank 2, Executor-LEDs folgen ohne spürbaren Verzug, Spalte 2 leuchtet kurz magenta, Badge zeigt „Bank 2“, U1 ohne MA wirkt wie bisher; physischer Bankwechsel mit bekannter Note setzt die Bank. Prüfen: Betreiber bestätigt, Ergebnis im Design notiert.
+- [x] 6.3 Deploy auf den Pi mit der bisherigen Konfiguration. Prüfen: Dienst startet, genau eine Warnung zu `refresh_interval_ms`.
+- [ ] 6.4 Live-Test am ENC (teilweise bestätigt, Ergebnis im Design unter „Live-Test“; offen: Badge, U1 ohne MA, physischer Bankwechsel) (Hardware-Bank 1): MA + U2 schaltet Bank 2, Executor-LEDs folgen ohne spürbaren Verzug, Spalte 2 leuchtet kurz magenta, Badge zeigt „Bank 2“, U1 ohne MA wirkt wie bisher; physischer Bankwechsel mit bekannter Note setzt die Bank. Prüfen: Betreiber bestätigt, Ergebnis im Design notiert.
 
 ## Workflow follow-up
 

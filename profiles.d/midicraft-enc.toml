@@ -19,14 +19,16 @@ notes = { 55 = "mc_click_1", 56 = "mc_click_2", 57 = "mc_click_3", 58 = "mc_clic
 # LED-Rückmeldung: Nur die 15 RGB-Tasten der ersten Bank haben LEDs (led_notes
 # nennt sie); die anderen Bänke leuchten auf denselben Controls mit ihren
 # eigenen Noten. Encoder-Klicks (Noten 55-59) und Fader bleiben unbeleuchtet.
-# Am Gerät gemessen (OpenSpec fix-midicraft-led-output): mit 20 ms Abstand
-# zwischen den Frames bleibt die Eingabe stabil. frame_interval_ms ist der
-# Mindestabstand zwischen zwei LED-Frames an dieses Gerät.
+# Am Gerät gemessen (OpenSpec software-device-banks, Live-Test 2026-11-29):
+# Ohne Auffrisch-Polling bleibt die Eingabe bis herunter zu 2 ms Abstand
+# zwischen den Frames stabil (kein Verlust, keine USB-Fehler); 5 ms lässt
+# Reserve. frame_interval_ms ist der Mindestabstand zwischen zwei LED-Frames
+# an dieses Gerät.
 [profile.led_feedback]
 protocol = "midicraft-v2"
 led_notes = [65, 66, 67, 68, 69, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84]
 enabled = true
-frame_interval_ms = 20
+frame_interval_ms = 5
 
 [layout]
 columns = 5
