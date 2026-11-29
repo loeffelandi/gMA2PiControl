@@ -68,7 +68,7 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
   `_parse_layouts` (123 Z.), `_parse_led` (109 Z.) und `_parse_ma2` (93 Z.) in
   benannte Teilparser zerlegen. Verifikation: Suite grün; keines dieser Module
   > 400 Z.; keine Funktion > 80 Z.
-- [ ] 1.4 `profiles/` zerlegen: `parse_profiles` in `controls`, `encoders`,
+- [x] 1.4 `profiles/` zerlegen: `parse_profiles` in `controls`, `encoders`,
   `notes_banks`, `led_feedback` aufteilen; geteilten Zustand
   (`global_encoder_ids`, `control_owner`, `used_notes`) in ein
   `ProfileRegistry` kapseln; Prüfreihenfolge unverändert. Verifikation:
