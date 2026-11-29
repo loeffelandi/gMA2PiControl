@@ -5,6 +5,7 @@ import {
   conditionPath,
   groupTitle,
   instancesOf,
+  MANAGED_ELSEWHERE,
   searchSections,
   sectionsOf,
   specForPath,
@@ -23,12 +24,21 @@ describe('sections', () => {
     ]);
   });
 
-  it('cover every catalog field exactly once across the scopes', () => {
+  it('cover every catalog field exactly once across the scopes, except those managed elsewhere', () => {
     const seen = (['device', 'mapping', 'global'] as const).flatMap((scope) =>
       sectionsOf(schema, { scope }).flatMap((section) => section.fields.map((spec) => spec.path)),
     );
-    expect(seen.length).toBe(schema.fields.length);
-    expect(new Set(seen).size).toBe(schema.fields.length);
+    const elsewhere = Object.keys(MANAGED_ELSEWHERE);
+    for (const path of elsewhere) expect(specForPath(schema, path), path).toBeDefined();
+    expect(seen.length).toBe(schema.fields.length - elsewhere.length);
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(seen.filter((path) => elsewhere.includes(path))).toEqual([]);
+  });
+
+  it('puts the global fields into one shared section', () => {
+    const sections = sectionsOf(schema, { scope: 'global' });
+    expect(sections.map((section) => [section.group, section.title])).toEqual([['web', 'Weboberfläche']]);
+    expect(sections[0].fields.map((spec) => spec.path)).toEqual(['web.bind', 'web.port']);
   });
 
   it('title every catalog group so no raw group id reaches the page', () => {

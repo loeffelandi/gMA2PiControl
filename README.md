@@ -389,6 +389,8 @@ Executor LEDs of other controllers are configured with `[feedback]` (see below).
 | `screen_color` | name or index | `"green"` | Colour in screen mode. |
 | `brightness` | int | `127` | LED brightness, 0–127. |
 | `brightness_channel`/`color_channel` | int | `1`/`2` | MIDI channels for brightness and colour index, must differ. |
+| `fine_control` | `auto`, control name or `none` | `auto` | Control whose hold lights the Fine LED (`fine_note`). `auto` follows `[mapping.encoder_resolution.modifiers] cycle`; `none` keeps the LED idle. |
+| `nipple_control` | `auto`, control name or `none` | `auto` | Control whose hold lights the Nipple LED (`nipple_note`). `auto` takes every control whose hardkey is `NIPPLE`; `none` keeps the LED idle. |
 
 Each colour update is `9F 7F 7F` (enable MIDI LED mode) followed by two Note On
 messages: channel 1 velocity = brightness, channel 2 velocity = colour index.
@@ -405,6 +407,17 @@ rightmost ASL button (`nipple_note`, 11) glows soft orange while idle
 `nipple_pressed_brightness = 127`). The middle ASL button (`fine_note`, 10) uses
 `fine_color = 123` at `fine_idle_brightness = 25` and `fine_pressed_brightness = 127`
 while held. Colours are palette indices (0–127).
+
+The mode LED shows the *effective* encoder mode: green while the screen mode is
+active (fixed by the `screen_mode` key **or** while the momentary modifier of
+[`[mapping.screen_mode]`](#mappingscreen_mode) is held), red otherwise. A named
+`fine_control` / `nipple_control` must exist in some profile; an unknown name is
+refused with the field path, so a typo never silently disables the LED. The
+bindings that `auto` resolved to are visible in the live status
+(`bindings`, see [docs/api.md](docs/api.md)).
+
+Every `[led]` value, the LED feedback of each device profile and the colour
+preview are editable in the web UI ([ASL LED and LED feedback](#asl-led-and-led-feedback)).
 
 ### `[feedback]`
 
@@ -910,6 +923,23 @@ In the web UI the Encoder table has a **Screen-Encoder** column per physical
 encoder. Choose `Screen-Encoder 5`…`10` there to define what that encoder turns in
 screen mode; `— keiner —` removes the target for its slot.
 
+### `[mapping.screen_mode]`
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `momentary` | `auto`, control name or `none` | `auto` | Control that selects the screen mode only **while it is held**. |
+
+`auto` takes every control whose hardkey resolves to `MA` (Cherry logo key; the
+display's own key first), so existing configurations keep working. A named
+control replaces that choice, `none` turns the momentary mode off. The control
+must exist in some profile; an unknown name is refused with the field path.
+Removing the key (web UI: **Default**, *Standard*) restores `auto`.
+
+The fixed mode is still toggled by a key with `screen_mode = true`
+(`[mapping.keys.<control>]`). The momentary hold never changes the fixed mode:
+after release the previous mode applies again, and the mode LED follows the
+effective mode.
+
 ### `[mapping.screen_encoders]`
 
 Numbers (5–10) of the onPC screen encoders, mapped onto the physical slots
@@ -1158,6 +1188,73 @@ Timeout and cancellation reset the status in both tabs; the buttons are usable
 again afterwards. The status arrives over the WebSocket (`learn` and
 `device_learn` events), not by polling.
 
+### Settings sections and the field catalog
+
+Settings that are not assignments are rendered from one **field catalog**
+instead of per-page forms. The daemon publishes it at `GET /api/config/schema`
+(see [docs/api.md](docs/api.md) and
+[ADR-0029](docs/adr/0029-kataloggetriebene-konfigurationsoberflaeche.md)): each
+field has path, group, scope, type, default, label, help and its limits. A field
+that the backend adds to a known group therefore shows up in the page without a
+UI change, with the same bounds the daemon enforces.
+
+* **Placement.** Fields with scope `device` appear in the **Devices** tab,
+  `mapping` fields in the **Mapping** tab, `global` fields (web bind address and
+  port) in the **General** (*Allgemein*) section of the **Advanced** page. The PIN
+  switch stays in the PIN form there, because it is only valid together with a
+  PIN. Screen mode and screen-encoder targets are available in both the Devices
+  and Mapping tab and write the identical patch.
+* **Search and advanced fields.** The settings have a search field (*Einstellung suchen*) that
+  matches title, label, help or config path. Rarely needed fields (MIDI channels, palette overrides, bind
+  address …) are folded under **Extended fields** (*Erweiterte Felder*) until
+  the switch is set, the search matches one, or the field holds a change.
+* **Defaults.** The **Default** button (*Standard*) next to a field resets it: the key is removed from
+  `config.toml` and the default (or `auto` for bindings) applies again.
+* **Validation.** A value outside the catalog range is marked at the field and is
+  not sent. A value the daemon refuses (unknown colour index, unknown control …)
+  is shown at the same field, the previous configuration stays active and the
+  draft keeps what you typed.
+* **Draft.** Only changed values are sent, as a merge patch with the generation
+  the page was read at. Unsaved changes survive switching tabs; the tab shows a
+  dot, and **Save** (*Speichern*) or **Discard** (*Verwerfen*) is offered in the
+  section. If the configuration changed elsewhere, saving reports a conflict
+  and overwrites nothing (**Reload** / **Discard** as for assignments).
+* **Restart.** Fields that only apply after a service restart carry a
+  *Neustart* badge, and saving them says so. None of the mapping or LED fields
+  needs one: they are applied by the write itself.
+* **Unknown field types** (a newer daemon than UI) are shown read-only instead of
+  being hidden or saved wrongly.
+
+#### ASL LED and LED feedback
+
+In the **Devices** tab, below the device surface:
+
+* **ASL LED**: every `[led]` value in groups for the mode LED (device, note,
+  attribute and screen colour, brightness), the Fine and Nipple LED (note,
+  colours, brightnesses, control) and the extended MIDI channels. With
+  `enabled = false` the fields stay editable, are marked *without effect* and
+  the section explains it.
+* **LED feedback per profile**: for the profile of the selected device, protocol,
+  list of LED notes (with the notes the profile has) and frame interval; the
+  ASL-only levels and palette appear for `asl-mk2`. A profile without
+  `led_feedback` shows *not declared*: **Enable LED feedback** (*LED-Feedback aktivieren*) declares it,
+  **Remove LED feedback** (*LED-Feedback entfernen*) deletes the table again.
+* **Colour preview**: a colour field shows the index, the palette name where one
+  exists and a swatch. The preview is computed in the browser; nothing is sent to
+  a device before saving.
+* **Note ownership**: a note that two LED functions (mode, Fine, Nipple, profile
+  LED notes) claim is flagged at both fields, naming both functions.
+
+#### Screen mode and encoders
+
+In the **Mapping** tab (and the screen-mode part also in **Devices**): the
+toggle keys (keys with `screen_mode = true`; set in the assignment dialog), the
+momentary modifier with the control `auto` currently resolves to (or *off* when
+there is none), the screen-encoder target per slot, wheel and attribute
+resolution with the Fine/Ultra/Cycle modifiers, and encoder and value
+acceleration. Saved values are active immediately, without a restart. LED values
+exist only in the Devices tab; a link in the section leads there.
+
 ### Applying changes
 
 The **MA2**, **Devices/Mapping**, **Backups** and **Advanced** pages write
@@ -1307,7 +1404,8 @@ Like ShowCockpit, slot encoders address the hardware encoders of the onPC
   `{"requestType": "encoder", "name": "PAN", "value": …}` request.
 * The `screen_mode` key switches to the screen encoders from
   `[mapping.screen_encoders]` (default: slot 1 → 8 … slot 4 → 5).
-* Holding MA (Cherry logo) while turning or pressing an encoder temporarily
+* Holding the momentary modifier (`[mapping.screen_mode] momentary`, by default
+  MA, the Cherry logo key) while turning or pressing an encoder temporarily
   addresses the same screen encoders.
 
 The ASL LEDs are already driven through the verified MIDI protocol (see

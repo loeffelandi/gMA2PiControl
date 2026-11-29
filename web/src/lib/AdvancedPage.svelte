@@ -2,13 +2,18 @@
   import { onMount } from 'svelte';
 
   import { ApiError, type ApiClient } from './api';
+  import type { ConfigStore } from './configStore.svelte';
+  import SettingsPanel from './settings/SettingsPanel.svelte';
 
   let {
     api,
     onAuthChange,
+    configStore,
   }: {
     api: ApiClient;
     onAuthChange?: () => void;
+    /** Shared state; with it the catalog's global fields are offered here. */
+    configStore?: ConfigStore;
   } = $props();
 
   let loading = $state(true);
@@ -59,6 +64,7 @@
   }
 
   onMount(async () => {
+    void configStore?.load();
     try {
       const config = await api.config();
       const rateLimit = (config.rate_limit ?? {}) as Record<string, unknown>;
@@ -217,5 +223,9 @@
       {/if}
       <p class="muted">{comboHint}</p>
     </div>
+
+    {#if configStore}
+      <SettingsPanel store={configStore} id="general" title="Allgemein" scope="global" />
+    {/if}
   {/if}
 </section>

@@ -89,7 +89,10 @@ Frontend: `web/src/lib/settings/` mit
 - `fields/*` – `NumberField`, `TextField`, `ToggleField`, `SelectField`,
   `ColorField`, `ControlRefField`, `NoteField`, `NoteListField`,
   `PathField`,
-- `registry.ts` – ordnet Katalog-Gruppen den Seiten und Abschnitten zu,
+- `layout.ts` (Registry) – ordnet Katalog-Gruppen Abschnitten, Titeln und Tabs zu,
+- `SettingsPanel.svelte` – Suche, „Erweiterte Felder“, Speichern/Verwerfen,
+- `form.svelte.ts` und `drafts.svelte.ts` – Entwurf, Fehler und Speichern; die
+  Entwürfe liegen im gemeinsamen `ConfigStore` und überleben Tabwechsel,
 - `draft.ts` – baut aus geänderten Feldern einen RFC-7386-Patch.
 
 Ein neues Feld derselben Gruppe erscheint ohne Änderung an einer Seite. Ein
@@ -106,7 +109,11 @@ eigene Vorschauen und Validierung brauchen.
 
 - `device` → Geräte-Tab (LED, Feedback je Profil).
 - `mapping` → Mapping-Tab (Screen-Modus, Auflösung, Beschleunigung).
-- `global` → gemeinsamer Abschnitt „Allgemein“.
+- `global` → gemeinsamer Abschnitt „Allgemein“ auf der Seite „Erweitert“.
+  `web.pin_enabled` bleibt im Katalog (die API validiert es), wird dort aber nicht
+  ein zweites Mal angeboten (`MANAGED_ELSEWHERE`): der Schalter gilt nur
+  zusammen mit einer PIN, und das PIN-Formular derselben Seite ist der einzige
+  Schreibpfad dafür.
 
 Zuweisungsbezogene Felder (Screen-Modus einer Taste, Screen-Encoder, Modifier)
 bleiben im gemeinsamen Zuweisungsmodell aus

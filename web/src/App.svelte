@@ -265,7 +265,7 @@
     {:else if page === 'devices'}
       <DevicesPage {api} store={statusStore} {configStore} />
     {:else if page === 'advanced'}
-      <AdvancedPage {api} onAuthChange={() => void refreshAuth()} />
+      <AdvancedPage {api} {configStore} onAuthChange={() => void refreshAuth()} />
     {:else if page === 'backups'}
       <BackupsPage {api} onAuthChange={() => void refreshAuth()} />
     {/if}

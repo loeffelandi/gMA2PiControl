@@ -43,8 +43,8 @@
 
 ## 7. Integration und Abnahme
 
-- [ ] 7.1 Vollständige Suite ausführen: `pytest -q`, in `web/` `npm run check`, `npm run test`, `npm run check:offline` und `npm run build`; `tests/test_module_structure.py` (Größen, Importrichtung) muss grün bleiben; `openspec validate encoder-mode-led-ui --strict` muss fehlerfrei sein.
-- [ ] 7.2 README um Katalog, die neuen Bindungen und die beiden Abschnitte ergänzen; verifizieren, dass die beschriebenen Schritte der Oberfläche entsprechen.
+- [x] 7.1 Vollständige Suite ausführen: `pytest -q`, in `web/` `npm run check`, `npm run test`, `npm run check:offline` und `npm run build`; `tests/test_module_structure.py` (Größen, Importrichtung) muss grün bleiben; `openspec validate encoder-mode-led-ui --strict` muss fehlerfrei sein.
+- [x] 7.2 README um Katalog, die neuen Bindungen und die beiden Abschnitte ergänzen; verifizieren, dass die beschriebenen Schritte der Oberfläche entsprechen.
 - [ ] 7.3 Hardware-Smoke-Test auf dem Pi: momentanen Modifier auf eine andere Taste legen, Modus-LED grün/rot prüfen, Fine-/Nipple-Bindung und Farben ändern, ohne Dienstneustart speichern; Ergebnis im Change dokumentieren.
 
 ## Workflow follow-up

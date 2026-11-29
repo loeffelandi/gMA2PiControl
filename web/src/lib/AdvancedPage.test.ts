@@ -139,3 +139,39 @@ describe('AdvancedPage', () => {
     expect((screen.getByText('Pi herunterfahren') as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe('AdvancedPage general settings', () => {
+  it('offers the global catalog fields once, folded, and without the PIN switch', async () => {
+    const { loadedStore } = await import('./testing');
+    const { store, daemon } = await loadedStore();
+    render(AdvancedPage, { props: { api: daemon.api, configStore: store } });
+
+    const section = await screen.findByTestId('section-web');
+    expect(screen.getAllByTestId('section-web')).toHaveLength(1);
+    expect((screen.getByTestId('advanced-web') as HTMLDetailsElement).open).toBe(false);
+    expect(section.querySelector('#field-web-pin_enabled')).toBeNull();
+    expect(section.querySelector('#field-web-port')).not.toBeNull();
+    // The PIN form of the page stays the only place for the PIN switch.
+    expect(screen.getAllByLabelText('PIN aktiv')).toHaveLength(1);
+  });
+
+  it('saves the port and asks for a restart', async () => {
+    const { loadedStore } = await import('./testing');
+    const { store, daemon } = await loadedStore();
+    render(AdvancedPage, { props: { api: daemon.api, configStore: store } });
+    await screen.findByTestId('section-web');
+    await fireEvent.click(screen.getByLabelText('Erweiterte Felder'));
+    await fireEvent.input(document.getElementById('field-web-port') as HTMLInputElement, {
+      target: { value: '8081' },
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(daemon.patches()).toEqual([{ web: { port: 8081 } }]));
+    expect((await screen.findByTestId('restart-general')).textContent).toContain('web.port');
+  });
+
+  it('has no section without a shared store', async () => {
+    render(AdvancedPage, { props: { api: fakeApi() } });
+    await waitFor(() => expect(screen.getByLabelText('Frames pro Sekunde')).toBeTruthy());
+    expect(screen.queryByTestId('settings-general')).toBeNull();
+  });
+});
