@@ -217,7 +217,7 @@ run side by side:
 | `protocol` | string | `"midicraft-v2"` | `"midicraft-v2"` or `"asl-mk2"`. |
 | `led_notes` | array of ints | all profile notes with a button target | Notes of the first bank that actually have an LED. The controls on these notes are LED-capable in every bank, on that bank's own notes; other controls are never lit. |
 | `enabled` | bool | `true` | Per-device switch. `false` leaves this device's LEDs untouched while other devices keep their feedback. |
-| `frame_interval_ms` | int (1–500) | `20` | Minimum gap between two LED frames sent to this device. |
+| `frame_interval_ms` | int (1–500) | `20` | Minimum gap between two LED frames sent to this device. The shipped `midicraft-enc` profile uses `5`; the ENC was measured stable down to `2` without refresh polling. |
 | `refresh_interval_ms` | int | `0` | **Deprecated, ignored** (warns once per profile). Software banks replace the periodic refresh. |
 | `bright_level` | int (0–127) | `127` | `asl-mk2` only: brightness of a running executor. |
 | `dark_level` | int (0–127) | `25` | `asl-mk2` only: brightness of a stopped executor with `off_state = "dark"`. |
@@ -228,7 +228,7 @@ run side by side:
 protocol = "midicraft-v2"
 led_notes = [65, 66, 67, 68, 69, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84]
 enabled = true
-frame_interval_ms = 20
+frame_interval_ms = 5
 ```
 
 LED frames are not written in a burst. Each device has its own queue that sends
