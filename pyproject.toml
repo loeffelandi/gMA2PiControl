@@ -26,6 +26,9 @@ ma2pi = "ma2pi.__main__:main"
 [tool.setuptools.packages.find]
 include = ["ma2pi*"]
 
+[tool.setuptools.package-data]
+"ma2pi.mcp" = ["examples.json"]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

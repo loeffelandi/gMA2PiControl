@@ -37,17 +37,20 @@ async def get_nodes(request: web.Request) -> web.Response:
     return web.json_response(nodes_payload())
 
 
-async def get_standard(request: web.Request) -> web.Response:
-    config = current_config(request.app)
+def standard_payload(config) -> dict:
+    """Same body as ``GET /api/graph/standard`` (read-only compiled graph)."""
+
     graph = compile_standard(config)
-    return web.json_response(
-        {
-            "active": config.graph.standard_scenarios == "on",
-            "graph": serialize_graph(graph),
-            "notes": standard_notes(config),
-            "settings": settings_for_nodes(graph.nodes),
-        }
-    )
+    return {
+        "active": config.graph.standard_scenarios == "on",
+        "graph": serialize_graph(graph),
+        "notes": standard_notes(config),
+        "settings": settings_for_nodes(graph.nodes),
+    }
+
+
+async def get_standard(request: web.Request) -> web.Response:
+    return web.json_response(standard_payload(current_config(request.app)))
 
 
 def _watch(request: web.Request) -> GraphWatch:
