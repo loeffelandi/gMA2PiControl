@@ -86,17 +86,26 @@ async def _resume(network: NetworkService, recovery: RecoveryService) -> None:
         LOGGER.error("Rettungs-WLAN konnte nicht geladen werden: %s", exc)
 
 
+MODE_KEYS = ("screen_mode", "screen_modifier_held", "screen_encoder_active")
+
+
 async def _broadcast(bus: Any, activity: ActivityTracker | None, status: Callable[[], dict]) -> None:
-    """Push status once per second and activity deltas every 250 ms."""
+    """Push status once per second (at once when the encoder mode changes) and activity deltas every 250 ms."""
     tick = 0
+    last_mode: tuple | None = None
     while True:
         await asyncio.sleep(0.25)
         event = activity_event(activity) if activity is not None else None
         if event is not None and bus.subscriber_count:
             bus.publish(event)
         tick += 1
-        if tick % 4 == 0 and bus.subscriber_count:
-            bus.publish({"type": "status", "data": status()})
+        if not bus.subscriber_count:
+            continue
+        snapshot = status()
+        mode = tuple(snapshot.get(key) for key in MODE_KEYS)
+        if tick % 4 == 0 or mode != last_mode:
+            bus.publish({"type": "status", "data": snapshot})
+        last_mode = mode
 
 
 async def start_web(

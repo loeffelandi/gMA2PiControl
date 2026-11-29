@@ -294,10 +294,17 @@
         : 'getrennt',
   );
 
-  const encoderModeLabel = $derived(
+  // Effective mode: the fixed screen mode or the momentary modifier (MA key held).
+  const screenEncoderActive = $derived(
     snapshot.status === null
+      ? null
+      : (snapshot.status.screen_encoder_active ?? snapshot.status.screen_mode),
+  );
+
+  const encoderModeLabel = $derived(
+    screenEncoderActive === null
       ? 'Unbekannt'
-      : snapshot.status.screen_mode
+      : screenEncoderActive
         ? 'Screen (grün)'
         : 'Attribut (rot)',
   );
@@ -435,8 +442,8 @@
           class={[
             'led',
             {
-              green: snapshot.status?.screen_mode === true,
-              red: snapshot.status?.screen_mode === false,
+              green: screenEncoderActive === true,
+              red: screenEncoderActive === false,
             },
           ]}
           aria-hidden="true"

@@ -359,6 +359,33 @@ describe('StatusPage', () => {
     store.disconnect();
   });
 
+  it('follows the momentary modifier (MA key) in the Encoder-Modus', async () => {
+    const store = new StatusStore({
+      factory: (url) => new FakeSocket(url),
+    });
+    render(StatusPage, { props: { store, devicesLoader: async () => [] } });
+
+    store.connect();
+    const socket = FakeSocket.last!;
+    socket.emitOpen();
+    socket.emitMessage({
+      type: 'status',
+      data: { ...status, screen_mode: false, screen_modifier_held: true, screen_encoder_active: true },
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Screen (grün)')).toBeTruthy();
+    });
+
+    socket.emitMessage({
+      type: 'status',
+      data: { ...status, screen_mode: false, screen_modifier_held: false, screen_encoder_active: false },
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Attribut (rot)')).toBeTruthy();
+    });
+    store.disconnect();
+  });
+
   it('shows Unbekannt for Encoder-Modus before the first status snapshot arrives', () => {
     const store = new StatusStore({
       factory: (url) => new FakeSocket(url),
