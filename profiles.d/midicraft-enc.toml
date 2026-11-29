@@ -27,12 +27,6 @@ protocol = "midicraft-v2"
 led_notes = [65, 66, 67, 68, 69, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84]
 enabled = true
 frame_interval_ms = 20
-# Das ENC verwirft LED-Noten von Bänken, die es gerade nicht zeigt, und meldet
-# den Bankwechsel nicht. Ein Wert (ms) sendet jede Bank innerhalb dieser Zeit
-# einmal neu; 0 schaltet das aus. 1500 ms: Echte LED-Änderungen gehen vor der
-# Auffrischung hinaus (OpenSpec prioritize-live-led-output), ein Bankwechsel
-# am Gerät zeigt so nach spätestens rund 1,5 s die richtigen Farben.
-refresh_interval_ms = 1500
 
 [layout]
 columns = 5

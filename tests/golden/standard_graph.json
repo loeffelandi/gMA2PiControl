@@ -8,6 +8,144 @@
       "x": 660.0,
       "y": 0.0
     },
+    "bank_default1": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 90.0
+    },
+    "bank_default2": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 270.0
+    },
+    "bank_default3": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 450.0
+    },
+    "bank_default4": {
+      "signal": "bool",
+      "type": "mapping.default",
+      "x": 440.0,
+      "y": 630.0
+    },
+    "bank_edge1": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 180.0
+    },
+    "bank_edge2": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 360.0
+    },
+    "bank_edge3": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 540.0
+    },
+    "bank_edge4": {
+      "type": "logic.edge",
+      "x": 440.0,
+      "y": 720.0
+    },
+    "bank_key1": {
+      "consume": true,
+      "control": "u1",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 450.0
+    },
+    "bank_key2": {
+      "consume": true,
+      "control": "u2",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 540.0
+    },
+    "bank_key3": {
+      "consume": true,
+      "control": "u3",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 630.0
+    },
+    "bank_key4": {
+      "consume": true,
+      "control": "u4",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 720.0
+    },
+    "bank_modifier": {
+      "control": "ma",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 360.0
+    },
+    "bank_select1_1": {
+      "bank": 1,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 270.0
+    },
+    "bank_select2_1": {
+      "bank": 2,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 360.0
+    },
+    "bank_select3_1": {
+      "bank": 3,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 450.0
+    },
+    "bank_select4_1": {
+      "bank": 4,
+      "device": "midicraft-enc",
+      "type": "bank.select",
+      "x": 660.0,
+      "y": 540.0
+    },
+    "bank_switch1": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 0.0
+    },
+    "bank_switch2": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 90.0
+    },
+    "bank_switch3": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 180.0
+    },
+    "bank_switch4": {
+      "outputs": 2,
+      "selector": "bool",
+      "signal": "bool",
+      "type": "route.switch",
+      "x": 220.0,
+      "y": 270.0
+    },
     "fine_key1": {
       "control": "asl_button_2",
       "type": "input.control",
@@ -98,6 +236,26 @@
   "wires": {
     "active.in1": "mode.out",
     "active.in2": "modifier_key1.held",
+    "bank_default1.in": "bank_switch1.out0",
+    "bank_default2.in": "bank_switch2.out0",
+    "bank_default3.in": "bank_switch3.out0",
+    "bank_default4.in": "bank_switch4.out0",
+    "bank_edge1.in": "bank_switch1.out1",
+    "bank_edge2.in": "bank_switch2.out1",
+    "bank_edge3.in": "bank_switch3.out1",
+    "bank_edge4.in": "bank_switch4.out1",
+    "bank_select1_1.in": "bank_edge1.rising",
+    "bank_select2_1.in": "bank_edge2.rising",
+    "bank_select3_1.in": "bank_edge3.rising",
+    "bank_select4_1.in": "bank_edge4.rising",
+    "bank_switch1.in": "bank_key1.held",
+    "bank_switch1.select": "bank_modifier.held",
+    "bank_switch2.in": "bank_key2.held",
+    "bank_switch2.select": "bank_modifier.held",
+    "bank_switch3.in": "bank_key3.held",
+    "bank_switch3.select": "bank_modifier.held",
+    "bank_switch4.in": "bank_key4.held",
+    "bank_switch4.select": "bank_modifier.held",
     "led_fine.on": "fine_key1.held",
     "led_mode.on": "active.out",
     "led_nipple.on": "nipple_key1.held",

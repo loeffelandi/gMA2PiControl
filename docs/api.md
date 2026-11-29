@@ -93,6 +93,7 @@ Mismatch einen Hinweis. `ui` ist ein Build-Stempel aus `web/dist/index.html`.
   "screen_modifier_held": false,
   "screen_encoder_active": false,
   "bindings": { "momentary": "ma", "fine": "asl_button_2", "nipple": "asl_button_3" },
+  "banks": { "midicraft-enc": { "active": 2, "shown": 1 } },
   "frames_sent": 142,
   "last_frame_types": ["keyname", "encoder"],
   "reconnects": 0,
@@ -122,6 +123,10 @@ folgt dem effektiven Modus. `bindings` nennt je Bindung den aufgelösten Control
 (`auto` → Control, `none` → `null`): `momentary`, `fine` (`led.fine_control`) und
 `nipple` (`led.nipple_control`). Der Katalog verweist über `binding` darauf.
 
+`banks` nennt je Gerät mit `software_banks = true` die aktive Bank (`active`, mit
+der das Mapping arbeitet) und die am Gerät angezeigte (`shown`, Kanal und Noten);
+Geräte ohne Software-Bänke fehlen, ohne solche Geräte ist es `{}`.
+
 `power` entspricht `GET /api/power` (siehe unten); `state` ist `idle`, `holding`
 (MA + Off gehalten, wartet auf Please) oder `shutting_down`.
 
@@ -132,7 +137,8 @@ ein Apply läuft. Zugangsdaten sind nie enthalten.
 Prozessstart. Zeitstempel sind Sekunden seit der Epoche. `log` ist ein Ring der
 letzten 100 Ereignisse mit monotoner `seq`; Summary-Texte enthalten keine
 Kommandotexte oder Zugangsdaten. Frames an onPC erscheinen nur im Log unter der
-Kennung `ma2` und zählen nicht als Gerät. Wiederkehrende Polling-Frames
+Kennung `ma2` und zählen nicht als Gerät. Jeder Bankwechsel steht als Eintrag der Art
+`bank-change` unter dem Gerät im Log (ohne den Zähler zu erhöhen). Wiederkehrende Polling-Frames
 (`playbacksRequest`) werden nicht protokolliert, damit echte Eingaben im Ring
 bleiben.
 
@@ -146,6 +152,7 @@ Beim Verbinden wird ein `status`-Ereignis gesendet. Danach folgen:
 | `activity` | Neue RX-/TX-Aktivität und aktuelle Zähler, gebündelt höchstens alle 250 ms; höchstens 100 Einträge pro Event |
 | `learn` | Learn-Sitzung gestartet, erfasst, abgebrochen oder abgelaufen |
 | `device_learn` | Geführte Bank-Learn-Sitzung gestartet, fortgeschritten, pausiert, abgebrochen oder gespeichert |
+| `bank` | Aktive Bank eines Geräts mit Software-Bänken wechselte (`device`, `active`, `shown`, `source`: `graph`, `hardware`, `reload` oder `device`) |
 | `config` | Konfiguration wurde angewendet (`generation`) |
 | `backup` | Backup wurde angelegt |
 | `backup_restored` | Backup wurde wiederhergestellt (`id`, `generation`) |
@@ -283,7 +290,7 @@ gelten:
 | `min`, `max`, `step` | Grenzen, genau so geprüft wie von der Validierung (inklusive) |
 | `min_exclusive` | `min` selbst ist ungültig (`> min`) |
 | `min_ref` | Pfad eines Feldes, dessen Wert die exklusive Untergrenze bildet (`fast_rate > slow_rate`) |
-| `off_value` | zusätzlich gültiger Wert außerhalb des Bereichs (`refresh_interval_ms = 0` = aus) |
+| `off_value` | zusätzlich gültiger Wert außerhalb des Bereichs (`0` = aus) |
 | `enum` | zulässige Werte |
 | `unit` | Einheit (`ms`, `s`) |
 | `visible_when` | `{key, equals}`: Feld nur anzeigen, solange das Geschwisterfeld diesen Wert hat; der gespeicherte Wert bleibt sonst erhalten |
@@ -323,13 +330,14 @@ der diese Beispiele gegen den Katalog prüft):
     "type": "integer",
     "default": 0,
     "label": "Auffrischen",
-    "help": "Sendet jede LED in diesem Abstand neu; 0 schaltet das aus. Nötig für Geräte, die LED-Noten nicht gezeigter Bänke verwerfen.",
+    "help": "Veraltet und ohne Wirkung: Software-Bänke ersetzen das periodische Auffrischen.",
     "min": 200,
     "max": 60000,
     "step": 100,
     "off_value": 0,
     "unit": "ms",
-    "advanced": true
+    "advanced": true,
+    "deprecated": true
   },
   {
     "path": "web.port",
@@ -676,6 +684,7 @@ still (`status.graphs.<id>.fault`); Mapping und andere Graphen laufen weiter.
 | `input.control` | Eingänge | `source` | Control |
 | `input.hardkey` | Eingänge | `source` | Hardkey-Auslöser |
 | `input.executor` | Eingänge | `source` | Executor-Zustand |
+| `input.bank` | Eingänge | `source` | Bank |
 | `input.constant` | Eingänge | `source` | Konstante |
 | `input.timer` | Eingänge | `source` | Takt |
 | `logic.not` | Logik | `logic` | Nicht |
@@ -698,6 +707,7 @@ still (`status.graphs.<id>.fault`); Mapping und andere Graphen laufen weiter.
 | `encoder.cycle_resolution` | Ausgänge | `effect` | Auflösung weiterschalten |
 | `playback.button` | Ausgänge | `effect` | Playback-Taste |
 | `playback.fader` | Ausgänge | `effect` | Playback-Fader |
+| `bank.select` | Ausgänge | `effect` | Bank wählen |
 | `mapping.default` | Ausgänge | `effect` | Standard-Belegung |
 | `led.set` | Anzeige | `display` | LED |
 | `status.signal` | Anzeige | `display` | Status-Signal |

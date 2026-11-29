@@ -8,6 +8,7 @@ from ..devices import DeviceConfig
 from ..errors import ConfigError
 from ..fields import choice, int_, reject_unknown, table
 from ..profiles.model import ProfileConfig
+from .bank_select import parse_bank_select
 from .acceleration import parse_acceleration, parse_value_acceleration
 from .context import MappingContext
 from .device_banks import parse_device_banks
@@ -26,6 +27,7 @@ _MAPPING_KEYS = {
     "screen_encoders",
     "playbacks",
     "device_banks",
+    "bank_select",
     "encoder_acceleration",
     "value_acceleration",
     "encoder_resolution",
@@ -72,6 +74,10 @@ def parse_mapping(
         data, path, profiles, devices, context, playbacks
     )
 
+    bank_select = parse_bank_select(
+        data, path, context.controls, modifiers, profiles, devices, device_banks
+    )
+
     return MappingSettings(
         modifiers=modifiers,
         keys=keys,
@@ -79,6 +85,7 @@ def parse_mapping(
         screen_encoders=screen_encoders,
         playbacks=playbacks,
         device_banks=device_banks,
+        bank_select=bank_select,
         acceleration=acceleration,
         value_acceleration=value_acceleration,
         resolution=resolution,

@@ -173,8 +173,6 @@ def _serialize_profile(profile: ProfileConfig) -> dict[str, Any]:
             "enabled": fb.enabled,
             "frame_interval_ms": fb.frame_interval_ms,
         }
-        if fb.refresh_interval_ms:
-            fb_out["refresh_interval_ms"] = fb.refresh_interval_ms
         if fb.notes is not None:
             fb_out["led_notes"] = list(fb.notes)
         if fb.protocol == "asl-mk2":
@@ -250,6 +248,10 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
         dev_table: dict[str, Any] = {}
         if settings.bank_size is not None:
             dev_table["bank_size"] = settings.bank_size
+        if settings.software_banks:
+            dev_table["software_banks"] = True
+        if settings.hardware_bank is not None:
+            dev_table["hardware_bank"] = settings.hardware_bank
         for bank_num, layer in sorted(settings.banks.items()):
             dev_table[str(bank_num)] = _serialize_bank_layer(layer)
         device_banks_out[dev_name] = dev_table
@@ -318,6 +320,13 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
                 for ctrl, entry in mapping.playbacks.items()
             },
             "device_banks": device_banks_out,
+            "bank_select": {
+                "modifier": mapping.bank_select.modifier,
+                "assign": [
+                    {"control": row.control, "device": row.device, "bank": row.bank}
+                    for row in mapping.bank_select.assign
+                ],
+            },
             "combined_executors": mapping.combined_executors,
             "topology_interval_ms": mapping.topology_interval_ms,
             "screen_mode": {"momentary": mapping.screen_mode.momentary},
@@ -380,6 +389,8 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
             "interval_ms": config.feedback.interval_ms,
             "off_state": config.feedback.off_state,
             "fallback_color": config.feedback.fallback_color,
+            "bank_indicator_ms": config.feedback.bank_indicator_ms,
+            "bank_indicator_color": config.feedback.bank_indicator_color,
         },
         "screen_helper": {
             "enabled": config.screen_helper.enabled,

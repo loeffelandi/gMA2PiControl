@@ -27,7 +27,7 @@ from .recovery import (
 )
 from .runtime import ConfigStore
 from .graph.watch import PUMP_INTERVAL, GraphWatch
-from .snapshots import activity_event, device_presence, status_snapshot
+from .snapshots import activity_event, bank_event, device_presence, status_snapshot
 
 LOGGER = logging.getLogger("ma2pi")
 
@@ -120,6 +120,7 @@ async def start_web(
     midi_remote: MidiRemoteService | None = None,
     power: PowerService | None = None,
     graph=None,
+    banks=None,
 ) -> WebService | None:
     """Start the embedded UI; ``None`` when the port cannot be bound."""
     from aiohttp import web as aiohttp_web
@@ -134,7 +135,9 @@ async def start_web(
         return device_presence(store.config, seen_devices, hid, midi)
 
     def status() -> dict:
-        return status_snapshot(client, store, activity, presence(), midi_remote, power, graph)
+        return status_snapshot(
+            client, store, activity, presence(), midi_remote, power, graph, banks
+        )
 
     watch = GraphWatch(graph) if graph is not None else None
     network, recovery = _build_network_services(config)
@@ -165,6 +168,8 @@ async def start_web(
     bus = app[BUS_KEY]
     network.publish = bus.publish
     recovery.publish = bus.publish
+    if banks is not None:
+        banks.add_listener(lambda change: bus.publish(bank_event(change)))
     await _resume(network, recovery)
     task = asyncio.create_task(_broadcast(bus, activity, status), name="ma2pi-web-status")
     recovery_task = asyncio.create_task(

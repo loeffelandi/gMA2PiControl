@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Mapping
 
 from ...palette import PALETTE
@@ -9,6 +10,8 @@ from ..errors import ConfigError
 from .. import limits as lim
 from ..fields import bool_, choice, int_, midi_note, reject_unknown, table
 from .model import BankProfile, LedFeedbackProfile
+
+_LOG = logging.getLogger(__name__)
 
 _KEYS = {
     "protocol",
@@ -72,6 +75,12 @@ def _parse_intervals(fb_raw: Mapping[str, Any], fb_path: str) -> tuple[bool, int
         raise ConfigError(
             f"{fb_path}.refresh_interval_ms",
             f"muss 0 (aus) oder zwischen {low} und {high} liegen",
+        )
+    if refresh_interval_ms:
+        _LOG.warning(
+            "%s.refresh_interval_ms ist veraltet und wird ignoriert "
+            "(Software-Bänke ersetzen das Auffrischen)",
+            fb_path,
         )
     return enabled, frame_interval_ms, refresh_interval_ms
 

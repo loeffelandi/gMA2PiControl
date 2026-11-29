@@ -2,9 +2,11 @@
   import { onDestroy, onMount, untrack } from 'svelte';
 
   import ActivityLeds from './ActivityLeds.svelte';
-  import type { ActivityDevice, ApiClient } from './api';
+  import type { ActivityDevice, ApiClient, BankInfo } from './api';
   import AssignmentBadges from './AssignmentBadges.svelte';
   import AssignmentDialog from './AssignmentDialog.svelte';
+  import BankBadge from './BankBadge.svelte';
+  import BankSelectSettings from './BankSelectSettings.svelte';
   import BankSettings from './BankSettings.svelte';
   import { ConfigStore } from './configStore.svelte';
   import ConflictNotice from './ConflictNotice.svelte';
@@ -29,6 +31,8 @@
   // Live RX/TX counters for the activity LEDs. Without a status store (tab used
   // on its own, tests) the map stays empty and the LEDs stay dark.
   let activity = $state.raw<Record<string, ActivityDevice>>({});
+  // Active bank of devices with software banks (live, from the daemon).
+  let liveBanks = $state.raw<Record<string, BankInfo>>({});
 
   const cfg = untrack(() => configStore ?? new ConfigStore(api, store));
   const ownsStore = untrack(() => configStore === undefined);
@@ -70,6 +74,7 @@
     const live = store;
     const readActivity = () => {
       activity = { ...live.state.activity.devices };
+      liveBanks = { ...live.state.banks };
     };
     readActivity();
     return live.subscribe(readActivity);
@@ -141,6 +146,7 @@
               onclick={() => selectDevice(entry.name)}
             >
               <strong>{entry.name}</strong>
+              <BankBadge bank={liveBanks[entry.name]} />
               <ActivityLeds
                 name={entry.name}
                 rx={activity[entry.name]?.rx}
@@ -162,6 +168,11 @@
           <div>
             <h2>{device.name}</h2>
             <p class="muted">Profil {device.profile} · {device.vendor_product}</p>
+            {#if liveBanks[device.name]}
+              <p class="live-bank" data-testid="live-bank">
+                Läuft auf <BankBadge bank={liveBanks[device.name]} />
+              </p>
+            {/if}
           </div>
           <label>
             Bank
@@ -248,6 +259,7 @@
         {/if}
 
         <BankSettings store={cfg} />
+        <BankSelectSettings store={cfg} />
 
         <div class="actions">
           {#if device.backend === 'midi' && banks.length}
@@ -411,6 +423,14 @@
   .surface-head h2,
   .surface-head p {
     margin: 0;
+  }
+
+  .live-bank {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.3rem;
+    font-size: 0.75rem;
   }
 
   .selection {

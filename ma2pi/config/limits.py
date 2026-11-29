@@ -32,6 +32,8 @@ FRAME_INTERVAL_MS_MAX = 500
 #: ``0`` switches the refresh off; any other value has to be inside the range.
 REFRESH_INTERVAL_MS_MIN = 200
 REFRESH_INTERVAL_MS_MAX = 60000
+BANK_INDICATOR_MS_MIN = 0
+BANK_INDICATOR_MS_MAX = 10000
 
 # ``[web]``, ``[screen_helper]``
 PORT_MIN = 1

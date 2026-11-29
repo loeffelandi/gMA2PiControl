@@ -10,6 +10,7 @@ from ..palette import parse_color
 from ..palette import PALETTE
 from .errors import ConfigError
 from . import limits as lim
+from .feedback_settings import FeedbackSettings, parse_feedback  # noqa: F401  (re-exported)
 from .fields import bool_, choice, int_, reject_unknown, string, table
 
 
@@ -53,16 +54,6 @@ class MidiRemoteSettings:
     channels: tuple[int, ...] = (16,)
     sync: str = "auto"
     telnet_port: int = 30000
-
-
-@dataclass(frozen=True, slots=True)
-class FeedbackSettings:
-    """Globale Einstellungen für das Executor-Feedback an MIDI-LEDs."""
-
-    enabled: bool = False
-    interval_ms: int = 250
-    off_state: str = "dark"
-    fallback_color: str = "white"
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,31 +211,6 @@ def parse_led(raw: Any) -> LedSettings:
     for key in ("fine_control", "nipple_control"):
         values[key] = string(data.get(key, "auto"), f"{path}.{key}")
     return LedSettings(**values)
-
-
-def parse_feedback(raw: Any) -> FeedbackSettings:
-    path = "feedback"
-    data = table(raw, path)
-    reject_unknown(
-        data, {"enabled", "interval_ms", "off_state", "fallback_color"}, path
-    )
-    enabled = bool_(data.get("enabled", False), f"{path}.enabled")
-    interval_ms = int_(data.get("interval_ms", 250), f"{path}.interval_ms")
-    low, high = lim.FEEDBACK_INTERVAL_MS_MIN, lim.FEEDBACK_INTERVAL_MS_MAX
-    if not low <= interval_ms <= high:
-        raise ConfigError(f"{path}.interval_ms", f"muss zwischen {low} und {high} liegen")
-    off_state = choice(
-        data.get("off_state", "dark"), f"{path}.off_state", {"off", "dark"}
-    )
-    fallback_color = string(
-        data.get("fallback_color", "white"), f"{path}.fallback_color"
-    )
-    if fallback_color not in PALETTE:
-        raise ConfigError(
-            f"{path}.fallback_color",
-            f"unbekannte Farbe {fallback_color!r}; erlaubt: {', '.join(PALETTE)}",
-        )
-    return FeedbackSettings(enabled, interval_ms, off_state, fallback_color)
 
 
 def parse_web(raw: Any) -> WebSettings:

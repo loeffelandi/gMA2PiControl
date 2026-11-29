@@ -96,6 +96,29 @@ class DeviceBankMapping:
 class DeviceBankSettings:
     bank_size: int | None = None
     banks: Mapping[int, DeviceBankMapping] = field(default_factory=dict)
+    #: ``True``: the daemon switches banks itself (``BankState``); the
+    #: device stays on ``hardware_bank``.
+    software_banks: bool = False
+    #: Bank the device itself shows at start; ``None`` = first profile bank.
+    hardware_bank: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class BankSelectAssign:
+    """One ``[[mapping.bank_select.assign]]`` row."""
+
+    control: str
+    device: str
+    bank: int
+
+
+@dataclass(frozen=True, slots=True)
+class BankSelectSettings:
+    """``[mapping.bank_select]``: keys that switch a device's software bank."""
+
+    #: Control from ``[mapping.modifiers]`` that must be held, or ``""``.
+    modifier: str = ""
+    assign: tuple[BankSelectAssign, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +137,7 @@ class MappingSettings:
     screen_encoders: Mapping[int, int] = field(default_factory=dict)
     playbacks: Mapping[str, PlaybackMapping] = field(default_factory=dict)
     device_banks: Mapping[str, DeviceBankSettings] = field(default_factory=dict)
+    bank_select: BankSelectSettings = field(default_factory=BankSelectSettings)
     acceleration: AccelerationSettings = field(default_factory=AccelerationSettings)
     value_acceleration: ValueAccelerationSettings = field(
         default_factory=ValueAccelerationSettings

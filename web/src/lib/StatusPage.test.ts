@@ -92,6 +92,50 @@ const status = {
 };
 
 describe('StatusPage', () => {
+  it('shows the active bank of a device with software banks', async () => {
+    const store = new StatusStore({
+      factory: (url) => new FakeSocket(url),
+      reconnectBaseMs: 10,
+    });
+    render(StatusPage, { props: { store, devicesLoader: async () => devices } });
+
+    store.connect();
+    const socket = FakeSocket.last!;
+    socket.emitOpen();
+    socket.emitMessage({
+      type: 'status',
+      data: { ...status, banks: { cherry: { active: 3, shown: 1 } } },
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('bank-badge').textContent?.trim()).toBe('Bank 3');
+    });
+
+    socket.emitMessage({
+      type: 'bank',
+      data: { device: 'cherry', active: 2, shown: 1, source: 'graph' },
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('bank-badge').textContent?.trim()).toBe('Bank 2');
+    });
+  });
+
+  it('shows no bank badge without software banks', async () => {
+    const store = new StatusStore({
+      factory: (url) => new FakeSocket(url),
+      reconnectBaseMs: 10,
+    });
+    render(StatusPage, { props: { store, devicesLoader: async () => devices } });
+
+    store.connect();
+    const socket = FakeSocket.last!;
+    socket.emitOpen();
+    socket.emitMessage({ type: 'status', data: { ...status, banks: {} } });
+    await waitFor(() => {
+      expect(screen.getByText(/12 rx \/ 0 tx/)).toBeTruthy();
+    });
+    expect(screen.queryByTestId('bank-badge')).toBeNull();
+  });
+
   it('announces a held shutdown chord and a running shutdown', async () => {
     const store = new StatusStore({
       factory: (url) => new FakeSocket(url),

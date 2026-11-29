@@ -55,6 +55,11 @@ class GraphRuntime:
         self.frozen = False
         self._silent = False
         self._suspended = False
+        #: ``BankState`` (set by the daemon): source of ``input.bank``.
+        self.banks: Any = None
+        #: bank changes that arrived while effects were being applied
+        self._applying = 0
+        self._pending_banks: list[Any] = []
         #: control name -> control nodes reading it (``input.control``/``input.hardkey``)
         self._by_control: dict[str, list[tuple[GraphRt, NodeRt]]] = {}
         self._controls_of: dict[int, frozenset[str]] = {}
@@ -137,6 +142,9 @@ class GraphRuntime:
             if not graph.enabled or graph.fault:
                 continue
             for node in graph.order:
+                if node.type.id == "input.bank":
+                    self._eval.put(graph, node, "bank", self._bank_value(node))
+            for node in graph.order:
                 if node.type.id in ("input.control", "input.hardkey"):
                     self._seed_held(graph, node)
             self._apply(graph, self._eval.run(graph, now, settle=True))
@@ -218,6 +226,35 @@ class GraphRuntime:
     def _run_touched(self, touched: Mapping[str, GraphRt], now: float, event: Any) -> None:
         for graph in touched.values():
             self._apply(graph, self._eval.run(graph, now, event=event))
+
+    # -- software banks -----------------------------------------------------
+
+    def _bank_value(self, node: NodeRt) -> int:
+        active = self.banks.active(node.params["device"]) if self.banks is not None else None
+        return active or 0
+
+    def bank_changed(self, change: Any) -> None:
+        """``BankState`` listener: ``input.bank`` follows, after the running effects are done."""
+
+        if not change.active_changed:
+            return
+        self._pending_banks.append(change)
+        if not self._applying:
+            self._flush_banks(self._clock())
+
+    def _flush_banks(self, now: float) -> None:
+        while self._pending_banks:
+            change = self._pending_banks.pop(0)
+            touched: dict[str, GraphRt] = {}
+            for graph in self.graphs.values():
+                if graph.fault is not None or not graph.enabled:
+                    continue
+                for node in graph.order:
+                    if node.type.id == "input.bank" and node.params["device"] == change.device:
+                        self._eval.put(graph, node, "bank", change.active)
+                        self._eval.put(graph, node, "changed", True)
+                        touched[graph.id] = graph
+            self._run_touched(touched, now, None)
 
     # -- time ---------------------------------------------------------------
 
@@ -305,6 +342,15 @@ class GraphRuntime:
     # -- effects ------------------------------------------------------------
 
     def _apply(self, graph: GraphRt, effects: list[Effect]) -> None:
+        self._applying += 1
+        try:
+            self._apply_effects(graph, effects)
+        finally:
+            self._applying -= 1
+        if not self._applying and self._pending_banks:
+            self._flush_banks(self._clock())
+
+    def _apply_effects(self, graph: GraphRt, effects: list[Effect]) -> None:
         if graph.fault is not None:
             self._release_graph(graph, send=True)
             return

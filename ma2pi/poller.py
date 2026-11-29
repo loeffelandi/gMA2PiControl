@@ -142,6 +142,13 @@ class PlaybackPoller:
         self.reset()
         self._warned.clear()
 
+    def set_feedback_blocks(self, blocks: Mapping[BlockKey, RequestBlock]) -> None:
+        """New LED blocks (a bank changed); topology and graph requests stay."""
+
+        self._feedback_blocks = dict(blocks)
+        for request in [r for r in self._pending if r[0] == "led"]:
+            self._pending.pop(request, None)
+
     def set_graph_blocks(self, blocks: Mapping[BlockKey, RequestBlock]) -> None:
         """Blocks the signal graph reads (``input.executor``); independent of LED feedback."""
 

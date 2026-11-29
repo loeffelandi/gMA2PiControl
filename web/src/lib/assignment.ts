@@ -878,6 +878,10 @@ export interface BankSettingsInput {
   channel: number;
   /** `null` removes the MA page binding of the bank. */
   maPage: number | null;
+  /** Software banks of the device; left out of the patch when `undefined`. */
+  softwareBanks?: boolean;
+  /** Bank the device shows at start; `null` removes it, `undefined` leaves it. */
+  hardwareBank?: number | null;
 }
 
 function bankNotesRecord(notes: unknown): Record<string, string> {
@@ -918,16 +922,20 @@ export function buildBankSettingsPatch(
     channel: entry.number === input.bank ? channel : entry.channel,
     notes: bankNotesRecord(entry.notes),
   }));
+  if (input.hardwareBank !== undefined && input.hardwareBank !== null) {
+    if (!Number.isInteger(input.hardwareBank) || input.hardwareBank < 1) {
+      throw new AssignmentError('hardware_bank', 'Start-Bank muss eine ganze Zahl ab 1 sein');
+    }
+  }
+  const entry: AnyConfig = {
+    bank_size: size,
+    [String(input.bank)]: { ma_page: input.maPage },
+  };
+  if (input.softwareBanks !== undefined) entry.software_banks = input.softwareBanks;
+  if (input.hardwareBank !== undefined) entry.hardware_bank = input.hardwareBank;
   return {
     profiles: { [input.profile]: { banks } },
-    mapping: {
-      device_banks: {
-        [input.device]: {
-          bank_size: size,
-          [String(input.bank)]: { ma_page: input.maPage },
-        },
-      },
-    },
+    mapping: { device_banks: { [input.device]: entry } },
   };
 }
 

@@ -177,11 +177,14 @@ def compile_graph(config: "AppConfig", graph: GraphConfig, graph_path: str) -> C
 def compile_active(config: "AppConfig") -> dict[str, CompiledGraph]:
     """Validate every graph; the implicit standard graph (id ``standard``) comes first."""
 
-    from .standard import compile_standard
+    from .standard import BANKS_ID, compile_bank_select, compile_standard
 
     result: dict[str, CompiledGraph] = {}
     if config.graph.standard_scenarios == "on":
         result[STANDARD_ID] = compile_graph(config, compile_standard(config), "graph.standard")
+        banks = compile_bank_select(config)
+        if banks is not None:
+            result[BANKS_ID] = compile_graph(config, banks, "graph.standard")
     for gid, graph in config.graphs.items():
         result[gid] = compile_graph(config, graph, f"graphs.{gid}")
     return result
@@ -253,7 +256,9 @@ def validate_config(config: "AppConfig") -> dict[str, CompiledGraph]:
     """The cross check used by ``parse_config``; returns the graphs the runtime executes.
 
     The standard graph is checked with the others (names, LED notes) but not
-    returned: while it is "on" the built-in implementation does its work.
+    returned: while it is "on" the built-in implementation does its work.  The
+    bank switching has no built-in implementation: its part of the standard
+    graph (``standard_banks``) is executed as a graph of its own.
     """
 
     compiled = compile_active(config)

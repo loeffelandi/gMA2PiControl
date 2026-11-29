@@ -23,12 +23,17 @@ async def process_input(
     activity: ActivityTracker | None = None,
     power: PowerService | None = None,
     graph=None,
+    banks=None,
 ) -> None:
     def rest(event: InputEvent) -> None:
         if playback is None or not playback.handle(event):
             engine.handle(event)
 
     def dispatch(event: InputEvent) -> None:
+        # Software banks: every layer below sees the active bank, not the
+        # bank of the channel the device sent on.
+        if banks is not None:
+            event = banks.retag(event)
         # The graph reads every event first; a control it took (``consume``)
         # does not reach playback router and mapping.
         if graph is not None and graph.on_event(event):
@@ -63,6 +68,8 @@ async def process_input(
             engine.release_device(item.device)
             if graph is not None:
                 graph.device_lost(item.device)
+            if banks is not None:
+                banks.device_reopened(item.device)
         elif learn.active:
             # Learn owns all input while a session is open; no mapping action
             # may reach the onPC, including the captured key's release.

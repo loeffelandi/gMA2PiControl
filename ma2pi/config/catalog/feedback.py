@@ -29,4 +29,14 @@ FEEDBACK_FIELDS: tuple[FieldSpec, ...] = (
         "feedback.fallback_color", _GROUP, "device", "enum", _D.fallback_color, "Ersatzfarbe",
         "Farbe für Executoren ohne Erscheinungsfarbe.", enum=tuple(PALETTE),
     ),
+    FieldSpec(
+        "feedback.bank_indicator_ms", _GROUP, "device", "integer", _D.bank_indicator_ms, "Bank-Anzeige",
+        "Wie lange nach einem Bankwechsel die Spalte der aktiven Bank auf den Tasten leuchtet; 0 schaltet das aus.",
+        min=lim.BANK_INDICATOR_MS_MIN, max=lim.BANK_INDICATOR_MS_MAX, step=100, unit="ms",
+    ),
+    FieldSpec(
+        "feedback.bank_indicator_color", _GROUP, "device", "enum", _D.bank_indicator_color,
+        "Farbe der Bank-Anzeige", "Farbe, in der die Spalte der aktiven Bank leuchtet.",
+        enum=tuple(PALETTE),
+    ),
 )

@@ -124,6 +124,11 @@ def _default(ctx) -> None:
         ctx.emit(Effect("default_event", (replace(event, value=float(ctx.get("in"))),)))
 
 
+def _bank_select(ctx) -> None:
+    if ctx.get("in") and not ctx.settle and ctx.allow():
+        ctx.emit(Effect("bank_select", (ctx.owner, ctx.params["device"], ctx.params["bank"])))
+
+
 def _slot(name: str = "slot", default: int = 1, low: int = lim.ENCODER_SLOT_MIN):
     return param(name, "integer", default, "Slot", "Encoder-Slot der onPC", min=low, max=lim.ENCODER_SLOT_MAX)
 
@@ -141,6 +146,19 @@ def _check_hardkey(params, ctx) -> None:
         hardkeys.resolve(params["hardkey"])
     except hardkeys.UnknownHardkey:
         ctx.fail("hardkey", f"unbekannter Hardkey {params['hardkey']!r}")
+
+
+def _check_bank_select(params, ctx) -> None:
+    config = ctx.config
+    device = params["device"]
+    entry = config.devices.get(device)
+    if entry is None:
+        ctx.fail("device", f"unbekanntes Gerät {device!r}")
+    settings = config.mapping.device_banks.get(device)
+    if settings is None or not settings.software_banks:
+        ctx.fail("device", f"Gerät {device!r} nutzt keine Software-Bänke (software_banks = true)")
+    profile = config.profiles[entry.profile]
+    ctx.require(profile.bank(params["bank"]) is not None, "bank", f"Bank {params['bank']} ist im Profil nicht definiert")
 
 
 def _check_transport(params, ctx) -> None:
@@ -166,7 +184,7 @@ HARDKEY_OUT = NodeType(
 COMMAND_OUT = NodeType(
     "ma.command", _CATEGORY, EFFECT, "MA-Befehl", "Sendet bei einem Impuls eine Befehlszeile.",
     params=(param("text", "text", None, "Befehl", "Befehlszeile der MA"),),
-    ports=(PortRule("in", IN, PULSE, required=True),),
+    ports=(PortRule("in", IN, PULSE, required=True, label="Bank wählen"),),
     evaluate=_command,
 )
 SCREEN_OUT = NodeType(
@@ -219,6 +237,17 @@ PLAYBACK_FADER = NodeType(
     ports=(PortRule("in", IN, NUMBER, required=True),),
     evaluate=_playback_fader,
 )
+BANK_SELECT = NodeType(
+    "bank.select", _CATEGORY, EFFECT, "Bank wählen",
+    "Setzt bei einem Impuls die aktive Software-Bank eines Geräts. Die Bank des Geräts selbst bleibt unverändert.",
+    params=(
+        param("device", "text", None, "Gerät", "Gerät mit Software-Bänken"),
+        param("bank", "integer", None, "Bank", "Zu wählende Bank", min=1, max=16),
+    ),
+    ports=(PortRule("in", IN, PULSE, required=True),),
+    evaluate=_bank_select,
+    check=_check_bank_select,
+)
 DEFAULT = NodeType(
     "mapping.default", _CATEGORY, EFFECT, "Standard-Belegung",
     "Führt die Eingabe eines übernommenen Controls aus, als hätte der Graph sie nicht übernommen (Playback-Router und Mapping).",
@@ -229,5 +258,5 @@ DEFAULT = NodeType(
 
 NODES = (
     HARDKEY_OUT, COMMAND_OUT, SCREEN_OUT, ENCODER_TARGET, ENCODER_CLICK,
-    RESOLUTION, PLAYBACK_BUTTON, PLAYBACK_FADER, DEFAULT,
+    RESOLUTION, PLAYBACK_BUTTON, PLAYBACK_FADER, BANK_SELECT, DEFAULT,
 )

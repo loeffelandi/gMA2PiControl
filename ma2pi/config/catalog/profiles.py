@@ -34,10 +34,9 @@ PROFILE_FIELDS: tuple[FieldSpec, ...] = (
     ),
     FieldSpec(
         f"{_PREFIX}.refresh_interval_ms", _GROUP, "device", "integer", _D.refresh_interval_ms, "Auffrischen",
-        "Sendet jede LED in diesem Abstand neu; 0 schaltet das aus. Nötig für Geräte, "
-        "die LED-Noten nicht gezeigter Bänke verwerfen.",
+        "Veraltet und ohne Wirkung: Software-Bänke ersetzen das periodische Auffrischen.",
         min=lim.REFRESH_INTERVAL_MS_MIN, max=lim.REFRESH_INTERVAL_MS_MAX, off_value=0, step=100,
-        unit="ms", advanced=True,
+        unit="ms", advanced=True, deprecated=True,
     ),
     FieldSpec(
         f"{_PREFIX}.bright_level", _GROUP, "device", "led-level", _D.bright_level, "Helligkeit hell",

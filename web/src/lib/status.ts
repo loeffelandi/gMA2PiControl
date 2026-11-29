@@ -5,6 +5,7 @@ import type {
   ActivityEntry,
   ActivityInfo,
   BackupEntry,
+  BankInfo,
   DeviceLearnStatus,
   GraphSignalsEvent,
   LearnResult,
@@ -38,6 +39,8 @@ export interface StatusState {
   deviceLearn: DeviceLearnStatus | null;
   network: NetworkEventData | null;
   activity: ActivityState;
+  /** Active bank per device with software banks; kept current by `bank` events. */
+  banks: Record<string, BankInfo>;
   configGeneration: number | null;
   backup: BackupEntry | null;
   backupRestored: BackupRestoredEventData | null;
@@ -61,6 +64,7 @@ export const emptyStatusState = (): StatusState => ({
   deviceLearn: null,
   network: null,
   activity: emptyActivity(),
+  banks: {},
   configGeneration: null,
   backup: null,
   backupRestored: null,
@@ -220,6 +224,7 @@ export class StatusStore {
       this.patch({
         status: info,
         activity: mergeSnapshot(info.activity),
+        banks: { ...(info.banks ?? {}) },
         ...(typeof info.generation === 'number'
           ? { configGeneration: info.generation }
           : {}),
@@ -232,6 +237,16 @@ export class StatusStore {
           message.data as Partial<ActivityInfo> & { entries?: ActivityEntry[] },
         ),
       });
+    } else if (message.type === 'bank' && message.data) {
+      const data = message.data as BankInfo & { device?: string };
+      if (typeof data.device === 'string') {
+        this.patch({
+          banks: {
+            ...this.state.banks,
+            [data.device]: { active: data.active, shown: data.shown },
+          },
+        });
+      }
     } else if (message.type === 'learn' && message.data) {
       this.patch({ learn: message.data as LearnResult });
     } else if (message.type === 'device_learn' && message.data) {

@@ -32,6 +32,7 @@ if TYPE_CHECKING:  # pragma: no cover
     from ..config import AppConfig
 
 STANDARD_TITLE = "Standard-Szenarien"
+BANKS_ID = "standard_banks"
 SIGNAL_MODE = "screen_mode"
 SIGNAL_MODIFIER = "screen_modifier_held"
 SIGNAL_ACTIVE = "screen_encoder_active"
@@ -134,6 +135,51 @@ def _led(b: _Builder, config: "AppConfig", device: str, kind: str, note: int, co
     b.wire(f"{led}.on", held)
 
 
+def add_bank_select(b: _Builder, config: "AppConfig") -> None:
+    """``[mapping.bank_select]`` as nodes.
+
+    Per assigned control the key is taken (``consume``); a ``route.switch``
+    keyed by the modifier decides: modifier held -> a rising edge selects the
+    banks, otherwise the key goes on to the standard assignment.  Without a
+    modifier every press selects.
+    """
+
+    select = config.mapping.bank_select
+    rows: dict[str, list[tuple[str, int]]] = {}
+    for row in select.assign:
+        rows.setdefault(row.control, []).append((row.device, row.bank))
+    if not rows:
+        return
+    if select.modifier:
+        b.add("bank_modifier", "input.control", 0, control=select.modifier)
+    for number, (control, targets) in enumerate(rows.items(), 1):
+        key = b.add(f"bank_key{number}", "input.control", 0, control=control, consume=True)
+        if select.modifier:
+            switch = b.add(f"bank_switch{number}", "route.switch", 1, signal="bool", outputs=2, selector="bool")
+            b.wire(f"{switch}.in", f"{key}.held")
+            b.wire(f"{switch}.select", "bank_modifier.held")
+            default = b.add(f"bank_default{number}", "mapping.default", 2, signal="bool")
+            b.wire(f"{default}.in", f"{switch}.out0")
+            edge = b.add(f"bank_edge{number}", "logic.edge", 2)
+            b.wire(f"{edge}.in", f"{switch}.out1")
+            trigger = f"{edge}.rising"
+        else:
+            trigger = f"{key}.pressed"
+        for index, (device, bank) in enumerate(targets, 1):
+            node = b.add(f"bank_select{number}_{index}", "bank.select", 3, device=device, bank=bank)
+            b.wire(f"{node}.in", trigger)
+
+
+def compile_bank_select(config: "AppConfig") -> GraphConfig | None:
+    """The bank part alone: the graph the runtime executes while the standard scenarios are on."""
+
+    b = _Builder()
+    add_bank_select(b, config)
+    if not b.nodes:
+        return None
+    return GraphConfig(BANKS_ID, "Bank-Umschaltung", True, b.nodes, b.wires)
+
+
 def compile_standard(config: "AppConfig") -> GraphConfig:
     b = _Builder()
     sources = []
@@ -179,4 +225,5 @@ def compile_standard(config: "AppConfig") -> GraphConfig:
         _led(b, config, device, "nipple", led.nipple_note, led.nipple_pressed_color,
              led.nipple_idle_color, led.nipple_pressed_brightness, led.nipple_idle_brightness,
              resolved_controls(config, NIPPLE))
+    add_bank_select(b, config)
     return GraphConfig("standard", STANDARD_TITLE, True, b.nodes, b.wires)

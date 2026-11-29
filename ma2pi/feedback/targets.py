@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Mapping
 
+from ..banks import hardware_bank, uses_software
 from .snapshot import PlaybackSnapshot
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -152,10 +153,29 @@ def led_notes_by_bank(profile: Any) -> dict[int, frozenset[int] | None]:
     }
 
 
+def software_bank_pair(config: "AppConfig", banks: Any, device: str) -> tuple[int, int] | None:
+    """``(shown, active)`` of a device with software banks, else ``None``.
+
+    Without a ``BankState`` (config checks) both are the ``hardware_bank``.
+    """
+
+    if not uses_software(device, config):
+        return None
+    if banks is not None and banks.software(device):
+        return banks.shown(device), banks.active(device)
+    start = hardware_bank(device, config)
+    return None if start is None else (start, start)
+
+
 def build_feedback_targets(
-    config: "AppConfig",
+    config: "AppConfig", banks: Any = None
 ) -> tuple[list[LedTarget], dict[tuple[int | str, int], RequestBlock]]:
-    """Collect LED-capable button targets (including banked channels/offsets)."""
+    """Collect LED-capable button targets (including banked channels/offsets).
+
+    A device with software banks only gets the LEDs of the bank it shows: the
+    notes and channel of the shown bank, the executors of the active one.
+    ``banks`` is the ``BankState`` (``None`` = both at ``hardware_bank``).
+    """
 
     targets: list[LedTarget] = []
     seen_leds: set[tuple[str, int, int]] = set()
@@ -170,8 +190,11 @@ def build_feedback_targets(
             continue
         by_bank = led_notes_by_bank(profile)
 
+        pair = software_bank_pair(config, banks, name)
         if profile.banks:
             for bank in profile.banks:
+                if pair is not None and bank.number != pair[0]:
+                    continue
                 allowed = by_bank[bank.channel]
                 for note, control in bank.notes.items():
                     if allowed is not None and note not in allowed:
@@ -180,7 +203,7 @@ def build_feedback_targets(
                     if led_id in seen_leds:
                         continue
                     resolved = _resolve_playback_for_bank(
-                        config, name, bank.number, control
+                        config, name, pair[1] if pair is not None else bank.number, control
                     )
                     if resolved is None:
                         continue
@@ -248,7 +271,9 @@ def led_owned_notes(config: "AppConfig") -> set[tuple[str, int]]:
     return {(device, led.note), (device, led.fine_note), (device, led.nipple_note)}
 
 
-def build_dark_leds(config: "AppConfig", targets: list[LedTarget]) -> list[DarkLed]:
+def build_dark_leds(
+    config: "AppConfig", targets: list[LedTarget], banks: Any = None
+) -> list[DarkLed]:
     """LED notes (from ``led_notes``) of a bank that resolve to no button target.
 
     Without ``led_notes`` only notes with a target count as LED-capable, so
@@ -266,11 +291,14 @@ def build_dark_leds(config: "AppConfig", targets: list[LedTarget]) -> list[DarkL
         if feedback is None or not feedback.enabled or feedback.notes is None:
             continue
         by_bank = led_notes_by_bank(profile)
-        banks = [(bank.channel, bank.notes) for bank in profile.banks] or [
-            (1, profile.notes)
-        ]
+        pair = software_bank_pair(config, banks, name)
+        channels = [
+            (bank.channel, bank.notes)
+            for bank in profile.banks
+            if pair is None or bank.number == pair[0]
+        ] or [(1, profile.notes)]
         seen: set[tuple[int, int]] = set()
-        for channel, notes in banks:
+        for channel, notes in channels:
             for note in sorted(by_bank[channel] or ()):
                 if (
                     note not in notes

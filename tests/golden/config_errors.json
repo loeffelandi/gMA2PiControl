@@ -132,7 +132,7 @@
     "path": "mapping.screen_encoders.1"
   },
   "mapping.unknown_key": {
-    "message": "mapping: unbekannte Schlüssel: nope (erlaubt: combined_executors, device_banks, encoder_acceleration, encoder_resolution, encoders, keys, modifiers, playbacks, screen_encoders, screen_mode, topology_interval_ms, value_acceleration)",
+    "message": "mapping: unbekannte Schlüssel: nope (erlaubt: bank_select, combined_executors, device_banks, encoder_acceleration, encoder_resolution, encoders, keys, modifiers, playbacks, screen_encoders, screen_mode, topology_interval_ms, value_acceleration)",
     "path": "mapping"
   },
   "mapping.value_acceleration": {

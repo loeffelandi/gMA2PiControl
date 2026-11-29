@@ -91,6 +91,20 @@ class PlaybackRouter:
             or getattr(self._client, "dry_run", False)
         )
 
+    def bank_changed(self, change) -> None:
+        """A software bank switch: send the new bank's MA page right away."""
+
+        if not change.active_changed:
+            return
+        settings = self._engine.config.mapping.device_banks.get(change.device)
+        layer = settings.banks.get(change.active) if settings is not None else None
+        if layer is not None and layer.ma_page is not None:
+            if self._last_bank.get(change.device) != change.active:
+                if hasattr(self._client, "command"):
+                    self._client.command(f"Page {layer.ma_page}")
+        if self._client_live():
+            self._last_bank[change.device] = change.active
+
     def _maybe_page(self, event: InputEvent) -> None:
         if event.kind == "key" and event.value < 0.5:
             return

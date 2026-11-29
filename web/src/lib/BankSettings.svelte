@@ -13,6 +13,8 @@
     device: string | null;
     bank: number | null;
     bankSize?: number | '';
+    software?: boolean;
+    hardwareBank?: number | '';
     channel?: number | '';
     maPage?: number | '';
   }
@@ -26,6 +28,20 @@
   const activeBank = $derived(store.banks.find((entry) => entry.number === bank));
   const storedPage = $derived(
     device ? (store.config?.mapping?.device_banks?.[device.name]?.[String(bank)]?.ma_page ?? '') : '',
+  );
+
+  const deviceBanks = $derived(
+    device ? store.config?.mapping?.device_banks?.[device.name] : undefined,
+  );
+  const software = $derived(
+    draft.device === device?.name && draft.software !== undefined
+      ? draft.software
+      : deviceBanks?.software_banks === true,
+  );
+  const hardwareBank = $derived(
+    draft.device === device?.name && draft.hardwareBank !== undefined
+      ? draft.hardwareBank
+      : (deviceBanks?.hardware_bank ?? ''),
   );
 
   // The bank size belongs to the device, channel and MA page to the bank: a draft
@@ -53,6 +69,8 @@
       device: device?.name ?? null,
       bank,
       bankSize: sameDevice ? draft.bankSize : undefined,
+      software: sameDevice ? draft.software : undefined,
+      hardwareBank: sameDevice ? draft.hardwareBank : undefined,
       channel: sameBank ? draft.channel : undefined,
       maPage: sameBank ? draft.maPage : undefined,
       ...change,
@@ -73,6 +91,9 @@
         bankSize: Number(bankSize),
         channel: Number(channel),
         maPage: parse(maPage),
+        softwareBanks: draft.software,
+        // The start bank only means something with software banks.
+        hardwareBank: software ? parse(hardwareBank) : undefined,
       });
       draft = { device: null, bank: null };
     } catch (cause) {
@@ -100,6 +121,10 @@
       <div>
         <dt>MA-Page</dt>
         <dd>{maPage === '' ? '—' : maPage}</dd>
+      </div>
+      <div>
+        <dt>Software-Bänke</dt>
+        <dd>{software ? `ja, Start-Bank ${hardwareBank === '' ? 1 : hardwareBank}` : 'nein'}</dd>
       </div>
     </dl>
   {:else}
@@ -136,6 +161,30 @@
             })}
         />
       </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={software}
+          onchange={(event) => edit({ software: event.currentTarget.checked })}
+        />
+        Software-Bänke
+      </label>
+      {#if software}
+        <label>
+          Start-Bank
+          <input
+            type="number"
+            min="1"
+            placeholder="1"
+            value={hardwareBank}
+            oninput={(event) =>
+              edit({
+                hardwareBank:
+                  event.currentTarget.value === '' ? '' : event.currentTarget.valueAsNumber,
+              })}
+          />
+        </label>
+      {/if}
       <button type="button" disabled={saving} onclick={save}>Einstellungen speichern</button>
     </div>
     {#if message}
@@ -157,6 +206,13 @@
     display: grid;
     gap: 0.2rem;
     font-size: 0.75rem;
+  }
+
+  .settings .check {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding-bottom: 0.35rem;
   }
 
   dl,
