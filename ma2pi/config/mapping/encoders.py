@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from ..errors import ConfigError
+from .. import limits as lim
 from ..fields import int_, reject_unknown, require, string, table
 from .model import EncoderMapping
 
@@ -26,8 +27,11 @@ def parse_encoder_mapping(
         raise ConfigError(item_path, "genau eines von slot oder attribute angeben")
     if has_slot:
         slot = int_(item["slot"], f"{item_path}.slot")
-        if not 1 <= slot <= 8:
-            raise ConfigError(f"{item_path}.slot", "muss zwischen 1 und 8 liegen")
+        if not lim.ENCODER_SLOT_MIN <= slot <= lim.ENCODER_SLOT_MAX:
+            raise ConfigError(
+                f"{item_path}.slot",
+                f"muss zwischen {lim.ENCODER_SLOT_MIN} und {lim.ENCODER_SLOT_MAX} liegen",
+            )
         return EncoderMapping(id=enc_id, slot=slot)
     attribute = string(item["attribute"], f"{item_path}.attribute")
     return EncoderMapping(id=enc_id, attribute=attribute)
@@ -53,18 +57,23 @@ def parse_encoders(
 def parse_screen_encoders(data: Mapping[str, Any], path: str) -> dict[int, int]:
     screen_raw = table(data.get("screen_encoders", {}), f"{path}.screen_encoders")
     screen_encoders: dict[int, int] = {}
+    slot_range = f"muss zwischen {lim.SCREEN_SLOT_MIN} und {lim.SCREEN_SLOT_MAX} liegen"
     for slot_key, name in screen_raw.items():
         slot_path = f"{path}.screen_encoders.{slot_key}"
         try:
             slot = int(slot_key)
         except (TypeError, ValueError) as exc:
-            raise ConfigError(slot_path, "muss zwischen 1 und 4 liegen") from exc
-        if not 1 <= slot <= 4:
-            raise ConfigError(slot_path, "muss zwischen 1 und 4 liegen")
+            raise ConfigError(slot_path, slot_range) from exc
+        if not lim.SCREEN_SLOT_MIN <= slot <= lim.SCREEN_SLOT_MAX:
+            raise ConfigError(slot_path, slot_range)
         if isinstance(name, str) and name.strip().isdigit():
             name = int(name)
         number = int_(name, slot_path)
-        if not 5 <= number <= 10:
-            raise ConfigError(slot_path, "Screen-Encoder muss zwischen 5 und 10 liegen")
+        if not lim.SCREEN_ENCODER_MIN <= number <= lim.SCREEN_ENCODER_MAX:
+            raise ConfigError(
+                slot_path,
+                f"Screen-Encoder muss zwischen {lim.SCREEN_ENCODER_MIN} und "
+                f"{lim.SCREEN_ENCODER_MAX} liegen",
+            )
         screen_encoders[slot] = number
     return screen_encoders

@@ -28,3 +28,4 @@
 * [26. Pi ausschalten über Web-UI und Cherry-Kombination](0026-pi-ausschalten-ueber-web-ui-und-cherry-kombination.md)
 * [27. MIDI-Remote-Abgleich einmal je Connect und Retrigger](0027-midi-remote-abgleich-einmal-je-connect.md)
 * [28. Modulstruktur: Pakete mit stabiler Fassade](0028-modulstruktur-pakete-mit-stabiler-fassade.md)
+* [29. Kataloggetriebene Konfigurationsoberfläche](0029-kataloggetriebene-konfigurationsoberflaeche.md)

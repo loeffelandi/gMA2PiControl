@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..errors import ConfigError
+from .. import limits as lim
 from ..fields import choice, float_, int_, reject_unknown, table
 from .model import AccelerationSettings, ValueAccelerationSettings
 
@@ -22,7 +23,7 @@ def parse_acceleration(raw: Any) -> AccelerationSettings:
     if window <= 0:
         raise ConfigError(f"{path}.window", "muss größer 0 sein")
     maximum = float_(data.get("max_multiplier", 4.0), f"{path}.max_multiplier")
-    if maximum < 1:
+    if maximum < lim.ACCELERATION_MULTIPLIER_MIN:
         raise ConfigError(f"{path}.max_multiplier", "muss mindestens 1 sein")
     return AccelerationSettings(curve, window, maximum)
 
@@ -43,7 +44,7 @@ def parse_value_acceleration(raw: Any) -> ValueAccelerationSettings:
     if window <= 0:
         raise ConfigError(f"{path}.window", "muss größer 0 sein")
     slow_rate = int_(data.get("slow_rate", defaults.slow_rate), f"{path}.slow_rate")
-    if slow_rate < 1:
+    if slow_rate < lim.VALUE_SLOW_RATE_MIN:
         raise ConfigError(f"{path}.slow_rate", "muss mindestens 1 sein")
     fast_rate = int_(data.get("fast_rate", defaults.fast_rate), f"{path}.fast_rate")
     if fast_rate <= slow_rate:
@@ -51,6 +52,6 @@ def parse_value_acceleration(raw: Any) -> ValueAccelerationSettings:
     maximum = float_(
         data.get("max_multiplier", defaults.max_multiplier), f"{path}.max_multiplier"
     )
-    if maximum < 1:
+    if maximum < lim.ACCELERATION_MULTIPLIER_MIN:
         raise ConfigError(f"{path}.max_multiplier", "muss mindestens 1 sein")
     return ValueAccelerationSettings(curve, window, slow_rate, fast_rate, maximum)

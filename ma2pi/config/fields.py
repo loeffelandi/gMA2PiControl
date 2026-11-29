@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 from typing import Any, Mapping
 
+from . import limits as lim
 from .errors import ConfigError
 
 
@@ -67,9 +68,9 @@ def midi_note(value: Any, path: str) -> int:
     try:
         note = int(value)
     except (TypeError, ValueError) as exc:
-        raise ConfigError(path, "muss eine MIDI-Notennummer zwischen 0 und 127 sein") from exc
-    if not 0 <= note <= 127:
-        raise ConfigError(path, "muss zwischen 0 und 127 liegen")
+        raise ConfigError(path, f"muss eine MIDI-Notennummer zwischen {lim.MIDI_NOTE_MIN} und {lim.MIDI_NOTE_MAX} sein") from exc
+    if not lim.MIDI_NOTE_MIN <= note <= lim.MIDI_NOTE_MAX:
+        raise ConfigError(path, f"muss zwischen {lim.MIDI_NOTE_MIN} und {lim.MIDI_NOTE_MAX} liegen")
     return note
 
 

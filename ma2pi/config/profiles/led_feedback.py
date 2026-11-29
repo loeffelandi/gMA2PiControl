@@ -6,6 +6,7 @@ from typing import Any, Mapping
 
 from ...palette import PALETTE
 from ..errors import ConfigError
+from .. import limits as lim
 from ..fields import bool_, choice, int_, midi_note, reject_unknown, table
 from .model import BankProfile, LedFeedbackProfile
 
@@ -25,8 +26,11 @@ def _parse_levels(fb_raw: Mapping[str, Any], fb_path: str) -> tuple[int, int]:
     levels: list[int] = []
     for key, default in (("bright_level", 127), ("dark_level", 25)):
         level = int_(fb_raw.get(key, default), f"{fb_path}.{key}")
-        if not 0 <= level <= 127:
-            raise ConfigError(f"{fb_path}.{key}", "muss zwischen 0 und 127 liegen")
+        if not lim.LED_LEVEL_MIN <= level <= lim.LED_LEVEL_MAX:
+            raise ConfigError(
+                f"{fb_path}.{key}",
+                f"muss zwischen {lim.LED_LEVEL_MIN} und {lim.LED_LEVEL_MAX} liegen",
+            )
         levels.append(level)
     return levels[0], levels[1]
 
@@ -42,8 +46,10 @@ def _parse_colors(fb_raw: Mapping[str, Any], fb_path: str) -> tuple[tuple[str, i
                 f"unbekannte Farbe {color_name!r}; erlaubt: {', '.join(PALETTE)}",
             )
         color_index = int_(raw_index, color_path)
-        if not 0 <= color_index <= 127:
-            raise ConfigError(color_path, "muss zwischen 0 und 127 liegen")
+        if not lim.LED_COLOR_MIN <= color_index <= lim.LED_COLOR_MAX:
+            raise ConfigError(
+                color_path, f"muss zwischen {lim.LED_COLOR_MIN} und {lim.LED_COLOR_MAX} liegen"
+            )
         colors.append((color_name, color_index))
     return tuple(colors)
 
@@ -53,17 +59,19 @@ def _parse_intervals(fb_raw: Mapping[str, Any], fb_path: str) -> tuple[bool, int
     frame_interval_ms = int_(
         fb_raw.get("frame_interval_ms", 20), f"{fb_path}.frame_interval_ms"
     )
-    if not 1 <= frame_interval_ms <= 500:
+    low, high = lim.FRAME_INTERVAL_MS_MIN, lim.FRAME_INTERVAL_MS_MAX
+    if not low <= frame_interval_ms <= high:
         raise ConfigError(
-            f"{fb_path}.frame_interval_ms", "muss zwischen 1 und 500 liegen"
+            f"{fb_path}.frame_interval_ms", f"muss zwischen {low} und {high} liegen"
         )
     refresh_interval_ms = int_(
         fb_raw.get("refresh_interval_ms", 0), f"{fb_path}.refresh_interval_ms"
     )
-    if refresh_interval_ms != 0 and not 200 <= refresh_interval_ms <= 60000:
+    low, high = lim.REFRESH_INTERVAL_MS_MIN, lim.REFRESH_INTERVAL_MS_MAX
+    if refresh_interval_ms != 0 and not low <= refresh_interval_ms <= high:
         raise ConfigError(
             f"{fb_path}.refresh_interval_ms",
-            "muss 0 (aus) oder zwischen 200 und 60000 liegen",
+            f"muss 0 (aus) oder zwischen {low} und {high} liegen",
         )
     return enabled, frame_interval_ms, refresh_interval_ms
 

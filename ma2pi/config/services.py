@@ -9,6 +9,7 @@ from typing import Any, Mapping
 from ..palette import parse_color
 from ..palette import PALETTE
 from .errors import ConfigError
+from . import limits as lim
 from .fields import bool_, choice, int_, reject_unknown, string, table
 
 
@@ -153,10 +154,10 @@ def _parse_led_function(data: Mapping[str, Any], path: str) -> dict[str, Any]:
     device = data.get("device")
     if device is not None:
         device = string(device, f"{path}.device")
-    note = _led_int(data, path, "note", 9, 1, 127)
+    note = _led_int(data, path, "note", 9, lim.LED_NOTE_MIN, lim.LED_NOTE_MAX)
     attribute_color = _led_color(data, path, "attribute_color", "red")
     screen_color = _led_color(data, path, "screen_color", "green")
-    brightness = _led_int(data, path, "brightness", 127, 0, 127)
+    brightness = _led_int(data, path, "brightness", 127, lim.LED_LEVEL_MIN, lim.LED_LEVEL_MAX)
     return {
         "enabled": enabled,
         "device": device,
@@ -168,19 +169,19 @@ def _parse_led_function(data: Mapping[str, Any], path: str) -> dict[str, Any]:
 
 
 def _parse_led_channels(data: Mapping[str, Any], path: str) -> dict[str, Any]:
-    brightness_channel = _led_int(data, path, "brightness_channel", 1, 1, 16)
-    color_channel = _led_int(data, path, "color_channel", 2, 1, 16)
+    brightness_channel = _led_int(data, path, "brightness_channel", 1, lim.MIDI_CHANNEL_MIN, lim.MIDI_CHANNEL_MAX)
+    color_channel = _led_int(data, path, "color_channel", 2, lim.MIDI_CHANNEL_MIN, lim.MIDI_CHANNEL_MAX)
     if brightness_channel == color_channel:
         raise ConfigError(path, "brightness_channel und color_channel müssen verschieden sein")
     return {"brightness_channel": brightness_channel, "color_channel": color_channel}
 
 
 def _parse_led_nipple(data: Mapping[str, Any], path: str) -> dict[str, Any]:
-    nipple_note = _led_int(data, path, "nipple_note", 11, 1, 127)
+    nipple_note = _led_int(data, path, "nipple_note", 11, lim.LED_NOTE_MIN, lim.LED_NOTE_MAX)
     idle_color = _led_color(data, path, "nipple_idle_color", 121)
     pressed_color = _led_color(data, path, "nipple_pressed_color", 116)
-    idle_brightness = _led_int(data, path, "nipple_idle_brightness", 25, 0, 127)
-    pressed_brightness = _led_int(data, path, "nipple_pressed_brightness", 127, 0, 127)
+    idle_brightness = _led_int(data, path, "nipple_idle_brightness", 25, lim.LED_LEVEL_MIN, lim.LED_LEVEL_MAX)
+    pressed_brightness = _led_int(data, path, "nipple_pressed_brightness", 127, lim.LED_LEVEL_MIN, lim.LED_LEVEL_MAX)
     return {
         "nipple_note": nipple_note,
         "nipple_idle_color": idle_color,
@@ -191,10 +192,10 @@ def _parse_led_nipple(data: Mapping[str, Any], path: str) -> dict[str, Any]:
 
 
 def _parse_led_fine(data: Mapping[str, Any], path: str) -> dict[str, Any]:
-    fine_note = _led_int(data, path, "fine_note", 10, 1, 127)
+    fine_note = _led_int(data, path, "fine_note", 10, lim.LED_NOTE_MIN, lim.LED_NOTE_MAX)
     fine_color = _led_color(data, path, "fine_color", 123)
-    idle = _led_int(data, path, "fine_idle_brightness", 25, 0, 127)
-    pressed = _led_int(data, path, "fine_pressed_brightness", 127, 0, 127)
+    idle = _led_int(data, path, "fine_idle_brightness", 25, lim.LED_LEVEL_MIN, lim.LED_LEVEL_MAX)
+    pressed = _led_int(data, path, "fine_pressed_brightness", 127, lim.LED_LEVEL_MIN, lim.LED_LEVEL_MAX)
     return {
         "fine_note": fine_note,
         "fine_color": fine_color,
@@ -222,8 +223,9 @@ def parse_feedback(raw: Any) -> FeedbackSettings:
     )
     enabled = bool_(data.get("enabled", False), f"{path}.enabled")
     interval_ms = int_(data.get("interval_ms", 250), f"{path}.interval_ms")
-    if not 100 <= interval_ms <= 2000:
-        raise ConfigError(f"{path}.interval_ms", "muss zwischen 100 und 2000 liegen")
+    low, high = lim.FEEDBACK_INTERVAL_MS_MIN, lim.FEEDBACK_INTERVAL_MS_MAX
+    if not low <= interval_ms <= high:
+        raise ConfigError(f"{path}.interval_ms", f"muss zwischen {low} und {high} liegen")
     off_state = choice(
         data.get("off_state", "dark"), f"{path}.off_state", {"off", "dark"}
     )
@@ -244,12 +246,14 @@ def parse_web(raw: Any) -> WebSettings:
     reject_unknown(data, {"bind", "port", "pin_enabled", "pin"}, path)
     bind = string(data.get("bind", "0.0.0.0"), f"{path}.bind")
     port = int_(data.get("port", 8080), f"{path}.port")
-    if not 1 <= port <= 65535:
-        raise ConfigError(f"{path}.port", "muss zwischen 1 und 65535 liegen")
+    if not lim.PORT_MIN <= port <= lim.PORT_MAX:
+        raise ConfigError(f"{path}.port", f"muss zwischen {lim.PORT_MIN} und {lim.PORT_MAX} liegen")
     pin_enabled = bool_(data.get("pin_enabled", False), f"{path}.pin_enabled")
     pin = string(data.get("pin", ""), f"{path}.pin", allow_empty=True)
-    if pin and (not pin.isdigit() or not 4 <= len(pin) <= 12):
-        raise ConfigError(f"{path}.pin", "muss aus 4 bis 12 Ziffern bestehen")
+    if pin and (not pin.isdigit() or not lim.PIN_LENGTH_MIN <= len(pin) <= lim.PIN_LENGTH_MAX):
+        raise ConfigError(
+            f"{path}.pin", f"muss aus {lim.PIN_LENGTH_MIN} bis {lim.PIN_LENGTH_MAX} Ziffern bestehen"
+        )
     if pin_enabled and not pin:
         raise ConfigError(
             f"{path}.pin", "muss gesetzt sein, wenn pin_enabled true ist"
@@ -264,8 +268,8 @@ def parse_screen_helper(raw: Any) -> ScreenHelperSettings:
     enabled = bool_(data.get("enabled", False), f"{path}.enabled")
     host = string(data.get("host", "192.168.0.10"), f"{path}.host")
     port = int_(data.get("port", 5010), f"{path}.port")
-    if not 1 <= port <= 65535:
-        raise ConfigError(f"{path}.port", "muss zwischen 1 und 65535 liegen")
+    if not lim.PORT_MIN <= port <= lim.PORT_MAX:
+        raise ConfigError(f"{path}.port", f"muss zwischen {lim.PORT_MIN} und {lim.PORT_MAX} liegen")
     return ScreenHelperSettings(enabled=enabled, host=host, port=port)
 
 
@@ -310,8 +314,9 @@ def parse_power(raw: Any) -> PowerSettings:
     presses = int_(
         data.get("confirm_presses", defaults.confirm_presses), f"{path}.confirm_presses"
     )
-    if not 1 <= presses <= 5:
-        raise ConfigError(f"{path}.confirm_presses", "muss zwischen 1 und 5 liegen")
+    low, high = lim.POWER_CONFIRM_PRESSES_MIN, lim.POWER_CONFIRM_PRESSES_MAX
+    if not low <= presses <= high:
+        raise ConfigError(f"{path}.confirm_presses", f"muss zwischen {low} und {high} liegen")
     notice = bool_(
         data.get("console_notice", defaults.console_notice), f"{path}.console_notice"
     )

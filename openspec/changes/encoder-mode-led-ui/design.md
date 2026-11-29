@@ -195,7 +195,7 @@ Feedback zusammen bereits über 20 Felder haben.
 
 Die Entscheidung „Konfigurationsoberfläche wird aus einem Backend-Katalog
 gerendert“ hat langfristige Wirkung und wird als ADR mit Status `Proposed`
-festgehalten (nächste freie Nummer beim Anlegen, derzeit 0026; 0024 und 0025 sind vergeben) und mit der
+festgehalten (angelegt als 0029; 0028 ist die Modulstruktur) und mit der
 Deployment-/Konfigurations-ADR verlinkt.
 
 **Warum:** Repo-Konvention für Architekturentscheidungen.
@@ -207,9 +207,25 @@ künftige Changes gelten soll.
 
 Der Change baut auf dem Store, den Feldfehlern und der Generation aus
 `mapping-device-feature-parity` sowie auf den Protokollen und der Besitzregel
-aus `add-per-device-led-protocols` auf. Er wird erst nach deren Archivierung
-angewendet; die Aufgaben beginnen mit einem Abgleich der dann gültigen
-Delta-Specs.
+aus `add-per-device-led-protocols` auf. Beide sind archiviert; der Abgleich
+(Task 1.1) steht unten.
+
+**Abgleich vom 2026-11-29 (Task 1.1):**
+
+- `screen_encoders` wird bereits über `AssignmentDialog`/`assignment.ts` und den
+  gemeinsamen `ConfigStore` geschrieben. Der Katalog führt die Slots als
+  Verweis (`control-ref`/Zuweisung) und erzeugt keinen zweiten Schreibpfad.
+- `[mapping.screen_mode]` als Tabelle existiert nicht; `screen_mode` kommt nur
+  als Taste-Art (`mapping.keys.<control>.screen_mode`) vor. Der neue Schlüssel
+  `momentary` kollidiert damit nicht.
+- `[led]` hat noch keine UI. `configStore.svelte.ts` kennt nur `led.note` und
+  `led.nipple_note` für die Notenbesitz-Anzeige (`'LED'`); der neue ASL-Abschnitt
+  muss diese Anzeige übernehmen statt zu duplizieren.
+- Die Besitzregel „Eine LED-Note gehört einer Funktion“
+  (`executor-feedback`, `check_led_note_owner`) bleibt autoritativ im Backend.
+- Der Hot-Reload-Pfad (`PUT /api/config` mit Generation, feldbezogene Fehler)
+  bleibt der einzige Schreibweg.
+- Die MODIFIED-Anforderungen dieses Changes passen zu den heutigen Haupt-Specs.
 
 ## Risks / Trade-offs
 

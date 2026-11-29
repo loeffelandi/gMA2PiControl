@@ -2,12 +2,12 @@
 
 ## 1. Vorbereitung
 
-- [ ] 1.1 `mapping-device-feature-parity` und `add-per-device-led-protocols` (beide archiviert) gegen die heutigen Haupt-Specs und den Code prüfen und die dort gültigen Store-, Feld- und Besitzregeln in einer kurzen Konfliktliste festhalten; verifizieren, dass keine offene Doppelung zu `[led]`, `screen_encoders` oder `[mapping.screen_mode]` bleibt.
-- [ ] 1.2 ADR für die kataloggetriebene Konfigurationsoberfläche mit `adr new` anlegen (Status `Proposed`, nächste freie Nummer per `ls docs/adr`, derzeit 0029; 0028 ist die Modulstruktur), mit der Deployment-/Konfigurations-ADR verlinken und den Index unter `docs/adr/README.md` prüfen.
+- [x] 1.1 `mapping-device-feature-parity` und `add-per-device-led-protocols` (beide archiviert) gegen die heutigen Haupt-Specs und den Code prüfen und die dort gültigen Store-, Feld- und Besitzregeln in einer kurzen Konfliktliste festhalten; verifizieren, dass keine offene Doppelung zu `[led]`, `screen_encoders` oder `[mapping.screen_mode]` bleibt.
+- [x] 1.2 ADR für die kataloggetriebene Konfigurationsoberfläche mit `adr new` anlegen (Status `Proposed`, nächste freie Nummer per `ls docs/adr`, derzeit 0029; 0028 ist die Modulstruktur), mit der Deployment-/Konfigurations-ADR verlinken und den Index unter `docs/adr/README.md` prüfen.
 
 ## 2. Katalog und gemeinsame Grenzen
 
-- [ ] 2.1 Benannte Konstanten für `[led]`-Farben, Noten, Helligkeiten, Kanäle, `screen_encoders`-Slots/-Ziele, Auflösungs- und Beschleunigungswerte einführen und in den Parsern verwenden (Konstanten in `ma2pi/config/limits.py`); verifizieren, dass alle bestehenden `tests/test_config.py`-Fälle sowie die Golden-Tests `tests/test_config_golden.py` (Prüfreihenfolge) unverändert grün sind.
+- [x] 2.1 Benannte Konstanten für `[led]`-Farben, Noten, Helligkeiten, Kanäle, `screen_encoders`-Slots/-Ziele, Auflösungs- und Beschleunigungswerte einführen und in den Parsern verwenden (Konstanten in `ma2pi/config/limits.py`); verifizieren, dass alle bestehenden `tests/test_config.py`-Fälle sowie die Golden-Tests `tests/test_config_golden.py` (Prüfreihenfolge) unverändert grün sind.
 - [ ] 2.2 `FieldSpec`-Deskriptoren und den Katalog im Unterpaket `ma2pi/config/catalog/` für `[led]`, `[feedback]`, `[profiles.*.led_feedback]`, `[mapping.screen_mode]`, `[mapping.encoder_resolution]`, `[mapping.encoder_acceleration]` und `[mapping.value_acceleration]` anlegen, inklusive dynamischer Screen-Encoder-Slots; Test prüft Pfad, Typ, Default, Grenzen und genaue Einmaligkeit.
 - [ ] 2.3 Grenzwert- und Deckungstest bauen: Katalog-Default, Minimum, Maximum und `min − 1` gegen `parse_config` prüfen; Ausnahmeliste für `ma2.password` und `pin` mit Grund; ein Test bricht bei fehlenden, doppelten oder veralteten Pfaden ab.
 - [ ] 2.4 `GET /api/config/schema` in `ma2pi/web/routes/config.py` registrieren (Aufnahme in `register_routes`) und aus dem Katalog speisen; Route-Golden `tests/golden/web_routes.txt` mit `UPDATE_GOLDEN=1` ergänzen und den Diff prüfen; Test prüft Antwortform, fehlende Geheimnisse und leere Ausnahmeliste im Payload.
