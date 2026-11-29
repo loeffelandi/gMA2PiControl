@@ -149,8 +149,9 @@ protokolliert werden; sie dürfen keine Frames erzeugen.
 
 Die Engine SHALL jedes Ereignis anhand von Gerät, Bank und Control auflösen:
 zuerst gegen die Bank-Ebene, danach gegen das globale Mapping. Gibt es in beiden
-keinen Eintrag, MUST kein Frame gesendet werden. Die Bank stammt aus dem
-MIDI-Kanal und der gelernten Notenzuordnung, nicht aus einem Gerätezustand.
+keinen Eintrag, MUST kein Frame gesendet werden. Ohne Software-Bänke stammt die
+Bank aus dem MIDI-Kanal und der gelernten Notenzuordnung; mit Software-Bänken
+MUST sie die aktive Bank des Geräts sein.
 
 #### Scenario: Treffer in der Bank-Ebene
 
@@ -166,6 +167,11 @@ MIDI-Kanal und der gelernten Notenzuordnung, nicht aus einem Gerätezustand.
 
 - **WHEN** weder Bank-Ebene noch globales Mapping das Control nennen
 - **THEN** wird kein Frame gesendet und das Ereignis nur auf Debug-Level protokolliert
+
+#### Scenario: Software-Bank bestimmt die Ebene
+
+- **WHEN** ein Gerät mit Software-Bänken auf Kanal 1 sendet und die aktive Bank 2 ist
+- **THEN** löst die Engine das Ereignis gegen die Bank-Ebene von Bank 2 auf
 
 ### Requirement: Bankbindung gehaltener Tasten
 

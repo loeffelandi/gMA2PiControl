@@ -26,6 +26,11 @@ statt in den Standard-Szenarien gepflegt werden.
 - **WHEN** der Benutzer „Zum Bearbeiten übernehmen“ bestätigt und speichert
 - **THEN** ist der Graph bearbeitbar, die Standard-Szenarien sind abgeschaltet und das Gerät verhält sich unverändert
 
+#### Scenario: Einfache Felder nach Übernahme
+
+- **WHEN** ein Graph die Standard-Szenarien ersetzt hat
+- **THEN** führt der Hinweis „durch Graph ersetzt“ in den einfachen Abschnitten der Geräteeinstellungen per Verweis direkt zu diesem Graphen
+
 #### Scenario: Nach Übernahme
 
 - **WHEN** ein Graph die Standard-Szenarien ersetzt hat und der Benutzer die Standard-Szenarien öffnet

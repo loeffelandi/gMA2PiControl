@@ -57,24 +57,24 @@ die laufende Session nicht unterbrechen.
 - **WHEN** ein Verbindungstest läuft, während der Daemon bereits mit derselben onPC verbunden ist
 - **THEN** bleibt die bestehende Session bestehen und der Test verwendet keine zweite dauerhafte Session
 
-### Requirement: Geräte- und Mapping-Editor
+### Requirement: Geräte-Editor
 
-Die Oberfläche SHALL erkannte Geräte und deren logische Controls anzeigen und
-das Bearbeiten von Tasten-, Modifier- und Encoder-Mappings ermöglichen. Pro
-physischem Encoder MUST zusätzlich das Attribut-Ziel und der Screen-Encoder
-als Nummer (5–10 oder „keiner“) wählbar sein. Vor dem Speichern MUST die
-Konfiguration mit denselben Regeln wie der Daemon validiert werden; ungültige
-Ziele werden mit Feldbezug abgelehnt.
+Die Oberfläche SHALL erkannte Geräte und deren logische Controls im Geräte-Tab
+anzeigen und das Bearbeiten von Tasten-, Modifier- und Encoder-Belegungen
+ermöglichen. Pro physischem Encoder MUST im Zuweisungsdialog zusätzlich das
+Attribut-Ziel und der Screen-Encoder als Nummer (5–10 oder „keiner“) wählbar
+sein. Vor dem Speichern MUST die Konfiguration mit denselben Regeln wie der
+Daemon validiert werden; ungültige Ziele werden mit Feldbezug abgelehnt.
 
 #### Scenario: Erkannte Geräte werden angezeigt
 
-- **WHEN** die Mapping-Seite geöffnet wird
-- **THEN** erscheinen beide konfigurierten Geräte mit Name, Vendor-/Product-ID und ihren verfügbaren Controls
+- **WHEN** der Geräte-Tab geöffnet wird
+- **THEN** erscheinen die erkannten Geräte mit Name, Vendor-/Product-ID und ihren verfügbaren Controls
 
 #### Scenario: Taste einer Aktion zuweisen
 
 - **WHEN** eine Taste im Learn-Modus erfasst und einer Hardkey- oder CMD-Aktion zugewiesen wird
-- **THEN** erscheint die Zuordnung in der Tabelle und die Validierung meldet keinen Fehler
+- **THEN** erscheint die Zuordnung auf der Fläche und in der Listenansicht, und die Validierung meldet keinen Fehler
 
 #### Scenario: Ungültiges Encoder-Ziel
 
@@ -83,21 +83,23 @@ Ziele werden mit Feldbezug abgelehnt.
 
 #### Scenario: Screen-Encoder-Namen bearbeiten
 
-- **WHEN** im Mapping-Editor pro physischem Encoder ein Screen-Encoder (Nummer 5–10) ausgewählt und gespeichert wird
+- **WHEN** im Zuweisungsdialog eines Encoders ein Screen-Encoder (Nummer 5–10) ausgewählt und gespeichert wird
 - **THEN** enthält `mapping.screen_encoders` für den zugeordneten Slot genau diese Nummer und der Screen-Modus adressiert den entsprechenden Hardware-Encoder
 
 #### Scenario: Screen-Encoder-Slot leeren
 
-- **WHEN** für einen physischen Encoder `— keiner —` gewählt und gespeichert wird
+- **WHEN** für einen Encoder `— keiner —` als Screen-Encoder gewählt und gespeichert wird
 - **THEN** fehlt der zugeordnete Slot in `mapping.screen_encoders` und im Screen-Modus sendet dieser Slot keine Frames
 
 ### Requirement: Learn-Modus
 
 Der Learn-Modus SHALL das nächste passende Ereignis samt Rohcode oder Bank-Note
 erfassen, beim Encoder-Lernen das erste Control fixieren und ein ausbleibendes
-Key-Up nach höchstens zwei Sekunden freigeben. Die Oberfläche MUST einen
-Abbrechen-Knopf bieten, bei Timeout oder Abbruch alle Schaltflächen freigeben
-und beim Verlassen des Tabs laufende Sitzungen abbrechen.
+Key-Up nach höchstens zwei Sekunden freigeben. Neben Tasten und Encodern MUST
+eine Lernart „beliebig“ bestehen, bei der das erste Ereignis die Art bestimmt.
+Die Oberfläche MUST einen Abbrechen-Knopf bieten, bei Timeout oder Abbruch alle
+Schaltflächen freigeben und beim Verlassen des Tabs laufende Sitzungen
+abbrechen.
 
 #### Scenario: Taste lernen
 
@@ -128,6 +130,11 @@ und beim Verlassen des Tabs laufende Sitzungen abbrechen.
 
 - **WHEN** eine gelernte Taste kein Key-Up liefert
 - **THEN** endet die Nachlaufsperre spätestens nach zwei Sekunden
+
+#### Scenario: Beliebige Lernart
+
+- **WHEN** der Learn-Modus mit der Lernart „beliebig“ läuft und zuerst ein Encoder gedreht wird
+- **THEN** erfasst er den Encoder wie beim Encoder-Lernen; wird zuerst eine Taste gedrückt, erfasst er die Taste
 
 ### Requirement: Live-Status
 
@@ -265,13 +272,13 @@ MUST NOT das MA2-Passwort, dessen Hash, Tokens, PSKs oder die PIN enthalten.
   `'pin': '1234'` enthält
 - **THEN** erscheint im Log anstelle des Klartexts `***`
 
-### Requirement: Playback-Ziele im Mapping-Editor
+### Requirement: Playback-Ziele im Zuweisungsdialog
 
-Der Mapping-Editor SHALL logische Controls, die als absoluter Wert konfiguriert
-sind, gemeinsam mit Tasten und Encodern anzeigen und je Control ein
-Playback-Ziel mit Page, Executor, Art (`button` oder `fader`) und optionaler
-Button-Nummer (`1..3`) bearbeiten lassen. Als Page MUST eine Zahl ab 1 oder
-`current` akzeptiert werden. Vor dem Speichern MUST die Oberfläche die
+Der Geräte-Tab SHALL logische Controls, die als absoluter Wert konfiguriert
+sind, gemeinsam mit Tasten und Encodern anzeigen und im Zuweisungsdialog je
+Control ein Playback-Ziel mit Page, Executor, Art (`button` oder `fader`) und
+optionaler Button-Nummer (`1..3`) bearbeiten lassen. Als Page MUST eine Zahl ab
+1 oder `current` akzeptiert werden. Vor dem Speichern MUST die Oberfläche die
 Wertebereichsprüfung durchführen und Fehler am betroffenen Feld anzeigen.
 
 #### Scenario: Control einem Executor zuweisen
@@ -279,7 +286,8 @@ Wertebereichsprüfung durchführen und Fehler am betroffenen Feld anzeigen.
 - **WHEN** der Benutzer für einen Fader das Ziel `page = 1`, `executor = 5`,
   `kind = "fader"` einträgt und speichert
 - **THEN** wird die Konfiguration über den bestehenden Schreibendpunkt
-  übernommen und das Ziel erscheint anschließend in der Mapping-Ansicht
+  übernommen und das Ziel erscheint anschließend auf der Fläche und in der
+  Listenansicht
 
 #### Scenario: Aktuelle Master-Page wählen
 
@@ -318,63 +326,39 @@ nicht angeschlossene Geräte MUST die Geräteübersicht keinen Eintrag anbieten.
 - **WHEN** das konfigurierte MIDICRAFT ENC nicht erkannt wird
 - **THEN** erscheint es nicht in der Geräteübersicht
 
-### Requirement: Checkbox je absolutem Encoder
-
-Der Mapping-Editor SHALL für jedes Playback-Ziel mit `kind = "fader"`, dessen
-Control im Profil als absoluter Encoder geführt wird, eine Checkbox
-„Beschleunigt“ anzeigen. Die Checkbox MUST den gespeicherten Wert
-`accelerated` widerspiegeln; ohne gespeicherten Wert MUST sie ausgeschaltet
-sein. Für Button-Ziele und für Controls, die im Profil als Fader geführt
-werden, MUST keine Checkbox erscheinen.
-
-#### Scenario: Encoder mit Fader-Ziel
-
-- **WHEN** ein absoluter Encoder ein Fader-Ziel auf Executor 3 hat und
-  `accelerated = true` gespeichert ist
-- **THEN** zeigt die Zeile die Checkbox aktiviert an
-
-#### Scenario: Physischer Fader
-
-- **WHEN** ein Control im Profil als Fader geführt wird
-- **THEN** zeigt seine Playback-Zeile keine Beschleunigungs-Checkbox
-
-#### Scenario: Button-Ziel
-
-- **WHEN** ein Playback-Ziel `kind = "button"` hat
-- **THEN** zeigt die Zeile keine Beschleunigungs-Checkbox
-
 ### Requirement: Speichern der Checkbox
 
-Beim Speichern MUST ein eingeschalteter Wert als `accelerated = true` und ein
-ausgeschalteter Wert als `accelerated = false` oder ohne Feld geschrieben
-werden. Lehnt das Backend die Kombination ab, MUST der Editor die Fehlermeldung
-an der betroffenen Zeile anzeigen und die bisherige Konfiguration behalten.
+Beim Speichern des Schalters „Beschleunigt“ im Zuweisungsdialog MUST ein
+eingeschalteter Wert als `accelerated = true` und ein ausgeschalteter Wert als
+`accelerated = false` oder ohne Feld geschrieben werden. Lehnt das Backend die
+Kombination ab, MUST der Dialog die Fehlermeldung am betroffenen Control
+anzeigen und die bisherige Konfiguration behalten.
 
 #### Scenario: Beschleunigung einschalten
 
-- **WHEN** der Benutzer die Checkbox für einen Encoder aktiviert und speichert
+- **WHEN** der Benutzer den Schalter für einen Encoder aktiviert und speichert
 - **THEN** enthält das gespeicherte Playback-Ziel `accelerated = true`
 
 #### Scenario: Beschleunigung ausschalten
 
-- **WHEN** der Benutzer die Checkbox für einen Encoder deaktiviert und speichert
+- **WHEN** der Benutzer den Schalter für einen Encoder deaktiviert und speichert
 - **THEN** enthält das gespeicherte Playback-Ziel kein aktives `accelerated`
   mehr und das Control wird wieder 1:1 übertragen
 
 #### Scenario: Ungültige Kombination
 
-- **WHEN** die Konfiguration die Checkbox für ein Control speichert, das nicht
+- **WHEN** die Konfiguration den Schalter für ein Control speichert, das nicht
   als absoluter Encoder geführt wird
-- **THEN** zeigt der Editor die Fehlermeldung des Backends an der Zeile an und
+- **THEN** zeigt der Dialog die Fehlermeldung des Backends am Control an und
   behält die bisherige Konfiguration bei
 
 ### Requirement: Geräteflächen-Ansicht
 
 Die Geräte-Seite SHALL je aktuell erkanntem Gerät dessen Layout als
 schematische Fläche darstellen. Jede Zelle mit Control MUST ihre aktuelle
-Belegung auf der gewählten Bank anzeigen. Geräte ohne Layout MUST weiterhin als
-Tabelle erscheinen. Konfigurierte, aber nicht angeschlossene Geräte MUST
-ausgeblendet werden.
+Belegung auf der gewählten Bank anzeigen. Geräte ohne Layout MUST als Liste
+erscheinen; Geräte mit Layout MUST zwischen Fläche und Liste umschaltbar sein.
+Konfigurierte, aber nicht angeschlossene Geräte MUST ausgeblendet werden.
 
 #### Scenario: Cherry wird als Fläche dargestellt
 
@@ -384,7 +368,7 @@ ausgeblendet werden.
 #### Scenario: Gerät ohne Layout
 
 - **WHEN** ein Gerät ohne Layout konfiguriert ist
-- **THEN** zeigt die Seite für dieses Gerät die bisherige Tabellenansicht
+- **THEN** zeigt die Seite für dieses Gerät die Listenansicht ohne Umschalter
 
 #### Scenario: Gerät ist nicht angeschlossen
 
@@ -393,34 +377,42 @@ ausgeblendet werden.
 
 ### Requirement: Direktzuweisung über die Fläche
 
-Ein Klick auf eine Zelle mit Control SHALL den Zuweisungsdialog für dieses
-Control auf der gewählten Bank öffnen. Das Speichern MUST über den bestehenden
-Konfigurations-Endpunkt erfolgen und die gesamte Konfiguration serverseitig
-validieren. Bei einem Fehler MUST keine Teiländerung gespeichert werden und die
-Meldung MUST Gerät, Bank und Control nennen.
+Ein Klick auf eine Zelle mit Control SHALL das Control auf der gewählten Bank
+auswählen und seine Belegung im Panel unter der Fläche öffnen. Das Speichern
+MUST über den bestehenden Konfigurations-Endpunkt erfolgen und die gesamte
+Konfiguration serverseitig validieren. Bei einem Fehler MUST keine
+Teiländerung gespeichert werden und die Meldung MUST Gerät, Bank und Control
+nennen.
 
 #### Scenario: Taste über die Fläche belegen
 
-- **WHEN** eine Zelle angeklickt, ein Hardkey gewählt und gespeichert wird
-- **THEN** erscheint die Belegung in der Zelle und in der Mapping-Tabelle
+- **WHEN** eine Zelle angeklickt, im Panel ein Hardkey gewählt und gespeichert wird
+- **THEN** erscheint die Belegung in der Zelle und in der Listenansicht desselben Geräts
 
 #### Scenario: Ungültige Zuweisung
 
-- **WHEN** der Dialog ein unbekanntes Ziel speichern soll
+- **WHEN** das Panel ein unbekanntes Ziel speichern soll
 - **THEN** bleibt die Konfiguration unverändert und die Fehlermeldung nennt Gerät, Bank und Control
 
 ### Requirement: Mehrfachauswahl auf einer Fläche
 
 Die Fläche SHALL mehrere Controls desselben Geräts zur Mehrfachzuweisung
-auswählen können. Die Auswahlreihenfolge MUST der Klick-Reihenfolge entsprechen
-und für den Benutzer sichtbar sein. Ein Wechsel von Gerät oder Bank MUST die
+auswählen können: Ein Klick wählt ein Control, eine Checkbox am Control
+(auch ohne Tastatur bedienbar, etwa auf dem Tablet) oder Shift- oder Strg-Klick
+nimmt weitere hinzu oder heraus. Die Auswahlreihenfolge MUST der Klick-Reihenfolge
+entsprechen und sichtbar sein. Ein Wechsel von Gerät oder Bank MUST die
 Auswahl leeren. Controls verschiedener Geräte MUST NOT gemeinsam ausgewählt
 werden können.
 
 #### Scenario: Fünf Tasten auswählen
 
-- **WHEN** fünf Tasten nacheinander angeklickt werden
-- **THEN** sind sie in genau dieser Reihenfolge markiert und die Auswahl zeigt die Anzahl
+- **WHEN** eine Taste angeklickt und vier weitere mit Shift-Klick nacheinander hinzugenommen werden
+- **THEN** sind sie in genau dieser Reihenfolge markiert und das Panel zeigt die Anzahl und die verteilte Zuweisung
+
+#### Scenario: Auswahl per Checkbox auf dem Tablet
+
+- **WHEN** ohne Tastatur bei drei Controls die Checkbox angetippt wird
+- **THEN** sind sie in Tipp-Reihenfolge ausgewählt und eine Auswahlleiste zeigt die Anzahl, die Reihenfolge und „Auswahl leeren“
 
 #### Scenario: Gerätewechsel leert die Auswahl
 
@@ -429,12 +421,12 @@ werden können.
 
 ### Requirement: Verteilte Zuweisung
 
-Der Zuweisungsdialog SHALL für eine Mehrfachauswahl eine Aktion sowie einen
-Startwert und eine Schrittweite annehmen. Bei Executor-Zielen MUST die
-Executor-Nummer je ausgewähltem Control in Klick-Reihenfolge um die Schrittweite
-erhöht werden; alle übrigen Felder MUST für alle Controls gleich bleiben. Vor
-dem Speichern MUST eine Vorschau die resultierenden Ziele zeigen. Die Zuweisung
-MUST atomar gespeichert werden.
+Das Panel SHALL für eine Mehrfachauswahl eine Aktion sowie einen Startwert und
+eine Schrittweite annehmen. Bei Executor-Zielen MUST die Executor-Nummer je
+ausgewähltem Control in Klick-Reihenfolge um die Schrittweite erhöht werden;
+alle übrigen Felder MUST für alle Controls gleich bleiben. Vor dem Speichern
+MUST eine Vorschau die resultierenden Ziele zeigen. Die Zuweisung MUST atomar
+gespeichert werden.
 
 #### Scenario: Executor 1 bis 5 verteilen
 
@@ -460,8 +452,10 @@ MUST atomar gespeichert werden.
 
 Die Gerätefläche SHALL die vom Gerät unterstützten Bänke anzeigen und eine Bank
 zum Bearbeiten auswählen lassen. Die Auswahl MUST reiner Editorzustand sein und
-weder das Gerät noch die MA-Page schalten. Die Oberfläche MUST keine „aktive“
-oder „zuletzt erkannte“ Bank anzeigen, da das Gerät sie nicht meldet.
+weder das Gerät noch die MA-Page schalten. Ohne Software-Bänke MUST die
+Oberfläche keine „aktive“ oder „zuletzt erkannte“ Bank anzeigen, da das Gerät
+sie nicht meldet; mit Software-Bänken MUST sie die aktive Bank getrennt von der
+Editorauswahl anzeigen.
 
 #### Scenario: Bank 3 bearbeiten
 
@@ -473,23 +467,28 @@ oder „zuletzt erkannte“ Bank anzeigen, da das Gerät sie nicht meldet.
 - **WHEN** im Editor die Bank gewechselt wird
 - **THEN** werden weder MIDI-Daten an das Gerät noch ein Page-Befehl an die MA gesendet
 
+#### Scenario: Aktive Bank neben der Editorauswahl
+
+- **WHEN** ein Gerät mit Software-Bänken aktiv auf Bank 2 steht und im Editor Bank 4 gewählt ist
+- **THEN** zeigt die Fläche „Bank 2“ als aktive Bank und bearbeitet weiter Bank 4
+
 ### Requirement: Learn-Modus für die Control-Belegung
 
-Die Gerätefläche SHALL einen Learn-Modus für die gewählte Bank starten können,
-der die ungebundenen Controls in Layout-Reihenfolge durchläuft. Das aktive
-Control MUST hervorgehoben, der Fortschritt angezeigt und Überspringen,
-Abbrechen und Speichern angeboten werden. Die gewählte Bank und ihr erwarteter
-MIDI-Kanal MUST während der Sitzung sichtbar sein; die Bank darf nicht
-automatisch wechseln.
+Der Lernmodus SHALL zusätzlich einen Durchlauf „Alle ungebundenen der Reihe
+nach“ für die gewählte Bank anbieten, der die ungebundenen Controls in
+Layout-Reihenfolge durchläuft. Das aktive Control MUST hervorgehoben, der
+Fortschritt angezeigt und Überspringen, Abbrechen und Fertig angeboten werden.
+Die gewählte Bank und ihr erwarteter MIDI-Kanal MUST während der Sitzung
+sichtbar sein; die Bank darf nicht automatisch wechseln.
 
 #### Scenario: Geführtes Anlernen
 
-- **WHEN** der Learn-Modus für Bank 2 gestartet und die erste physische Taste gedrückt wird
+- **WHEN** der Durchlauf für Bank 2 gestartet und die erste physische Taste gedrückt wird
 - **THEN** wird die Taste in Bank 2 gebunden, das nächste Control hervorgehoben und der Fortschritt aktualisiert
 
 #### Scenario: Abbrechen ohne Speichern
 
-- **WHEN** der Benutzer den Learn-Modus abbricht
+- **WHEN** der Benutzer den Durchlauf abbricht
 - **THEN** bleiben die gespeicherten Belegungen unverändert
 
 ### Requirement: Bank-Einstellungen im Editor
@@ -514,10 +513,10 @@ gespeichert werden.
 
 Die Gerätefläche SHALL für ein Control, das im Profil `kind = "encoder"` hat und
 ein Fader-Ziel erhält, im Zuweisungsdialog einen Schalter „Beschleunigt“
-anbieten. Der Schalter MUST denselben Wert `accelerated` des effektiven
-Playback-Ziels lesen und schreiben, den auch der Mapping-Editor verwendet; eine
-eigene Geräte- oder Bank-Einstellung MUST NOT entstehen. Ohne gespeicherten Wert
-MUST der Schalter ausgeschaltet sein.
+anbieten. Der Schalter MUST den Wert `accelerated` des effektiven
+Playback-Ziels lesen und schreiben; eine eigene Geräte- oder Bank-Einstellung
+MUST NOT entstehen. Ohne gespeicherten Wert MUST der Schalter ausgeschaltet
+sein.
 
 #### Scenario: Absoluter Encoder mit Fader-Ziel
 
@@ -596,7 +595,7 @@ MUST NOT in diesen Rollen erscheinen.
 
 #### Scenario: Kein Blau mehr in der Oberfläche
 
-- **WHEN** die Seiten Status, Mapping, Geräte, Netzwerk und Konfiguration durchgesehen werden
+- **WHEN** die Seiten Status, Geräte, Verdrahtung, Netzwerk und Konfiguration durchgesehen werden
 - **THEN** erscheint keine der bisherigen Blautöne als Akzent, Button- oder Aktivfarbe
 
 #### Scenario: Aufkleberfarben bleiben unterscheidbar
@@ -798,25 +797,6 @@ weiteren Events für sie einreihen; andere Clients MUST unbeeinträchtigt bleibe
 - **WHEN** sich der Benutzer abmeldet oder sich die PIN ändert
 - **THEN** werden bestehende `/api/events`-WebSockets geschlossen
 
-### Requirement: Vollständige Merge-Patches und Inventar im Mapping-Editor
-
-Die Oberfläche SHALL beim Ändern einer Zuweisung abgelöste Variantenfelder mit
-`null` löschen, nach erfolgreichem Speichern ihre Ausgangsmengen aktualisieren
-und im Mapping-Editor auch Controls aus `controls.inventory` und `controls.banks`
-einschließlich der `accelerated`-Option anbieten.
-
-#### Scenario: Aktionsart im Mapping-Tab wechseln
-
-- **WHEN** eine bestehende Taste von `hardkey` auf `command` oder ein Playback
-  von `button` auf `fader` umgestellt wird
-- **THEN** setzt der Patch abgelöste Felder auf `null` und speichert ohne `422`
-
-#### Scenario: MIDICRAFT-Encoder im Mapping-Tab beschleunigen
-
-- **WHEN** ein gebanktes Gerät wie `midicraft-enc` angeschlossen ist
-- **THEN** zeigt der Mapping-Tab die `accelerated`-Checkbox für dessen
-  Inventar-Encoder und speichert Änderungen korrekt
-
 ### Requirement: Konsistente Dialoge, Kontrast und Auth-Synchronisation
 
 Im Zuweisungsdialog SHALL „Kein Screen-Encoder“ speicherbar sein, ein entfernter
@@ -853,9 +833,9 @@ der App-Hülle MUST nach erfolgreicher Erholung wieder ausgeblendet werden.
 - **THEN** bleiben bestehende PIN-Sessions und WebSockets anderer Clients
   verbunden
 
-### Requirement: Dedupliziertes Lernen und vollständige Validierung im Mapping-Tab
+### Requirement: Dedupliziertes Lernen und vollständige Validierung im Geräte-Tab
 
-Der Mapping-Tab SHALL `learnStore`-Zustände deduplizieren, damit ein früheres
+Der Geräte-Tab SHALL `learnStore`-Zustände deduplizieren, damit ein früheres
 Lernergebnis keine neu gestartete Sitzung beendet, leere `hardkey`-Modifier vor
 dem Speichern mit Fehlermeldung abweisen, frei benannte `relative-encoder` über
 `encoder_id` auflösen und unbelegte Bank-Controls nicht als Note `0` anzeigen.
@@ -863,7 +843,7 @@ dem Speichern mit Fehlermeldung abweisen, frei benannte `relative-encoder` über
 #### Scenario: Zweites Lernen wird nicht durch alten Status beendet
 
 - **WHEN** nach einer beendeten Learn-Sitzung eine zweite Learn-Sitzung im
-  Mapping-Tab gestartet wird und reguläre Status-Events eintreffen
+  Geräte-Tab gestartet wird und reguläre Status-Events eintreffen
 - **THEN** bleibt die neue Learn-Sitzung aktiv, bis eine neue Eingabe, ein
   Timeout oder ein Abbruch eintrifft
 
@@ -909,40 +889,6 @@ Seite das als Fehlerzustand zeigen.
 - **WHEN** `sync = "off"` gilt
 - **THEN** erscheint der Knopf „Remotes ausrollen“ nicht
 
-### Requirement: Gemeinsames Zuweisungsmodell
-
-Mapping- und Geräte-Tab SHALL dieselben Zuweisungsobjekte bearbeiten und
-dieselben Aktionen anbieten: Hardkey, Command, Screen-Modus, Screen-Auswahl,
-Encoder-Klick, Playback-Ziel, Encoder-Ziel, Screen-Encoder und Modifier. Eine
-Aktion mit demselben Control und demselben Scope MUST in beiden Tabs exakt
-dieselbe Konfiguration erzeugen; tab-spezifische Schreibregeln MUST NOT
-existieren.
-
-#### Scenario: Hardkey in beiden Tabs
-
-- **WHEN** derselbe Hardkey im Mapping-Tab und im Geräte-Tab demselben Control im globalen Scope zugewiesen wird
-- **THEN** enthält die gespeicherte Konfiguration in beiden Fällen denselben Hardkey und keine zusätzlichen Felder
-
-#### Scenario: Playback mit Beschleunigung
-
-- **WHEN** ein absoluter Encoder in beiden Tabs dasselbe Fader-Ziel mit aktiver Beschleunigung erhält
-- **THEN** stimmen Ziel, Art und `accelerated` in der gespeicherten Konfiguration überein
-
-#### Scenario: Playback-Transport in beiden Tabs
-
-- **WHEN** ein Button-Ziel in einem der beiden Tabs mit `transport = "midi"` gespeichert wird
-- **THEN** zeigt der andere Tab denselben Transport, und beide Tabs erzeugen für dasselbe Ziel denselben Patch
-
-#### Scenario: Transport bei Fader-Ziel
-
-- **WHEN** ein Playback-Ziel von Button mit `transport = "midi"` auf Fader umgestellt wird
-- **THEN** enthält die gespeicherte Belegung keinen `transport` und das Backend akzeptiert sie
-
-#### Scenario: Entfernen in beiden Tabs
-
-- **WHEN** eine bestehende Belegung in einem der beiden Tabs entfernt wird
-- **THEN** ist sie anschließend in beiden Tabs nicht mehr vorhanden
-
 ### Requirement: Scope und effektive Belegung
 
 Jede Zuweisung SHALL einen expliziten Scope besitzen: `global` oder
@@ -965,8 +911,8 @@ expliziten Eintrag umwandeln.
 
 #### Scenario: Global ändern
 
-- **WHEN** im Mapping-Tab ein globales Playback-Ziel geändert wird
-- **THEN** wirkt die Änderung auf alle Bänke ohne expliziten Override und wird im Geräte-Tab als geerbt angezeigt
+- **WHEN** im Geräte-Tab ein Playback-Ziel im globalen Scope geändert wird
+- **THEN** wirkt die Änderung auf alle Bänke ohne expliziten Override und wird dort als geerbt angezeigt
 
 #### Scenario: Scope-Wechsel
 
@@ -1020,73 +966,20 @@ Aktionswechsel keine widersprüchlichen Felder hinterlässt.
 #### Scenario: Modifier bearbeiten
 
 - **WHEN** ein Modifier im Zuweisungsdialog auf Hardkey oder lokal umgestellt wird
-- **THEN** enthält die Belegung genau eine der beiden Varianten und der Modifier ist in beiden Tabs sichtbar
-
-### Requirement: Vollständiges Control-Inventar und Bankdaten
-
-Beide Tabs SHALL ihre Control-Auswahl aus derselben Quelle bilden, dem
-vollständigen Control-Inventar eines Profils einschließlich Inventar, Noten,
-absoluten Werten, Encodern und Bänken. Ein Control, das nur im Inventar oder
-nur in einer Bank geführt wird, MUST in beiden Tabs auswählbar sein. Der
-Mapping-Tab MUST den Bank-Scope anbieten, der Geräte-Tab den globalen Scope.
-Die Anforderung ergänzt „Vollständige Merge-Patches und Inventar im
-Mapping-Editor“ um die Gleichheit beider Tabs.
-
-#### Scenario: MIDICRAFT-Control im Mapping-Tab
-
-- **WHEN** ein MIDICRAFT-Profil seine Fader nur über Inventar und Banknoten führt
-- **THEN** erscheinen diese Fader im Mapping-Tab als auswählbare Controls
-
-#### Scenario: Nur in einer Bank gebundenes Control
-
-- **WHEN** ein Control ausschließlich in Bank 2 eine Note besitzt
-- **THEN** ist es in beiden Tabs für Bank 2 auswählbar und zeigt dort seine Belegung
-
-#### Scenario: Beschleunigung in beiden Tabs
-
-- **WHEN** ein Inventar-Encoder mit Fader-Ziel und `accelerated = true` konfiguriert ist
-- **THEN** zeigen Mapping- und Geräte-Tab dieselbe aktive Beschleunigungs-Checkbox, und eine Änderung in einem Tab erzeugt denselben Patch wie im anderen
-
-### Requirement: Parität der Lernwege
-
-Beide Tabs SHALL den jeweils passenden Lernweg anbieten: die Control-Erkennung
-für logische Belegungen und das Noten-Anlernen für die physische Belegung einer
-Bank. Der nicht zuständige Tab MUST auf den zuständigen Tab verweisen, wenn er
-den Lernweg nicht selbst anbietet, und dessen Ergebnis und Status anzeigen. Ein
-Timeout oder Abbruch MUST den Lernzustand in beiden Tabs zurücksetzen.
-
-#### Scenario: Noten-Anlernen aus dem Mapping-Tab
-
-- **WHEN** im Mapping-Tab für ein bankgebundenes MIDICRAFT-Control das Noten-Anlernen gestartet wird
-- **THEN** wird die Sitzung für Gerät und Bank gestartet oder der Benutzer zum Geräte-Tab für genau diese Bank geführt
-
-#### Scenario: Control-Erkennung aus dem Geräte-Tab
-
-- **WHEN** im Geräte-Tab die logische Control-Erkennung gestartet wird
-- **THEN** wird dieselbe Sitzung wie im Mapping-Tab verwendet und das erkannte Control in beiden Tabs angezeigt
-
-#### Scenario: Timeout oder Abbruch
-
-- **WHEN** eine Lern-Sitzung ohne Ergebnis endet oder abgebrochen wird
-- **THEN** sind die Lern-Schaltflächen in beiden Tabs wieder bedienbar und es wurde keine Belegung gespeichert
-
-#### Scenario: Nur eine Sitzung
-
-- **WHEN** in einem Tab bereits eine Lern-Sitzung läuft
-- **THEN** lehnt der andere Tab einen zweiten Start ab und zeigt die laufende Sitzung an
+- **THEN** enthält die Belegung genau eine der beiden Varianten und der Modifier ist auf Fläche und Liste sichtbar
 
 ### Requirement: Gemeinsamer Zustand und Validierung
 
-Beide Tabs SHALL denselben Konfigurationszustand verwenden. Eine in einem Tab
-gespeicherte Änderung MUST im anderen Tab ohne vollständiges Neuladen sichtbar
-sein. Validierungsfehler MUST am betroffenen Feld angezeigt werden. Ein
-veralteter Entwurf MUST erkannt werden, bevor er eine neuere Konfiguration
-überschreibt.
+Geräte-Tab und Verdrahtung SHALL denselben Konfigurationszustand verwenden.
+Eine in einem Tab gespeicherte Änderung MUST im anderen Tab ohne vollständiges
+Neuladen sichtbar sein. Validierungsfehler MUST am betroffenen Feld angezeigt
+werden. Ein veralteter Entwurf MUST erkannt werden, bevor er eine neuere
+Konfiguration überschreibt.
 
 #### Scenario: Änderung im anderen Tab sichtbar
 
-- **WHEN** im Mapping-Tab eine Belegung gespeichert und anschließend zum Geräte-Tab gewechselt wird
-- **THEN** zeigt der Geräte-Tab die neue Belegung ohne Seitenneuladen
+- **WHEN** im Geräte-Tab eine Taste als Screen-Modus-Taste belegt und anschließend zur Verdrahtung gewechselt wird
+- **THEN** zeigen die Standard-Szenarien die Taste als Toggle-Eingang ohne Seitenneuladen
 
 #### Scenario: Feldfehler
 
@@ -1100,41 +993,40 @@ veralteter Entwurf MUST erkannt werden, bevor er eine neuere Konfiguration
 
 ### Requirement: Sichtbarer Vorrang der Belegungen
 
-Beide Tabs SHALL Vorrangkonflikte zwischen Layer-Key, Playback-Ziel und
+Der Geräte-Tab SHALL Vorrangkonflikte zwischen Layer-Key, Playback-Ziel und
 Modifier oder globalem Key gemäß der Laufzeitauflösung kennzeichnen: Layer-Key
 vor Playback-Ziel vor globalem Key und Modifier, nur bei Tastenereignissen.
 
 #### Scenario: Vorrangkonflikt
 
 - **WHEN** dasselbe Control in der gewählten Bank gleichzeitig einen Layer-Key und ein Playback-Ziel besitzt
-- **THEN** kennzeichnen beide Tabs den Vorrang des Layer-Keys gegenüber dem Playback-Ziel
+- **THEN** kennzeichnen Fläche und Liste den Vorrang des Layer-Keys gegenüber dem Playback-Ziel
 
 #### Scenario: Playback gegen globalen Key
 
 - **WHEN** ein Control ein Playback-Ziel und nur einen globalen Key besitzt
-- **THEN** kennzeichnen beide Tabs das Playback-Ziel als wirksam und den globalen Key als überdeckt
+- **THEN** kennzeichnet die Oberfläche das Playback-Ziel als wirksam und den globalen Key als überdeckt
 
 #### Scenario: Kein Konflikt bei Wertecontrols
 
 - **WHEN** ein Encoder oder Fader ein Playback-Ziel besitzt
 - **THEN** zeigt die Oberfläche keinen Layer-Key-Konflikt an, weil Layer-Keys nur Tastenereignisse betreffen
 
-### Requirement: Einheitliche Geräteauswahl
+### Requirement: Geräteauswahl im Geräte-Tab
 
-Beide Tabs SHALL dieselbe Menge an Geräten anbieten. Nicht erkannte Geräte
-MUST in beiden Tabs ausgeblendet sein; ein erkanntes Gerät MUST in beiden Tabs
-bearbeitbar sein. Die Auswahl eines Geräts oder einer Bank MUST beim Wechsel
-des Tabs erhalten bleiben, sofern das Gerät weiterhin erkannt wird.
+Der Geräte-Tab SHALL nur erkannte Geräte zur Bearbeitung anbieten. Die Auswahl
+eines Geräts und einer Bank MUST beim Wechsel in einen anderen Tab und zurück
+erhalten bleiben, sofern das Gerät weiterhin erkannt wird.
 
 #### Scenario: Nicht erkanntes Gerät
 
 - **WHEN** ein konfiguriertes Gerät nicht angeschlossen ist
-- **THEN** erscheint es weder im Mapping- noch im Geräte-Tab als bearbeitbarer Eintrag
+- **THEN** erscheint es im Geräte-Tab nicht als bearbeitbarer Eintrag
 
 #### Scenario: Erkanntes Gerät
 
 - **WHEN** ein Gerät erkannt wird
-- **THEN** ist es in beiden Tabs mit denselben Controls und Bankdaten verfügbar
+- **THEN** ist es im Geräte-Tab mit seinen Controls und Bankdaten verfügbar
 
 #### Scenario: Gerät verschwindet beim Tab-Wechsel
 
@@ -1143,7 +1035,7 @@ des Tabs erhalten bleiben, sofern das Gerät weiterhin erkannt wird.
 
 #### Scenario: Tab-Wechsel
 
-- **WHEN** im Geräte-Tab ein Gerät und eine Bank gewählt sind und zum Mapping-Tab gewechselt wird
+- **WHEN** im Geräte-Tab ein Gerät und eine Bank gewählt sind, zur Verdrahtung und zurück gewechselt wird
 - **THEN** ist dieselbe Auswahl vorbelegt, sofern das Gerät weiterhin erkannt wird
 
 ### Requirement: Aktivitäts-LEDs auf der Geräte-Seite
@@ -1253,27 +1145,38 @@ auskommen.
 
 ### Requirement: Einfache Ansicht der Standard-Szenarien
 
-Der Geräte-Tab SHALL die LED-Werte (Modus, Fine, Nipple, Kanäle, Gerät) und der
-Mapping-Tab die Screen-Modus-Einstellungen (Toggle-Tasten, Screen-Encoder-
-Ziele, Auflösung, Beschleunigung) als einfache Ansicht der Standard-Szenarien
-anbieten. Sind die Standard-Szenarien abgeschaltet
-(`standard_scenarios = "off"`), MUST der Abschnitt das anzeigen und die nun
-wirkungslosen Felder als solche kennzeichnen statt sie editierbar anzubieten.
+Die Verdrahtung SHALL in der Ansicht „Standard-Szenarien“ die Parameter der
+Szenarien bearbeiten lassen: Wählt der Benutzer einen Knoten, zeigt der
+Inspektor die Konfigurationsfelder, aus denen der Knoten entsteht (Note,
+Farben, Helligkeit der Modus-, Fine- und Nipple-LED). Der Geräte-Tab MUST
+diese Felder nicht mehr anbieten. Sind die Standard-Szenarien abgeschaltet,
+MUST der Inspektor das anzeigen und die wirkungslosen Felder nicht editierbar
+anbieten.
 
 #### Scenario: Einfache Bearbeitung
 
-- **WHEN** der Benutzer in der einfachen Ansicht die Modus-Farbe ändert und speichert
-- **THEN** wirkt die Änderung ohne Dienstneustart auf die Modus-LED
+- **WHEN** der Benutzer in den Standard-Szenarien den Knoten der Modus-LED wählt, die Farbe im Screen-Modus ändert und speichert
+- **THEN** wirkt die Änderung ohne Dienstneustart auf die Modus-LED und der angezeigte Graph trägt den neuen Wert
 
 #### Scenario: Standard-Szenarien abgeschaltet
 
 - **WHEN** die Standard-Szenarien abgeschaltet sind
-- **THEN** zeigt der Abschnitt den Hinweis „durch Graph ersetzt“ und keine editierbaren, wirkungslosen LED-Felder
+- **THEN** zeigt der Inspektor den Hinweis, dass ein eigener Graph die Szenarien ersetzt hat, und keine editierbaren, wirkungslosen LED-Felder
+
+#### Scenario: Knoten ohne eigenes Feld
+
+- **WHEN** der Benutzer eine Toggle-Taste oder den Modifier der Standard-Szenarien wählt
+- **THEN** nennt der Inspektor, aus welcher Belegung der Knoten stammt, und verweist für das Ändern in den Geräte-Tab
+
+#### Scenario: Keine Szenario-Felder im Geräte-Tab
+
+- **WHEN** der Geräte-Tab geöffnet wird
+- **THEN** bietet er keine Felder für Modus-, Fine- und Nipple-LED, Modifier oder Screen-Encoder-Slots an; die LED-Ausgabe liegt in den Geräteeinstellungen, die Executor-Rückmeldung im Reiter „Feedback“
 
 #### Scenario: Gemeinsame Zuweisungen bleiben gemeinsam
 
-- **WHEN** eine Taste im Mapping- oder Geräte-Tab als Screen-Modus-Taste belegt wird
-- **THEN** zeigt der andere Tab dieselbe Belegung über denselben Schreibpfad
+- **WHEN** eine Taste im Geräte-Tab als Screen-Modus-Taste belegt wird
+- **THEN** zeigen die Standard-Szenarien sie als Toggle-Eingang, und der Inspektor dieses Knotens verweist auf dieselbe Belegung im Geräte-Tab
 
 ### Requirement: Farbwahl aus der Gerätepalette
 
@@ -1340,3 +1243,329 @@ Gerätefeld MUST „automatisch“ bzw. „jedes Gerät“ als Wahl haben.
 
 - **WHEN** im Inspektor eines LED-Knotens das Gerät gewählt wird
 - **THEN** stehen nur Geräte mit LEDs zur Wahl und Farb-, Helligkeits- und Notenfeld folgen dem gewählten Gerät
+
+### Requirement: Filter im Terminal-Log
+
+Das Terminal-Log der Statusseite SHALL einen Gerätefilter („Alle“ oder eine
+Gerätekennung) und einen Richtungsfilter (Alle, RX, TX) anbieten. Beide Filter
+MUST kombinierbar sein und MUST nur die Anzeige einschränken, nicht den Ring
+der Einträge im Browser. Die Anzeige MUST nach dem Filtern die letzten 100
+Treffer zeigen, nicht die Treffer unter den letzten 100 Einträgen insgesamt. Die Auswahl MUST nach einem Neuladen der Seite wieder
+auf „Alle“ stehen.
+
+#### Scenario: Nach Gerät filtern
+
+- **WHEN** der Bediener im Gerätefilter `midicraft-enc` wählt
+- **THEN** zeigt das Log nur Einträge mit der Gerätekennung `midicraft-enc`,
+  und neue Einträge anderer Geräte erscheinen nicht
+
+#### Scenario: Nach Richtung filtern
+
+- **WHEN** der Bediener im Richtungsfilter RX wählt
+- **THEN** zeigt das Log nur `rx`-Einträge
+
+#### Scenario: Filter kombinieren
+
+- **WHEN** Gerätefilter `midicraft-enc` und Richtungsfilter TX gewählt sind
+- **THEN** zeigt das Log nur `tx`-Einträge von `midicraft-enc`
+
+#### Scenario: Auswahl im Gerätefilter
+
+- **WHEN** der Gerätefilter geöffnet wird
+- **THEN** bietet er „Alle“ sowie jede Gerätekennung an, die im Log vorkommt
+  (einschließlich `ma2` und `system`) oder als Gerät auf der Statusseite
+  gelistet ist
+
+#### Scenario: Gewähltes Gerät fällt aus dem Ring
+
+- **WHEN** `midicraft-enc` gewählt ist und sein letzter Eintrag aus dem Ring
+  fällt
+- **THEN** bleibt `midicraft-enc` gewählt, und das Log zeigt den Hinweis für
+  einen Filter ohne Treffer
+
+#### Scenario: Filter ohne Treffer
+
+- **WHEN** die gewählten Filter auf keinen Eintrag im Log passen
+- **THEN** zeigt das Terminal „Keine Einträge für diesen Filter.“ statt einer
+  leeren Fläche
+
+#### Scenario: Letzte 100 zählen in der gefilterten Ansicht
+
+- **WHEN** ein Gerätefilter aktiv ist und der Ring mehr als 100 Einträge dieses
+  Geräts enthält, auch wenn die letzten 100 Einträge insgesamt von anderen
+  Geräten stammen
+- **THEN** zeigt das Terminal die letzten 100 Einträge dieses Geräts
+
+#### Scenario: Filter ändert den Ring nicht
+
+- **WHEN** ein Filter aktiv ist und neue Einträge eintreffen
+- **THEN** bleiben alle Einträge im Ring des Browsers erhalten, und das
+  Zurücksetzen auf „Alle“ zeigt wieder die letzten 100 Einträge
+
+### Requirement: Aktive Bank im Live-Status
+
+Der Status-Snapshot und das Bus-Event `bank` SHALL je Gerät mit Software-Bänken
+die aktive und die angezeigte Bank liefern. Statusseite und Geräte-Tab MUST
+dafür ein Badge „Bank n“ zeigen, und jeder Wechsel MUST einen Eintrag im
+Aktivitäts-Log mit Gerät und neuer Bank erzeugen.
+
+#### Scenario: Badge auf der Statusseite
+
+- **WHEN** `midicraft-enc` Software-Bänke nutzt und die aktive Bank 3 ist
+- **THEN** zeigt die Statusseite am Gerät ein Badge „Bank 3“
+
+#### Scenario: Wechsel im Event-Stream
+
+- **WHEN** die aktive Bank von 1 auf 2 wechselt
+- **THEN** erhalten verbundene Clients ein `bank`-Event und das Badge zeigt ohne Neuladen „Bank 2“
+
+#### Scenario: Gerät ohne Software-Bänke
+
+- **WHEN** ein Gerät `software_banks` nicht nutzt
+- **THEN** erscheint für dieses Gerät kein Bank-Badge
+
+### Requirement: Editor für Software-Bänke und Umschaltung
+
+Die kataloggetriebene Oberfläche SHALL `software_banks` und `hardware_bank` in
+den Bank-Einstellungen sowie `[mapping.bank_select]` (Modifier und Zeilen aus
+Control, Gerät, Bank) bearbeiten lassen. Die Geräteauswahl einer Zeile MUST nur
+Geräte mit Software-Bänken anbieten. `refresh_interval_ms` MUST NOT mehr
+bearbeitbar sein.
+
+#### Scenario: Zeile anlegen
+
+- **WHEN** der Bediener Modifier `ma`, Control `u1`, Gerät `midicraft-enc` und Bank 1 speichert
+- **THEN** enthält die Konfiguration die entsprechende Zeile in `mapping.bank_select.assign`
+
+#### Scenario: Auffrisch-Feld fehlt
+
+- **WHEN** die LED-Feedback-Felder eines Midicraft-Profils angezeigt werden
+- **THEN** ist `refresh_interval_ms` nicht bearbeitbar
+
+### Requirement: Vollständige Merge-Patches und Inventar im Geräte-Tab
+
+Die Oberfläche SHALL beim Ändern einer Zuweisung abgelöste Variantenfelder mit
+`null` löschen, nach erfolgreichem Speichern ihre Ausgangsmengen aktualisieren
+und im Geräte-Tab auch Controls aus `controls.inventory` und `controls.banks`
+einschließlich der `accelerated`-Option anbieten.
+
+#### Scenario: Aktionsart im Geräte-Tab wechseln
+
+- **WHEN** eine bestehende Taste von `hardkey` auf `command` oder ein Playback
+  von `button` auf `fader` umgestellt wird
+- **THEN** setzt der Patch abgelöste Felder auf `null` und speichert ohne `422`
+
+#### Scenario: MIDICRAFT-Encoder im Geräte-Tab beschleunigen
+
+- **WHEN** ein gebanktes Gerät wie `midicraft-enc` angeschlossen ist
+- **THEN** bietet der Zuweisungsdialog den Schalter „Beschleunigt“ für dessen
+  Inventar-Encoder an und speichert Änderungen korrekt
+
+### Requirement: Ein Zuweisungsmodell im Geräte-Tab
+
+Fläche, Listenansicht und Zuweisungsdialog des Geräte-Tabs SHALL dieselben
+Zuweisungsobjekte bearbeiten und dieselben Aktionen anbieten: Hardkey, Command,
+Screen-Modus, Screen-Auswahl, Encoder-Klick, Playback-Ziel, Encoder-Ziel,
+Screen-Encoder und Modifier. Eine Aktion mit demselben Control und demselben
+Scope MUST unabhängig von der Ansicht exakt dieselbe Konfiguration erzeugen.
+
+#### Scenario: Hardkey aus Fläche und Liste
+
+- **WHEN** derselbe Hardkey einmal über die Fläche und einmal über die Listenansicht demselben Control im globalen Scope zugewiesen wird
+- **THEN** enthält die gespeicherte Konfiguration in beiden Fällen denselben Hardkey und keine zusätzlichen Felder
+
+#### Scenario: Playback mit Beschleunigung
+
+- **WHEN** ein absoluter Encoder ein Fader-Ziel mit aktiver Beschleunigung erhält
+- **THEN** zeigen Fläche, Liste und Dialog dasselbe Ziel mit derselben Art und `accelerated`
+
+#### Scenario: Playback-Transport
+
+- **WHEN** ein Button-Ziel mit `transport = "midi"` gespeichert wird
+- **THEN** zeigt der Dialog beim erneuten Öffnen denselben Transport und erzeugt für dasselbe Ziel denselben Patch
+
+#### Scenario: Transport bei Fader-Ziel
+
+- **WHEN** ein Playback-Ziel von Button mit `transport = "midi"` auf Fader umgestellt wird
+- **THEN** enthält die gespeicherte Belegung keinen `transport` und das Backend akzeptiert sie
+
+#### Scenario: Entfernen
+
+- **WHEN** eine bestehende Belegung entfernt wird
+- **THEN** ist sie anschließend weder auf der Fläche noch in der Liste vorhanden
+
+### Requirement: Vollständiges Control-Inventar im Geräte-Tab
+
+Der Geräte-Tab SHALL seine Control-Auswahl aus dem vollständigen
+Control-Inventar eines Profils bilden, einschließlich Inventar, Noten,
+absoluten Werten, Encodern und Bänken. Ein Control, das nur im Inventar oder
+nur in einer Bank geführt wird, MUST auswählbar sein. Der Zuweisungsdialog MUST
+den globalen und den Bank-Scope anbieten.
+
+#### Scenario: MIDICRAFT-Control im Geräte-Tab
+
+- **WHEN** ein MIDICRAFT-Profil seine Fader nur über Inventar und Banknoten führt
+- **THEN** erscheinen diese Fader in Fläche und Liste als auswählbare Controls
+
+#### Scenario: Nur in einer Bank gebundenes Control
+
+- **WHEN** ein Control ausschließlich in Bank 2 eine Note besitzt
+- **THEN** ist es für Bank 2 auswählbar und zeigt dort seine Belegung; in anderen Bänken weist die Liste es als nicht gebunden aus
+
+#### Scenario: Beide Scopes
+
+- **WHEN** der Zuweisungsdialog für ein Control einer gewählten Bank geöffnet wird
+- **THEN** kann der Benutzer zwischen „global“ und „nur diese Bank“ wählen
+
+### Requirement: Kein Mapping-Tab
+
+Die Oberfläche SHALL keinen Tab „Mapping“ mehr anbieten. Eine gespeicherte
+oder verlinkte Auswahl dieses Tabs MUST auf den Geräte-Tab führen.
+
+#### Scenario: Navigation
+
+- **WHEN** die Oberfläche geladen wird
+- **THEN** enthält die Navigation keinen Eintrag „Mapping“
+
+#### Scenario: Alte Auswahl
+
+- **WHEN** der Browser zuletzt den Tab „Mapping“ gespeichert hatte
+- **THEN** öffnet die Oberfläche den Geräte-Tab
+
+### Requirement: Belegung unter der Fläche
+
+Ein Klick, Rechtsklick oder langes Drücken auf ein Control SHALL es auswählen
+und unter der Fläche ein Panel öffnen, das in einem Satz sagt, was das Control
+tut, und es bearbeiten lässt. Das Panel MUST die Reiter „Control“ und
+„Feedback“ haben und ersetzt den bisherigen Zuweisungsdialog; alle Regeln für
+den Zuweisungsdialog gelten für dieses Panel. Ohne Auswahl MUST die Fläche
+erklären, dass ein Klick auf ein Control dessen Belegung zeigt.
+
+#### Scenario: Taste anklicken
+
+- **WHEN** der Benutzer auf der Cherry eine Taste mit Executor-Ziel anklickt
+- **THEN** zeigt das Panel unter der Fläche „Drücken: Executor 5, Taste 1, Page 1“ mit Herkunft und den Feldern zum Ändern
+
+#### Scenario: Rechtsklick
+
+- **WHEN** der Benutzer mit der rechten Maustaste auf eine Taste klickt
+- **THEN** öffnet sich dasselbe Panel und kein Kontextmenü des Browsers
+
+#### Scenario: Freies Control
+
+- **WHEN** der Benutzer ein unbelegtes Control anklickt
+- **THEN** sagt das Panel „Nicht belegt“ und bietet die Aktionen zum Belegen an
+
+### Requirement: Reiter Control
+
+Der Reiter „Control“ SHALL zeigen und bearbeiten, was das Bedienen des
+Controls auslöst, einschließlich Scope und Herkunft. Einstellungen, die für
+eine ganze Gruppe von Controls gelten (Auflösung und Beschleunigung der
+Encoder, Beschleunigung der Wertencoder), MUST bei jedem betroffenen Control
+erscheinen und als „gilt für alle …“ gekennzeichnet sein.
+
+#### Scenario: Encoder-Beschleunigung
+
+- **WHEN** der Benutzer einen Attribut-Encoder auswählt, im Reiter „Control“ die Beschleunigungskurve ändert und speichert
+- **THEN** enthält `mapping.encoder_acceleration.curve` den neuen Wert, der Hinweis nennt, dass er für alle Attribut-Encoder gilt, und er wirkt ohne Dienstneustart
+
+#### Scenario: Taste ohne Gruppeneinstellung
+
+- **WHEN** der Benutzer eine Taste mit Hardkey-Belegung auswählt
+- **THEN** zeigt der Reiter nur die Belegung und keine Encoder-Einstellungen
+
+### Requirement: Reiter Feedback
+
+Der Reiter „Feedback“ SHALL in einem Satz sagen, was die LED des Controls
+anzeigt und woher das kommt: Executor-Rückmeldung des Ziels, ein LED-Knoten
+eines Graphen oder der Standard-Szenarien, oder nichts. Einstellungen der
+Executor-Rückmeldung MUST dort bearbeitbar und als für das Gerät oder alle
+Geräte geltend gekennzeichnet sein. Kommt die LED aus einem Graphen, MUST ein
+Verweis zum Knoten in der Verdrahtung führen.
+
+#### Scenario: Executor-Rückmeldung
+
+- **WHEN** eine Midicraft-Taste mit Executor-Ziel ausgewählt und der Reiter „Feedback“ geöffnet wird
+- **THEN** sagt der Reiter, dass die LED den Zustand dieses Executors zeigt, und bietet Aus-Zustand und Ersatzfarbe mit dem Hinweis „gilt für alle Tasten von midicraft-enc“ an
+
+#### Scenario: LED aus den Standard-Szenarien
+
+- **WHEN** die Nipple-Taste des ASL ausgewählt und der Reiter „Feedback“ geöffnet wird
+- **THEN** sagt der Reiter, dass die Nipple-LED der Standard-Szenarien leuchtet, solange die Taste gedrückt ist, und verweist auf diesen Knoten in der Verdrahtung
+
+#### Scenario: Keine LED
+
+- **WHEN** ein Control ohne LED ausgewählt wird
+- **THEN** sagt der Reiter, dass dieses Control keine Rückmeldung hat
+
+### Requirement: Geräteeinstellungen
+
+Einstellungen, die ein ganzes Gerät betreffen (Bankgröße, Bänke, LED-Ausgabe
+mit Gerät und MIDI-Kanälen), SHALL hinter einem Knopf „Einstellungen“ am Gerät
+liegen. Unterhalb der Fläche MUST der Geräte-Tab keine Einstellungsabschnitte
+zeigen, nur das Panel der Auswahl.
+
+#### Scenario: Bänke einstellen
+
+- **WHEN** der Benutzer am Gerät „Einstellungen“ öffnet und die Bankgröße auf 10 setzt und speichert
+- **THEN** ist die Bankgröße gespeichert und der Geräte-Tab zeigt darunter weiterhin keine Einstellungsabschnitte
+
+#### Scenario: LED-Ausgabe
+
+- **WHEN** der Benutzer in den Einstellungen des ASL „LEDs am ASL schalten“ ausschaltet
+- **THEN** ist `led.enabled = false` gespeichert und die Einstellungen nennen, dass Modus-, Fine- und Nipple-LED dann dunkel bleiben
+
+### Requirement: Einträge ohne verbundenes Gerät
+
+Belegungen für Controls, die kein erkanntes Gerät führt, SHALL als eigener
+Eintrag „Ohne Gerät“ in der Geräteliste erscheinen, mit Anzahl, und sich dort
+einzeln entfernen lassen. Ist kein solcher Eintrag vorhanden, MUST der Eintrag
+fehlen.
+
+#### Scenario: Verwaisten Eintrag entfernen
+
+- **WHEN** eine Belegung für ein Control existiert, das kein angeschlossenes Gerät führt, und der Benutzer sie unter „Ohne Gerät“ entfernt
+- **THEN** ist der Eintrag aus der Konfiguration gelöscht und verschwindet aus der Liste
+
+#### Scenario: Keine verwaisten Einträge
+
+- **WHEN** alle Belegungen zu erkannten Geräten gehören
+- **THEN** zeigt die Geräteliste keinen Eintrag „Ohne Gerät“
+
+### Requirement: Lernmodus im Geräte-Tab
+
+Der Geräte-Tab SHALL einen Schalter „Lernen“ anbieten. Solange er an ist, MUST
+ein bedientes bekanntes Control auf der Fläche markiert und im Panel geöffnet
+werden; eine unbekannte Note MUST angezeigt und durch Klick auf ein Feld in der
+gewählten Bank gebunden werden. Ob Taste oder Encoder, MUST sich aus dem
+Ereignis ergeben. Es geht dabei kein Frame an die MA.
+
+#### Scenario: Bekannte Taste
+
+- **WHEN** „Lernen“ an ist und eine belegte Taste gedrückt wird
+- **THEN** leuchtet sie auf der Fläche auf und das Panel zeigt ihre Belegung, ohne weiteren Klick
+
+#### Scenario: Encoder ohne Vorauswahl
+
+- **WHEN** „Lernen“ an ist und ein Encoder gedreht wird
+- **THEN** wird der Encoder erkannt, obwohl vorher keine Lernart gewählt wurde
+
+#### Scenario: Unbekannte Note binden
+
+- **WHEN** „Lernen“ an ist, eine Midicraft-Taste mit noch ungebundener Note gedrückt und danach ein freies Feld angeklickt wird
+- **THEN** ist die Note in der gewählten Bank diesem Control zugeordnet und gespeichert
+
+#### Scenario: Note auf falschem Kanal
+
+- **WHEN** die unbekannte Note nicht auf dem MIDI-Kanal der gewählten Bank kam
+- **THEN** bindet ein Klick nichts und der Hinweis nennt den erwarteten Kanal
+
+#### Scenario: Nur eine Sitzung
+
+- **WHEN** im Inspektor der Verdrahtung bereits eine Lern-Sitzung läuft
+- **THEN** ist der Schalter „Lernen“ gesperrt und nennt die laufende Sitzung
+
+#### Scenario: Beenden
+
+- **WHEN** der Benutzer „Lernen“ ausschaltet, den Tab wechselt oder 15 Sekunden nichts passiert
+- **THEN** endet der Lernmodus und alle Bedienelemente sind wieder frei

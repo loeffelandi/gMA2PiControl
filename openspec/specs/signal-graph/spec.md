@@ -303,10 +303,11 @@ Konfiguration wieder aktiv.
 
 Die Felder für Screen-Modus (`mapping.keys.*.screen_mode`,
 `mapping.screen_encoders`, `mapping.screen_mode.momentary`), Auflösung
-(`mapping.encoder_resolution`, `mapping.keys.*.encoder_press`) sowie Modus-,
-Fine- und Nipple-LED (`[led]`) MUST in einen impliziten, schreibgeschützten
-Graphen kompiliert werden, der das bisherige Verhalten exakt erhält. Mit
-`[graph] standard_scenarios = "off"` entfällt er.
+(`mapping.encoder_resolution`, `mapping.keys.*.encoder_press`), Modus-,
+Fine- und Nipple-LED (`[led]`) sowie die Bank-Umschaltung
+(`mapping.bank_select`) MUST in einen impliziten, schreibgeschützten Graphen
+kompiliert werden, der das bisherige bzw. beschriebene Verhalten exakt erhält.
+Mit `[graph] standard_scenarios = "off"` entfällt er.
 
 #### Scenario: Konfiguration ohne Graphen
 
@@ -337,6 +338,31 @@ Graphen kompiliert werden, der das bisherige Verhalten exakt erhält. Mit
 
 - **WHEN** der feste Screen-Modus eingeschaltet ist und die onPC-Verbindung neu aufgebaut wird
 - **THEN** bleibt der Screen-Modus eingeschaltet wie vor dieser Änderung
+
+#### Scenario: Bank-Umschaltung mit Modifier
+
+- **WHEN** `mapping.bank_select` den Modifier `ma` und die Zeile `u1` → `midicraft-enc` Bank 1 enthält und MA gehalten U1 gedrückt wird
+- **THEN** wird die aktive Bank von `midicraft-enc` 1, U1 erreicht weder Playback-Router noch Mapping, und MA wird unverändert an die onPC gesendet
+
+#### Scenario: Taste ohne Modifier
+
+- **WHEN** dieselbe Belegung gilt und U1 ohne gehaltenes MA gedrückt und losgelassen wird
+- **THEN** führt das Mapping U1 mit Press und Release aus wie ohne Bank-Umschaltung, und die Bank bleibt unverändert
+
+#### Scenario: Modifier losgelassen während U1 gehalten
+
+- **WHEN** MA gehalten U1 gedrückt, dann MA und danach U1 losgelassen wird
+- **THEN** erreicht auch das Release von U1 das Mapping nicht
+
+#### Scenario: Leerer Modifier
+
+- **WHEN** `mapping.bank_select` keinen Modifier nennt
+- **THEN** schaltet jeder Druck einer belegten Taste die Bank, und die Taste erreicht das Mapping nie
+
+#### Scenario: Eine Taste, zwei Geräte
+
+- **WHEN** zwei Zeilen `u2` auf ENC und PUSH mit Bank 2 legen und der Modifier gehalten wird
+- **THEN** setzen beide Geräte ihre aktive Bank auf 2
 
 ### Requirement: Übernehmen der Standard-Szenarien
 
@@ -441,3 +467,25 @@ Der Knotenkatalog MUST jeden Anschluss mit einer deutschen Bezeichnung (`label`)
 
 - **WHEN** ein Graph gespeichert wird, dessen Anschlüsse mit Klartext angezeigt wurden
 - **THEN** enthält die Konfiguration weiter nur die Kennungen (`key.pressed`)
+
+### Requirement: Parameterherkunft der Standard-Szenarien
+
+`GET /api/graph/standard` SHALL zu jedem Knoten, dessen Parameter aus
+katalogisierten Konfigurationsfeldern stammen, die Pfade dieser Felder nennen.
+Die Zuordnung MUST beim Kompilieren entstehen und nur Felder nennen, die im
+Katalog stehen und nicht veraltet sind. Knoten ohne solche Felder MUST fehlen.
+
+#### Scenario: Nipple-LED
+
+- **WHEN** die Standard-Szenarien mit eingeschalteter LED-Ausgabe abgefragt werden
+- **THEN** nennt die Antwort für den Knoten der Nipple-LED Note, Farben und Helligkeiten aus `[led]` und für den Knoten der Modus-LED Note, beide Farben und Helligkeit
+
+#### Scenario: Knoten aus Belegungen
+
+- **WHEN** eine Toggle-Taste oder der momentane Modifier im Standard-Graphen erscheint
+- **THEN** nennt die Antwort für diesen Knoten keine Felder, weil er aus einer Belegung und nicht aus einem Einstellungsfeld entsteht
+
+#### Scenario: Veraltete Bindung
+
+- **WHEN** `led.nipple_control` gesetzt ist
+- **THEN** erscheint das Feld nicht in der Zuordnung, obwohl es die Eingänge der Nipple-LED bestimmt

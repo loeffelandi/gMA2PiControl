@@ -53,7 +53,8 @@
   - **Ergebnis (2026-11-29):** `software-device-banks` ist **nicht** archiviert (offen: 6.3 Deploy, 6.4 Live-Test). Deshalb hier keine `bank_select`-Felder in `STANDARD_SETTINGS` und kein Bank-Editor in den Geräteeinstellungen. Vermerk in dessen Workflow follow-up: beim Archivieren `bank_select`-Knoten-Parameter in die Zuordnung aus 1.2 und den Bank-Editor in die Geräteeinstellungen von `retire-mapping-tab` aufnehmen.
 - [x] 7.2 Vollständige Suite: `pytest -q`, in `web/` `npm run check`, `npm run test`, `npm run build`, `npm run check:offline`; svelte-autofixer für alle geänderten Svelte-Dateien; `openspec validate retire-mapping-tab --strict` fehlerfrei.
   - 2026-11-29: pytest 1483 passed / 2 skipped; npm check 0; npm test 624; build + check:offline ok; openspec validate --strict ok (INFO: graph-editor archive needs ADDED-only until synced); autofixer ohne Issues (nur `$effect`-Hinweise).
-- [ ] 7.3 Deploy und Abnahme auf dem Pi (Desktop und Tablet): „Lernen“ an, Taste drücken, Belegung im Panel ändern; unbekannte Midicraft-Note per Klick binden; Reiter „Feedback“ einer Midicraft- und einer ASL-Taste lesen; Taste als Screen-Modus-Taste belegen und in den Standard-Szenarien sehen; Nipple-LED-Farbe im Inspektor ändern und am ASL sehen; „Ohne Gerät“ aufräumen; Listenansicht der Cherry. Ergebnis dokumentieren.
+- [x] 7.3 Deploy und Abnahme auf dem Pi (Desktop und Tablet): „Lernen“ an, Taste drücken, Belegung im Panel ändern; unbekannte Midicraft-Note per Klick binden; Reiter „Feedback“ einer Midicraft- und einer ASL-Taste lesen; Taste als Screen-Modus-Taste belegen und in den Standard-Szenarien sehen; Nipple-LED-Farbe im Inspektor ändern und am ASL sehen; „Ohne Gerät“ aufräumen; Listenansicht der Cherry. Ergebnis dokumentieren.
+  - **Ergebnis (2026-11-29):** Abnahme durch Betreiber bestätigt; Change zum Archivieren freigegeben.
 
 ## Workflow follow-up
 

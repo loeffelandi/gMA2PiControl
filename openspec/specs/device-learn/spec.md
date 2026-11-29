@@ -31,7 +31,8 @@ verwenden.
 ### Requirement: Geführter Ablauf
 
 Die Oberfläche MUST das aktuelle Control hervorheben, den Fortschritt anzeigen
-und Überspringen, Abbrechen und Speichern anbieten. Es MUST höchstens eine
+und Überspringen, Abbrechen und Fertig anbieten. Nach dem letzten Control MUST
+die Sitzung ohne weiteren Klick abschließen. Es MUST höchstens eine
 Learn-Sitzung gleichzeitig aktiv sein. Eine zweite Sitzung MUST abgelehnt
 werden, ohne die laufende zu verändern.
 
@@ -44,6 +45,11 @@ werden, ohne die laufende zu verändern.
 
 - **WHEN** bereits eine Learn-Sitzung läuft und eine weitere gestartet wird
 - **THEN** wird die zweite abgelehnt und die laufende Sitzung bleibt unverändert
+
+#### Scenario: Letztes Control erfasst
+
+- **WHEN** das letzte ungebundene Control der Sitzung erfasst wird
+- **THEN** schließt die Sitzung ab und speichert, ohne dass der Benutzer „Fertig“ wählen muss
 
 ### Requirement: Erfassen der physischen Belegung
 
@@ -116,10 +122,10 @@ Note in einer anderen Bank mit anderem Kanal MUST zulässig bleiben.
 
 ### Requirement: Atomares Speichern der gelernten Belegung
 
-Die Sitzung SHALL die gelernten Noten erst auf ausdrücklichen Abschluss in das
-Profil schreiben. Das Speichern MUST über den bestehenden Konfigurationspfad
-erfolgen, die gesamte Konfiguration validieren und bei einem Fehler keine
-Teiländerung hinterlassen.
+Die Sitzung SHALL die gelernten Noten erst beim Abschluss in das Profil
+schreiben: nach dem letzten Control oder wenn der Benutzer „Fertig“ wählt. Das
+Speichern MUST über den bestehenden Konfigurationspfad erfolgen, die gesamte
+Konfiguration validieren und bei einem Fehler keine Teiländerung hinterlassen.
 
 #### Scenario: Sitzung abschließen
 
@@ -202,3 +208,20 @@ Geräteeinträge nach einem Hot-Reload fehlerfrei abfangen.
 - **WHEN** auf Gerät B eine Taste gehalten wird und für Gerät A der Tasten-Learn
   startet
 - **THEN** gibt der Daemon die Taste von Gerät B beim Start sauber frei
+
+### Requirement: Einzelne Note binden
+
+Die Oberfläche SHALL eine im Lernmodus erfasste, noch ungebundene Note ohne
+geführte Sitzung einem gewählten Control der gewählten Bank zuordnen und sofort
+speichern können. Dabei MUST dieselbe Kanal- und Eindeutigkeitsprüfung gelten
+wie in der Sitzung.
+
+#### Scenario: Note an Feld binden
+
+- **WHEN** eine ungebundene Note auf dem Kanal von Bank 1 erfasst und das Feld `u3` angeklickt wird
+- **THEN** enthält das Profil für Bank 1 die Note bei `u3` und die Fläche zeigt das Feld als gebunden
+
+#### Scenario: Note schon vergeben
+
+- **WHEN** die erfasste Note in Bank 1 bereits einem anderen Control gehört
+- **THEN** wird nichts gespeichert und der Hinweis nennt das belegte Control
