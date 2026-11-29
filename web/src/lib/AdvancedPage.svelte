@@ -27,6 +27,14 @@
   let pin = $state('');
   let pinSet = $state(false);
 
+  let mcpWrite = $state(false);
+  let mcpAllowCommands = $state(false);
+  let tokenSet = $state(false);
+  let tokenDraft = $state('');
+  let tokenCleared = $state(false);
+  let revealedToken = $state('');
+  let copied = $state<'url' | 'snippet' | 'token' | null>(null);
+
   let powerEnabled = $state(true);
   let powerCombo = $state(true);
   let holdControls = $state<string[]>(['ma', 'off']);
@@ -57,6 +65,61 @@
         : 'Die Cherry-Tastenkombination ist in [power] abgeschaltet.',
   );
 
+  const mcpUrl = $derived(`${window.location.origin}/mcp`);
+  const snippetToken = $derived(tokenDraft.length > 0 ? tokenDraft : '<token>');
+  const clientSnippet = $derived(
+    JSON.stringify(
+      {
+        mcpServers: {
+          ma2pi: {
+            url: mcpUrl,
+            headers: { Authorization: `Bearer ${snippetToken}` },
+          },
+        },
+      },
+      null,
+      2,
+    ),
+  );
+  const tokenWillBeSet = $derived(tokenCleared ? false : tokenSet || tokenDraft.length > 0);
+  const showPinTokenHint = $derived(pinEnabled && pinSet && !tokenWillBeSet);
+
+  function generateMcpToken(): void {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    const token = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    tokenDraft = token;
+    revealedToken = token;
+    tokenCleared = false;
+  }
+
+  function clearMcpToken(): void {
+    tokenDraft = '';
+    revealedToken = '';
+    tokenCleared = true;
+  }
+
+  function mcpPatch(): Record<string, unknown> {
+    const mcp: Record<string, unknown> = {
+      write: mcpWrite,
+      allow_commands: mcpAllowCommands,
+    };
+    if (tokenCleared) mcp.token = '';
+    else if (tokenDraft) mcp.token = tokenDraft;
+    return mcp;
+  }
+
+  async function copyText(text: string, what: 'url' | 'snippet' | 'token'): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = what;
+    } catch {
+      copied = null;
+    }
+  }
+
   function errorText(error: unknown): string {
     if (error instanceof ApiError) return error.detail || error.message;
     if (error instanceof Error) return error.message;
@@ -70,12 +133,16 @@
       const rateLimit = (config.rate_limit ?? {}) as Record<string, unknown>;
       const logging = (config.logging ?? {}) as Record<string, unknown>;
       const web = (config.web ?? {}) as Record<string, unknown>;
+      const mcp = (config.mcp ?? {}) as Record<string, unknown>;
       const power = (config.power ?? {}) as Record<string, unknown>;
       rate = Number(rateLimit.messages_per_second ?? 25);
       burst = Number(rateLimit.burst ?? 10);
       level = String(logging.level ?? 'INFO');
       pinEnabled = Boolean(web.pin_enabled ?? false);
       pinSet = Boolean(web.pin_set ?? false);
+      mcpWrite = Boolean(mcp.write ?? false);
+      mcpAllowCommands = Boolean(mcp.allow_commands ?? false);
+      tokenSet = Boolean(mcp.token_set ?? false);
       powerEnabled = Boolean(power.enabled ?? true);
       powerCombo = Boolean(power.combo ?? true);
       if (Array.isArray(power.hold_controls)) {
@@ -104,11 +171,17 @@
           pin_enabled: pinEnabled,
           ...(pin ? { pin } : {}),
         },
+        mcp: mcpPatch(),
       });
       if (pin) {
         pinSet = true;
         pin = '';
       }
+      if (tokenCleared) tokenSet = false;
+      else if (tokenDraft) tokenSet = true;
+      tokenDraft = '';
+      revealedToken = '';
+      tokenCleared = false;
       message = { ok: true, text: 'Einstellungen gespeichert.' };
       onAuthChange?.();
     } catch (error) {
@@ -158,6 +231,88 @@
         zurückgegeben. Ohne PIN ist die Oberfläche im LAN offen; die Oberfläche
         warnt oben, solange keine PIN gesetzt ist.
       </p>
+
+      <h2>KI-Zugriff (MCP)</h2>
+      <label for="mcp-write">KI darf speichern</label>
+      <input id="mcp-write" type="checkbox" bind:checked={mcpWrite} />
+      <p class="hint">
+        Standard aus. Lesen und Prüfen geht immer; Speichern von Belegungen und
+        Verdrahtung nur, wenn dieser Schalter an ist.
+      </p>
+
+      <label for="mcp-allow-commands">Freie MA-Befehle</label>
+      <input
+        id="mcp-allow-commands"
+        type="checkbox"
+        bind:checked={mcpAllowCommands}
+        disabled={!mcpWrite}
+      />
+      <p class="hint">
+        Eine Taste kann eine frei getippte Befehlszeile wie
+        <code>Go Exec 1.1</code> an die grandMA2 senden. Das ist mächtiger als
+        Hardkeys oder Executoren und bleibt deshalb ein eigener Schalter.
+        {#if !mcpWrite}
+          Nur bedienbar, wenn „KI darf speichern“ eingeschaltet ist.
+        {/if}
+      </p>
+
+      <label for="mcp-token">Neues Token</label>
+      <input
+        id="mcp-token"
+        type="password"
+        autocomplete="new-password"
+        placeholder={tokenSet ? '•••••• (unverändert)' : 'Token (mind. 16 Zeichen)'}
+        bind:value={tokenDraft}
+        oninput={() => {
+          revealedToken = '';
+          tokenCleared = false;
+        }}
+      />
+      <p class="hint">
+        <span data-testid="mcp-token-status">{tokenSet ? 'gesetzt' : 'nicht gesetzt'}</span>.
+        Das Token wird nur geschrieben und nie zurückgegeben.
+      </p>
+      <div class="mcp-row">
+        <button type="button" onclick={generateMcpToken}>Token erzeugen</button>
+        <button type="button" onclick={clearMcpToken} disabled={!tokenSet && !tokenDraft && !tokenCleared}>
+          Token entfernen
+        </button>
+      </div>
+      {#if revealedToken}
+        <div class="mcp-reveal">
+          <p>
+            Erzeugtes Token (jetzt kopieren, nach dem Speichern nicht mehr sichtbar):
+          </p>
+          <code data-testid="mcp-generated-token">{revealedToken}</code>
+          <button type="button" onclick={() => copyText(revealedToken, 'token')}>
+            {copied === 'token' ? 'Kopiert' : 'Token kopieren'}
+          </button>
+        </div>
+      {/if}
+
+      {#if showPinTokenHint}
+        <p class="mcp-warn" role="note" data-testid="mcp-pin-token-hint">
+          Die PIN der Oberfläche ist aktiv und kein Token gesetzt. Der Server
+          lehnt MCP-Zugriffe dann mit 401 ab; ein Token ist nötig, bevor ein
+          Agent <code>/mcp</code> erreicht.
+        </p>
+      {/if}
+
+      <label for="mcp-url">MCP-URL</label>
+      <div class="mcp-copy">
+        <code id="mcp-url" data-testid="mcp-url">{mcpUrl}</code>
+        <button type="button" onclick={() => copyText(mcpUrl, 'url')}>
+          {copied === 'url' ? 'Kopiert' : 'URL kopieren'}
+        </button>
+      </div>
+
+      <label for="mcp-snippet">Client-Konfiguration</label>
+      <div class="mcp-copy mcp-snippet-wrap">
+        <pre id="mcp-snippet" data-testid="mcp-client-snippet">{clientSnippet}</pre>
+        <button type="button" onclick={() => copyText(clientSnippet, 'snippet')}>
+          {copied === 'snippet' ? 'Kopiert' : 'Snippet kopieren'}
+        </button>
+      </div>
 
       <h2>Rate &amp; Logging</h2>
       <label for="rate">Frames pro Sekunde</label>
@@ -229,3 +384,61 @@
     {/if}
   {/if}
 </section>
+
+<style>
+  .mcp-row,
+  .mcp-copy,
+  .mcp-reveal {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .mcp-reveal {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mcp-reveal p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .mcp-copy code,
+  .mcp-reveal code {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+
+  .mcp-snippet-wrap {
+    align-items: flex-start;
+  }
+
+  .mcp-snippet-wrap pre {
+    margin: 0;
+    flex: 1 1 16rem;
+    padding: 0.5rem 0.6rem;
+    background: var(--surface-inset);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+
+  .mcp-warn {
+    grid-column: 1 / -1;
+    margin: 0.25rem 0;
+    padding: 0.5rem 0.75rem;
+    background: var(--warning-bg);
+    border: 1px solid var(--warning);
+    border-radius: var(--radius);
+    color: var(--warning);
+    font-size: 0.9rem;
+  }
+</style>
