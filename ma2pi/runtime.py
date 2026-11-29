@@ -105,6 +105,12 @@ class ConfigStore:
         self._generation = 0
         self._activate_hooks: list[Callable[[AppConfig], None]] = []
         self._graph: Any = None
+        self._banks: Any = None
+
+    def set_banks(self, banks: Any) -> None:
+        """Attach the software bank state so a new configuration reaches it first."""
+
+        self._banks = banks
 
     def set_graph(self, graph: Any) -> None:
         """Attach the graph runtime so it freezes, releases and reloads with every apply."""
@@ -281,6 +287,8 @@ class ConfigStore:
             self._engine.swap_config(candidate)
             self._config = candidate
             self._generation += 1
+            if self._banks is not None:
+                self._banks.set_config(candidate)
             if self._graph is not None:
                 self._graph.load_config(candidate)
             for hook in self._activate_hooks:

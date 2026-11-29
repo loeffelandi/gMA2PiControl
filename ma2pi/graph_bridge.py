@@ -18,11 +18,12 @@ LOGGER = logging.getLogger("ma2pi.graph")
 class GraphBridge:
     """Adapter from graph effects to engine, playback router, client and LEDs."""
 
-    def __init__(self, engine, playback, feedback, led_holder: dict) -> None:
+    def __init__(self, engine, playback, feedback, led_holder: dict, banks=None) -> None:
         self._engine = engine
         self._playback = playback
         self._feedback = feedback
         self._led_holder = led_holder
+        self._banks = banks
         #: Re-injects an event into playback router and mapping (set by the pipeline).
         self.rest: Callable[[InputEvent], None] | None = None
         #: Devices whose LEDs only the ``[led]`` output may drive (shown once it opens).
@@ -72,6 +73,12 @@ class GraphBridge:
     def default_event(self, event: InputEvent, *, send: bool = True) -> None:
         if self.rest is not None:
             self.rest(event)
+
+    # -- software banks -----------------------------------------------------------
+
+    def bank_select(self, owner: str, device: str, bank: int) -> None:
+        if self._banks is not None:
+            self._banks.set(device, bank)
 
     # -- LEDs ----------------------------------------------------------------------
 

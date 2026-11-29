@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING, Any, Awaitable, Callable
 
 from ..palette import PALETTE
 from .encoders import MODE_BASE, AslEncoder, LedEncoder, LedState, _MIDICRAFT, encoder_for, palette_index
+from .indicator import BankIndicatorMixin
+from .overlay import Overlay
 from .snapshot import PlaybackSnapshot
 from .targets import (
     DarkLed,
@@ -51,19 +53,6 @@ def _frame_intervals(config: "AppConfig") -> dict[str, float]:
     return result
 
 
-def _refresh_intervals(config: "AppConfig") -> dict[str, float]:
-    """Seconds for a full LED refresh, per device that has one configured."""
-
-    result: dict[str, float] = {}
-    for name, device in config.devices.items():
-        if device.backend != "midi":
-            continue
-        feedback = config.profiles[device.profile].led_feedback
-        if feedback is not None and feedback.enabled and feedback.refresh_interval_ms:
-            result[name] = feedback.refresh_interval_ms / 1000.0
-    return result
-
-
 def _encoders(config: "AppConfig") -> dict[str, LedEncoder]:
     """LED encoder per configured MIDI device with ``led_feedback``."""
 
@@ -87,7 +76,7 @@ def _unpack_outbox_key(key: int | tuple[int, int]) -> tuple[int, int]:
     return 1, int(key)
 
 
-class ExecutorFeedback:
+class ExecutorFeedback(BankIndicatorMixin):
     """Poll executor states and translate them into controller LED frames."""
 
     def __init__(
@@ -127,9 +116,13 @@ class ExecutorFeedback:
         self._last: dict[tuple[str, int] | tuple[str, int, int], LedState] = {}
         self._devices: dict[str, tuple[str, int]] = {}
         self._outbox: dict[str, dict[int | tuple[int, int], LedState]] = {}
-        # Refresh frames only leave while a device's ``_outbox`` is empty, so a
-        # real change never waits behind a refresh round.
-        self._refresh_out: dict[str, dict[int | tuple[int, int], LedState]] = {}
+        #: What every LED should show, without the bank indicator on top.
+        self._desired: dict[tuple[str, int] | tuple[str, int, int], LedState] = {}
+        #: Bank indicators that are on right now, per device.
+        self._overlays: dict[str, Overlay] = {}
+        #: ``BankState`` of devices with software banks (set by the daemon).
+        self.banks: Any = None
+        self._poll_now = asyncio.Event()
         self._next_send: dict[str, float] = {}
         self._intervals: dict[str, float] = {}
         self._encoders: dict[str, LedEncoder] = {}
@@ -137,8 +130,6 @@ class ExecutorFeedback:
         self._unconsumed_since: dict[str, float] = {}
         self._pending_after_send: dict[str, int] = {}
         self._stalled: set[str] = set()
-        self._refresh_due: dict[str, float] = {}
-        self._refresh_turn: dict[str, int] = {}
         #: LEDs graph nodes drive: ``(device, note) -> (colour, level)``; re-sent after any reset.
         self._graph_leds: dict[tuple[str, int], tuple[int, int]] = {}
         #: ``(page, executor)`` the graph reads, and who is told about them.
@@ -151,12 +142,13 @@ class ExecutorFeedback:
         """Adopt a new configuration and drop all cached LED states."""
 
         self.config = config
-        self._targets, self._blocks = build_feedback_targets(config)
-        self._dark = build_dark_leds(config, self._targets)
+        self._targets, self._blocks = build_feedback_targets(config, self.banks)
+        self._dark = build_dark_leds(config, self._targets, self.banks)
         self._intervals = _frame_intervals(config)
-        self._refresh = _refresh_intervals(config)
         self._encoders = _encoders(config)
         self._last.clear()
+        self._desired.clear()
+        self._overlays.clear()
         self._poller.set_config(config, self._blocks)
         self._clear_output(clear_stalled=True)
         self._requeue_graph_leds()
@@ -220,13 +212,11 @@ class ExecutorFeedback:
 
     def _clear_output(self, *, clear_stalled: bool = False) -> None:
         self._outbox.clear()
-        self._refresh_out.clear()
         self._next_send.clear()
         self._unconsumed_since.clear()
         self._pending_after_send.clear()
         self._preambled.clear()
-        self._refresh_due.clear()
-        self._refresh_turn.clear()
+        self._overlays.clear()
         if clear_stalled:
             self._stalled.clear()
 
@@ -239,14 +229,12 @@ class ExecutorFeedback:
         for key in [k for k in self._last if k[0] == device]:
             self._last.pop(key, None)
         self._outbox.pop(device, None)
-        self._refresh_out.pop(device, None)
+        self._overlays.pop(device, None)
         self._next_send.pop(device, None)
         self._unconsumed_since.pop(device, None)
         self._pending_after_send.pop(device, None)
         self._preambled.discard(device)
         self._stalled.discard(device)
-        self._refresh_due.pop(device, None)
-        self._refresh_turn.pop(device, None)
         self._requeue_graph_leds(device)
 
     # -- LEDs driven by signal graphs -----------------------------------------
@@ -328,7 +316,7 @@ class ExecutorFeedback:
                     raise
                 except Exception:  # pragma: no cover - defensive
                     LOGGER.exception("Executor-Feedback-Zyklus fehlgeschlagen")
-                await self._sleep(self._poller.interval())
+                await self._wait_cycle()
         finally:
             pump.cancel()
             try:
@@ -362,8 +350,8 @@ class ExecutorFeedback:
         now = self._clock()
         wait: float | None = None
         probe = getattr(self._midi, "output_pending", None)
-        for device in dict.fromkeys([*self._outbox, *self._refresh_out]):
-            outbox = self._outbox.get(device) or self._refresh_out.get(device)
+        for device in list(self._outbox):
+            outbox = self._outbox.get(device)
             if not outbox or device in self._stalled:
                 continue
             due = self._next_send.get(device, 0.0)
@@ -393,7 +381,7 @@ class ExecutorFeedback:
                 LOGGER.debug("LED-Frame für %s Note %d nicht gesendet", device, note)
                 interval = max(interval, _RETRY_SECONDS)
             self._next_send[device] = now + interval
-            if self._outbox.get(device) or self._refresh_out.get(device):
+            if self._outbox.get(device):
                 wait = interval if wait is None else min(wait, interval)
         return wait
 
@@ -438,61 +426,80 @@ class ExecutorFeedback:
         led_active = self.config.feedback.enabled and bool(self._targets or self._dark)
         if led_active:
             self._sync_devices()
+            self._expire_overlays()
             self._queue_dark()
-            self._queue_refresh()
         await self._poller.step()
         if led_active:
             self.pump()
 
-    def _queue_refresh(self) -> None:
-        """Re-send the LEDs of one bank channel at a time to devices that need it.
-
-        A device that drops LED notes of banks it does not show, and does not
-        announce a bank switch, would stay on its default colours after a switch
-        until the executor changes.  Resending every channel within the refresh
-        interval bounds that delay.  Channels take turns so a refresh never
-        floods the output; a new round waits until the previous one has left.
-        """
-
-        if self._dry_run:
-            return
-        now = self._clock()
-        for device, interval in self._refresh.items():
-            if device not in self._devices or device in self._stalled:
-                continue
-            if self._refresh_out.get(device) or now < self._refresh_due.get(device, 0.0):
-                continue
-            by_channel: dict[int, list[tuple[int, LedState]]] = {}
-            for key, state in self._last.items():
-                if key[0] != device:
-                    continue
-                channel, note = (1, key[1]) if len(key) == 2 else (key[1], key[2])
-                by_channel.setdefault(channel, []).append((note, state))
-            if not by_channel:
-                continue
-            channels = sorted(by_channel)
-            turn = self._refresh_turn.get(device, 0) % len(channels)
-            channel = channels[turn]
-            self._refresh_turn[device] = turn + 1
-            self._refresh_due[device] = now + interval / len(channels)
-            pending = self._outbox.get(device, {})
-            refresh = self._refresh_out.setdefault(device, {})
-            for note, state in sorted(by_channel[channel], key=lambda item: item[0]):
-                key = _outbox_key(channel, note)
-                if key not in pending:
-                    refresh[key] = state
-            self._wake.set()
-
     def _queue_change(
         self, device: str, key: int | tuple[int, int], state: LedState
     ) -> None:
-        """Queue a real change; it replaces a waiting refresh of the same LED."""
+        """Queue a change of one LED."""
 
         self._outbox.setdefault(device, {})[key] = state
-        refresh = self._refresh_out.get(device)
-        if refresh is not None:
-            refresh.pop(key, None)
         self._wake.set()
+
+    def _set_led(
+        self, device: str, channel: int, note: int, state: LedState, *, label: str = ""
+    ) -> None:
+        """Want ``state`` on one LED; it is sent when it differs from what is lit.
+
+        The wish is kept in ``_desired``, so the LED returns to it when a bank
+        indicator ends.  While an indicator holds the LED nothing is sent.
+        """
+
+        led = self._led_cache_key(device, channel, note)
+        self._desired[led] = state
+        overlay = self._overlays.get(device)
+        if overlay is not None and (channel, note) in overlay.keys:
+            return
+        self._send_led(device, channel, note, state, label)
+
+    def _send_led(
+        self, device: str, channel: int, note: int, state: LedState, label: str = ""
+    ) -> None:
+        led = self._led_cache_key(device, channel, note)
+        out_key = _outbox_key(channel, note)
+        waiting = self._outbox.get(device)
+        if self._last.get(led) == state:
+            # A pending change with another state is stale: the LED went back
+            # before it was sent.
+            if waiting is not None and waiting.get(out_key, state) != state:
+                del waiting[out_key]
+            return
+        if self._dry_run:
+            encoder = self._encoders.get(device, _MIDICRAFT)
+            LOGGER.info(
+                "dry-run: LED %s Note %d Frame %s",
+                label or "-",
+                note,
+                encoder.frame(channel, note, state).hex(" "),
+            )
+            self._last[led] = state
+            return
+        self._queue_change(device, out_key, state)
+
+    async def _wait_cycle(self) -> None:
+        """Sleep until the next poll is due, an indicator ends or a bank changes."""
+
+        delay = self._poller.interval()
+        if self._overlays:
+            now = self._clock()
+            soonest = min(o.until for o in self._overlays.values())
+            delay = max(0.01, min(delay, soonest - now))
+        if self._poll_now.is_set():
+            self._poll_now.clear()
+            return
+        sleeper = asyncio.ensure_future(self._sleep(delay))
+        waker = asyncio.ensure_future(self._poll_now.wait())
+        try:
+            await asyncio.wait({sleeper, waker}, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for task in (sleeper, waker):
+                task.cancel()
+            await asyncio.gather(sleeper, waker, return_exceptions=True)
+        self._poll_now.clear()
 
     def _queue_dark(self) -> None:
         """Queue the off state for LEDs without a target that is not shown yet."""
@@ -502,19 +509,7 @@ class ExecutorFeedback:
                 continue
             encoder = self._encoders.get(led.device, _MIDICRAFT)
             state = encoder.off()
-            key = self._led_cache_key(led.device, led.channel, led.note)
-            if self._last.get(key) == state:
-                continue
-            if self._dry_run:
-                LOGGER.info(
-                    "dry-run: LED ohne Ziel %s Note %d Frame %s",
-                    led.device,
-                    led.note,
-                    encoder.frame(led.channel, led.note, state).hex(" "),
-                )
-                self._last[key] = state
-                continue
-            self._queue_change(led.device, _outbox_key(led.channel, led.note), state)
+            self._set_led(led.device, led.channel, led.note, state, label="ohne Ziel")
 
     def _sync_devices(self) -> None:
         paths = getattr(self._midi, "open_devices", {}) or {}
@@ -557,23 +552,6 @@ class ExecutorFeedback:
                 state = encoder.off()
             else:
                 continue
-            led = self._led_cache_key(target.device, target.channel, target.note)
-            out_key = _outbox_key(target.channel, target.note)
-            waiting = self._outbox.get(target.device)
-            if self._last.get(led) == state:
-                # A pending change with another state is stale: the executor
-                # went back before it was sent.  A queued refresh of this LED
-                # carries this very state and stays queued.
-                if waiting is not None and waiting.get(out_key, state) != state:
-                    del waiting[out_key]
-                continue
-            if self._dry_run:
-                LOGGER.info(
-                    "dry-run: LED %s Note %d Frame %s",
-                    target.control,
-                    target.note,
-                    encoder.frame(target.channel, target.note, state).hex(" "),
-                )
-                self._last[led] = state
-                continue
-            self._queue_change(target.device, out_key, state)
+            self._set_led(
+                target.device, target.channel, target.note, state, label=target.control
+            )

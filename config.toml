@@ -210,6 +210,8 @@ enabled = true                # Executor-Zustand auf die Controller-LEDs spiegel
 interval_ms = 250             # playbacks-Abfrageintervall (100-2000)
 off_state = "dark"            # "dark" = dunkle Executor-Farbe, "off" = aus
 fallback_color = "white"      # wenn die MA keine Appearance-Farbe liefert
+bank_indicator_ms = 2000      # Software-Bankwechsel: Spalte der Bank so lange zeigen (0 = aus)
+bank_indicator_color = "magenta"
 
 [web]
 bind = "0.0.0.0"            # LAN-Zugriff; Änderung erst nach Dienstneustart
@@ -414,6 +416,36 @@ slot = 3
 [[mapping.encoders]]
 id = 4
 slot = 4
+
+# Das ENC bleibt auf seiner Bank 1; ma2pi schaltet die Belegung selbst um
+# (MA + U1-U4 an der Cherry). Fader 1-5 und Encoder 6-10 belegen je Bank zehn
+# Executoren, Bank 2 beginnt daher bei Executor 11.
+[mapping.device_banks.midicraft-enc]
+software_banks = true
+bank_size = 10
+
+[mapping.bank_select]
+modifier = "ma"
+
+[[mapping.bank_select.assign]]
+control = "u1"
+device = "midicraft-enc"
+bank = 1
+
+[[mapping.bank_select.assign]]
+control = "u2"
+device = "midicraft-enc"
+bank = 2
+
+[[mapping.bank_select.assign]]
+control = "u3"
+device = "midicraft-enc"
+bank = 3
+
+[[mapping.bank_select.assign]]
+control = "u4"
+device = "midicraft-enc"
+bank = 4
 
 [mapping.encoder_acceleration]
 curve = "linear"          # none | linear | exponential

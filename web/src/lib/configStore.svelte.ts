@@ -39,6 +39,7 @@ import {
   type ResolvedAssignment,
   type Scope,
 } from './assignment';
+import { buildBankSelectPatch, type BankSelectInput } from './bankSelect';
 import { controlRef, controlsOf, type ControlInfo } from './deviceControls';
 import { mapFieldError, type ErrorTarget } from './graph/errors';
 import { WiringDrafts } from './graph/wiring.svelte';
@@ -549,6 +550,10 @@ export class ConfigStore {
     await this.write(() =>
       buildBankSettingsPatch(this.config, { ...input, device: device.name, profile: device.profile }),
     );
+  }
+
+  async saveBankSelect(input: BankSelectInput): Promise<void> {
+    await this.write(() => buildBankSelectPatch(input));
   }
 
   // -------------------------------------------------------------------------

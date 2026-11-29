@@ -220,7 +220,7 @@ def test_led_note_taken_by_executor_feedback(make_config):
 
 
 def test_every_node_type_has_an_evaluation_or_is_passive():
-    passive = {"input.control", "input.hardkey", "input.executor", "meta.note"}
+    passive = {"input.control", "input.hardkey", "input.executor", "input.bank", "meta.note"}
     for node_id, node in NODE_TYPES.items():
         assert (node.evaluate is not None) or node_id in passive, node_id
 

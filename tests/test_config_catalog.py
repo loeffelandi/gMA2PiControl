@@ -103,10 +103,15 @@ def test_restart_required_marks_the_web_listener():
     assert flagged == {"web.bind", "web.port"}
 
 
-def test_deprecated_fields_are_the_three_binding_fields_and_reach_the_payload():
+def test_deprecated_fields_reach_the_payload():
     from ma2pi.config.catalog import CATALOG
 
     deprecated = sorted(spec.path for spec in CATALOG if spec.deprecated)
-    assert deprecated == ["led.fine_control", "led.nipple_control", "mapping.screen_mode.momentary"]
+    assert deprecated == [
+        "led.fine_control",
+        "led.nipple_control",
+        "mapping.screen_mode.momentary",
+        "profiles.*.led_feedback.refresh_interval_ms",
+    ]
     for spec in CATALOG:
         assert spec.to_payload().get("deprecated", False) is spec.deprecated

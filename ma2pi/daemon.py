@@ -25,6 +25,7 @@ from .events import DeviceLost, InputEvent
 from .feedback import ExecutorFeedback
 from .graph.runtime import GraphRuntime
 from .graph.standard import SIGNAL_ACTIVE
+from .banks import BankState
 from .graph_bridge import GraphBridge
 from .hid_input import HidManager
 from .learn import LearnManager
@@ -67,6 +68,7 @@ class Services:
     led_holder: dict
     graph: GraphRuntime
     bridge: GraphBridge
+    banks: BankState
     web: WebService | None = None
 
 
@@ -189,9 +191,24 @@ def build_services(config: AppConfig, dry_run: bool) -> Services:
     )
     feedback = ExecutorFeedback(config, client, midi, dry_run=dry_run, topology=topology)
     led_holder: dict = {}
-    bridge = GraphBridge(engine, playback, feedback, led_holder)
+    banks = BankState(config)
+    bridge = GraphBridge(engine, playback, feedback, led_holder, banks)
     bridge.led_devices = lambda: _fixed_led_devices(engine.config)
     graph = GraphRuntime(bridge)
+    graph.banks = banks
+    feedback.set_banks(banks)
+    banks.add_listener(playback.bank_changed)
+    banks.add_listener(feedback.bank_changed)
+    banks.add_listener(graph.bank_changed)
+    banks.add_listener(
+        lambda change: activity.record_rx(
+            change.device,
+            "bank-change",
+            f"Bank {change.active} (angezeigt {change.shown}, {change.source})",
+            count=False,
+        )
+    )
+    store.set_banks(banks)
     engine.tick_hook = graph.tick
     # With the standard scenarios off the graph decides when the screen encoders are addressed.
     engine.screen_provider = lambda: bool(graph.signals.get(SIGNAL_ACTIVE, False))
@@ -216,6 +233,7 @@ def build_services(config: AppConfig, dry_run: bool) -> Services:
         led_holder=led_holder,
         graph=graph,
         bridge=bridge,
+        banks=banks,
     )
     graph.load_config(config)
     feedback.set_graph_listener(graph.executor_update)
@@ -280,6 +298,7 @@ async def start_tasks(sv: Services) -> Tasks:
         sv.midi_remote,
         sv.power,
         graph=sv.graph,
+        banks=sv.banks,
     )
     bus = sv.web.bus if sv.web is not None else None
     if bus is not None and hasattr(sv.device_learn, "publish"):
@@ -302,6 +321,7 @@ async def start_tasks(sv: Services) -> Tasks:
                 sv.activity,
                 sv.power,
                 sv.graph,
+                sv.banks,
             ),
             name="ma2pi-input",
         ),

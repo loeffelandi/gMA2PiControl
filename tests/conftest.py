@@ -13,9 +13,42 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config.toml"
 
 
+def _neutral_main_text() -> str:
+    """``config.toml`` without the ENC software-bank example.
+
+    The shipped file turns software banks on for the ENC (``bank_size = 10``
+    and the MA + U1..U4 selection).  Most tests describe the plain device
+    banks and would otherwise all have to know about it; the golden files and
+    ``test_software_banks_*`` read the real file.
+    """
+
+    import tomlkit
+
+    document = tomlkit.parse(CONFIG_PATH.read_text(encoding="utf-8"))
+    mapping = document["mapping"]
+    mapping.pop("bank_select", None)
+    banks = mapping.get("device_banks")
+    if banks is not None:
+        banks.pop("midicraft-enc", None)
+        if not banks:
+            mapping.pop("device_banks")
+    return tomlkit.dumps(document)
+
+
+@pytest.fixture(scope="session")
+def neutral_config_path(tmp_path_factory) -> Path:
+    import shutil
+
+    base = tmp_path_factory.mktemp("shipped")
+    path = base / "config.toml"
+    path.write_text(_neutral_main_text(), encoding="utf-8")
+    shutil.copytree(CONFIG_PATH.parent / "profiles.d", base / "profiles.d")
+    return path
+
+
 @pytest.fixture
-def config() -> AppConfig:
-    loaded = load_config(CONFIG_PATH)
+def config(neutral_config_path) -> AppConfig:
+    loaded = load_config(neutral_config_path)
     # Most tests exercise the API without the PIN gate; auth has its own tests.
     return dataclasses.replace(
         loaded, web=dataclasses.replace(loaded.web, pin_enabled=False)
@@ -27,8 +60,7 @@ def load_raw_config() -> dict:
 
     from ma2pi.config.profiles.files import fs_reader, merge_profile_files
 
-    with CONFIG_PATH.open("rb") as handle:
-        main = tomllib.load(handle)
+    main = tomllib.loads(_neutral_main_text())
     if "profiles_dir" not in main:
         return main
     merged, _ = merge_profile_files(main, main["profiles_dir"], fs_reader(CONFIG_PATH.parent)(main["profiles_dir"]))
@@ -46,7 +78,7 @@ def copy_shipped_config(destination: Path) -> None:
 
     import shutil
 
-    shutil.copy(CONFIG_PATH, destination)
+    destination.write_text(_neutral_main_text(), encoding="utf-8")
     profiles = CONFIG_PATH.parent / "profiles.d"
     if profiles.is_dir():
         shutil.copytree(profiles, destination.parent / "profiles.d", dirs_exist_ok=True)

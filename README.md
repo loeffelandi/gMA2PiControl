@@ -161,10 +161,10 @@ with `backend = "midi"`. Supported models:
 5. **LED feedback.** `ma2pi` polls the executor state from the Web Remote and
    lights the 15 RGB buttons of the ENC in the executor's colour: bright when
    running, dark when stopped. Frames use the `midicraft-v2` protocol, are
-   rate-limited per device (`frame_interval_ms`) and are re-sent per bank
-   (`refresh_interval_ms`), because the ENC drops LED notes of banks it is not
-   showing. Real changes always go out before refresh frames, so the refresh
-   never delays them. Several MIDICRAFT devices and an ASL run side by side, each with
+   rate-limited per device (`frame_interval_ms`). The ENC only accepts LED notes
+   of the bank it is switched to, so `ma2pi` switches banks itself
+   ([software banks](#mappingdevice_banksdevice)) and the device stays on one
+   bank. Several MIDICRAFT devices and an ASL run side by side, each with
    its own protocol.
 
 A device is added to `config.toml` like this (see
@@ -438,15 +438,23 @@ default; the shipped `config.toml` enables it.
 | `interval_ms` | int | `250` | Poll interval, `100…2000`. |
 | `off_state` | `"dark"` or `"off"` | `"dark"` | Stopped executor: dark shade of its colour, or LED off. |
 | `fallback_color` | palette name | `"white"` | Used when the console reports no usable appearance colour. |
+| `bank_indicator_ms` | int | `2000` | A software bank switch lights the keys of layout column *n* for bank *n* for this long; `0` = off. |
+| `bank_indicator_color` | palette name | `"magenta"` | Colour of that indicator. |
 
 Only controls with a button target in `[mapping.playbacks]` are polled. A device
-with banks gets LEDs for **every** bank at once, each on the MIDI channel of its
-bank and with the bank's executor offset and overrides. A device like the
-MIDICRAFT ENC only accepts LED notes of the bank it is switched to and does not
-announce a bank switch, so such a profile sets `refresh_interval_ms` and every
-bank is sent again once per interval. Refresh frames only fill the gaps: a
-changed LED state is sent before any waiting refresh frame (at most one
-`frame_interval_ms` later) and replaces a waiting refresh of the same LED. A `page =
+with banks gets the LEDs of the bank it shows, on that bank's MIDI channel and
+notes. With [software banks](#mappingdevice_banksdevice) the device shows one
+bank, the executors polled and lit are those of the **active** bank, and a bank
+switch polls immediately. There is no periodic refresh any more: a device that
+switches banks on its own (hardware bank key) is noticed by the first input on
+the other bank's channel.
+
+A software bank switch also shows the new bank briefly on the LEDs: the
+LED-capable keys of layout column *n* (`[layouts]`, all three button rows of a
+MIDICRAFT ENC) light up in `bank_indicator_color` for `bank_indicator_ms`,
+the other keys of the shown bank go dark, then every LED returns to its
+executor state. Keys driven by `[led]` or a signal graph, and banks beyond the
+layout's columns, are left out. A `page =
 "current"` target is requested with `pageIndex = -1`, so the LEDs follow page
 changes on the console (the console answers with the placeholder `iPage = 0`;
 a fixed page `N` is answered with `iPage = N`). The colour is taken from the `bC`/`bdC` fields of the
@@ -479,7 +487,7 @@ run side by side:
 | `led_notes` | array of ints | all profile notes with a button target | Notes of the first bank that actually have an LED. The controls on these notes are LED-capable in every bank, on that bank's own notes; other controls are never lit. |
 | `enabled` | bool | `true` | Per-device switch. `false` leaves this device's LEDs untouched while other devices keep their feedback. |
 | `frame_interval_ms` | int (1–500) | `20` | Minimum gap between two LED frames sent to this device. |
-| `refresh_interval_ms` | int (`0`, 200–60000) | `0` | Re-sends the LEDs of one bank channel at a time so that every bank is refreshed once per interval; `0` = off. Needed for devices like the MIDICRAFT ENC that drop LED notes of banks they do not show and do not announce a bank switch. Real changes always take precedence over refresh frames, so refreshing does not delay them. |
+| `refresh_interval_ms` | int | `0` | **Deprecated, ignored** (warns once per profile). Software banks replace the periodic refresh. |
 | `bright_level` | int (0–127) | `127` | `asl-mk2` only: brightness of a running executor. |
 | `dark_level` | int (0–127) | `25` | `asl-mk2` only: brightness of a stopped executor with `off_state = "dark"`. |
 | `colors` | table | see below | `asl-mk2` only: palette name → ASL colour index (0–127). |
@@ -974,11 +982,15 @@ executor).
 
 ### `[mapping.device_banks.<device>]`
 
-Bank layers override the global mapping for one device bank:
+Bank layers override the global mapping for one device bank. With
+`software_banks = true` the daemon switches the bank itself and the device stays
+on one hardware bank (see [Software banks](#software-banks)):
 
 ```toml
 [mapping.device_banks.midicraft]
 bank_size = 5          # default: number of fader controls, else buttons
+software_banks = false # true: the daemon switches banks (see [mapping.bank_select])
+hardware_bank = 1      # software banks only: bank the device itself starts on
 
 [mapping.device_banks.midicraft.2]
 ma_page = 2            # optional; disables the bank offset for this bank
@@ -1003,6 +1015,40 @@ Without PickUp, a page change can make an executor jump to the physical fader
 position on the next movement. Park the faders before changing pages; button
 LEDs follow the executor state through `[feedback]`, the faders themselves have
 no feedback.
+
+#### Software banks
+
+The MIDICRAFT ENC only accepts LED notes of the bank it is switched to. With
+`software_banks = true` you leave the device on one bank and switch the
+*mapping* in the daemon instead: the profile's bank number becomes an executor
+offset (`bank_size`), the MA page binding of the bank (`ma_page`) is sent
+immediately, and the LEDs follow the active bank. Every input is tagged with the
+active bank before the mapping sees it. An input that arrives on another bank's
+channel with a note that bank knows is a switch at the device itself; the
+daemon follows it (both banks move). The web UI shows the active bank as
+"Bank n" on the status page and the devices tab.
+
+A bank switch is a node of the signal graph (`bank.select`); `[mapping.bank_select]`
+compiles the usual case into the standard graph:
+
+```toml
+[mapping.bank_select]
+modifier = "ma"        # held while the key is pressed; "" = no modifier
+
+[[mapping.bank_select.assign]]
+control = "u1"         # key (any device) that selects bank 1 of midicraft-enc
+device = "midicraft-enc"
+bank = 1
+
+[[mapping.bank_select.assign]]
+control = "u2"
+device = "midicraft-enc"
+bank = 2
+```
+
+A bank number must exist in the device's profile, the device must use software
+banks, a control may be assigned once per device, and the modifier cannot be an
+assigned control. Selecting the active bank again does nothing.
 
 ### `[[mapping.encoders]]`
 

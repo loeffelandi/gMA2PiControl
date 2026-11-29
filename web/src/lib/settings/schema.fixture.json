@@ -310,6 +310,45 @@
       ]
     },
     {
+      "path": "feedback.bank_indicator_ms",
+      "group": "feedback",
+      "scope": "device",
+      "type": "integer",
+      "default": 2000,
+      "label": "Bank-Anzeige",
+      "help": "Wie lange nach einem Bankwechsel die Spalte der aktiven Bank auf den Tasten leuchtet; 0 schaltet das aus.",
+      "min": 0,
+      "max": 10000,
+      "step": 100,
+      "unit": "ms"
+    },
+    {
+      "path": "feedback.bank_indicator_color",
+      "group": "feedback",
+      "scope": "device",
+      "type": "enum",
+      "default": "magenta",
+      "label": "Farbe der Bank-Anzeige",
+      "help": "Farbe, in der die Spalte der aktiven Bank leuchtet.",
+      "enum": [
+        "white",
+        "red",
+        "orange",
+        "yellow",
+        "yellowgreen",
+        "green",
+        "seagreen",
+        "cyan",
+        "lavender",
+        "blue",
+        "violet",
+        "magenta",
+        "pink",
+        "cto",
+        "ctb"
+      ]
+    },
+    {
       "path": "profiles.*.led_feedback.protocol",
       "group": "profile.led_feedback",
       "scope": "device",
@@ -362,13 +401,14 @@
       "type": "integer",
       "default": 0,
       "label": "Auffrischen",
-      "help": "Sendet jede LED in diesem Abstand neu; 0 schaltet das aus. Nötig für Geräte, die LED-Noten nicht gezeigter Bänke verwerfen.",
+      "help": "Veraltet und ohne Wirkung: Software-Bänke ersetzen das periodische Auffrischen.",
       "min": 200,
       "max": 60000,
       "step": 100,
       "off_value": 0,
       "unit": "ms",
-      "advanced": true
+      "advanced": true,
+      "deprecated": true
     },
     {
       "path": "profiles.*.led_feedback.bright_level",

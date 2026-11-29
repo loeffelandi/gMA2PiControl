@@ -58,6 +58,8 @@
     }
   },
   "feedback": {
+    "bank_indicator_color": "magenta",
+    "bank_indicator_ms": 2000,
     "enabled": true,
     "fallback_color": "white",
     "interval_ms": 250,
@@ -2571,8 +2573,38 @@
     "username": "ma2pi"
   },
   "mapping": {
+    "bank_select": {
+      "assign": [
+        {
+          "bank": 1,
+          "control": "u1",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 2,
+          "control": "u2",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 3,
+          "control": "u3",
+          "device": "midicraft-enc"
+        },
+        {
+          "bank": 4,
+          "control": "u4",
+          "device": "midicraft-enc"
+        }
+      ],
+      "modifier": "ma"
+    },
     "combined_executors": "auto",
-    "device_banks": {},
+    "device_banks": {
+      "midicraft-enc": {
+        "bank_size": 10,
+        "software_banks": true
+      }
+    },
     "encoder_acceleration": {
       "curve": "linear",
       "max_multiplier": 4.0,
@@ -4193,8 +4225,7 @@
           83,
           84
         ],
-        "protocol": "midicraft-v2",
-        "refresh_interval_ms": 1500
+        "protocol": "midicraft-v2"
       }
     },
     "midicraft-fade": {

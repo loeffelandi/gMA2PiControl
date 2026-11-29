@@ -2,6 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
 
   import ActivityLeds from './ActivityLeds.svelte';
+  import BankBadge from './BankBadge.svelte';
   import type {
     ActivityDevice,
     ActivityEntry,
@@ -518,6 +519,7 @@
         <div class="device-row">
           <ActivityLeds name={device.name} rx={counts.rx} tx={counts.tx} />
           <span class="device-id">{device.name}</span>
+          <BankBadge bank={snapshot.banks[device.name]} />
           <span class="device-meta">
             {device.backend} · {device.vendor_product} · {device.profile}
             <span class="device-counts">{counts.rx} rx / {counts.tx} tx</span>

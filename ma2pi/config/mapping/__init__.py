@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from .model import (
     AccelerationSettings,
+    BankSelectAssign,
+    BankSelectSettings,
     DeviceBankMapping,
     DeviceBankSettings,
     EncoderMapping,
@@ -22,6 +24,8 @@ from .playbacks import effective_transport
 
 __all__ = [
     "AccelerationSettings",
+    "BankSelectAssign",
+    "BankSelectSettings",
     "DeviceBankMapping",
     "DeviceBankSettings",
     "EncoderMapping",

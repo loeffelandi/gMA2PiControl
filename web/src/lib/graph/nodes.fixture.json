@@ -282,6 +282,56 @@
       ]
     },
     {
+      "id": "input.bank",
+      "category": "Eingänge",
+      "kind": "source",
+      "label": "Bank",
+      "help": "Aktive Software-Bank eines Geräts: die Bank als Zahl und ein Impuls bei jedem Wechsel. Nutzt das Gerät keine Software-Bänke, bleibt die Bank 0.",
+      "params": [
+        {
+          "path": "device",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": null,
+          "label": "Gerät",
+          "help": "Gerät mit Software-Bänken"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "bank",
+          "direction": "out",
+          "type": "number",
+          "required": false,
+          "label": "Aktive Bank"
+        },
+        {
+          "name": "changed",
+          "direction": "out",
+          "type": "pulse",
+          "required": false,
+          "label": "Bank gewechselt"
+        }
+      ],
+      "ports": [
+        {
+          "name": "bank",
+          "direction": "out",
+          "type": "number",
+          "required": false,
+          "label": "Aktive Bank"
+        },
+        {
+          "name": "changed",
+          "direction": "out",
+          "type": "pulse",
+          "required": false,
+          "label": "Bank gewechselt"
+        }
+      ]
+    },
+    {
       "id": "input.constant",
       "category": "Eingänge",
       "kind": "source",
@@ -1345,7 +1395,7 @@
           "direction": "in",
           "type": "pulse",
           "required": true,
-          "label": "Eingang"
+          "label": "Bank wählen"
         }
       ],
       "ports": [
@@ -1354,7 +1404,7 @@
           "direction": "in",
           "type": "pulse",
           "required": true,
-          "label": "Eingang"
+          "label": "Bank wählen"
         }
       ]
     },
@@ -1693,6 +1743,53 @@
           "name": "in",
           "direction": "in",
           "type": "number",
+          "required": true,
+          "label": "Eingang"
+        }
+      ]
+    },
+    {
+      "id": "bank.select",
+      "category": "Ausgänge",
+      "kind": "effect",
+      "label": "Bank wählen",
+      "help": "Setzt bei einem Impuls die aktive Software-Bank eines Geräts. Die Bank des Geräts selbst bleibt unverändert.",
+      "params": [
+        {
+          "path": "device",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": null,
+          "label": "Gerät",
+          "help": "Gerät mit Software-Bänken"
+        },
+        {
+          "path": "bank",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": null,
+          "label": "Bank",
+          "help": "Zu wählende Bank",
+          "min": 1,
+          "max": 16
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "pulse",
+          "required": true,
+          "label": "Eingang"
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "pulse",
           "required": true,
           "label": "Eingang"
         }

@@ -94,6 +94,12 @@ export interface PowerStatus {
 
 export type BindingKind = 'momentary' | 'fine' | 'nipple';
 
+/** Banks of a device with software banks: the mapping's and the one the device shows. */
+export interface BankInfo {
+  active: number;
+  shown: number;
+}
+
 export interface StatusInfo {
   connected: boolean;
   authenticated: boolean;
@@ -112,6 +118,8 @@ export interface StatusInfo {
   signals?: Record<string, boolean | number>;
   /** Per graph: running, or the fault that stopped it. */
   graphs?: Record<string, { active: boolean; fault: string | null }>;
+  /** Per device with software banks (empty without). */
+  banks?: Record<string, BankInfo>;
   frames_sent: number;
   last_frame_types: string[];
   reconnects: number;

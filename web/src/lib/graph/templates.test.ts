@@ -90,10 +90,12 @@ describe('templates', () => {
 
   it('are offered only when the catalog has every node type they need', () => {
     const bank = TEMPLATES.find((template) => template.id === 'bank-modifier')!;
-    expect(missingTypes(bank, catalog)).toEqual(['bank.select']);
-    const extended = { ...catalog, types: [...catalog.types, { ...catalog.types[0], id: 'bank.select' }] };
-    expect(missingTypes(bank, extended)).toEqual([]);
-    expect(TEMPLATES.filter((template) => missingTypes(template, catalog).length === 0)).toHaveLength(4);
+    // An older daemon has no bank.select; the current one does.
+    const older = { ...catalog, types: catalog.types.filter((type) => type.id !== 'bank.select') };
+    expect(missingTypes(bank, older)).toEqual(['bank.select']);
+    expect(missingTypes(bank, catalog)).toEqual([]);
+    expect(TEMPLATES.filter((template) => missingTypes(template, older).length === 0)).toHaveLength(4);
+    expect(TEMPLATES.filter((template) => missingTypes(template, catalog).length === 0)).toHaveLength(5);
   });
 
   it('check their slot values', () => {

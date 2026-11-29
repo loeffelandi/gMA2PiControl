@@ -94,6 +94,20 @@ EXECUTOR = NodeType(
     ),
 )
 
+BANK = NodeType(
+    "input.bank",
+    "Eingänge",
+    SOURCE,
+    "Bank",
+    "Aktive Software-Bank eines Geräts: die Bank als Zahl und ein Impuls bei jedem Wechsel. "
+    "Nutzt das Gerät keine Software-Bänke, bleibt die Bank 0.",
+    params=(param("device", "text", None, "Gerät", "Gerät mit Software-Bänken"),),
+    ports=(
+        PortRule("bank", OUT, NUMBER, label="Aktive Bank"),
+        PortRule("changed", OUT, PULSE, label="Bank gewechselt"),
+    ),
+)
+
 CONSTANT = NodeType(
     "input.constant",
     "Eingänge",
@@ -130,4 +144,4 @@ TIMER = NodeType(
     timed=True,
 )
 
-NODES = (CONTROL, HARDKEY, EXECUTOR, CONSTANT, TIMER)
+NODES = (CONTROL, HARDKEY, EXECUTOR, BANK, CONSTANT, TIMER)

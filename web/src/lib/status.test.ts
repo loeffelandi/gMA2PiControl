@@ -32,6 +32,7 @@ describe('StatusStore', () => {
       deviceLearn: null,
       network: null,
       activity: { devices: {}, entries: [] },
+      banks: {},
       configGeneration: null,
       backup: null,
       backupRestored: null,
@@ -227,6 +228,7 @@ describe('StatusStore', () => {
       deviceLearn: null,
       network: null,
       activity: { devices: {}, entries: [] },
+      banks: {},
       configGeneration: null,
       backup: null,
       backupRestored: null,
@@ -259,5 +261,27 @@ describe('StatusStore', () => {
       }),
     );
     expect(store.state.configGeneration).toBe(12);
+  });
+  it('keeps the active banks from status snapshots and bank events', () => {
+    const store = new StatusStore({ factory: (url) => new FakeSocket(url) });
+    store.receive(
+      JSON.stringify({
+        type: 'status',
+        data: { generation: 1, banks: { enc: { active: 1, shown: 1 } } },
+      }),
+    );
+    expect(store.state.banks).toEqual({ enc: { active: 1, shown: 1 } });
+
+    store.receive(
+      JSON.stringify({
+        type: 'bank',
+        data: { device: 'enc', active: 3, shown: 1, source: 'graph' },
+      }),
+    );
+    expect(store.state.banks.enc).toEqual({ active: 3, shown: 1 });
+
+    // A snapshot without banks (no software device any more) clears them.
+    store.receive(JSON.stringify({ type: 'status', data: { generation: 2 } }));
+    expect(store.state.banks).toEqual({});
   });
 });

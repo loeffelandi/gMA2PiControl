@@ -22,6 +22,8 @@ async function mount(
     graph?: Record<string, unknown>;
     selected?: string | null;
     extra?: Record<string, unknown>;
+    /** Node types the daemon does not offer (an older daemon). */
+    without?: string[];
     onSelect?: (id: string | null) => void;
   } = {},
 ) {
@@ -30,6 +32,15 @@ async function mount(
     { ...baseConfig(), graphs: { w: options.graph ?? live }, ...(options.extra ?? {}) },
     [midicraft],
   );
+  if (options.without) {
+    const lacking = options.without;
+    const mocked = vi.mocked(daemon.api.graphNodes);
+    const full = mocked.getMockImplementation()!;
+    mocked.mockImplementation(async () => {
+      const catalog = await full();
+      return { ...catalog, types: catalog.types.filter((type) => !lacking.includes(type.id)) };
+    });
+  }
   const configStore = new ConfigStore(daemon.api, status.status);
   const selected: (string | null)[] = [];
   const view = render(WiringPage, {
@@ -271,7 +282,7 @@ describe('templates', () => {
   });
 
   it('shows a template whose node type the daemon lacks as not available', async () => {
-    await mount();
+    await mount({ without: ['bank.select'] });
     const bank = await screen.findByTestId('template-bank-modifier');
     expect((bank as HTMLButtonElement).disabled).toBe(true);
     expect(bank.closest('li')!.textContent).toContain('bank.select');

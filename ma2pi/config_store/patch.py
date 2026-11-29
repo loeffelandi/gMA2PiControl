@@ -13,7 +13,7 @@ from typing import Any, Callable, Mapping
 from ..config import ConfigError, parse_config
 from ..config.profiles.files import fs_reader, locate_error, merge_profile_files
 from .backups import backup_before_write, load_backup
-from .banks import compact_banks
+from .banks import compact_banks, drop_deprecated_profile_keys
 from .fileset import read_current
 from .paths import (
     CONFIG_MODE,
@@ -159,7 +159,7 @@ def prepare_patch(
     merged, sources = _merged(
         main_doc.unwrap(), current.profiles_dir, {n: d.unwrap() for n, d in file_docs.items()}
     )
-    patch = compact_banks(patch, merged)
+    patch = drop_deprecated_profile_keys(compact_banks(patch, merged))
     candidate = merge_patch(copy.deepcopy(merged), patch)
     result = _validated(validate, candidate, current.profiles_dir, _after(sources, patch))
 

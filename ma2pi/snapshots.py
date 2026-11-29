@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .activity import ActivityTracker
+from .banks import BankState
 from .config import AppConfig
 from .config.bindings import resolved_bindings
 from .hid_input import HidManager
@@ -26,6 +27,7 @@ def status_snapshot(
     midi_remote: MidiRemoteService | None = None,
     power: PowerService | None = None,
     graph: GraphRuntime | None = None,
+    banks: BankState | None = None,
 ) -> dict:
     """Runtime status for the UI; never contains credentials."""
     modes = _mode_status(client, graph)
@@ -40,6 +42,7 @@ def status_snapshot(
         "screen_encoder_active": modes["screen_encoder_active"],
         "signals": _signals(client, graph, modes),
         "graphs": graph.status()["graphs"] if graph is not None else {},
+        "banks": banks.snapshot() if banks is not None else {},
         "bindings": dict(resolved_bindings(client.config)),
         "frames_sent": client.frames_sent,
         "last_frame_types": list(client.last_frame_types)[-10:],
@@ -116,4 +119,18 @@ def activity_event(activity: ActivityTracker) -> dict | None:
     return {
         "type": "activity",
         "data": {"devices": activity.devices(), "entries": entries},
+    }
+
+
+def bank_event(change) -> dict:
+    """The WebSocket event of one bank change (``BankChange``)."""
+
+    return {
+        "type": "bank",
+        "data": {
+            "device": change.device,
+            "active": change.active,
+            "shown": change.shown,
+            "source": change.source,
+        },
     }

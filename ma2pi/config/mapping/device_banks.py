@@ -6,7 +6,7 @@ from typing import Any, Mapping
 
 from ..devices import DeviceConfig
 from ..errors import ConfigError
-from ..fields import int_, reject_unknown, table
+from ..fields import bool_, int_, reject_unknown, table
 from ..profiles.model import ProfileConfig
 from .context import MappingContext
 from .encoders import parse_encoders
@@ -15,9 +15,12 @@ from .model import DeviceBankMapping, DeviceBankSettings, PlaybackMapping
 from .playbacks import parse_playback_overrides
 
 
+_SCALAR_KEYS = {"bank_size", "software_banks", "hardware_bank"}
+
+
 def _check_layer_keys(device_item: Mapping[str, Any], device_path: str) -> None:
     for key in device_item:
-        if key != "bank_size":
+        if key not in _SCALAR_KEYS:
             try:
                 int(key)
             except (TypeError, ValueError) as exc:
@@ -31,6 +34,30 @@ def _parse_bank_size(device_item: Mapping[str, Any], device_path: str) -> int | 
     if bank_size < 1:
         raise ConfigError(f"{device_path}.bank_size", "muss mindestens 1 sein")
     return bank_size
+
+
+def _parse_software_banks(
+    device_item: Mapping[str, Any],
+    device_path: str,
+    profile: ProfileConfig,
+) -> tuple[bool, int | None]:
+    software = False
+    if "software_banks" in device_item:
+        software = bool_(device_item["software_banks"], f"{device_path}.software_banks")
+    hardware: int | None = None
+    if "hardware_bank" in device_item:
+        hardware = int_(device_item["hardware_bank"], f"{device_path}.hardware_bank")
+        if profile.bank(hardware) is None:
+            raise ConfigError(
+                f"{device_path}.hardware_bank",
+                f"Bank {hardware} ist im Profil nicht definiert",
+            )
+    if software and len(profile.banks) < 2:
+        raise ConfigError(
+            f"{device_path}.software_banks",
+            "verlangt ein Profil mit mindestens zwei Bänken",
+        )
+    return software, hardware
 
 
 def _parse_layer(
@@ -93,6 +120,9 @@ def parse_device_banks(
         valid_banks = {bank.number for bank in profile.banks} or {1}
         _check_layer_keys(device_item, device_path)
         bank_size = _parse_bank_size(device_item, device_path)
+        software_banks, hardware_bank = _parse_software_banks(
+            device_item, device_path, profile
+        )
         layers = {
             int(key): _parse_layer(
                 key,
@@ -105,7 +135,9 @@ def parse_device_banks(
                 playbacks,
             )
             for key, raw_layer in device_item.items()
-            if key != "bank_size"
+            if key not in _SCALAR_KEYS
         }
-        device_banks[device_name] = DeviceBankSettings(bank_size, layers)
+        device_banks[device_name] = DeviceBankSettings(
+            bank_size, layers, software_banks, hardware_bank
+        )
     return device_banks
