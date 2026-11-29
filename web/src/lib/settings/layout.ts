@@ -49,10 +49,10 @@ export const GROUPS: Readonly<Record<string, GroupInfo>> = {
  * Catalog fields with their own write path on another page.  They stay in the
  * catalog (the API validates them) but are not offered a second time: the PIN
  * gate needs the PIN set together with the switch, which only the PIN form on
- * the "Erweitert" page does.
+ * the "Einstellungen" page does.
  */
 export const MANAGED_ELSEWHERE: Readonly<Record<string, string>> = {
-  'web.pin_enabled': 'Erweitert → PIN-Sperre',
+  'web.pin_enabled': 'Einstellungen → PIN-Sperre',
 };
 
 /**

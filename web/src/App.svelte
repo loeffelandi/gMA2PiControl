@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LogOut from '@lucide/svelte/icons/log-out';
   import { onMount, tick } from 'svelte';
 
   import { ApiClient, ApiError, type AuthStatus } from './lib/api';
@@ -29,7 +30,7 @@
     { id: 'network', label: 'Netzwerk' },
     { id: 'devices', label: 'Geräte' },
     { id: 'mapping', label: 'Mapping' },
-    { id: 'advanced', label: 'Erweitert' },
+    { id: 'advanced', label: 'Einstellungen' },
     { id: 'backups', label: 'Backups' },
   ];
 
@@ -229,7 +230,10 @@
       {/each}
     </nav>
     {#if auth.pin_enabled}
-      <button type="button" class="logout" onclick={logout}>Abmelden</button>
+      <button type="button" class="logout" onclick={logout}>
+        <LogOut size={15} aria-hidden="true" />
+        Abmelden
+      </button>
     {/if}
   </header>
 

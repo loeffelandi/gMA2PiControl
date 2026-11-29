@@ -109,7 +109,7 @@
         pinSet = true;
         pin = '';
       }
-      message = { ok: true, text: 'Erweiterte Einstellungen gespeichert.' };
+      message = { ok: true, text: 'Einstellungen gespeichert.' };
       onAuthChange?.();
     } catch (error) {
       message = { ok: false, text: errorText(error) };
@@ -134,7 +134,7 @@
 </script>
 
 <section class="page">
-  <h1>Erweitert</h1>
+  <h1>Einstellungen</h1>
 
   {#if loading}
     <p class="muted">Lade Einstellungen …</p>
