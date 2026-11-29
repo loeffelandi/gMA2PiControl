@@ -118,10 +118,42 @@ async def test_registry_lists_the_tools_in_order_and_one_runs_over_http(client):
         "wiring_node_types",
         "wiring_examples",
         "wiring_get_graph",
+        "wiring_validate",
+        "wiring_observe",
+        "wiring_save_graph",
+        "wiring_set_enabled",
+        "wiring_delete_graph",
     ]
-    writers = {"mapping_assign", "mapping_clear"}
+    writers = {
+        "mapping_assign",
+        "mapping_clear",
+        "wiring_save_graph",
+        "wiring_set_enabled",
+        "wiring_delete_graph",
+    }
     assert {tool["name"] for tool in tools if not tool["annotations"]["readOnlyHint"]} == writers
     call = rpc("tools/call", {"name": "ma2pi_hardkeys", "arguments": {}})
     result = (await (await client.post("/mcp", data=call, headers=LEGACY)).json())["result"]
     assert result["isError"] is False
     assert result["structuredContent"]["names"]
+
+
+async def test_tools_list_is_the_same_whatever_the_switches_say(tmp_path):
+    from .mcp_helpers import make_store, start_client
+
+    store = make_store(tmp_path)
+    client = await start_client(store)
+    try:
+        async def listed():
+            response = await client.post("/mcp", data=rpc("tools/list"), headers=LEGACY)
+            return (await response.json())["result"]["tools"]
+
+        off = await listed()
+        await store.apply({"mcp": {"write": True, "allow_commands": True}})
+        on = await listed()
+        again = await listed()
+    finally:
+        await client.close()
+    assert len(off) == 16
+    assert [tool["name"] for tool in off] == [tool["name"] for tool in on] == [tool["name"] for tool in again]
+    assert off == on
