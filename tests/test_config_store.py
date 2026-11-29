@@ -279,7 +279,7 @@ def test_rotate_backups_orders_same_second_suffixes_chronologically(tmp_path):
 
 
 def test_config_paths_supports_custom_filename_and_etc_migration(tmp_path):
-    from ma2pi.__main__ import _config_paths
+    from ma2pi.config_store import config_paths
 
     custom_dir = tmp_path / "custom"
     custom_dir.mkdir()
@@ -289,5 +289,5 @@ def test_config_paths_supports_custom_filename_and_etc_migration(tmp_path):
         encoding="utf-8",
     )
     cfg = load_config(custom_file)
-    paths = _config_paths(cfg)
+    paths = config_paths(cfg)
     assert paths.config == custom_file

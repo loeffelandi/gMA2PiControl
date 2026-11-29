@@ -70,7 +70,6 @@ MAX_MODULE_LINES = 600
 ALLOWED_LARGE: dict[str, str] = {
     "network.py": "monolith, split in phase 4",
     "ma2_client.py": "monolith, split in phase 4",
-    "__main__.py": "monolith, split in phase 3",
     "feedback.py": "five responsibilities, split in phase 5",
     "midi_input.py": "rawmidi ioctl, parser and manager; cohesive, on the watch list",
     "mapping.py": "mapping engine; cohesive, on the watch list",

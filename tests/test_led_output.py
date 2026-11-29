@@ -151,7 +151,7 @@ def test_led_config_rejects_unknown_color(make_config):
 
 
 def test_led_step_routes_through_midi_manager_and_hot_reloads(make_config):
-    from ma2pi.__main__ import _find_led_target, _led_step
+    from ma2pi.led_service import find_led_target, led_step
     from ma2pi.hid_input import DeviceInfo
     from ma2pi.ma2_client import Ma2Client
 
@@ -176,40 +176,40 @@ def test_led_step_routes_through_midi_manager_and_hot_reloads(make_config):
     holder: dict = {}
 
     # Idle when disabled
-    _led_step(cfg_off, client, midi, holder)
+    led_step(cfg_off, client, midi, holder)
     assert holder == {}
     assert midi.sent == []
 
     # Enable at runtime -> sends enable + mode/button frames via midi.send
-    _led_step(cfg_on, client, midi, holder)
+    led_step(cfg_on, client, midi, holder)
     assert holder["led"].is_open
     assert client._led is holder["led"]
     count_after_enable = len(midi.sent)
     assert count_after_enable >= 4
 
     # Re-running with unchanged generation & settings is a no-op
-    _led_step(cfg_on, client, midi, holder)
+    led_step(cfg_on, client, midi, holder)
     assert len(midi.sent) == count_after_enable
 
     # Replug on same path bumps generation -> re-initialises
     midi.open_generations["asl-mk2-e4b3"] = 2
-    _led_step(cfg_on, client, midi, holder)
+    led_step(cfg_on, client, midi, holder)
     assert holder["generation"] == 2
     assert len(midi.sent) > count_after_enable
 
     # Changing [led] colour hot-reloads
-    _led_step(cfg_color, client, midi, holder)
+    led_step(cfg_color, client, midi, holder)
     assert holder["settings"] == cfg_color.led
 
     # Disable at runtime -> sends DISABLE and clears client._led
-    _led_step(cfg_off, client, midi, holder)
+    led_step(cfg_off, client, midi, holder)
     assert holder == {}
     assert client._led is None
     assert midi.sent[-1] == ("asl-mk2-e4b3", DISABLE)
 
 
 def test_find_led_target_never_falls_back_to_unrelated_midi_device(monkeypatch, make_config):
-    from ma2pi import __main__ as main_mod
+    from ma2pi import led_service as led_mod
     from ma2pi.hid_input import DeviceInfo
 
     def mutate(d):
@@ -225,11 +225,11 @@ def test_find_led_target_never_falls_back_to_unrelated_midi_device(monkeypatch, 
         product_id=0x9999,
         backend="midi",
     )
-    monkeypatch.setattr(main_mod, "list_midi_devices", lambda: [unrelated])
-    assert main_mod._find_led_target(cfg) is None
+    monkeypatch.setattr(led_mod, "list_midi_devices", lambda: [unrelated])
+    assert led_mod.find_led_target(cfg) is None
 
 def test_led_step_reports_every_release_of_the_buttons(make_config):
-    from ma2pi.__main__ import _led_step
+    from ma2pi.led_service import led_step
     from ma2pi.ma2_client import Ma2Client
 
     class FakeMidi:
@@ -254,16 +254,16 @@ def test_led_step_reports_every_release_of_the_buttons(make_config):
     holder: dict = {}
     released: list[str] = []
 
-    _led_step(cfg_on, client, midi, holder, released.append)
+    led_step(cfg_on, client, midi, holder, released.append)
     assert released == []  # first start: nothing was released
 
-    _led_step(cfg_on, client, midi, holder, released.append)
+    led_step(cfg_on, client, midi, holder, released.append)
     assert released == []  # unchanged: no-op
 
-    _led_step(cfg_color, client, midi, holder, released.append)
+    led_step(cfg_color, client, midi, holder, released.append)
     assert released == ["asl-mk2-e4b3"]  # re-init sent DISABLE first
 
-    _led_step(cfg_off, client, midi, holder, released.append)
+    led_step(cfg_off, client, midi, holder, released.append)
     assert released == ["asl-mk2-e4b3", "asl-mk2-e4b3"]
 
 
@@ -308,7 +308,7 @@ def test_resend_device_sends_the_full_state_again(make_config):
 
 
 def test_fixed_leds_and_feedback_share_one_asl_device(make_config):
-    from ma2pi.__main__ import _led_step
+    from ma2pi.led_service import led_step
     from ma2pi.feedback import ExecutorFeedback, RequestBlock, parse_playbacks
     from ma2pi.ma2_client import Ma2Client
 
@@ -346,7 +346,7 @@ def test_fixed_leds_and_feedback_share_one_asl_device(make_config):
     client = Ma2Client(cfg, dry_run=True)
     holder: dict = {}
     feedback = ExecutorFeedback(cfg, client, midi)
-    _led_step(cfg, client, midi, holder, feedback.resend_device)
+    led_step(cfg, client, midi, holder, feedback.resend_device)
 
     snapshot = parse_playbacks(
         {

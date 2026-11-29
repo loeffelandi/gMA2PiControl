@@ -15,7 +15,8 @@ from ma2pi.activity import (
     describe_midi,
     record_ma2_frame,
 )
-from ma2pi.__main__ import _activity_event, _process_input, _status_snapshot
+from ma2pi.snapshots import activity_event, status_snapshot
+from ma2pi.pipeline import process_input
 from ma2pi.events import InputEvent
 from ma2pi.led_output import LedOutput
 from ma2pi.ma2_client import Ma2Client
@@ -154,12 +155,12 @@ def test_midi_send_hook_reports_success() -> None:
 
 def test_activity_event_bundles_and_drains() -> None:
     tracker = ActivityTracker(clock=lambda: 1.0)
-    assert _activity_event(tracker) is None
+    assert activity_event(tracker) is None
 
     for index in range(MAX_FLUSH + 5):
         tracker.record_rx("cherry", "key", f"event {index}")
 
-    event = _activity_event(tracker)
+    event = activity_event(tracker)
     assert event is not None
     assert event["type"] == "activity"
     assert len(event["data"]["entries"]) == MAX_FLUSH
@@ -255,14 +256,14 @@ def test_status_snapshot_contains_activity() -> None:
         last_error=None,
     )
 
-    snapshot = _status_snapshot(client, None, tracker)
+    snapshot = status_snapshot(client, None, tracker)
 
     assert snapshot["activity"]["devices"]["midicraft"]["tx"] == 1
     assert snapshot["activity"]["log"][0]["summary"] == "note 70"
     assert snapshot["midi_remote"] == {"enabled": False}
 
     remote = SimpleNamespace(status=lambda: {"enabled": True, "session": {"state": "connected"}})
-    snapshot = _status_snapshot(client, None, tracker, midi_remote=remote)
+    snapshot = status_snapshot(client, None, tracker, midi_remote=remote)
     assert snapshot["midi_remote"]["session"]["state"] == "connected"
 
 
@@ -291,7 +292,7 @@ async def test_process_input_records_rx() -> None:
     engine = _Engine()
 
     task = asyncio.create_task(
-        _process_input(queue, engine, _Learn(), None, None, None, tracker)
+        process_input(queue, engine, _Learn(), None, None, None, tracker)
     )
     try:
         for _ in range(50):

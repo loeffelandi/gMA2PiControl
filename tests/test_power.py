@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
-from ma2pi.__main__ import _process_input, _status_snapshot
+from ma2pi.pipeline import process_input
+from ma2pi.snapshots import status_snapshot
 from ma2pi.config import ConfigError, PowerSettings
 from ma2pi.events import DeviceLost, InputEvent
 from ma2pi.power import (
@@ -624,7 +625,7 @@ async def run_input(events, power, learn=None, engine=None):
     engine = engine or StubEngine()
     queue: asyncio.Queue = asyncio.Queue()
     task = asyncio.create_task(
-        _process_input(
+        process_input(
             queue, engine, learn or StubLearn(), None, None, None, None, power
         )
     )
@@ -717,8 +718,8 @@ class StatusClient:
 
 def test_status_snapshot_carries_power_state():
     service, *_ = make_service()
-    snapshot = _status_snapshot(StatusClient(), power=service)
+    snapshot = status_snapshot(StatusClient(), power=service)
     assert snapshot["power"]["state"] == "idle"
     assert snapshot["power"]["available"] is True
-    bare = _status_snapshot(StatusClient())
+    bare = status_snapshot(StatusClient())
     assert bare["power"] == {"enabled": False, "available": False, "state": "idle"}

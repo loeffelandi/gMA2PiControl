@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from ma2pi import PRODUCT_NAME
-from ma2pi.__main__ import main
+from ma2pi.cli import main
 
 
 def test_help_exits_zero(capsys):
@@ -29,7 +29,7 @@ def test_list_devices(monkeypatch, config, capsys):
     from ma2pi.hid_input import DeviceInfo
 
     monkeypatch.setattr(
-        "ma2pi.__main__.list_devices",
+        "ma2pi.cli.list_devices",
         lambda: [DeviceInfo("/dev/input/event1", "Cherry", 0x046A, 0x0001, frozenset({"KEY_F1"}))],
     )
     assert main(["--config", str(config.source_path), "--list-devices"]) == 0
@@ -39,19 +39,34 @@ def test_list_devices(monkeypatch, config, capsys):
 
 
 def test_dump_input_delegates(monkeypatch, config):
+    calls = []
+
     async def fake(config):
+        calls.append(config)
         return 0
 
-    monkeypatch.setattr("ma2pi.__main__.run_dump_input", fake)
+    monkeypatch.setattr("ma2pi.cli.run_dump_input", fake)
     assert main(["--config", str(config.source_path), "--dump-input"]) == 0
+    assert len(calls) == 1
+
+
+def test_module_entry_point_is_thin():
+    import ma2pi.__main__ as entry
+
+    assert entry.main is main
 
 
 async def test_run_daemon_shutdown_leaves_no_ma2pi_tasks(monkeypatch, make_config):
     import asyncio
-    from ma2pi import __main__ as main_mod
+    from ma2pi import daemon as main_mod
 
     cfg = make_config(lambda d: d["led"].update({"enabled": False}))
-    monkeypatch.setattr(main_mod, "_start_web", lambda *a, **kw: asyncio.sleep(0))
+    web_calls = []
+
+    async def fake_start_web(*args, **kwargs):
+        web_calls.append(args)
+
+    monkeypatch.setattr(main_mod, "start_web", fake_start_web)
     monkeypatch.setattr("ma2pi.hid_input.EvdevSource.list_devices", lambda self: [])
     monkeypatch.setattr("ma2pi.midi_input.list_midi_devices", lambda: [])
 
@@ -70,6 +85,7 @@ async def test_run_daemon_shutdown_leaves_no_ma2pi_tasks(monkeypatch, make_confi
         ev.set()
     rc = await asyncio.wait_for(daemon_task, timeout=3.0)
     assert rc == 0
+    assert len(web_calls) == 1
     leaked = [
         t.get_name()
         for t in asyncio.all_tasks()

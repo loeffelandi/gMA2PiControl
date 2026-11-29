@@ -5,7 +5,7 @@ import dataclasses
 
 import pytest
 
-from ma2pi.__main__ import _process_input
+from ma2pi.pipeline import process_input
 from ma2pi.events import InputEvent
 from ma2pi.mapping import MappingEngine
 from ma2pi.playback import PlaybackRouter
@@ -248,7 +248,7 @@ async def test_process_input_gives_playback_precedence(make_config):
     engine = StubEngine()
     router = PlaybackRouter(engine, client)
     queue: asyncio.Queue = asyncio.Queue()
-    task = asyncio.create_task(_process_input(queue, engine, StubLearn(), None, router))
+    task = asyncio.create_task(process_input(queue, engine, StubLearn(), None, router))
     try:
         await queue.put(InputEvent("key", "mc_click_1", 1, "midicraft"))
         while not client.buttons:

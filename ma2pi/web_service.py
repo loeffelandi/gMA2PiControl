@@ -1,0 +1,156 @@
+"""The embedded web UI as a daemon service: start, status broadcast, teardown."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+from dataclasses import dataclass
+from typing import Any
+
+from .activity import ActivityTracker
+from .config import AppConfig
+from .config_store import config_paths
+from .device_learn import DeviceLearnManager
+from .hid_input import HidManager
+from .learn import LearnManager
+from .ma2_client import Ma2Client
+from .midi_input import MidiManager
+from .midi_remote_service import MidiRemoteService
+from .network import NetworkManagerBackend, NetworkService, PendingStore
+from .power import PowerService
+from .recovery import (
+    MONITOR_INTERVAL as RECOVERY_MONITOR_INTERVAL,
+    RecoveryBackend,
+    RecoveryService,
+    RecoveryStore,
+)
+from .runtime import ConfigStore
+from .snapshots import activity_event, device_presence, status_snapshot
+
+LOGGER = logging.getLogger("ma2pi")
+
+
+@dataclass(slots=True)
+class WebService:
+    """What ``start_web`` brought up and ``stop`` has to take down again."""
+
+    runner: Any
+    broadcast_task: "asyncio.Task[None]"
+    bus: Any
+    network: NetworkService
+    recovery_task: "asyncio.Task[None]"
+
+    async def stop(self) -> None:
+        self.recovery_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await self.recovery_task
+        await self.network.close()
+        self.broadcast_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await self.broadcast_task
+        self.bus.close_all()
+        with contextlib.suppress(Exception):
+            await self.runner.cleanup()
+
+
+async def start_web(
+    config: AppConfig,
+    client: Ma2Client,
+    store: ConfigStore,
+    learn: LearnManager,
+    device_learn: DeviceLearnManager | None = None,
+    activity: ActivityTracker | None = None,
+    hid: HidManager | None = None,
+    midi: MidiManager | None = None,
+    midi_remote: MidiRemoteService | None = None,
+    power: PowerService | None = None,
+) -> WebService | None:
+    """Start the embedded UI; ``None`` when the port cannot be bound."""
+    from aiohttp import web as aiohttp_web
+
+    from .web import BUS_KEY, create_app
+
+    seen_devices: set[str] = set()
+
+    def presence() -> dict[str, dict]:
+        if hid is None or midi is None:
+            return {}
+        return device_presence(store.config, seen_devices, hid, midi)
+
+    paths = config_paths(config)
+    network = NetworkService(
+        NetworkManagerBackend(),
+        PendingStore(paths.state_dir / "network-pending.json"),
+        port=config.web.port,
+    )
+    recovery = RecoveryService(
+        RecoveryBackend(),
+        RecoveryStore(paths.state_dir / "recovery.json"),
+        port=config.web.port,
+    )
+    app = create_app(
+        config,
+        status_provider=lambda: status_snapshot(client, store, activity, presence(), midi_remote, power),
+        config_store=store,
+        learn_manager=learn,
+        device_learn_manager=device_learn,
+        network_service=network,
+        recovery_service=recovery,
+        power_service=power,
+        midi_remote_service=midi_remote,
+    )
+    runner = aiohttp_web.AppRunner(app, access_log=None)
+    await runner.setup()
+    site = aiohttp_web.TCPSite(runner, config.web.bind, config.web.port)
+    try:
+        await site.start()
+    except OSError as exc:
+        LOGGER.error(
+            "Web-UI konnte %s:%s nicht binden: %s", config.web.bind, config.web.port, exc
+        )
+        await runner.cleanup()
+        return None
+
+    bus = app[BUS_KEY]
+    network.publish = bus.publish
+    recovery.publish = bus.publish
+    try:
+        await network.resume()
+    except Exception as exc:  # a broken pending file must not stop the daemon
+        LOGGER.error("Netzwerk-Pending-Zustand konnte nicht geladen werden: %s", exc)
+    try:
+        await recovery.resume()
+    except Exception as exc:
+        LOGGER.error("Rettungs-WLAN konnte nicht geladen werden: %s", exc)
+
+    async def broadcast() -> None:
+        """Push status once per second and activity deltas every 250 ms."""
+        tick = 0
+        while True:
+            await asyncio.sleep(0.25)
+            event = activity_event(activity) if activity is not None else None
+            if event is not None and bus.subscriber_count:
+                bus.publish(event)
+            tick += 1
+            if tick % 4 == 0 and bus.subscriber_count:
+                bus.publish(
+                    {"type": "status", "data": status_snapshot(client, store, activity, presence(), midi_remote, power)}
+                )
+
+    task = asyncio.create_task(broadcast(), name="ma2pi-web-status")
+    recovery_task = asyncio.create_task(
+        recovery_loop(network, recovery), name="ma2pi-recovery"
+    )
+    LOGGER.info("Web-UI erreichbar unter http://%s:%s/", config.web.bind, config.web.port)
+    return WebService(runner, task, bus, network, recovery_task)
+
+
+async def recovery_loop(network: NetworkService, recovery: RecoveryService) -> None:
+    """Enable the recovery hotspot only after a sustained wired outage."""
+    while True:
+        await asyncio.sleep(RECOVERY_MONITOR_INTERVAL)
+        try:
+            await recovery.auto_cycle(await network.wired_ok())
+        except Exception as exc:  # pragma: no cover - defensive
+            LOGGER.error("Rettungs-WLAN-Prüfung fehlgeschlagen: %s", exc)

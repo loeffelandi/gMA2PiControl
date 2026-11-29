@@ -9,7 +9,7 @@ from pathlib import Path
 import tomlkit
 from aiohttp.test_utils import TestClient, TestServer
 
-from ma2pi.__main__ import _status_snapshot
+from ma2pi.snapshots import status_snapshot
 from ma2pi.config import AppConfig, load_config
 from ma2pi.config_store import ConfigPaths
 from ma2pi.learn import LearnManager
@@ -74,7 +74,7 @@ async def test_api_read_change_apply_and_status(raw_config, tmp_path):
                 dist_dir=Path("/nonexistent"),
                 config_store=store,
                 learn_manager=learn,
-                status_provider=lambda: _status_snapshot(client, store),
+                status_provider=lambda: status_snapshot(client, store),
             )
         )
     )

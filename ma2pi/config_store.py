@@ -16,7 +16,10 @@ import tomllib
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Mapping
+from typing import TYPE_CHECKING, Any, Callable, Mapping
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from .config import AppConfig
 
 LOGGER = logging.getLogger("ma2pi.config_store")
 
@@ -478,3 +481,18 @@ def commit_prepared(
 
     _atomic_write(paths.config, prepared.text, CONFIG_MODE, owner)
     LOGGER.info("Konfiguration atomar geschrieben: %s", paths.config)
+
+
+def config_paths(config: "AppConfig") -> ConfigPaths:
+    """Pick the writable state directory and migrate legacy ``/etc`` once."""
+
+    source = Path(config.source_path) if config.source_path else None
+    if source is not None and source.parent != DEFAULT_ETC_DIR:
+        return ConfigPaths(state_dir=source.parent, config_file=source.name)
+    paths = ConfigPaths(etc_dir=source.parent if source is not None else DEFAULT_ETC_DIR)
+    if source is not None and not paths.config.exists():
+        try:
+            migrate(paths)
+        except OSError as exc:
+            LOGGER.warning("Automatische Migration nach %s fehlgeschlagen: %s", paths.state_dir, exc)
+    return paths

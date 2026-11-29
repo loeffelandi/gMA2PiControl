@@ -7,7 +7,7 @@ from pathlib import Path
 
 from aiohttp.test_utils import TestClient, TestServer
 
-from ma2pi.__main__ import _learn_loop, _process_input
+from ma2pi.pipeline import learn_loop, process_input
 from ma2pi.events import InputEvent
 from ma2pi.learn import LearnManager
 from ma2pi.mapping import MappingEngine
@@ -129,8 +129,8 @@ async def test_input_routing_suppresses_frames_and_resumes(config):
     queue: asyncio.Queue = asyncio.Queue()
     events: asyncio.Queue = bus.subscribe()
 
-    input_task = asyncio.create_task(_process_input(queue, engine, learn, bus))
-    learn_task = asyncio.create_task(_learn_loop(learn, bus))
+    input_task = asyncio.create_task(process_input(queue, engine, learn, bus))
+    learn_task = asyncio.create_task(learn_loop(learn, bus))
     try:
         learn.start("key")
         await queue.put(key("fix", 1))
@@ -166,8 +166,8 @@ async def test_learn_timeout_returns_to_normal_operation(config):
     queue: asyncio.Queue = asyncio.Queue()
     events: asyncio.Queue = bus.subscribe()
 
-    input_task = asyncio.create_task(_process_input(queue, engine, learn, bus))
-    learn_task = asyncio.create_task(_learn_loop(learn, bus))
+    input_task = asyncio.create_task(process_input(queue, engine, learn, bus))
+    learn_task = asyncio.create_task(learn_loop(learn, bus))
     try:
         learn.start("key")
         timed_out = await asyncio.wait_for(events.get(), timeout=3.0)

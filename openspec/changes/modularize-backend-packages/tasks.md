@@ -115,13 +115,13 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
 
 ## 3. Phase 3: `ma2pi/__main__.py` und Daemon
 
-- [ ] 3.1 Verschieben: `cli.py`, `daemon.py`, `pipeline.py`, `led_service.py`,
+- [x] 3.1 Verschieben: `cli.py`, `daemon.py`, `pipeline.py`, `led_service.py`,
   `snapshots.py`, `web_service.py` (`_start_web` mit benanntem `WebService`
   statt 5-Tupel, `recovery_loop`) anlegen; `run_dump_input` nach `cli.py`;
   `__main__.py` bleibt dünn (`main`). Kein dauerhafter Re-Export der
   Unterstrich-Namen. Verifikation: `python -m ma2pi --help`
   und `python -m ma2pi --dry-run` (mit Test-Config) starten wie zuvor.
-- [ ] 3.2 Tests umstellen: Importe und Patch-Ziele in `test_cli.py`,
+- [x] 3.2 Tests umstellen: Importe und Patch-Ziele in `test_cli.py`,
   `test_led_output.py`, `test_learn_api.py`, `test_activity.py`,
   `test_playback.py`, `test_api_integration.py`, `test_config_store.py` auf die
   neuen Module (Patchen am Verwendungsort; betroffene Patch-Ziele:
