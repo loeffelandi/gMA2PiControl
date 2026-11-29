@@ -9,18 +9,18 @@ Zeilen in `config/`, `config_store` unter 600).
 
 ## 0. Review-Gate (blockiert alles Weitere)
 
-- [ ] 0.1 Review durch Andreas: Entscheidungen R1–R8 aus `design.md` bestätigen
+- [x] 0.1 Review durch Andreas: Entscheidungen R1–R8 aus `design.md` bestätigen
   oder ändern (R9 ist entschieden: Option 1, ein Profil je Gerät) und je Punkt als „entschieden: …“ vermerken; den Entwurfs-Banner in
   `proposal.md` und `design.md` entfernen. Wird R1 = Option B gewählt, vorher
   `specs/` und diese Tasks anpassen (Gruppen 4 und 5 entfallen bzw. ändern sich).
   Verifikation: `openspec validate device-profile-files --strict` ist grün und
   kein Banner „Entwurf“ mehr in den Artefakten.
-- [ ] 0.2 Prototyp zur Größenmessung (Wegwerf-Skript, nicht committet): die sechs
+- [x] 0.2 Prototyp zur Größenmessung (Wegwerf-Skript, nicht committet): die sechs
   MIDICRAFT-Profile samt Layout in die Syntax aus R6 überführen und gegen die
   ausgeschriebene Fassung vergleichen. Verifikation: Tabelle „Zeilen vorher/
   nachher je Profil“ ersetzt die Schätzung in `proposal.md`; kein Profil und
   kein Layout lässt sich nicht ausdrücken (sonst R6 anpassen).
-- [ ] 0.3 Abhängigkeiten klären: `modularize-backend-packages` (archiviert
+- [x] 0.3 Abhängigkeiten klären: `modularize-backend-packages` (archiviert
   2026-11-29: `ma2pi/config/`-Paket, Golden-Tests), `fix-midicraft-led-output`
   und `add-per-device-led-protocols` (archiviert 2026-11-27) sind erledigt;
   offen bleibt nur `encoder-mode-led-ui` (Reihenfolge im Review festlegen).

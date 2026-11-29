@@ -1,9 +1,7 @@
 # Proposal
 
-> **Status: Entwurf – Review durch Andreas erforderlich, bevor `/opsx-apply`
-> gestartet wird.** Die offenen Entscheidungen stehen in `design.md`
-> (Abschnitt „Review-Entscheidungen“) und werden in Gruppe 0 von `tasks.md`
-> als Gate abgehakt. Vorher darf kein Code angefasst werden.
+> **Status: Review abgeschlossen (Andreas, 2026-11-29).** Entscheidungen R1–R9
+> stehen in `design.md` (Abschnitt „Review-Entscheidungen“).
 
 ## Why
 
@@ -59,8 +57,25 @@ Deklaration beseitigen, ohne dass Laufzeit, API oder UI davon etwas merken.
   `GET /api/config`, UI und Laufzeit sehen unverändert die ausgeschriebene Form.
   Beim Schreiben bleibt die kompakte Form erhalten.
 
-Erwartete Größe nach A+B (Schätzung, per Prototyp in Task 0.2 zu bestätigen):
-`config.toml` ≈ 600 Zeilen, je MIDICRAFT-Datei 30–60 Zeilen statt 200–300.
+Gemessen per Prototyp (Task 0.2, 2026-11-29; Wegwerf-Skript, nicht committet;
+alle sechs Profile und Layouts lassen sich in die Syntax aus R6 überführen, die
+Rückexpansion ist je Profil und Layout identisch zur ausgeschriebenen Fassung):
+
+| Profil | Profil vorher | Profil nachher | Layout vorher | Layout nachher | Gruppen | Bank-Überschreibungen |
+|---|---:|---:|---:|---:|---:|---:|
+| midicraft-enc | 252 | 35 | 58 | 28 | 6 | 1 |
+| midicraft-push | 232 | 6 | 54 | 24 | 1 | 0 |
+| midicraft-fade | 207 | 7 | 49 | 24 | 2 | 0 |
+| midicraft-turn | 232 | 7 | 58 | 28 | 2 | 0 |
+| midicraft-mix | 207 | 8 | 49 | 24 | 3 | 0 |
+| midicraft-spot | 208 | 8 | 49 | 24 | 3 | 0 |
+| **Summe** | **1338** | **71** | **317** | **152** | | |
+
+Zeilen inklusive Kommentare und Leerzeilen; „nachher“ nur für Teil B (kompakte
+Deklaration). Die sechs Modelle schrumpfen von 1655 auf rund 223 Zeilen, die
+`config.toml` damit von etwa 2680 auf rund 1250 Zeilen; mit Teil A (je
+Profil eine Datei) bleiben für die Hauptdatei rund 600 Zeilen. Je MIDICRAFT-
+Datei sind es 30–60 Zeilen statt 200–300 (Profil und Layout zusammen).
 
 - **Keine BREAKING Changes**: bestehende Konfigurationen laufen unverändert;
   die Aufteilung ist ein bewusst ausgelöster Schritt.

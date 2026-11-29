@@ -1,12 +1,11 @@
 # Design
 
-> **Status: Entwurf, Review erforderlich.** Die Entscheidungen R1–R9 unten sind
-> Vorschläge mit Begründung. Sie werden im Review bestätigt oder geändert und
-> dann in Gruppe 0 von `tasks.md` abgehakt. Erst danach beginnt die Umsetzung.
+> **Status: Review abgeschlossen (Andreas, 2026-11-29).** Die Entscheidungen
+> R1–R9 sind je Punkt als „entschieden“ vermerkt.
 
 ## Context
 
-Motivation und Messwerte: siehe `proposal.md` (Why). Für den Entwurf relevante
+Motivation und Messwerte: siehe `proposal.md` (Why). Für diesen Change relevante
 Beobachtungen am Ist-Stand:
 
 - **Profile und Layouts sind bereits je Profil adressiert.** `devices.<name>.profile`
@@ -97,7 +96,7 @@ auch wenn mehrere Geräte dasselbe Modell sind; Spec und Tasks setzen das voraus
 Folge-Change, falls gleichartige Geräte mit abweichender Belegung der Normalfall
 werden; R1 und der Umfang dieses Changes bleiben davon unberührt.
 
-### R1: Wo liegt der Schreibzustand? (Empfehlung: Option A)
+### R1: Wo liegt der Schreibzustand? — **entschieden: Option A** (Andreas, 2026-11-29)
 
 Bank-Belegungen sind **Nutzerdaten** (am MIDICRAFT frei einstellbar, per Learn
 gespeichert), Control-Inventar und Layout sind **Hardware-Beschreibung**.
@@ -119,7 +118,7 @@ Das Spec (`device-profile-files`) setzt Option A voraus. Fällt die Wahl auf B,
 entfallen die Requirements „Änderungen landen in der Datei des Profils“ sowie
 alle `runtime-config`-Deltas, und es kommt eine Überlagerungs-Requirement dazu.
 
-### R2: Datei je *Profil* (= Gerätemodell), nicht je Geräteinstanz
+### R2: Datei je *Profil* (= Gerätemodell), nicht je Geräteinstanz — **entschieden: wie vorgeschlagen** (Andreas, 2026-11-29)
 
 Dateiname = Profilname (`profiles.d/midicraft-enc.toml`), weil `layouts` und
 `devices.<name>.profile` bereits so adressiert sind. `[devices.*]` bleibt in
@@ -159,7 +158,7 @@ columns = 5
 cells = [{ control = "mc_encoder_{n}", label = "E{n}", color = "blue", count = 5 }]
 ```
 
-### R3: Mehrdatei-Schreiben (Empfehlung: geordnete Renames + Satz-Backup)
+### R3: Mehrdatei-Schreiben — **entschieden: geordnete Renames + Satz-Backup** (Andreas, 2026-11-29)
 
 Ein Apply kann Profildatei(en) und Hauptdatei betreffen; Restore betrifft immer
 mehrere.
@@ -177,7 +176,7 @@ mehrere.
   Echte Atomizität, aber `config.toml`-Pfad, `--config`, `install.sh` und alle
   Dokumente müssten auf das Symlink-Modell umgestellt werden.
 
-### R4: Aktivierung explizit über `profiles_dir`
+### R4: Aktivierung explizit über `profiles_dir` — **entschieden: wie vorgeschlagen** (Andreas, 2026-11-29)
 
 Kein Auto-Discovery von `profiles.d/` neben der Datei. Gründe: die Konfiguration
 ist strikt und kennt keine Magie; `--config` mit abweichendem Dateinamen
@@ -187,7 +186,7 @@ stillschweigend geladen. Sicherheitsregeln: nur relativer Pfad, keine
 Symlinks aus dem Verzeichnis heraus werden abgelehnt; `_clean_patch` verwirft
 `profiles_dir` aus API-Patches wie `password_file`.
 
-### R5: Backup als Verzeichnis-Satz
+### R5: Backup als Verzeichnis-Satz — **entschieden: wie vorgeschlagen** (Andreas, 2026-11-29)
 
 Neues Backup bei vorhandenem `profiles_dir`: Verzeichnis
 `backups/config-<stamp>/` mit `config.toml` und `profiles.d/*.toml`;
@@ -205,9 +204,9 @@ Profildateien ignoriert, aber nicht gelöscht werden. Rotation zählt Backups
 *Alternativen:* Tar-Archiv (opak, nicht mit Standardwerkzeugen lesbar),
 abgeflachtes Einzel-TOML (verliert die Aufteilung beim Restore).
 
-### R6: Syntax der kompakten Deklaration (Teil B)
+### R6: Syntax der kompakten Deklaration (Teil B) — **entschieden: wie vorgeschlagen** (Andreas, 2026-11-29)
 
-Entwurf (Beispiel siehe R2):
+Festgelegte Syntax (Beispiel siehe R2):
 
 - `bank_count = N` (1–16) im Profil; ausdrückliche `[[banks]]` überschreiben
   je `number`; `number > bank_count` ist ein Fehler.
@@ -228,7 +227,7 @@ Entwurf (Beispiel siehe R2):
 (teilt auch `led_feedback`), aber ein neues Konzept mit eigener Fehlerklasse und
 Zyklenprüfung; für sechs Profile mit je einer Gruppenliste unverhältnismäßig.
 
-### R7: Schreibnormalisierung nur für `banks`
+### R7: Schreibnormalisierung nur für `banks` — **entschieden: wie vorgeschlagen** (Andreas, 2026-11-29)
 
 Der Bank-Patch der UI enthält alle Bänke und würde `bank_count` aufblähen.
 Vorschlag: Nach dem Zusammenführen wird `banks` im betroffenen Profil
@@ -239,7 +238,7 @@ und Layout werden nie geschrieben (UI-Realität, siehe Context).
 *Alternative:* Bank-Patch pro Nummer mergen (API-Änderung am Listen-Merge) –
 verworfen, weil RFC 7386 dann nicht mehr gilt und alle Aufrufer betroffen wären.
 
-### R8: Reihenfolge der Umsetzung (Empfehlung: Teil B vor Teil A)
+### R8: Reihenfolge der Umsetzung — **entschieden: beide Teile, Teil B vor Teil A** (Andreas, 2026-11-29)
 
 Teil B (Templates) liefert fast den gesamten Größengewinn (2000 → ~250 Zeilen
 für Profile und Layouts) und braucht **keine** Änderung an `ConfigStore`-
@@ -372,4 +371,9 @@ das Unterverzeichnis dort liegt (Task 3.4).
   mit Profildateien über das Schreibrouting aus D3. Vorschlag: zuerst
   `encoder-mode-led-ui` (Spec ist fertig, kein Review-Gate), danach dieser
   Change; er muss dann nur die `led_feedback`-Katalogeinträge auf Dateisatz-
-  Konfigurationen testen. Im Review (Task 0.1) bestätigen.
+  Konfigurationen testen. **Entschieden (Andreas, 2026-11-29):** die Umsetzung
+  beginnt schon jetzt, parallel zum offenen Hardware-Test 7.3 von
+  `encoder-mode-led-ui` (dessen Code ist committet und deployt; Teil B berührt
+  den Katalog nicht). Archiviert wird `encoder-mode-led-ui` zuerst; dieser
+  Change testet danach nur die `led_feedback`-Katalogeinträge auf
+  Dateisatz-Konfigurationen.
