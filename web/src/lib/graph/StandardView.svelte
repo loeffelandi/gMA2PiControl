@@ -7,6 +7,7 @@
 
   import { ApiError, type ApiClient, type GraphStandard } from '../api';
   import type { ConfigStore } from '../configStore.svelte';
+  import { notify } from '../notify.svelte';
   import { SettingsForm } from '../settings/form.svelte';
   import type { ControlOption } from '../settings/types';
   import { useOpenDevices } from '../settings/devicesLink';
@@ -39,7 +40,6 @@
   let loadError = $state<string | null>(null);
   let asking = $state(false);
   let busy = $state(false);
-  let failure = $state<string | null>(null);
   let mode = $state<'canvas' | 'list'>('canvas');
 
   // The daemon only sketches positions; the view lays the graph out so nothing overlaps.
@@ -99,12 +99,14 @@
   async function load(): Promise<void> {
     const mine = ++requests;
     loadError = null;
+    notify.clearKey('standard-load');
     try {
       const next = await api.graphStandard();
       if (mine === requests) standard = next;
     } catch (cause) {
       if (mine === requests) {
         loadError = cause instanceof ApiError ? cause.detail || cause.message : 'Laden fehlgeschlagen';
+        notify.error({ key: 'standard-load', title: 'Standard-Szenarien', text: loadError });
       }
     }
   }
@@ -151,14 +153,13 @@
 
   async function takeOver(): Promise<void> {
     busy = true;
-    failure = null;
     const id = uniqueId([...store.wiring.ids, 'standard'], 'standard-kopie');
     try {
       await store.save(takeoverPatch(id));
       asking = false;
       onTaken(id);
     } catch {
-      failure = store.error;
+      // `ConfigStore` already raised a toast.
     } finally {
       busy = false;
     }
@@ -202,7 +203,7 @@
   {#if form}
     <StandardSettings {form} paths={on ? own : []} devices={store.devices} />
   {:else if store.schemaError}
-    <p class="error" role="alert">{store.schemaError}</p>
+    <p class="muted">Feldkatalog nicht verfügbar.</p>
   {/if}
 {/snippet}
 
@@ -265,12 +266,11 @@
         </button>
         <button type="button" disabled={busy} onclick={() => (asking = false)}>Abbrechen</button>
       </div>
-      {#if failure}<p class="error" role="alert">{failure}</p>{/if}
     </div>
   {/if}
 
   {#if loadError}
-    <p class="error" role="alert">{loadError}</p>
+    <p class="muted">Standard-Szenarien nicht geladen.</p>
   {:else if !standard || !store.graphCatalog}
     <p class="muted">Lade Standard-Szenarien …</p>
   {:else}
@@ -371,10 +371,6 @@
   .buttons {
     display: flex;
     gap: 0.5rem;
-  }
-
-  .error {
-    color: var(--danger);
   }
 
   .hint,

@@ -45,9 +45,7 @@ describe('Ma2Page', () => {
     await fireEvent.click(screen.getByText('Testen'));
 
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toContain(
-        'Verbindung erfolgreich',
-      );
+      expect(screen.getByText(/Verbindung erfolgreich/)).toBeTruthy();
     });
     expect(api.testConnection).toHaveBeenCalledWith(
       expect.objectContaining({ password: 's3cret', host: '10.0.0.5' }),
@@ -57,9 +55,7 @@ describe('Ma2Page', () => {
     await fireEvent.click(screen.getByText('Speichern'));
 
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toContain(
-        'Zugangsdaten gespeichert',
-      );
+      expect(screen.getByText(/Zugangsdaten gespeichert/)).toBeTruthy();
     });
     expect(api.updateConfig).toHaveBeenCalledWith({
       ma2: expect.objectContaining({ password: 's3cret' }),

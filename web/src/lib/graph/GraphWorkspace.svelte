@@ -21,6 +21,7 @@
 
   import type { ApiClient } from '../api';
   import type { ConfigStore } from '../configStore.svelte';
+  import { notify } from '../notify.svelte';
   import type { StatusStore } from '../status';
   import type { ControlOption } from '../settings/types';
   import type { DeviceContext } from './devices';
@@ -101,6 +102,19 @@
     }
   });
 
+  $effect(() => {
+    const err = live.error;
+    const id = graphId;
+    if (isNew) return;
+    untrack(() => {
+      if (err) {
+        notify.error({ key: `live:${id}`, title: 'Live-Werte nicht verfügbar', text: err });
+      } else {
+        notify.clearKey(`live:${id}`);
+      }
+    });
+  });
+
   // A link from the devices tab names the node to show.
   let shownNode: string | null = null;
   $effect(() => {
@@ -128,6 +142,7 @@
       await store.saveWiring([graphId]);
       saved = true;
       editor.notice = null;
+      notify.success({ title: 'Gespeichert', text: `Graph „${model?.title || graphId}“ gespeichert.` });
     } catch {
       // `store.error` and the field error mark where it went wrong.
     } finally {
@@ -327,10 +342,6 @@
     </p>
   {/if}
 
-  {#if store.error && !store.conflict}
-    <p class="banner" role="alert" data-testid="wiring-error">{store.error}</p>
-  {/if}
-
   {#if editor.pendingReplace}
     {@const pending = editor.pendingReplace}
     <div class="replace" role="alertdialog" aria-label="Leitung ersetzen" data-testid="replace-prompt">
@@ -349,10 +360,8 @@
 
   {#if !isNew}
     <p class="live" role="status" data-testid="live-state">
-      {#if live.error}
-        Live-Werte nicht verfügbar: {live.error}
-      {:else if live.stale}
-        Live-Werte veraltet – keine Verbindung zum Dienst.
+      {#if live.error || live.stale}
+        Live-Werte veraltet
       {:else}
         Live-Werte aktiv{dirty ? ' (für den gespeicherten Stand)' : ''}.
       {/if}
@@ -361,7 +370,7 @@
 
   {#if !store.graphCatalog}
     <p class="muted">
-      {store.graphCatalogError ?? 'Lade Knotenkatalog …'}
+      {store.graphCatalogError ? 'Knotenkatalog nicht verfügbar.' : 'Lade Knotenkatalog …'}
     </p>
   {:else}
     <div

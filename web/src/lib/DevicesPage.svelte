@@ -296,9 +296,6 @@
 <section class="page devices-page">
   <h1>Geräte</h1>
 
-  {#if cfg.error && !formVisible && !cfg.conflict}
-    <p class="banner" role="alert">{cfg.error}</p>
-  {/if}
   {#if !formVisible}
     <ConflictNotice store={cfg} />
   {/if}

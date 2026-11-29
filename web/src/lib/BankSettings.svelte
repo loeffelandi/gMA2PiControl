@@ -1,5 +1,6 @@
 <script lang="ts">
   import { SaveError, type ConfigStore } from './configStore.svelte';
+  import { notify } from './notify.svelte';
 
   interface Props {
     store: ConfigStore;
@@ -21,7 +22,6 @@
 
   let draft = $state.raw<Draft>({ device: null, bank: null });
   let saving = $state(false);
-  let message = $state<string | null>(null);
 
   const device = $derived(store.device);
   const bank = $derived(store.bank);
@@ -84,7 +84,6 @@
   async function save(): Promise<void> {
     if (!device || saving) return;
     saving = true;
-    message = null;
     try {
       await store.saveBankSettings({
         bank,
@@ -99,7 +98,10 @@
     } catch (cause) {
       // The store already holds the message; keep the draft for correction.
       if (!(cause instanceof SaveError)) {
-        message = cause instanceof Error ? cause.message : 'Speichern fehlgeschlagen';
+        notify.error({
+          title: 'Speichern fehlgeschlagen',
+          text: cause instanceof Error ? cause.message : 'Speichern fehlgeschlagen',
+        });
       }
     } finally {
       saving = false;
@@ -187,9 +189,6 @@
       {/if}
       <button type="button" disabled={saving} onclick={save}>Einstellungen speichern</button>
     </div>
-    {#if message}
-      <p class="error" role="alert">{message}</p>
-    {/if}
   {/if}
 {/if}
 
@@ -227,12 +226,6 @@
 
   .readonly {
     align-items: start;
-  }
-
-  .error {
-    margin: 0.4rem 0 0;
-    font-size: 0.75rem;
-    color: var(--danger);
   }
 
   input {

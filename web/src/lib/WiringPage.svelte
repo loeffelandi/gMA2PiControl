@@ -87,9 +87,6 @@
   {#if !configStore.loaded && configStore.loading}
     <p class="muted">Lade Konfiguration …</p>
   {:else}
-    {#if configStore.error && !configStore.conflict && selected === null}
-      <p class="banner" role="alert">{configStore.error}</p>
-    {/if}
     <ConflictNotice store={configStore} />
 
     {#if selected !== null}

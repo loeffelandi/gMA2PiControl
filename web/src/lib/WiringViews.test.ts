@@ -139,7 +139,8 @@ describe('live view', () => {
     render(WiringPage, {
       props: { api: daemon.api, configStore, status: status.status, selected: 'w', onSelect: () => undefined },
     });
-    await waitFor(() => expect(screen.getByTestId('live-state').textContent).toContain('nicht verfügbar: offline'));
+    await waitFor(() => expect(screen.getByTestId('live-state').textContent).toContain('veraltet'));
+    await waitFor(() => expect(screen.getByText('offline')).toBeTruthy());
   });
 });
 

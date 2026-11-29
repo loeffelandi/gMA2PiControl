@@ -109,7 +109,8 @@ describe('graph list', () => {
       connected: true, authenticated: true, session: 1, queue_depth: 0, rate: 0, screen_mode: false,
       frames_sent: 0, last_frame_types: [], graphs: { layers: { active: false, fault: 'Executor 101 fehlt' } },
     });
-    await waitFor(() => expect(screen.getByTestId('fault-layers').textContent).toContain('Executor 101 fehlt'));
+    await waitFor(() => expect(screen.getByTestId('fault-layers').getAttribute('title')).toBe('Executor 101 fehlt'));
+    await waitFor(() => expect(screen.getByText('Executor 101 fehlt')).toBeTruthy());
   });
 
   it('duplicates a graph as a new draft', async () => {

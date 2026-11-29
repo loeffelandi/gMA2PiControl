@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Copy from '@lucide/svelte/icons/copy';
   import Lock from '@lucide/svelte/icons/lock';
   import Plus from '@lucide/svelte/icons/plus';
@@ -7,6 +8,7 @@
   import Workflow from '@lucide/svelte/icons/workflow';
 
   import type { ConfigStore } from '../configStore.svelte';
+  import { notify } from '../notify.svelte';
   import { duplicateGraph } from './model';
 
   /** Selected entry: a graph id, or `standard` for the built-in scenarios. */
@@ -23,7 +25,6 @@
   let title = $state('');
   let confirming = $state<string | null>(null);
   let busy = $state<string | null>(null);
-  let failure = $state<string | null>(null);
 
   const ids = $derived(store.wiring.ids);
   const standardOn = $derived(
@@ -35,6 +36,19 @@
     return store.wiring.model(id)?.title || id;
   }
 
+  $effect(() => {
+    const faults = ids.map((id) => ({ id, fault: runtime[id]?.fault ?? null, title: titleOf(id) }));
+    untrack(() => {
+      for (const { id, fault, title } of faults) {
+        if (fault) {
+          notify.error({ key: `fault:${id}`, title: `Störung: ${title}`, text: fault });
+        } else {
+          notify.clearKey(`fault:${id}`);
+        }
+      }
+    });
+  });
+
   function enabled(id: string): boolean {
     return store.wiring.storedModel(id)?.enabled ?? true;
   }
@@ -42,11 +56,10 @@
   /** On and off take effect at once: they write only that one field, never the open draft. */
   async function setEnabled(id: string, next: boolean): Promise<void> {
     busy = id;
-    failure = null;
     try {
       await store.save({ graphs: { [id]: { enabled: next } } });
     } catch {
-      failure = store.error;
+      // `ConfigStore` already raised a toast.
     } finally {
       busy = null;
     }
@@ -54,14 +67,13 @@
 
   async function remove(id: string): Promise<void> {
     busy = id;
-    failure = null;
     try {
       if (!store.wiring.isNew(id)) await store.save({ graphs: { [id]: null } });
       store.wiring.discard([id]);
       confirming = null;
       if (selected === id) onSelect(null);
     } catch {
-      failure = store.error;
+      // `ConfigStore` already raised a toast.
     } finally {
       busy = null;
     }
@@ -156,7 +168,7 @@
         </div>
         {#if fault}
           <p class="fault" role="status" data-testid={`fault-${id}`} title={fault}>
-            <TriangleAlert size={14} aria-hidden="true" />Störung: {fault}
+            <TriangleAlert size={14} aria-hidden="true" />Störung
           </p>
         {/if}
         {#if confirming === id}
@@ -173,8 +185,6 @@
       <li class="empty muted">Noch kein eigener Graph.</li>
     {/each}
   </ul>
-
-  {#if failure}<p class="error" role="alert">{failure}</p>{/if}
 
   <form
     class="create"
@@ -364,11 +374,6 @@
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-  }
-
-  .error {
-    color: var(--danger);
-    margin: 0;
   }
 
   .visually-hidden {
