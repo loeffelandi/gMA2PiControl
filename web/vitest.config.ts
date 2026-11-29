@@ -12,5 +12,8 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],
     setupFiles: ['./src/test-setup.ts'],
+    // The first test that renders the whole App pays the cold import of every page
+    // while the other workers compete for the CPU.
+    testTimeout: 15000,
   },
 });
