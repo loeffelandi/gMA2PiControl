@@ -136,6 +136,31 @@ schreibbar. Antworten der Mapping- und Verdrahtungswerkzeuge nennen die Kennung
 des aktiven Szenarios. Voraussetzung: `add-mcp-server` ist archiviert, denn die
 Werkzeugliste dort ist auf sechzehn festgelegt.
 
+## API-Vertrag
+
+Alle schreibenden Aufrufe brauchen wie bisher `X-Ma2pi-Request: 1` (und PIN,
+falls gesetzt). Alle Fehler: `{"error": "<code>", "detail": "<Text>"}`, bei
+Feldfehlern `422 validation_error` mit `field`.
+
+- `GET /api/scenarios` → `200 {"managed": bool, "active": "standard", "generation": n,
+  "scenarios": [{"id": "standard", "title": "Standard"}]}`. `managed` ist `false`,
+  solange kein `scenarios_dir` gesetzt ist; dann steht genau ein implizites Szenario
+  `standard` in der Liste.
+- Wechseln: `PUT /api/config` mit `{"scenario": {"active": "<id>"}}` (optional
+  `If-Match`). Unbekannte Kennung: `422` mit `field: "scenario.active"`.
+- `POST /api/scenarios` mit `{"id": "<kennung>", "title": "<Text>", "copy_from": "<id>"}`
+  legt eine Kopie an (`copy_from` fehlt: Kopie des aktiven). `201` mit dem
+  `GET`-Körper. Kennung doppelt oder ungültig: `422`/`409 scenario_exists`.
+- `PATCH /api/scenarios/<id>` mit `{"title": "<Text>"}` → `200` (`GET`-Körper).
+- `DELETE /api/scenarios/<id>` → `200` (`GET`-Körper). Aktives oder letztes
+  Szenario: `409 scenario_active` beziehungsweise `409 scenario_last`.
+- `POST /api/scenarios/standard/restore` → `200` (`GET`-Körper), danach `config`-Ereignis.
+- `POST /api/scenarios/convert` → `200` (`GET`-Körper mit `managed: true`). Ist die
+  Konfiguration schon umgewandelt: `409 scenarios_managed`.
+- Jede erfolgreiche Änderung erhöht die Generation und sendet das `config`-Ereignis.
+- `GET /api/config` enthält zusätzlich `scenario: {"active": "<id>"}` und
+  `scenarios_dir` (nur lesbar).
+
 ## Risks / Trade-offs
 
 - **Beobachtbare Verzögerung beim Wechsel:** Der MIDI-Remote-Abgleich schreibt per
