@@ -26,6 +26,7 @@ from .paths import (
     _atomic_write,
     ensure_layout,
     profiles_dir_in,
+    scenarios_dir_in,
 )
 
 LOGGER = logging.getLogger("ma2pi.config_store")
@@ -66,19 +67,24 @@ def _backup(
     return target
 
 
+def _write_extra(target: Path, relative: str | None, files: dict[str, str], owner: str | None) -> None:
+    if relative is None:
+        return
+    directory = target / relative
+    directory.mkdir(parents=True, exist_ok=True)
+    _apply(directory, DIR_MODE, owner)
+    for name, text in files.items():
+        _atomic_write(directory / name, text, CONFIG_MODE, owner)
+
+
 def write_set(snapshot: FileSet, target: Path, owner: str | None) -> None:
-    """Write ``snapshot`` as a set directory (``config.toml`` + profile files)."""
+    """Write ``snapshot`` as a set directory (main file plus extra directories)."""
 
     target.mkdir(parents=True)
     _apply(target, DIR_MODE, owner)
     _atomic_write(target / SET_MAIN, snapshot.main, CONFIG_MODE, owner)
-    if snapshot.profiles_dir is None:
-        return
-    directory = target / snapshot.profiles_dir
-    directory.mkdir(parents=True, exist_ok=True)
-    _apply(directory, DIR_MODE, owner)
-    for name, text in snapshot.files.items():
-        _atomic_write(directory / name, text, CONFIG_MODE, owner)
+    _write_extra(target, snapshot.profiles_dir, snapshot.files, owner)
+    _write_extra(target, snapshot.scenarios_dir, snapshot.scenario_files, owner)
 
 
 def _unique_set_dir(backup_dir: Path, now: datetime | None) -> Path:
@@ -101,7 +107,7 @@ def backup_snapshot(
     """Back up ``snapshot`` (the state on disk) as a file or a set."""
 
     paths.backups.mkdir(parents=True, exist_ok=True)
-    if snapshot.profiles_dir is None:
+    if not snapshot.is_set:
         target = _backup(paths.config, paths.backups, mode=CONFIG_MODE, owner=owner, now=now)
         if target is None:  # pragma: no cover - checked by the caller
             raise ConfigWriteError(f"Konfiguration {paths.config} fehlt")
@@ -117,7 +123,7 @@ def write_last_good(paths: ConfigPaths, snapshot: FileSet, *, owner: str | None)
     backups = paths.backups
     stale_file = backups / LAST_GOOD
     stale_set = backups / LAST_GOOD_SET
-    if snapshot.profiles_dir is None:
+    if not snapshot.is_set:
         _atomic_write(stale_file, snapshot.main, CONFIG_MODE, owner)
         shutil.rmtree(stale_set, ignore_errors=True)
         return
@@ -251,6 +257,15 @@ def load_backup(paths: ConfigPaths, backup_id: str) -> tuple[FileSet, str]:
     if not main_path.is_file():
         raise BackupError(f"Backup {name!r} enthält keine {SET_MAIN}")
     main = main_path.read_text(encoding="utf-8")
-    relative = profiles_dir_in(main)
-    files = read_files(path / relative) if relative is not None else {}
-    return FileSet(main, relative, files), "set"
+    profiles = profiles_dir_in(main)
+    scenarios = scenarios_dir_in(main)
+    return (
+        FileSet(
+            main,
+            profiles,
+            read_files(path / profiles) if profiles is not None else {},
+            scenarios,
+            read_files(path / scenarios) if scenarios is not None else {},
+        ),
+        "set",
+    )

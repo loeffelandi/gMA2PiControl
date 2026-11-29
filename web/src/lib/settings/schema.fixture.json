@@ -779,6 +779,15 @@
       "default": false,
       "label": "Freie MA-Befehle",
       "help": "Damit darf eine KI selbst geschriebene grandMA2-Befehlszeilen auf Tasten und in Verdrahtungs-Graphen legen. Wirkt nur, wenn „KI darf speichern“ eingeschaltet ist."
+    },
+    {
+      "path": "scenario.active",
+      "group": "scenario",
+      "scope": "global",
+      "type": "text",
+      "default": "standard",
+      "label": "Aktives Szenario",
+      "help": "Kennung des Szenarios, das gerade Belegung und Verdrahtung bestimmt."
     }
   ]
 }

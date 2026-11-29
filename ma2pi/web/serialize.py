@@ -415,6 +415,9 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
         "graphs": {
             gid: serialize_graph(graph) for gid, graph in config.graphs.items()
         },
+        "scenario": {"active": config.scenario.active},
+        "scenarios_dir": config.scenarios_dir,
+        "scenarios": [{"id": item.id, "title": item.title} for item in config.scenarios],
     }
 
 

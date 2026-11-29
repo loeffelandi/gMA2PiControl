@@ -57,8 +57,10 @@ SCREEN_ENCODER_MAX = 10
 ACCELERATION_MULTIPLIER_MIN = 1.0
 VALUE_SLOW_RATE_MIN = 1
 
-# ``[graphs.*]`` (signal graph)
+# ``[graphs.*]`` (signal graph) and scenario file names
 GRAPH_ID_MAX_LENGTH = 48
+#: Scenario ids follow the same character rules and length as graph ids.
+SCENARIO_ID_MAX_LENGTH = GRAPH_ID_MAX_LENGTH
 #: Id of the implicit graph that holds the standard scenarios; no user graph may use it.
 GRAPH_STANDARD_ID = "standard"
 CLOCK_INTERVAL_MS_MIN = 50

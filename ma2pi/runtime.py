@@ -179,8 +179,10 @@ class ConfigStore:
         self, patch: Mapping[str, Any], password: str | None
     ) -> dict[str, Any]:
         cleaned = copy.deepcopy(dict(patch))
-        # Where profile files live is deployment, not something the API may change.
+        # Where profile/scenario files live is deployment, not something the API may change.
         cleaned.pop("profiles_dir", None)
+        cleaned.pop("scenarios_dir", None)
+        cleaned.pop("scenarios", None)
         ma2 = cleaned.get("ma2")
         if ma2 is not None and not isinstance(ma2, dict):
             raise ValueError("ma2 muss eine Tabelle sein")
@@ -337,6 +339,21 @@ class ConfigStore:
                 validate=self._validate,
             )
             return await self._activate(prepared, test=True, password=password)
+
+        return await self._run(run)
+
+    async def apply_prepared(
+        self,
+        prepared: PreparedConfig,
+        *,
+        expected_generation: int | None = None,
+    ) -> AppConfig:
+        """Persist and activate an already validated ``PreparedConfig``."""
+
+        async def run() -> AppConfig:
+            if expected_generation is not None and expected_generation != self._generation:
+                raise StaleConfig(expected_generation, self._generation)
+            return await self._activate(prepared, test=True)
 
         return await self._run(run)
 
