@@ -2,16 +2,16 @@
 
 ## 1. Modell und Laden
 
-- [ ] 1.1 Schlüssel `scenarios_dir` und `[scenario] active` in Konfiguration, Katalog und API (`scenarios_dir` nicht per API änderbar); Pfadregeln wie bei `profiles_dir`. Test: Pfad absolut oder mit `..` abgelehnt; Patch auf `scenarios_dir` verworfen; Konfiguration ohne beide Schlüssel unverändert gültig.
-- [ ] 1.2 Szenariodateien lesen (`ma2pi/config/scenarios/`): Kennung aus Dateiname, `[scenario]` mit Titel, erlaubte Abschnitte `mapping`, `graph`, `graphs`, `led`, Fehler mit Dateiname und Abschnitt. Test: gültige Datei, fremder Abschnitt, ungültige Kennung, leeres Verzeichnis, Titel fehlt.
-- [ ] 1.3 Auflösung des aktiven Szenarios: wirksame `mapping`, `graphs`, `graph`, `led` aus der aktiven Datei; Szenarioabschnitte in der Hauptdatei bei gesetztem `scenarios_dir` abgelehnt; unbekanntes `active` abgelehnt; ohne `scenarios_dir` implizites Szenario `standard` aus der Hauptdatei. Test: zwei Szenarien, nur das aktive wirkt; Hauptdatei mit `[mapping]` abgelehnt; Altkonfiguration liefert dieselbe wirksame Konfiguration wie vorher (Golden).
-- [ ] 1.4 `AppConfig` trägt Szenarienliste und aktive Kennung; `redacted_config` und kanonische TOML-Form zeigen sie. Test: GET liefert Liste und aktives Szenario, Golden-Konfigurationstests angepasst.
+- [x] 1.1 Schlüssel `scenarios_dir` und `[scenario] active` in Konfiguration, Katalog und API (`scenarios_dir` nicht per API änderbar); Pfadregeln wie bei `profiles_dir`. Test: Pfad absolut oder mit `..` abgelehnt; Patch auf `scenarios_dir` verworfen; Konfiguration ohne beide Schlüssel unverändert gültig.
+- [x] 1.2 Szenariodateien lesen (`ma2pi/config/scenarios/`): Kennung aus Dateiname, `[scenario]` mit Titel, erlaubte Abschnitte `mapping`, `graph`, `graphs`, `led`, Fehler mit Dateiname und Abschnitt. Test: gültige Datei, fremder Abschnitt, ungültige Kennung, leeres Verzeichnis, Titel fehlt.
+- [x] 1.3 Auflösung des aktiven Szenarios: wirksame `mapping`, `graphs`, `graph`, `led` aus der aktiven Datei; Szenarioabschnitte in der Hauptdatei bei gesetztem `scenarios_dir` abgelehnt; unbekanntes `active` abgelehnt; ohne `scenarios_dir` implizites Szenario `standard` aus der Hauptdatei. Test: zwei Szenarien, nur das aktive wirkt; Hauptdatei mit `[mapping]` abgelehnt; Altkonfiguration liefert dieselbe wirksame Konfiguration wie vorher (Golden).
+- [x] 1.4 `AppConfig` trägt Szenarienliste und aktive Kennung; `redacted_config` und kanonische TOML-Form zeigen sie. Test: GET liefert Liste und aktives Szenario, Golden-Konfigurationstests angepasst.
 
 ## 2. Schreiben, Backup, Umwandlung
 
-- [ ] 2.1 Patch-Routing: Szenarioabschnitte in die Datei des aktiven Szenarios, Rest wie bisher; atomar über mehrere Dateien in der bestehenden Schreibreihenfolge. Test: Mapping-Patch ändert nur die aktive Datei; gemischter Patch; Fehler in jedem Schritt lässt alle Dateien unverändert.
-- [ ] 2.2 Backup und Wiederherstellung schließen das Szenarienverzeichnis und die aktive Auswahl ein. Test: Backup mit zwei Szenarien, danach eines gelöscht und eines verändert, Wiederherstellung stellt beide und die Auswahl her.
-- [ ] 2.3 Umwandlung einer Konfiguration ohne `scenarios_dir` (Endpunkt), mit Backup, alles oder nichts, Probe auf gleiche wirksame Konfiguration. Test: Eingabefolge vor und nach der Umwandlung gleiche Wirkungen; Fehler beim Schreiben der zweiten Datei lässt Altzustand; zweiter Aufruf liefert klare Ablehnung.
+- [x] 2.1 Patch-Routing: Szenarioabschnitte in die Datei des aktiven Szenarios, Rest wie bisher; atomar über mehrere Dateien in der bestehenden Schreibreihenfolge. Test: Mapping-Patch ändert nur die aktive Datei; gemischter Patch; Fehler in jedem Schritt lässt alle Dateien unverändert.
+- [x] 2.2 Backup und Wiederherstellung schließen das Szenarienverzeichnis und die aktive Auswahl ein. Test: Backup mit zwei Szenarien, danach eines gelöscht und eines verändert, Wiederherstellung stellt beide und die Auswahl her.
+- [x] 2.3 Umwandlung einer Konfiguration ohne `scenarios_dir` (Endpunkt), mit Backup, alles oder nichts, Probe auf gleiche wirksame Konfiguration. Test: Eingabefolge vor und nach der Umwandlung gleiche Wirkungen; Fehler beim Schreiben der zweiten Datei lässt Altzustand; zweiter Aufruf liefert klare Ablehnung.
 
 ## 3. Verwalten und Aktivieren
 
@@ -22,8 +22,8 @@
 
 ## 4. Mitgelieferte Dateien
 
-- [ ] 4.1 `scenarios.d/standard.toml` aus den Belegungsabschnitten der mitgelieferten `config.toml` erzeugen, `config.toml` auf `scenarios_dir` und `[scenario] active` umstellen, Paketkopie `ma2pi/defaults/standard.toml` (in `pyproject.toml` eingebunden). Test: Golden: frische Konfiguration verhält sich wie vor der Änderung (bestehende Mapping-, Graph- und Feedback-Tests bleiben ohne Änderung grün); Paketkopie gleich der ausgelieferten Datei.
-- [ ] 4.2 `deploy/install.sh` legt das Szenarienverzeichnis an und überschreibt vorhandene Szenariodateien nie (wie Profildateien), Hinweis bei Abweichung. Test: Skript-Prüfung (Shell-Test) mit vorhandener und fehlender Datei.
+- [x] 4.1 `scenarios.d/standard.toml` aus den Belegungsabschnitten der mitgelieferten `config.toml` erzeugen, `config.toml` auf `scenarios_dir` und `[scenario] active` umstellen, Paketkopie `ma2pi/defaults/standard.toml` (in `pyproject.toml` eingebunden). Test: Golden: frische Konfiguration verhält sich wie vor der Änderung (bestehende Mapping-, Graph- und Feedback-Tests bleiben ohne Änderung grün); Paketkopie gleich der ausgelieferten Datei.
+- [x] 4.2 `deploy/install.sh` legt das Szenarienverzeichnis an und überschreibt vorhandene Szenariodateien nie (wie Profildateien), Hinweis bei Abweichung. Test: Skript-Prüfung (Shell-Test) mit vorhandener und fehlender Datei.
 
 ## 5. Oberfläche
 

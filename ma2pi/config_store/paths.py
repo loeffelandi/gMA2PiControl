@@ -10,6 +10,7 @@ from pathlib import Path
 
 from ..config.errors import ConfigError
 from ..config.profiles.files import check_profiles_dir
+from ..config.scenarios.files import check_scenarios_dir
 
 LOGGER = logging.getLogger("ma2pi.config_store")
 
@@ -113,6 +114,33 @@ def profiles_dir_of(paths: ConfigPaths) -> tuple[str, Path] | None:
     return relative, paths.config.parent / relative
 
 
+def scenarios_dir_in(main_text: str) -> str | None:
+    """``scenarios_dir`` written in ``main_text`` (``None`` if absent or unreadable)."""
+
+    try:
+        raw = tomllib.loads(main_text)
+    except tomllib.TOMLDecodeError:
+        return None
+    if "scenarios_dir" not in raw:
+        return None
+    try:
+        return check_scenarios_dir(raw["scenarios_dir"])
+    except ConfigError:
+        return None
+
+
+def scenarios_dir_of(paths: ConfigPaths) -> tuple[str, Path] | None:
+    """``scenarios_dir`` of the active config as (written value, absolute path)."""
+
+    try:
+        relative = scenarios_dir_in(paths.config.read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    if relative is None:
+        return None
+    return relative, paths.config.parent / relative
+
+
 def ensure_layout(paths: ConfigPaths, *, owner: str | None = "ma2pi") -> None:
     """Create the state, backup and profile directories and fix existing file modes."""
 
@@ -122,9 +150,10 @@ def ensure_layout(paths: ConfigPaths, *, owner: str | None = "ma2pi") -> None:
     for file, mode in ((paths.config, CONFIG_MODE), (paths.password, PASSWORD_MODE)):
         if file.is_file():
             _apply(file, mode, owner)
-    profiles = profiles_dir_of(paths)
-    if profiles is not None:
-        directory = profiles[1]
+    for extra in (profiles_dir_of(paths), scenarios_dir_of(paths)):
+        if extra is None:
+            continue
+        directory = extra[1]
         directory.mkdir(parents=True, exist_ok=True)
         _apply(directory, DIR_MODE, owner)
         for entry in directory.glob("*.toml"):

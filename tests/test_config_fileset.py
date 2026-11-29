@@ -168,7 +168,7 @@ def test_abort_between_two_files_leaves_every_file_readable_and_the_backup(files
     assert after["config.toml"] == before["config.toml"]
     for text in after.values():
         tomlkit.parse(text)
-    assert after[f"profiles.d/{ENC}.toml"] != before[f"profiles.d/{ENC}.toml"]
+    assert after[f"profiles.d/{ENC}.toml"] == before[f"profiles.d/{ENC}.toml"]
     backup = next(item for item in list_backups(fileset) if not item["last_good"])
     assert backup["kind"] == "set"
     restored = prepare_restore(fileset, backup["id"])

@@ -3,34 +3,21 @@
 from __future__ import annotations
 
 import copy
-import dataclasses
-import logging
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
-from ..config import ConfigError, parse_config
-from ..config.profiles.files import fs_reader, locate_error, merge_profile_files
-from .backups import backup_before_write, load_backup
+from ..config import parse_config
+from ..config.profiles.files import fs_reader
+from ..config.scenarios.files import fs_reader as scenario_fs_reader, parse_active
+from .backups import load_backup
 from .banks import compact_banks, drop_deprecated_profile_keys
+from .commit import commit_prepared
+from .compose import overlay, validated
 from .fileset import read_current
-from .paths import (
-    CONFIG_MODE,
-    DIR_MODE,
-    PASSWORD_MODE,
-    BackupError,
-    ConfigPaths,
-    ConfigWriteError,
-    _apply,
-    _atomic_write,
-    ensure_layout,
-)
+from .paths import BackupError, ConfigPaths, ConfigWriteError, ensure_layout
 from .routing import route_patch
-
-LOGGER = logging.getLogger("ma2pi.config_store")
-
-Writer = Callable[[Path, str, int, "str | None"], None]
 
 
 def _clean_container(value: Any) -> Any:
@@ -75,8 +62,10 @@ def _apply_patch_to_table(table: Any, patch: Mapping[str, Any]) -> None:
                 del table[key]
         elif isinstance(value, dict):
             child = table.get(key)
-            if child is None or isinstance(child, (list, tuple)) or not hasattr(
-                child, "__setitem__"
+            if (
+                child is None
+                or isinstance(child, (list, tuple))
+                or not hasattr(child, "__setitem__")
             ):
                 table[key] = tomlkit.table()
                 child = table[key]
@@ -109,38 +98,15 @@ def _parse(text: str, label: str) -> Any:
         raise ConfigWriteError(f"{label}: ungültiges TOML: {exc}") from exc
 
 
-def _merged(
-    main: Mapping[str, Any], profiles_dir: str | None, files: Mapping[str, Mapping[str, Any]]
-) -> tuple[dict[str, Any], dict[str, str]]:
-    """Merged raw view (no ``profiles_dir``) and ``profile -> file``."""
-
-    if profiles_dir is None:
-        return dict(main), {}
-    merged, sources = merge_profile_files(main, profiles_dir, files)
-    merged.pop("profiles_dir", None)
-    return merged, sources
+def _active_override(patch: Mapping[str, Any]) -> Any:
+    section = patch.get("scenario")
+    if isinstance(section, Mapping) and "active" in section:
+        return section["active"]
+    return None
 
 
-def _validated(
-    validate: Callable[[dict[str, Any]], Any] | None,
-    raw: dict[str, Any],
-    profiles_dir: str | None,
-    sources: Mapping[str, str],
-) -> Any:
-    if validate is None:
-        return raw
-    try:
-        result = validate(raw)
-    except ConfigError as exc:
-        located = locate_error(exc, sources)
-        if located is exc:
-            raise
-        raise located from exc
-    if profiles_dir is not None and hasattr(result, "profile_files"):
-        return dataclasses.replace(
-            result, profiles_dir=profiles_dir, profile_files=dict(sources)
-        )
-    return result
+def _tables(docs: Mapping[str, Any]) -> dict[str, Any]:
+    return {name: doc.unwrap() for name, doc in docs.items()}
 
 
 def prepare_patch(
@@ -155,15 +121,41 @@ def prepare_patch(
     ensure_layout(paths, owner=owner)
     current = read_current(paths)
     main_doc = _parse(current.main, str(paths.config))
-    file_docs = {name: _parse(text, f"{current.profiles_dir}/{name}") for name, text in current.files.items()}
-    merged, sources = _merged(
-        main_doc.unwrap(), current.profiles_dir, {n: d.unwrap() for n, d in file_docs.items()}
+    file_docs = {
+        name: _parse(text, f"{current.profiles_dir}/{name}")
+        for name, text in current.files.items()
+    }
+    scenario_docs = {
+        name: _parse(text, f"{current.scenarios_dir}/{name}")
+        for name, text in current.scenario_files.items()
+    }
+    merged, sources, scenarios = overlay(
+        main_doc.unwrap(),
+        current,
+        _tables(file_docs),
+        _tables(scenario_docs),
+        active_override=_active_override(patch),
     )
     patch = drop_deprecated_profile_keys(compact_banks(patch, merged))
     candidate = merge_patch(copy.deepcopy(merged), patch)
-    result = _validated(validate, candidate, current.profiles_dir, _after(sources, patch))
+    result = validated(
+        validate,
+        candidate,
+        profiles_dir=current.profiles_dir,
+        sources=_after(sources, patch),
+        scenarios_dir=current.scenarios_dir,
+        scenarios=scenarios,
+    )
 
-    main_patch, file_patches = route_patch(patch, sources)
+    write_active = None
+    if current.scenarios_dir is not None:
+        raw_main = main_doc.unwrap()
+        write_active = (
+            parse_active(raw_main["scenario"]) if "scenario" in raw_main else None
+        )
+    main_patch, file_patches, occupancy = route_patch(
+        patch, sources, active_scenario=write_active
+    )
     _apply_patch_to_table(main_doc, main_patch)
     rendered_main = _dumps(main_doc)
     rendered: dict[str, str] = {}
@@ -175,22 +167,50 @@ def prepare_patch(
             continue
         _apply_patch_to_table(file_docs[file_name], file_patch)
         rendered[file_name] = _dumps(file_docs[file_name])
+    occupancy_name = None
+    occupancy_text = None
+    if occupancy is not None and write_active is not None:
+        occupancy_name = f"{write_active}.toml"
+        _apply_patch_to_table(scenario_docs[occupancy_name], occupancy)
+        occupancy_text = _dumps(scenario_docs[occupancy_name])
 
     reparsed_files = {
         name: tomllib.loads(rendered.get(name, text))
         for name, text in current.files.items()
         if name not in removed
     }
-    reparsed, new_sources = _merged(tomllib.loads(rendered_main), current.profiles_dir, reparsed_files)
-    result = _validated(validate, reparsed, current.profiles_dir, new_sources)
+    reparsed_scenarios = {
+        name: tomllib.loads(occupancy_text)
+        if name == occupancy_name and occupancy_text is not None
+        else tomllib.loads(text)
+        for name, text in current.scenario_files.items()
+    }
+    reparsed, new_sources, new_scenarios = overlay(
+        tomllib.loads(rendered_main), current, reparsed_files, reparsed_scenarios
+    )
+    result = validated(
+        validate,
+        reparsed,
+        profiles_dir=current.profiles_dir,
+        sources=new_sources,
+        scenarios_dir=current.scenarios_dir,
+        scenarios=new_scenarios,
+    )
 
     files: dict[Path, str] = {paths.config: rendered_main}
+    remove: tuple[Path, ...] = ()
     if current.profiles_dir is not None:
         directory = paths.config.parent / current.profiles_dir
         files.update({directory / name: text for name, text in rendered.items()})
         remove = tuple(directory / name for name in removed)
-    else:
-        remove = ()
+    if (
+        occupancy_name is not None
+        and occupancy_text is not None
+        and current.scenarios_dir is not None
+    ):
+        files[paths.config.parent / current.scenarios_dir / occupancy_name] = (
+            occupancy_text
+        )
     return PreparedConfig(candidate=result, files=files, remove=remove)
 
 
@@ -200,13 +220,27 @@ def _after(sources: Mapping[str, str], patch: Mapping[str, Any]) -> dict[str, st
     profiles = patch.get("profiles")
     if not isinstance(profiles, Mapping):
         return dict(sources)
-    return {name: file for name, file in sources.items() if profiles.get(name, True) is not None}
+    return {
+        name: file
+        for name, file in sources.items()
+        if profiles.get(name, True) is not None
+    }
 
 
 def _dumps(document: Any) -> str:
     import tomlkit
 
     return tomlkit.dumps(document)
+
+
+def _surplus(directory: Path, keep: Mapping[str, str]) -> tuple[Path, ...]:
+    if not directory.is_dir():
+        return ()
+    return tuple(
+        entry
+        for entry in sorted(directory.glob("*.toml"))
+        if entry.is_file() and entry.name not in keep
+    )
 
 
 def prepare_restore(paths: ConfigPaths, backup_id: str) -> PreparedConfig:
@@ -216,65 +250,42 @@ def prepare_restore(paths: ConfigPaths, backup_id: str) -> PreparedConfig:
     try:
         raw = tomllib.loads(snapshot.main)
         if kind == "set":
-            texts = {name: tomllib.loads(text) for name, text in snapshot.files.items()}
-            reader: Callable[[str], Any] = lambda _directory: texts
+            profiles = {
+                name: tomllib.loads(text) for name, text in snapshot.files.items()
+            }
+            scenarios = {
+                name: tomllib.loads(text)
+                for name, text in snapshot.scenario_files.items()
+            }
+            reader: Callable[[str], Any] = lambda _directory: profiles
+            scenario_reader: Callable[[str], Any] = lambda _directory: scenarios
         else:
             reader = fs_reader(paths.config.parent)
+            scenario_reader = scenario_fs_reader(paths.config.parent)
     except tomllib.TOMLDecodeError as exc:
-        raise BackupError(f"Backup {backup_id!r} ist kein gültiges TOML: {exc}") from exc
-    candidate = parse_config(raw, source_path=str(paths.config), read_profile_files=reader)
+        raise BackupError(
+            f"Backup {backup_id!r} ist kein gültiges TOML: {exc}"
+        ) from exc
+    candidate = parse_config(
+        raw,
+        source_path=str(paths.config),
+        read_profile_files=reader,
+        read_scenario_files=scenario_reader,
+    )
 
     files = {paths.config: snapshot.main}
-    remove: tuple[Path, ...] = ()
+    remove: list[Path] = []
     if kind == "set" and snapshot.profiles_dir is not None:
         directory = paths.config.parent / snapshot.profiles_dir
         files.update({directory / name: text for name, text in snapshot.files.items()})
-        if directory.is_dir():
-            remove = tuple(
-                entry
-                for entry in sorted(directory.glob("*.toml"))
-                if entry.is_file() and entry.name not in snapshot.files
-            )
-    return PreparedConfig(candidate=candidate, files=files, remove=remove)
-
-
-def commit_prepared(
-    paths: ConfigPaths,
-    prepared: PreparedConfig,
-    *,
-    owner: str | None = "ma2pi",
-    writer: Writer = _atomic_write,
-) -> None:
-    """Back up the complete old state, then replace the files one by one.
-
-    Profile files are written first and ``config.toml`` last; each replacement is
-    atomic.  Files whose text does not change are not touched.
-    """
-
-    current = read_current(paths)
-    backup_before_write(paths, current, owner=owner)
-
-    def unchanged(path: Path, text: str) -> bool:
-        try:
-            return path.read_text(encoding="utf-8") == text
-        except OSError:
-            return False
-
-    profile_files = sorted(path for path in prepared.files if path != paths.config)
-    for path in profile_files:
-        if unchanged(path, prepared.files[path]):
-            continue
-        path.parent.mkdir(parents=True, exist_ok=True)
-        _apply(path.parent, DIR_MODE, owner)
-        writer(path, prepared.files[path], CONFIG_MODE, owner)
-        LOGGER.info("Profildatei atomar geschrieben: %s", path)
-    main_text = prepared.files[paths.config]
-    if not unchanged(paths.config, main_text):
-        writer(paths.config, main_text, CONFIG_MODE, owner)
-        LOGGER.info("Konfiguration atomar geschrieben: %s", paths.config)
-    for path in prepared.remove:
-        path.unlink(missing_ok=True)
-        LOGGER.info("Profildatei entfernt: %s", path)
+        remove.extend(_surplus(directory, snapshot.files))
+    if kind == "set" and snapshot.scenarios_dir is not None:
+        directory = paths.config.parent / snapshot.scenarios_dir
+        files.update(
+            {directory / name: text for name, text in snapshot.scenario_files.items()}
+        )
+        remove.extend(_surplus(directory, snapshot.scenario_files))
+    return PreparedConfig(candidate=candidate, files=files, remove=tuple(remove))
 
 
 def apply_patch(
@@ -289,11 +300,3 @@ def apply_patch(
     prepared = prepare_patch(paths, patch, owner=owner, validate=validate)
     commit_prepared(paths, prepared, owner=owner)
     return prepared.candidate
-
-
-def write_password(paths: ConfigPaths, password: str, *, owner: str | None = "ma2pi") -> None:
-    """Write the MA2 password to the state directory with ``0600``."""
-
-    ensure_layout(paths, owner=owner)
-    _atomic_write(paths.password, f"{password}\n", PASSWORD_MODE, owner)
-    LOGGER.info("MA2-Passwort aktualisiert: %s", paths.password)

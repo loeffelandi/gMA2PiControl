@@ -14,7 +14,13 @@ CONFIG_PATH = ROOT / "config.toml"
 
 
 def _neutral_main_text() -> str:
-    """``config.toml`` without the ENC software-bank example.
+    """Shipped ``config.toml`` (occupancy lives in ``scenarios.d/standard.toml``)."""
+
+    return CONFIG_PATH.read_text(encoding="utf-8")
+
+
+def _neutral_scenario_text() -> str:
+    """``scenarios.d/standard.toml`` without the ENC software-bank example.
 
     The shipped file turns software banks on for the ENC (``bank_size = 10``
     and the Nipple + column keys / U1..U4 selection).  Most tests describe the plain device
@@ -24,7 +30,8 @@ def _neutral_main_text() -> str:
 
     import tomlkit
 
-    document = tomlkit.parse(CONFIG_PATH.read_text(encoding="utf-8"))
+    path = CONFIG_PATH.parent / "scenarios.d" / "standard.toml"
+    document = tomlkit.parse(path.read_text(encoding="utf-8"))
     mapping = document["mapping"]
     mapping.pop("bank_select", None)
     banks = mapping.get("device_banks")
@@ -43,6 +50,9 @@ def neutral_config_path(tmp_path_factory) -> Path:
     path = base / "config.toml"
     path.write_text(_neutral_main_text(), encoding="utf-8")
     shutil.copytree(CONFIG_PATH.parent / "profiles.d", base / "profiles.d")
+    scenarios = base / "scenarios.d"
+    scenarios.mkdir()
+    (scenarios / "standard.toml").write_text(_neutral_scenario_text(), encoding="utf-8")
     return path
 
 
@@ -56,21 +66,26 @@ def config(neutral_config_path) -> AppConfig:
 
 
 def load_raw_config() -> dict:
-    """The shipped configuration as one raw table: ``config.toml`` plus ``profiles.d``."""
+    """The shipped configuration as one raw table: main, profiles and the active scenario."""
 
     from ma2pi.config.profiles.files import fs_reader, merge_profile_files
+    from ma2pi.config.scenarios.files import merge_scenario_files
 
     main = tomllib.loads(_neutral_main_text())
-    if "profiles_dir" not in main:
-        return main
-    merged, _ = merge_profile_files(main, main["profiles_dir"], fs_reader(CONFIG_PATH.parent)(main["profiles_dir"]))
-    merged.pop("profiles_dir")
+    if "profiles_dir" in main:
+        merged, _ = merge_profile_files(main, main["profiles_dir"], fs_reader(CONFIG_PATH.parent)(main["profiles_dir"]))
+        merged.pop("profiles_dir")
+        main = merged
+    if "scenarios_dir" in main:
+        files = {"standard.toml": tomllib.loads(_neutral_scenario_text())}
+        overlay = merge_scenario_files(main, main["scenarios_dir"], files)
+        main = overlay.data
     # The MIDICRAFT profiles ship compact; most tests edit the written-out form,
     # which test_profile_templates_equivalence proves to mean the same.
     written = tomllib.loads((Path(__file__).parent / "fixtures" / "midicraft_written.toml").read_text(encoding="utf-8"))
-    merged["profiles"].update(written["profiles"])
-    merged["layouts"].update(written["layouts"])
-    return merged
+    main["profiles"].update(written["profiles"])
+    main["layouts"].update(written["layouts"])
+    return main
 
 
 def copy_shipped_config(destination: Path) -> None:
@@ -82,6 +97,9 @@ def copy_shipped_config(destination: Path) -> None:
     profiles = CONFIG_PATH.parent / "profiles.d"
     if profiles.is_dir():
         shutil.copytree(profiles, destination.parent / "profiles.d", dirs_exist_ok=True)
+    scenarios = destination.parent / "scenarios.d"
+    scenarios.mkdir(exist_ok=True)
+    (scenarios / "standard.toml").write_text(_neutral_scenario_text(), encoding="utf-8")
 
 
 def full_payload(config: AppConfig) -> dict:
@@ -96,6 +114,8 @@ def full_payload(config: AppConfig) -> dict:
 
     payload = redacted_config(config)
     payload.pop("layouts", None)
+    payload.pop("scenarios", None)
+    payload.pop("scenarios_dir", None)
     for name, profile in payload.get("profiles", {}).items():
         if name in config.profile_files and profile.get("banks"):
             profile.pop("controls", None)
