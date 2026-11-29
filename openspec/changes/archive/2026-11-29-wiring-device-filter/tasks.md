@@ -19,7 +19,7 @@
 ## 4. Integration
 
 - [x] 4.1 In `web/`: `npm test`, `npm run check`, `npm run build`, `npm run check:offline` grün; `openspec validate wiring-device-filter --strict` fehlerfrei.
-- [ ] 4.2 Web-Build auf den Pi deployen und am Standard-Graphen prüfen: nur „Screen-Modus“ gewählt zeigt 8 Knoten in einem Block; „Alle“ stellt die übliche Anordnung wieder her.
+- [x] 4.2 Web-Build auf den Pi deployen und am Standard-Graphen prüfen: nur „Screen-Modus“ gewählt zeigt 8 Knoten in einem Block; „Alle“ stellt die übliche Anordnung wieder her.
 
 ## Workflow follow-up
 
