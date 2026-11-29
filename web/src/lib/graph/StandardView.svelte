@@ -297,6 +297,8 @@
     display: grid;
     gap: 0.6rem;
     min-width: 0;
+    container-type: inline-size;
+    container-name: standard;
   }
 
   header {
@@ -405,9 +407,10 @@
 
   .panes {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 18rem);
     gap: 0.75rem;
     align-items: start;
+    min-width: 0;
   }
 
   .main {
@@ -416,8 +419,26 @@
   }
 
   .side {
+    min-width: 0;
     max-height: var(--canvas-height, 34rem);
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  @container standard (max-width: 48rem) {
+    .panes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .main {
+      order: -1;
+      height: auto;
+      min-height: 20rem;
+    }
+
+    .side {
+      max-height: 22rem;
+    }
   }
 
   @media (max-width: 900px) {
@@ -426,8 +447,13 @@
     }
 
     .main {
+      order: -1;
       height: auto;
       min-height: 20rem;
+    }
+
+    .side {
+      max-height: 22rem;
     }
   }
 </style>

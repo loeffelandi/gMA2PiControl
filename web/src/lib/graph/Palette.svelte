@@ -193,9 +193,20 @@
     align-content: start;
     font-size: 0.9rem;
     min-width: 0;
+    overflow-x: hidden;
   }
 
+  .search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg);
+    padding-bottom: 0.15rem;
+  }
+
+  .search,
   .search input {
+    min-width: 0;
     width: 100%;
   }
 
@@ -214,26 +225,51 @@
     padding: 0;
     display: grid;
     gap: 0.25rem;
+    min-width: 0;
+  }
+
+  li {
+    min-width: 0;
   }
 
   .type {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.5rem;
+    row-gap: 0.05rem;
     align-items: center;
-    gap: 0.5rem;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     text-align: left;
     padding: 0.3rem 0.5rem;
     min-height: 2.2rem;
   }
 
+  .type.template {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ports {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
   .type .name {
-    flex: 1;
+    grid-column: 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
   }
 
   .type .id {
+    grid-column: 2;
+    min-width: 0;
     color: var(--text-muted);
     font-family: var(--font-mono);
-    font-size: 0.7rem;
+    font-size: 0.68rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   .template-form {
@@ -242,26 +278,40 @@
     padding: 0.5rem;
     border: 1px solid var(--border);
     margin-top: 0.25rem;
+    min-width: 0;
   }
 
   .template-form label {
     display: grid;
     gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .template-form input {
+    width: 100%;
+    min-width: 0;
   }
 
   .small {
     font-size: 0.8rem;
     margin: 0;
+    overflow-wrap: anywhere;
   }
 
   .error {
     color: var(--danger);
+    overflow-wrap: anywhere;
+  }
+
+  .muted {
+    overflow-wrap: anywhere;
   }
 
   .legend li {
     display: flex;
     gap: 0.4rem;
     align-items: center;
+    min-width: 0;
   }
 
   .visually-hidden {

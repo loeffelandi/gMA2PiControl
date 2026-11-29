@@ -141,6 +141,9 @@
   /* The canvas needs room: this page is not held to the narrow column of the other tabs. */
   .wiring-page {
     max-width: none;
+    min-width: 0;
+    container-type: inline-size;
+    container-name: wiring;
   }
 
   .list-toggle {
@@ -157,20 +160,33 @@
 
   .layout {
     display: grid;
-    grid-template-columns: 14rem minmax(0, 1fr);
+    grid-template-columns: 16rem minmax(0, 1fr);
     gap: 1rem;
     align-items: start;
+    min-width: 0;
   }
 
   .layout.full {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .content {
+  .list {
     min-width: 0;
+    overflow-x: hidden;
   }
 
-  @media (max-width: 820px) {
+  .content {
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  @container wiring (max-width: 64rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 1100px) {
     .layout {
       grid-template-columns: minmax(0, 1fr);
     }

@@ -171,6 +171,7 @@
     flex-wrap: wrap;
     gap: 0.5rem 0.75rem;
     align-items: center;
+    min-width: 0;
   }
 
   .devices {
@@ -178,12 +179,17 @@
     flex-wrap: wrap;
     gap: 0.3rem;
     align-items: center;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .chip[aria-pressed='true'],
@@ -226,6 +232,12 @@
     gap: 0.45rem;
     font-size: 0.9rem;
     min-width: 0;
+    max-width: 100%;
+  }
+
+  .row span {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .row.member {
@@ -242,5 +254,6 @@
     margin: 0;
     font-size: 0.85rem;
     color: var(--warning);
+    overflow-wrap: anywhere;
   }
 </style>

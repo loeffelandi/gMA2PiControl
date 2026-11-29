@@ -564,10 +564,12 @@
 
   .head-row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: end;
     gap: 1rem;
     margin-bottom: 0.6rem;
+    min-width: 0;
   }
 
   .head-controls {

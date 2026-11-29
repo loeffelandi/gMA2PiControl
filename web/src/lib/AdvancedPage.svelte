@@ -441,4 +441,12 @@
     color: var(--warning);
     font-size: 0.9rem;
   }
+
+  @media (max-width: 900px) {
+    .mcp-row,
+    .mcp-copy,
+    .mcp-reveal {
+      grid-column: 1;
+    }
+  }
 </style>

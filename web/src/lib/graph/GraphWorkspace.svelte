@@ -239,6 +239,7 @@
         type="button"
         class="icon"
         aria-pressed={showPalette}
+        data-testid="palette-toggle"
         onclick={() => (showPalette = !showPalette)}
       >
         <PanelLeft size={16} aria-hidden="true" />Palette
@@ -394,6 +395,8 @@
     display: grid;
     gap: 0.6rem;
     min-width: 0;
+    container-type: inline-size;
+    container-name: workspace;
   }
 
   .toolbar {
@@ -401,10 +404,18 @@
     flex-wrap: wrap;
     gap: 0.5rem 1rem;
     align-items: center;
+    min-width: 0;
+  }
+
+  .title {
+    flex: 1 1 12rem;
+    min-width: 0;
+    max-width: 22rem;
   }
 
   .title input {
-    min-width: 14rem;
+    width: 100%;
+    min-width: 0;
     font-weight: 600;
   }
 
@@ -412,6 +423,11 @@
     font-family: var(--font-mono);
     color: var(--text-muted);
     font-size: 0.8rem;
+    min-width: 0;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .group {
@@ -419,6 +435,7 @@
     flex-wrap: wrap;
     gap: 0.3rem;
     align-items: center;
+    min-width: 0;
   }
 
   .icon {
@@ -440,10 +457,26 @@
     margin-left: auto;
   }
 
+  @media (max-width: 1400px) {
+    .save {
+      flex: 1 0 100%;
+      margin-left: 0;
+      justify-content: flex-end;
+    }
+  }
+
   .search {
     display: flex;
     gap: 0.3rem;
     align-items: center;
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 18rem;
+  }
+
+  .search input {
+    min-width: 0;
+    width: 100%;
   }
 
   .badge {
@@ -463,9 +496,10 @@
 
   .panes {
     display: grid;
-    grid-template-columns: 13rem minmax(0, 1fr) 17rem;
+    grid-template-columns: 16rem minmax(0, 1fr) 17rem;
     gap: 0.75rem;
-    align-items: start;
+    align-items: stretch;
+    min-width: 0;
   }
 
   .panes.no-palette {
@@ -473,7 +507,7 @@
   }
 
   .panes.no-inspector {
-    grid-template-columns: 13rem minmax(0, 1fr);
+    grid-template-columns: 16rem minmax(0, 1fr);
   }
 
   .panes.no-palette.no-inspector {
@@ -488,14 +522,24 @@
   .side {
     min-width: 0;
     max-height: var(--canvas-height, 34rem);
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   .blocked,
   .notice,
-  .live {
+  .live,
+  .banner {
     margin: 0;
     font-size: 0.85rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .banner {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--warning);
+    border-radius: var(--radius);
   }
 
   .blocked {
@@ -514,17 +558,20 @@
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--warning);
     border-radius: var(--radius);
+    min-width: 0;
   }
 
   .replace p {
     margin: 0;
-    flex: 1 1 20rem;
+    flex: 1 1 12rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
-  @media (max-width: 1100px) {
+  @container workspace (max-width: 70rem) {
     .panes,
     .panes.no-inspector {
-      grid-template-columns: 13rem minmax(0, 1fr);
+      grid-template-columns: 16rem minmax(0, 1fr);
     }
 
     .panes.no-palette,
@@ -534,22 +581,62 @@
 
     .panes .inspector-side {
       grid-column: 1 / -1;
-      max-height: none;
+      max-height: min(22rem, var(--canvas-height, 34rem));
     }
   }
 
-  @media (max-width: 820px) {
-    .panes {
+  @container workspace (max-width: 40rem) {
+    .panes,
+    .panes.no-palette,
+    .panes.no-inspector,
+    .panes.no-palette.no-inspector {
       grid-template-columns: minmax(0, 1fr);
     }
 
     .main {
+      order: -1;
       height: auto;
       min-height: 20rem;
     }
 
     .side {
-      max-height: none;
+      max-height: 22rem;
+    }
+  }
+
+  @media (max-width: 1100px) {
+    .panes,
+    .panes.no-inspector {
+      grid-template-columns: 16rem minmax(0, 1fr);
+    }
+
+    .panes.no-palette,
+    .panes.no-palette.no-inspector {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .panes .inspector-side {
+      grid-column: 1 / -1;
+      max-height: min(22rem, var(--canvas-height, 34rem));
+    }
+  }
+
+  @media (max-width: 820px) {
+    .panes,
+    .panes.no-palette,
+    .panes.no-inspector,
+    .panes.no-palette.no-inspector {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .main {
+      order: -1;
+      height: auto;
+      min-height: 20rem;
+    }
+
+    .side {
+      max-height: 22rem;
     }
   }
 
