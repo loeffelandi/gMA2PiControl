@@ -68,7 +68,9 @@
     onreset,
   }: Props = $props();
 
+  let helpOpen = $state(false);
   const id = $derived(`field-${path.replaceAll('.', '-')}`);
+  const wide = $derived(spec.type === 'note-list' || spec.type === 'text' || spec.type === 'path');
   const local = $derived(
     validateValue(spec, value, {
       minRefValue,
@@ -93,18 +95,32 @@
 </script>
 
 <div
-  class={{ field: true, inactive }}
+  class={{ field: true, inactive, wide }}
   data-testid={`field-${path}`}
   data-dirty={dirty}
   data-invalid={message !== null}
   data-inactive={inactive}
 >
-  <label for={id}>
-    {label ?? spec.label}
-    {#if spec.restart_required}<span class="badge" title="Wirkt erst nach einem Dienstneustart">Neustart</span>{/if}
-    {#if spec.advanced}<span class="badge muted">erweitert</span>{/if}
-    {#if inactive}<span class="badge muted">ohne Wirkung</span>{/if}
-  </label>
+  <div class="top">
+    <label for={id}>
+      {label ?? spec.label}
+      {#if spec.restart_required}<span class="badge" title="Wirkt erst nach einem Dienstneustart">Neustart</span>{/if}
+      {#if inactive}<span class="badge muted">ohne Wirkung</span>{/if}
+    </label>
+    {#if spec.help}
+      <button
+        type="button"
+        class="help-toggle"
+        aria-label={`Hilfe zu ${label ?? spec.label}`}
+        aria-expanded={helpOpen}
+        aria-controls={`${id}-help`}
+        title={spec.help}
+        onclick={() => (helpOpen = !helpOpen)}
+      >
+        ?
+      </button>
+    {/if}
+  </div>
   <div class="control">
     {#if spec.type === 'integer' || spec.type === 'number'}
       <NumberField {...shared} />
@@ -133,27 +149,55 @@
       </button>
     {/if}
   </div>
-  <p class="help">{spec.help}</p>
+  {#if helpOpen}<p class="help" id={`${id}-help`}>{spec.help}</p>{/if}
   {#if message}<p class="error" role="alert" data-testid={`error-${path}`}>{message}</p>{/if}
 </div>
 
 <style>
   .field {
     display: grid;
-    gap: 0.2rem;
-    padding: 0.4rem 0;
+    align-content: start;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  .top {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
   }
 
   label {
-    font-size: 0.85rem;
+    font-size: 0.95rem;
     display: flex;
     gap: 0.4rem;
     align-items: baseline;
   }
 
+  .help-toggle {
+    width: 1.3rem;
+    height: 1.3rem;
+    padding: 0;
+    border-radius: 50%;
+    border-color: var(--border-strong);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  .help-toggle[aria-expanded='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
   .control {
     display: flex;
-    gap: 0.6rem;
+    gap: 0.5rem;
     align-items: center;
     flex-wrap: wrap;
   }
@@ -166,13 +210,14 @@
   .help {
     margin: 0;
     color: var(--text-muted);
-    font-size: 0.75rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
   }
 
   .error {
     margin: 0;
     color: var(--danger);
-    font-size: 0.8rem;
+    font-size: 0.85rem;
   }
 
   .badge {
@@ -191,8 +236,12 @@
   }
 
   .reset {
-    font-size: 0.7rem;
-    padding: 0.1rem 0.5rem;
+    padding: 0.1rem 0.3rem;
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-decoration: underline;
   }
 
   [data-dirty='true'] label::after {

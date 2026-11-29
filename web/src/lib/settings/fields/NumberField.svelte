@@ -46,11 +46,11 @@
   }
 
   input {
-    width: 7rem;
+    width: 6rem;
   }
 
   .unit {
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: 0.85rem;
   }
 </style>

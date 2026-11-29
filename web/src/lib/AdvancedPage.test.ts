@@ -160,7 +160,7 @@ describe('AdvancedPage general settings', () => {
     const { store, daemon } = await loadedStore();
     render(AdvancedPage, { props: { api: daemon.api, configStore: store } });
     await screen.findByTestId('section-web');
-    await fireEvent.click(screen.getByLabelText('Erweiterte Felder'));
+    await fireEvent.click(screen.getByLabelText('Alle Details zeigen'));
     await fireEvent.input(document.getElementById('field-web-port') as HTMLInputElement, {
       target: { value: '8081' },
     });

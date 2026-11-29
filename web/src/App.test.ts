@@ -113,7 +113,7 @@ describe('App navigation', () => {
     render(App);
     await waitFor(() => expect(screen.getByText('Mapping')).toBeTruthy());
     await fireEvent.click(screen.getByText('Mapping'));
-    const link = await screen.findByRole('link', { name: 'Zum LED-Abschnitt' });
+    const link = await screen.findByRole('link', { name: 'Zum Geräte-Tab' });
     expect(screen.queryByTestId('section-led.mode')).toBeNull();
 
     await fireEvent.click(link);
@@ -137,19 +137,19 @@ describe('App navigation', () => {
 
     render(App);
     await waitFor(() => expect(screen.getByText('Mapping')).toBeTruthy());
-    await fireEvent.click(screen.getByText('Mapping'));
+    await fireEvent.click(screen.getByRole('button', { name: /Geräte/ }));
     const slot = (await screen.findByLabelText('Screen-Encoder 1')) as HTMLInputElement;
     await fireEvent.input(slot, { target: { value: '6' } });
 
     await fireEvent.click(screen.getByText('Netzwerk'));
-    const mapping = screen.getByRole('button', { name: /Mapping/ });
-    expect(mapping.querySelector('.unsaved')).not.toBeNull();
+    const devices = screen.getByRole('button', { name: /Geräte/ });
+    expect(devices.querySelector('.unsaved')).not.toBeNull();
     expect(screen.getByRole('button', { name: /Netzwerk/ }).querySelector('.unsaved')).toBeNull();
 
-    await fireEvent.click(mapping);
-    expect(await screen.findByTestId('unsaved-mapping')).toBeTruthy();
+    await fireEvent.click(devices);
+    expect(await screen.findByTestId('unsaved-screen-mode')).toBeTruthy();
     await fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Mapping/ }).querySelector('.unsaved')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Geräte/ }).querySelector('.unsaved')).toBeNull());
   });
 
   it('renders a retry card when initial authStatus fails and recovers on retry', async () => {

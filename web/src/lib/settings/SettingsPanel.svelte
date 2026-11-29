@@ -117,7 +117,7 @@
         />
         <label class="advanced-toggle">
           <input type="checkbox" bind:checked={showAdvanced} />
-          Erweiterte Felder
+          Alle Details zeigen
         </label>
       </div>
     {/if}
@@ -196,7 +196,29 @@
 <style>
   .panel {
     display: grid;
-    gap: 0.5rem;
+    gap: 0.75rem;
+    max-width: 72rem;
+  }
+
+  .panel :global(input:not([type='checkbox'])),
+  .panel :global(select) {
+    font: inherit;
+    color: inherit;
+    background: var(--surface-inset);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 0.35rem 0.5rem;
+  }
+
+  .panel :global(input[type='checkbox']) {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--accent);
+  }
+
+  .panel :global(input[aria-invalid='true']),
+  .panel :global(select[aria-invalid='true']) {
+    border-color: var(--danger);
   }
 
   .head {

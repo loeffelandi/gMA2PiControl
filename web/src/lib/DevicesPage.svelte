@@ -299,6 +299,7 @@
       id="screen-mode"
       title="Screen-Modus"
       groups={['mapping.screen_mode', 'mapping.screen_encoders']}
+      searchable={false}
       standalone={false}
     />
   {/if}
@@ -306,10 +307,22 @@
   <SettingsPanel
     store={cfg}
     id="devices"
-    title="ASL-LED und LED-Feedback"
-    scope="device"
+    title="ASL-LEDs"
+    groups={['led.mode', 'led.fine', 'led.nipple', 'led.channels']}
     profile={device?.profile ?? null}
     status={store}
+    searchable={false}
+    standalone={false}
+  />
+
+  <SettingsPanel
+    store={cfg}
+    id="key-leds"
+    title={device ? `Tasten-LEDs: ${device.name}` : 'Tasten-LEDs'}
+    groups={['feedback', 'profile.led_feedback']}
+    profile={device?.profile ?? null}
+    status={store}
+    searchable={false}
     standalone={false}
   />
 

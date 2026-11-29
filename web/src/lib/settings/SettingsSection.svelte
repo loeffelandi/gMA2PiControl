@@ -1,6 +1,6 @@
 <script lang="ts">
   import Field from './Field.svelte';
-  import { instancesOf, OPTIONAL_TABLES, type Instance, type Section } from './layout';
+  import { instancesOf, isDetail, OPTIONAL_TABLES, type Instance, type Section } from './layout';
   import type { SettingsForm } from './form.svelte';
 
   interface Props {
@@ -26,12 +26,17 @@
       .filter((item) => form.visible(item.spec, item.path)),
   );
   const instances = $derived(declared ? all : []);
-  const basic = $derived(instances.filter((item) => !item.spec.advanced));
-  const advanced = $derived(instances.filter((item) => item.spec.advanced));
+  const basic = $derived(instances.filter((item) => !isDetail(item.spec)));
+  const advanced = $derived(instances.filter((item) => isDetail(item.spec)));
   // Advanced fields stay folded unless they hold a pending change or an error.
   const advancedOpen = $derived(
     showAdvanced ||
-      advanced.some((item) => item.path in form.changes || form.backendError(item.path) !== null),
+      advanced.some(
+        (item) =>
+          item.path in form.changes ||
+          form.backendError(item.path) !== null ||
+          conflictOf(item) !== null,
+      ),
   );
   const gate = $derived.by(() => {
     for (const item of instances) {
@@ -40,6 +45,8 @@
     }
     return null;
   });
+  // A group of technical values only gets one folded line instead of a card.
+  const folded = $derived(basic.length === 0 && advanced.length > 0 && !optional && !gate);
   const conflicts = $derived(form.noteConflicts(form.profile));
   // Profile-bound groups say which profile they edit.
   const heading = $derived(
@@ -77,9 +84,9 @@
 {/snippet}
 
 {#if all.length > 0}
-  <section class="section" data-testid={`section-${section.group}`} aria-labelledby={`title-${section.group}`}>
-    <h3 id={`title-${section.group}`}>{heading}</h3>
-    {#if note ?? section.description}<p class="description">{note ?? section.description}</p>{/if}
+  <section class={{ section: true, folded }} data-testid={`section-${section.group}`} aria-labelledby={`title-${section.group}`}>
+    {#if !folded}<h3 id={`title-${section.group}`}>{heading}</h3>{/if}
+    {#if !folded && (note ?? section.description)}<p class="description">{note ?? section.description}</p>{/if}
     {#if optional && tablePath && !declared}
       <p class="condition" role="note" data-testid={`absent-${section.group}`}>{optional.absent}</p>
       <div class="table-actions">
@@ -94,9 +101,13 @@
     {/if}
     {#if gate}<p class="condition" role="note" data-testid={`gate-${section.group}`}>{gate.note}</p>{/if}
 
-    {#each basic as item (item.path)}
-      {@render row(item)}
-    {/each}
+    {#if basic.length > 0}
+      <div class="fields">
+        {#each basic as item (item.path)}
+          {@render row(item)}
+        {/each}
+      </div>
+    {/if}
 
     {#if optional && tablePath && declared}
       <div class="table-actions">
@@ -106,10 +117,14 @@
 
     {#if advanced.length > 0}
       <details class="advanced" open={advancedOpen} data-testid={`advanced-${section.group}`}>
-        <summary>Erweiterte Felder ({advanced.length})</summary>
-        {#each advanced as item (item.path)}
-          {@render row(item)}
-        {/each}
+        <summary id={folded ? `title-${section.group}` : undefined}>
+          {folded ? `${heading}: Details` : 'Details'} ({advanced.length})
+        </summary>
+        <div class="fields">
+          {#each advanced as item (item.path)}
+            {@render row(item)}
+          {/each}
+        </div>
       </details>
     {/if}
   </section>
@@ -118,42 +133,62 @@
 <style>
   .section {
     display: grid;
-    gap: 0.1rem;
-    padding: 0.5rem 0 0.75rem;
-    border-top: 1px solid var(--border);
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .folded {
+    padding: 0.5rem 1.25rem;
   }
 
   h3 {
     margin: 0;
-    font-size: 1rem;
+    font-size: 1.1rem;
+    font-weight: 500;
   }
 
   .description {
-    margin: 0;
+    margin: -0.4rem 0 0;
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: 0.9rem;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.9rem 1.5rem;
+    align-items: start;
   }
 
   /* Not ".gate": app.css uses that for the full-screen login. */
   .condition {
-    margin: 0.3rem 0;
-    padding: 0.4rem 0.6rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
     border: 1px solid var(--warning);
     border-radius: var(--radius);
-    font-size: 0.8rem;
+    font-size: 0.9rem;
   }
 
   .table-actions {
-    margin: 0.4rem 0;
+    display: flex;
+    gap: 0.5rem;
   }
 
   .advanced {
-    margin-top: 0.4rem;
+    display: grid;
+    gap: 0.75rem;
   }
 
   summary {
     cursor: pointer;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     color: var(--text-muted);
+  }
+
+  .advanced[open] summary {
+    margin-bottom: 0.75rem;
   }
 </style>

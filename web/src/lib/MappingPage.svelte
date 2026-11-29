@@ -215,6 +215,8 @@
       store={cfg}
       status={store}
       id="mapping"
+      title="Auflösung & Beschleunigung"
+      groups={['mapping.resolution', 'mapping.acceleration', 'mapping.value_acceleration']}
       {onOpenLed}
       standalone={false}
     />

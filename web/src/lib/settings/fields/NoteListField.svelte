@@ -56,7 +56,7 @@
     oninput={handle}
   />
   {#if available.length > 0}
-    <span class="hint">Profilnoten: {available.join(', ')}</span>
+    <span class="available">Profilnoten: {available.join(', ')}</span>
   {/if}
   {#each conflicts as text (text)}
     <span class="conflict" role="status" data-testid="note-conflict">{text}</span>
@@ -65,22 +65,23 @@
 
 <style>
   .notes {
-    display: inline-flex;
+    display: flex;
     flex-direction: column;
     gap: 0.25rem;
   }
 
   input {
-    min-width: 14rem;
+    width: 100%;
+    max-width: 28rem;
   }
 
-  .hint {
+  .available {
     color: var(--text-muted);
-    font-size: 0.75rem;
+    font-size: 0.85rem;
   }
 
   .conflict {
     color: var(--warning);
-    font-size: 0.8rem;
+    font-size: 0.85rem;
   }
 </style>

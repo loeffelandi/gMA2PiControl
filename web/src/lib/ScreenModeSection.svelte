@@ -14,6 +14,7 @@
     groups?: readonly string[];
     /** Mapping tab only: the LED values live in the device tab. */
     onOpenLed?: () => void;
+    searchable?: boolean;
     standalone?: boolean;
   }
 
@@ -24,35 +25,39 @@
     title = 'Screen-Modus & Encoder',
     groups,
     onOpenLed,
+    searchable = true,
     standalone = true,
   }: Props = $props();
 
   const keys = $derived(toggleKeys(store.config));
+  const showsScreenMode = $derived(groups === undefined || groups.includes('mapping.screen_mode'));
 </script>
 
-<SettingsPanel {store} {id} {title} scope="mapping" {groups} {status} {standalone}>
+<SettingsPanel {store} {id} {title} scope="mapping" {groups} {status} {searchable} {standalone}>
   {#snippet intro()}
-    <p class="toggles" data-testid="toggle-keys">
-      Toggle-Tasten:
-      {#if keys.length > 0}
-        {#each keys as control, index (control)}{index > 0 ? ', ' : ''}<code>{control}</code>{/each}
-      {:else}
-        keine
-      {/if}
-      <span class="muted">
-        – eine Taste wird Toggle-Taste, indem ihr im Zuweisungsdialog die Aktion „Screen-Modus“
-        gegeben wird.
-      </span>
-    </p>
+    {#if showsScreenMode}
+      <p class="toggles" data-testid="toggle-keys">
+        Toggle-Tasten:
+        {#if keys.length > 0}
+          {#each keys as control, index (control)}{index > 0 ? ', ' : ''}<code>{control}</code>{/each}
+        {:else}
+          keine
+        {/if}
+        <span class="muted">
+          – eine Taste wird Toggle-Taste, indem ihr im Zuweisungsdialog die Aktion „Screen-Modus“
+          gegeben wird.
+        </span>
+      </p>
+    {/if}
     {#if onOpenLed}
       <p class="led-link" data-testid="led-link">
-        Die LED-Einstellungen für Modus, Fine und Nipple gibt es nur im Geräte-Tab:
+        Screen-Modus, Fine- und Nipple-LED stehen im Geräte-Tab:
         <a
           href="#settings-devices"
           onclick={(event) => {
             event.preventDefault();
             onOpenLed();
-          }}>Zum LED-Abschnitt</a
+          }}>Zum Geräte-Tab</a
         >
       </p>
     {/if}

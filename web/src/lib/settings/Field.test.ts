@@ -269,8 +269,13 @@ describe('field chrome', () => {
     expect(screen.getByText('Neustart')).toBeTruthy();
   });
 
-  it('shows help text and the backend error over the local check', () => {
+  it('shows help text on request and the backend error over the local check', async () => {
     setup(specOf('led.note'), 9, { error: 'Note 9 an asl ist zugleich LED-Feedback-Ziel' });
+    expect(screen.queryByText(specOf('led.note').help)).toBeNull();
+    const toggle = screen.getByRole('button', { name: /^Hilfe zu/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByText(specOf('led.note').help)).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe('Note 9 an asl ist zugleich LED-Feedback-Ziel');
   });

@@ -70,13 +70,18 @@
 <style>
   .ref {
     display: inline-flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    max-width: 100%;
+  }
+
+  select {
+    max-width: 100%;
   }
 
   .auto {
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: 0.85rem;
   }
 </style>

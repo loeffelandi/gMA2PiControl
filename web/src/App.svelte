@@ -35,7 +35,7 @@
 
   // Draft ids of the settings sections each tab hosts (see `ConfigStore.drafts`).
   const draftIds: Partial<Record<Page, string[]>> = {
-    devices: ['devices', 'screen-mode'],
+    devices: ['devices', 'screen-mode', 'key-leds'],
     mapping: ['mapping'],
   };
 

@@ -32,11 +32,11 @@ export const GROUPS: Readonly<Record<string, GroupInfo>> = {
   feedback: { title: 'LED-Feedback der Geräte' },
   'profile.led_feedback': { title: 'LED-Feedback je Geräteprofil' },
   'mapping.screen_mode': {
-    title: 'Screen-Modus',
+    title: 'Modifier-Taste',
     description: 'Taste, die den Screen-Modus nur solange hält, wie sie gedrückt ist.',
   },
   'mapping.screen_encoders': {
-    title: 'Screen-Encoder',
+    title: 'Encoder-Zuordnung',
     description: 'Ziel-Encoder der MA-Oberfläche je Slot im Screen-Modus.',
   },
   'mapping.resolution': { title: 'Auflösung' },
@@ -54,6 +54,21 @@ export const GROUPS: Readonly<Record<string, GroupInfo>> = {
 export const MANAGED_ELSEWHERE: Readonly<Record<string, string>> = {
   'web.pin_enabled': 'Erweitert → PIN-Sperre',
 };
+
+/**
+ * Technical values that the defaults almost always get right.  Folded under
+ * "Details" next to the fields the catalog marks as advanced.
+ */
+const DETAIL_FIELDS: ReadonlySet<string> = new Set([
+  'led.device',
+  'led.note',
+  'led.fine_note',
+  'led.nipple_note',
+]);
+
+export function isDetail(spec: FieldSpec): boolean {
+  return spec.advanced === true || DETAIL_FIELDS.has(spec.path);
+}
 
 /**
  * Changes that are valid but can cut the user off.  The panel asks once before

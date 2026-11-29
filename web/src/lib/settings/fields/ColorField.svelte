@@ -21,6 +21,11 @@
   const typing = typedText(() => value);
 
   const shown = $derived(typing.text ?? (typeof value === 'number' ? String(value) : ''));
+  const currentName = $derived(
+    typeof value === 'number'
+      ? (Object.entries(colorNames).find(([, index]) => index === value)?.[0] ?? '')
+      : '',
+  );
   const preview = $derived(
     typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 127
       ? previewColor(value, colorNames)
@@ -45,6 +50,15 @@
 </script>
 
 <span class="color">
+  {#if preview}
+    <span
+      class="swatch"
+      style:background={preview.css}
+      title={previewText(preview)}
+      data-testid="color-swatch"
+      aria-hidden="true"
+    ></span>
+  {/if}
   <input
     {id}
     type="number"
@@ -59,7 +73,7 @@
     onblur={typing.settle}
   />
   {#if Object.keys(colorNames).length > 0}
-    <select aria-label="Benannte Farbe" {disabled} onchange={pickName}>
+    <select aria-label="Benannte Farbe" {disabled} value={currentName} onchange={pickName}>
       <option value="">Farbname…</option>
       {#each Object.keys(colorNames) as name (name)}
         <option value={name}>{name}</option>
@@ -67,7 +81,6 @@
     </select>
   {/if}
   {#if preview}
-    <span class="swatch" style:background={preview.css} data-testid="color-swatch" aria-hidden="true"></span>
     <span class="preview" data-testid="color-preview">{previewText(preview)}</span>
   {/if}
 </span>
@@ -81,18 +94,28 @@
   }
 
   input[type='number'] {
-    width: 5rem;
+    width: 4.5rem;
+  }
+
+  select {
+    max-width: 8rem;
   }
 
   .swatch {
-    width: 1.1rem;
-    height: 1.1rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    flex: none;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
   }
 
+  /* Same text as the swatch tooltip, kept for screen readers only. */
   .preview {
-    color: var(--text-muted);
-    font-size: 0.8rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

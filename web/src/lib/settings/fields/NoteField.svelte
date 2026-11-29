@@ -49,16 +49,16 @@
   }
 
   input {
-    width: 5rem;
+    width: 4.5rem;
   }
 
   .label {
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: 0.85rem;
   }
 
   .conflict {
     color: var(--warning);
-    font-size: 0.8rem;
+    font-size: 0.85rem;
   }
 </style>

@@ -24,7 +24,7 @@ async function mapping(initial = config(), props: Record<string, unknown> = {}) 
   const loaded = await loadedStore(initial);
   const view = render(MappingPage, { props: { api: loaded.daemon.api, configStore: loaded.store, ...props } });
   await screen.findByTestId('settings-mapping');
-  await screen.findByTestId('section-mapping.screen_mode');
+  await screen.findByTestId('section-mapping.resolution');
   return { ...loaded, ...view };
 }
 
@@ -35,10 +35,10 @@ async function devices(initial = config()) {
   return { ...loaded, ...view };
 }
 
-describe('Screen-Modus & Encoder in the mapping tab', () => {
+describe('Screen-Modus & Encoder in the devices tab', () => {
   it('lists toggle keys, the momentary modifier and the slot targets', async () => {
-    await mapping();
-    expect(screen.getByRole('heading', { name: 'Screen-Modus & Encoder' })).toBeTruthy();
+    await devices();
+    expect(screen.getByRole('heading', { name: 'Screen-Modus' })).toBeTruthy();
     expect(screen.getByTestId('toggle-keys').textContent).toContain('mc_click_1');
     expect(input('mapping.screen_mode.momentary').value).toBe('auto');
     for (const slot of [1, 2, 3, 4]) {
@@ -47,14 +47,14 @@ describe('Screen-Modus & Encoder in the mapping tab', () => {
   });
 
   it('says so when no toggle key exists', async () => {
-    await mapping(baseConfig());
+    await devices(baseConfig());
     expect(screen.getByTestId('toggle-keys').textContent).toContain('keine');
   });
 
   it('shows the control "auto" resolves to, and "aus" when there is none', async () => {
     const live = fakeStatus();
     const loaded = await loadedStore(config(), { status: live.status });
-    render(MappingPage, { props: { api: loaded.daemon.api, configStore: loaded.store, store: live.status } });
+    render(DevicesPage, { props: { api: loaded.daemon.api, configStore: loaded.store, store: live.status } });
     await screen.findByTestId('section-mapping.screen_mode');
 
     live.push('status', { connected: true, bindings: { momentary: 'ma', fine: null, nipple: null } });
@@ -72,7 +72,7 @@ describe('Screen-Modus & Encoder in the mapping tab', () => {
   });
 
   it('offers the controls of the connected devices', async () => {
-    await mapping();
+    await devices();
     const options = [...input('mapping.screen_mode.momentary').querySelectorAll('option')].map((o) => o.value);
     expect(options).toEqual(expect.arrayContaining(['auto', 'none', 'mc_click_1', 'mc_encoder_1']));
   });
@@ -80,7 +80,7 @@ describe('Screen-Modus & Encoder in the mapping tab', () => {
   it('sets a slot target and removes another with a null patch', async () => {
     const initial = config();
     initial.mapping.screen_encoders = { '2': 7 };
-    const { daemon } = await mapping(initial);
+    const { daemon } = await devices(initial);
     await fireEvent.input(input('mapping.screen_encoders.1'), { target: { value: '6' } });
     await fireEvent.input(input('mapping.screen_encoders.2'), { target: { value: '' } });
     await save();
@@ -91,7 +91,7 @@ describe('Screen-Modus & Encoder in the mapping tab', () => {
   });
 
   it('rejects a slot target outside the catalog range before saving', async () => {
-    const { daemon } = await mapping();
+    const { daemon } = await devices();
     await fireEvent.input(input('mapping.screen_encoders.1'), { target: { value: '99' } });
     await save();
     expect(daemon.patches()).toEqual([]);
@@ -102,7 +102,7 @@ describe('Screen-Modus & Encoder in the mapping tab', () => {
 
   it('lets the daemon refuse an unknown control at the field', async () => {
     const { ApiError } = await import('./api');
-    const { daemon } = await mapping();
+    const { daemon } = await devices();
     daemon.api.updateConfig = (async () => {
       throw new ApiError(400, 'invalid_config', 'unbekanntes Control „ghost“', 'mapping.screen_mode.momentary');
     }) as typeof daemon.api.updateConfig;
@@ -115,57 +115,36 @@ describe('Screen-Modus & Encoder in the mapping tab', () => {
   });
 });
 
-describe('the same change from both tabs', () => {
-  async function edit(tab: 'mapping' | 'devices') {
-    const view = tab === 'mapping' ? await mapping() : await devices();
+describe('screen mode and the shared configuration', () => {
+  it('saves modifier and slot target as leaf patches from the devices tab', async () => {
+    const view = await devices();
     await fireEvent.change(input('mapping.screen_mode.momentary'), { target: { value: 'mc_click_2' } });
     await fireEvent.input(input('mapping.screen_encoders.3'), { target: { value: '8' } });
-    await save();
+    await fireEvent.click(within(screen.getByTestId('settings-screen-mode')).getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(view.daemon.patches().length).toBe(1));
-    const result = { patch: view.daemon.patches()[0], config: view.daemon.config().mapping };
-    view.unmount();
-    return result;
-  }
-
-  it('produces the same patch and the same stored configuration', async () => {
-    const fromMapping = await edit('mapping');
-    const fromDevices = await edit('devices');
-    expect(fromDevices.patch).toEqual(fromMapping.patch);
-    expect(fromMapping.patch).toEqual({
+    expect(view.daemon.patches()[0]).toEqual({
       mapping: { screen_mode: { momentary: 'mc_click_2' }, screen_encoders: { '3': 8 } },
     });
-    expect(fromDevices.config).toEqual(fromMapping.config);
-  });
-
-  it('shows a saved value in the other tab without reloading', async () => {
-    const loaded = await loadedStore(config());
-    const mappingView = render(MappingPage, { props: { api: loaded.daemon.api, configStore: loaded.store } });
-    const devicesView = render(DevicesPage, { props: { api: loaded.daemon.api, configStore: loaded.store } });
-    const fieldIn = (container: HTMLElement) =>
-      container.querySelector<HTMLSelectElement>('#field-mapping-screen_mode-momentary')!;
-    await waitFor(() => expect(fieldIn(devicesView.container)).not.toBeNull());
-    await waitFor(() => expect(fieldIn(mappingView.container)).not.toBeNull());
-    const loads = vi.mocked(loaded.daemon.api.configSnapshot).mock.calls.length;
-
-    await fireEvent.change(fieldIn(mappingView.container), { target: { value: 'none' } });
-    await fireEvent.click(within(mappingView.container).getByRole('button', { name: 'Speichern' }));
-    await waitFor(() => expect(loaded.daemon.patches().length).toBe(1));
-
-    await waitFor(() => expect(fieldIn(devicesView.container).value).toBe('none'));
-    expect(vi.mocked(loaded.daemon.api.configSnapshot).mock.calls.length).toBe(loads);
   });
 
   it('keeps an unsaved edit when the tab is left and comes back', async () => {
     const loaded = await loadedStore(config());
-    const first = render(MappingPage, { props: { api: loaded.daemon.api, configStore: loaded.store } });
+    const first = render(DevicesPage, { props: { api: loaded.daemon.api, configStore: loaded.store } });
     await screen.findByTestId('section-mapping.screen_mode');
     await fireEvent.input(input('mapping.screen_encoders.1'), { target: { value: '6' } });
     first.unmount();
-    render(MappingPage, { props: { api: loaded.daemon.api, configStore: loaded.store } });
+    render(DevicesPage, { props: { api: loaded.daemon.api, configStore: loaded.store } });
     await screen.findByTestId('section-mapping.screen_mode');
-    expect(screen.getByTestId('unsaved-mapping').textContent).toContain('1 ungespeicherte');
+    expect(screen.getByTestId('unsaved-screen-mode').textContent).toContain('1 ungespeicherte');
     expect(input('mapping.screen_encoders.1').value).toBe('6');
     expect(loaded.daemon.patches()).toEqual([]);
+  });
+
+  it('is not offered a second time in the mapping tab', async () => {
+    await mapping();
+    expect(document.querySelector('[data-testid="section-mapping.screen_mode"]')).toBeNull();
+    expect(document.querySelector('[data-testid="section-mapping.screen_encoders"]')).toBeNull();
+    expect(document.querySelector('[data-testid="toggle-keys"]')).toBeNull();
   });
 });
 
@@ -228,7 +207,7 @@ describe('the LED link', () => {
   it('points at the LED section of the devices tab and opens it', async () => {
     const onOpenLed = vi.fn();
     await mapping(config(), { onOpenLed });
-    const link = within(screen.getByTestId('led-link')).getByRole('link', { name: 'Zum LED-Abschnitt' });
+    const link = within(screen.getByTestId('led-link')).getByRole('link', { name: 'Zum Geräte-Tab' });
     expect(link.getAttribute('href')).toBe('#settings-devices');
     await fireEvent.click(link);
     expect(onOpenLed).toHaveBeenCalledOnce();
@@ -243,6 +222,7 @@ describe('the LED link', () => {
     await mapping(config(), { onOpenLed: vi.fn() });
     expect(document.querySelector('[data-testid^="section-led"]')).toBeNull();
     expect(document.querySelector('[data-testid^="field-led."]')).toBeNull();
+    expect(document.querySelector('[data-testid^="field-mapping.screen_"]')).toBeNull();
   });
 
   it('registers each LED group exactly once, in the devices tab', async () => {

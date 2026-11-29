@@ -38,6 +38,8 @@ describe('catalog-driven sections', () => {
     await mount();
     const brightness = input('led.brightness');
     expect(brightness.max).toBe('127');
+    expect(screen.queryByText(specOf('led.brightness').help)).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Hilfe zu Helligkeit der Modus-LED' }));
     expect(screen.getByText(specOf('led.brightness').help)).toBeTruthy();
   });
 
@@ -86,8 +88,8 @@ describe('advanced fields', () => {
     await mount();
     const folded = screen.getByTestId('advanced-led.channels') as HTMLDetailsElement;
     expect(folded.open).toBe(false);
-    expect(within(folded).getByText('Erweiterte Felder (2)')).toBeTruthy();
-    await fireEvent.click(screen.getByLabelText('Erweiterte Felder'));
+    expect(within(folded).getByText(/Details \(2\)/)).toBeTruthy();
+    await fireEvent.click(screen.getByLabelText('Alle Details zeigen'));
     await waitFor(() => expect((screen.getByTestId('advanced-led.channels') as HTMLDetailsElement).open).toBe(true));
   });
 
@@ -246,7 +248,7 @@ describe('restart hint', () => {
     const loaded = await loadedStore(baseConfig());
     render(SettingsPanel, { props: { store: loaded.store, id: 'web', title: 'Allgemein', scope: 'global' } });
     await screen.findByTestId('section-web');
-    await fireEvent.click(screen.getByLabelText('Erweiterte Felder'));
+    await fireEvent.click(screen.getByLabelText('Alle Details zeigen'));
     await fireEvent.input(input('web.port'), { target: { value: '8081' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     const hint = await screen.findByTestId('restart-web');
@@ -268,7 +270,7 @@ describe('saves that can lock the user out', () => {
     const loaded = await loadedStore(baseConfig());
     render(SettingsPanel, { props: { store: loaded.store, id: 'web', title: 'Allgemein', scope: 'global' } });
     await screen.findByTestId('section-web');
-    await fireEvent.click(screen.getByLabelText('Erweiterte Felder'));
+    await fireEvent.click(screen.getByLabelText('Alle Details zeigen'));
     await fireEvent.input(input('web.bind'), { target: { value } });
     await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     return loaded;
