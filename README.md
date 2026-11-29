@@ -43,7 +43,8 @@ MIDICRAFT ────────┴─ MIDI ──┘                         
           └──── LED frames (executor state polled from the Web Remote) ◄───────┘
 ```
 
-* `ma2pi/config.py` — strict TOML schema, all references validated before start.
+* `ma2pi/config/` — strict TOML schema, all references validated before start
+  (package, see *Code structure* below).
 * `ma2pi/hid_input.py` — evdev enumeration, interface scoring, key/axis
   normalisation, hotplug and encoder decoding.
 * `ma2pi/midi_input.py` — raw ALSA-MIDI enumeration, incremental note parser,
@@ -56,6 +57,43 @@ MIDICRAFT ────────┴─ MIDI ──┘                         
 * `ma2pi/frames.py` — exact JSON frame builders.
 * `ma2pi/wheel_protocol.py` — historical wheel builder; the encoders now use
   only the native attribute format.
+
+### Code structure
+
+`ma2pi/config/` is a package with a stable facade: `from ma2pi.config import
+AppConfig, ConfigError, load_config, …` keeps working, the implementation is
+split by section.
+
+| Module | Content |
+| --- | --- |
+| `errors.py`, `fields.py` | `ConfigError` and the field primitives (`table`, `string`, `int_`, …) |
+| `connection.py` | `[ma2]`, `[reconnect]`, `[rate_limit]` |
+| `services.py` | `[logging]`, `[web]`, `[led]`, `[feedback]`, `[screen_helper]`, `[midi_remote]`, `[power]` |
+| `devices.py`, `layouts.py`, `hardkey_codes.py` | `[devices]`, `[layouts]`, `[hardkeys]` |
+| `profiles/` | `[profiles]`: controls, encoders, notes and banks, `led_feedback`; `ProfileRegistry` holds what must be unique across profiles |
+| `mapping/` | `[mapping]`: modifiers, keys, encoders, playbacks, device banks, acceleration, resolution; `MappingContext` carries the valid controls and encoder IDs |
+| `app.py` | `AppConfig` and the cross checks on the assembled object |
+| `checks.py` | cross checks that need runtime modules (`feedback`, `midi_remote`) |
+| `loader.py` | `parse_config`, `load_config`, `find_config` |
+
+Rules (guarded by `tests/test_module_structure.py`):
+
+* A dataclass and its parser live side by side in the same module.
+* `ma2pi.config` is a leaf: at module level it imports only the standard
+  library, `ma2pi.hardkeys`, `ma2pi.palette` and itself. `checks.py` imports
+  `feedback`, `midi_remote` and `playback_targets` inside its functions only.
+* Modules stay below 400 lines and functions below 80 lines in the config
+  package; other modules below 600 lines unless the test lists them with a
+  reason.
+* The order of the calls in `parse_config` is the order of validation and
+  decides which error a broken file reports first. `tests/test_config_golden.py`
+  pins it.
+
+**Adding a config field** touches: the dataclass and parser in the section's
+module, the facade only if a new public name appears, `redacted_config()` in
+`ma2pi/web/serialize.py`, the web UI form and types, the configuration
+reference in this README, and the golden files
+(`UPDATE_GOLDEN=1 pytest tests/test_config_golden.py`, then review the diff).
 
 Releases and commands are never dropped. Encoder frames are coalesced per
 target. On a connection loss the local key state is cleared and no stale

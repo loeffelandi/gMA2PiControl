@@ -83,7 +83,7 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
   in `loader.py` bündeln; `parse_config` auf Orchestrierung reduzieren
   (< 60 Z.). Verifikation: Suite grün; Strukturtest: kein Modul unter
   `ma2pi/config/` über 400 Z.
-- [ ] 1.7 Docs: `README.md`-Abschnitt „Projektstruktur“ (Config-Paket, Regel
+- [x] 1.7 Docs: `README.md`-Abschnitt „Projektstruktur“ (Config-Paket, Regel
   „Dataclass + Parser nebeneinander“, Checkliste „neues Config-Feld: welche
   Dateien“). Verifikation: dokumentierte Checkliste an einem Probe-Feld
   nachvollzogen (nicht committet).
