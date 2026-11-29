@@ -193,7 +193,7 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
   `cd web && npm run check && npm test -- --run` (unverändert grün, da
   Frontend unberührt), frisches venv `pip install .` + `python -m ma2pi --help`,
   `openspec validate modularize-backend-packages --strict`.
-- [ ] 6.4 Hardware-Smoke nur auf ausdrückliche Freigabe: Dienst auf dem Pi
+- [x] 6.4 Hardware-Smoke nur auf ausdrückliche Freigabe: Dienst auf dem Pi
   starten und gemäß `docs/hardware-smoke-2026-11-26.log` prüfen (MA2-Login,
   HID/MIDI-Eingabe, LED, Netzwerkseite). Verifikation: Log analog zum
   bestehenden Smoke-Log, keine Fehler beim Start.
