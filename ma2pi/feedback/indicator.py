@@ -39,13 +39,17 @@ class BankIndicatorMixin:
                 self._last.pop(key, None)
             self._outbox.pop(device, None)
             self._requeue_graph_leds(device)
-        if change.active != change.previous_active:
+        if change.active != change.previous_active or self._holds.get(device):
             self._start_overlay(device)
         self._poll_now.set()
         self._wake.set()
 
     def _start_overlay(self, device: str) -> None:
-        """Light column ``active`` of the device for ``bank_indicator_ms``."""
+        """Light column ``active`` of the device for ``bank_indicator_ms``.
+
+        While a graph node holds the indicator it has no end: it lasts until the
+        last holder lets go.
+        """
 
         feedback = self.config.feedback
         if self.banks is None or not feedback.enabled or feedback.bank_indicator_ms <= 0:
@@ -67,7 +71,9 @@ class BankIndicatorMixin:
         on = encoder.state(True, color, feedback.off_state, color)
         off = encoder.off()
         self._overlays[device] = Overlay(
-            until=self._clock() + feedback.bank_indicator_ms / 1000.0,
+            until=None
+            if self._holds.get(device)
+            else self._clock() + feedback.bank_indicator_ms / 1000.0,
             keys=keys,
             lit=lit,
         )
@@ -76,15 +82,52 @@ class BankIndicatorMixin:
                 device, channel, note, on if (channel, note) in lit else off, "Bank"
             )
 
+    def hold_bank_indicator(self, owner: str, device: str, held: bool) -> None:
+        """A graph node (``bank.indicator``) starts or stops holding the indicator of ``device``."""
+
+        owners = self._holds.setdefault(device, set())
+        if held:
+            owners.add(owner)
+            overlay = self._overlays.get(device)
+            if overlay is not None:
+                overlay.until = None
+            else:
+                self._start_overlay(device)
+            self._wake.set()
+            return
+        owners.discard(owner)
+        self._drop_hold(device)
+
+    def release_bank_indicators(self, prefix: str) -> None:
+        """Every owner that starts with ``prefix`` lets go (graph swap, stop or connection loss)."""
+
+        for device in list(self._holds):
+            owners = self._holds[device]
+            owners.difference_update({o for o in owners if o.startswith(prefix)})
+            self._drop_hold(device)
+
+    def _drop_hold(self, device: str) -> None:
+        if self._holds.get(device):
+            return
+        self._holds.pop(device, None)
+        overlay = self._overlays.get(device)
+        if overlay is not None and overlay.until is None:
+            self._end_overlay(device)
+
     def _expire_overlays(self) -> None:
         """End indicators that ran out; every LED returns to its wish."""
 
         now = self._clock()
-        for device in [d for d, o in self._overlays.items() if o.until <= now]:
-            overlay = self._overlays.pop(device)
-            encoder = self._encoders.get(device, _MIDICRAFT)
-            for channel, note in overlay.keys:
-                state = self._desired.get(
-                    self._led_cache_key(device, channel, note), encoder.off()
-                )
-                self._send_led(device, channel, note, state, "Bank-Ende")
+        for device in [
+            d for d, o in self._overlays.items() if o.until is not None and o.until <= now
+        ]:
+            self._end_overlay(device)
+
+    def _end_overlay(self, device: str) -> None:
+        overlay = self._overlays.pop(device)
+        encoder = self._encoders.get(device, _MIDICRAFT)
+        for channel, note in overlay.keys:
+            state = self._desired.get(
+                self._led_cache_key(device, channel, note), encoder.off()
+            )
+            self._send_led(device, channel, note, state, "Bank-Ende")

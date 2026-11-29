@@ -1796,6 +1796,42 @@
       ]
     },
     {
+      "id": "bank.indicator",
+      "category": "Ausgänge",
+      "kind": "effect",
+      "label": "Bank-Anzeige halten",
+      "help": "Zeigt die aktive Bank des Geräts auf den LEDs, solange der Eingang wahr ist (Spalte der Bank in der Anzeigefarbe).",
+      "params": [
+        {
+          "path": "device",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": null,
+          "label": "Gerät",
+          "help": "Gerät mit Software-Bänken"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true,
+          "label": "Eingang"
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true,
+          "label": "Eingang"
+        }
+      ]
+    },
+    {
       "id": "mapping.default",
       "category": "Ausgänge",
       "kind": "effect",

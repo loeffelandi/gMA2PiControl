@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from ma2pi.banks import BankState
 from ma2pi.events import InputEvent
 from ma2pi.feedback import ExecutorFeedback
@@ -195,3 +197,116 @@ def test_wait_cycle_returns_at_once_after_a_bank_change(make_config):
 
     asyncio.run(scenario())
     assert not feedback._poll_now.is_set()
+
+
+# -- indicator held by a graph node (bank.indicator) -------------------------------
+
+
+def _lit(feedback, midi, notes):
+    """Which of ``notes`` the last sent frames light in the indicator colour."""
+
+    magenta = palette_index("magenta")
+    encoder = feedback._encoders[ENC]
+    on = encoder.state(True, magenta, "dark", magenta)
+    sent = _sent(midi)
+    return {note for note in notes if encoder.frame(1, note, on) in sent}
+
+
+COLUMN_2 = (66, 76, 81)
+COLUMN_3 = (67, 77, 82)
+
+
+def test_held_indicator_has_no_end(make_config):
+    feedback, banks, midi, clock = _setup(make_config)
+    feedback._queue_dark()
+    drain(feedback, clock)
+    banks.set(ENC, 2)
+    drain(feedback, clock)
+    feedback.hold_bank_indicator("graph:g.n", ENC, True)
+    clock.now += 60.0
+    feedback._expire_overlays()
+    assert feedback._overlays[ENC].until is None
+
+
+def test_held_indicator_moves_with_the_bank(make_config):
+    feedback, banks, midi, clock = _setup(make_config)
+    feedback._queue_dark()
+    drain(feedback, clock)
+    feedback.hold_bank_indicator("graph:g.n", ENC, True)
+    drain(feedback, clock)
+    midi.sent.clear()
+
+    banks.set(ENC, 3)
+    drain(feedback, clock)
+    assert _lit(feedback, midi, COLUMN_3) == set(COLUMN_3)
+    assert feedback._overlays[ENC].until is None
+    clock.now += 10.0
+    feedback._expire_overlays()
+    assert ENC in feedback._overlays
+
+
+def test_holding_turns_a_running_flash_into_a_held_indicator(make_config):
+    feedback, banks, midi, clock = _setup(make_config)
+    feedback._queue_dark()
+    drain(feedback, clock)
+    banks.set(ENC, 2)
+    assert feedback._overlays[ENC].until is not None
+    feedback.hold_bank_indicator("graph:g.n", ENC, True)
+    assert feedback._overlays[ENC].until is None
+
+
+def test_letting_go_returns_to_the_executor_state(make_config):
+    feedback, banks, midi, clock = _setup(make_config)
+    feedback._queue_dark()
+    drain(feedback, clock)
+    banks.set(ENC, 2)
+    feedback.hold_bank_indicator("graph:g.n", ENC, True)
+    drain(feedback, clock)
+    assert _lit(feedback, midi, COLUMN_2) == set(COLUMN_2)
+    midi.sent.clear()
+
+    feedback.hold_bank_indicator("graph:g.n", ENC, False)
+    drain(feedback, clock)
+    assert ENC not in feedback._overlays
+    # every key of the column is dark again; nothing stays lit in the indicator colour
+    encoder = feedback._encoders[ENC]
+    assert {encoder.frame(1, note, encoder.off()) for note in COLUMN_2} <= set(_sent(midi))
+
+
+def test_without_a_holder_a_switch_is_the_timed_flash(make_config):
+    feedback, banks, midi, clock = _setup(make_config)
+    banks.set(ENC, 2)
+    assert feedback._overlays[ENC].until == pytest.approx(clock.now + 2.0)
+
+
+def test_indicator_off_means_no_held_indicator_either(make_config):
+    def extra(data):
+        data["feedback"]["bank_indicator_ms"] = 0
+
+    feedback, banks, midi, clock = _setup(make_config, extra)
+    feedback.hold_bank_indicator("graph:g.n", ENC, True)
+    banks.set(ENC, 2)
+    assert not feedback._overlays
+
+
+def test_two_holders_keep_the_indicator_until_the_last_lets_go(make_config):
+    feedback, banks, midi, clock = _setup(make_config)
+    banks.set(ENC, 2)
+    feedback.hold_bank_indicator("graph:a.n", ENC, True)
+    feedback.hold_bank_indicator("graph:b.n", ENC, True)
+    feedback.hold_bank_indicator("graph:a.n", ENC, False)
+    assert feedback._overlays[ENC].until is None
+    feedback.hold_bank_indicator("graph:b.n", ENC, False)
+    assert ENC not in feedback._overlays
+
+
+def test_releasing_a_graph_prefix_lets_its_holders_go(make_config):
+    feedback, banks, midi, clock = _setup(make_config)
+    banks.set(ENC, 2)
+    feedback.hold_bank_indicator("graph:a.n", ENC, True)
+    feedback.hold_bank_indicator("graph:b.n", ENC, True)
+    feedback.release_bank_indicators("graph:a.")
+    assert feedback._overlays[ENC].until is None
+    feedback.release_bank_indicators("graph:b.")
+    assert ENC not in feedback._overlays
+    assert not feedback._holds

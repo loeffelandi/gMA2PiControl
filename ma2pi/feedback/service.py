@@ -120,6 +120,8 @@ class ExecutorFeedback(BankIndicatorMixin):
         self._desired: dict[tuple[str, int] | tuple[str, int, int], LedState] = {}
         #: Bank indicators that are on right now, per device.
         self._overlays: dict[str, Overlay] = {}
+        #: Graph nodes (owners) that hold the bank indicator of a device.
+        self._holds: dict[str, set[str]] = {}
         #: ``BankState`` of devices with software banks (set by the daemon).
         self.banks: Any = None
         self._poll_now = asyncio.Event()
@@ -149,6 +151,7 @@ class ExecutorFeedback(BankIndicatorMixin):
         self._last.clear()
         self._desired.clear()
         self._overlays.clear()
+        self._holds.clear()
         self._poller.set_config(config, self._blocks)
         self._clear_output(clear_stalled=True)
         self._requeue_graph_leds()
@@ -486,7 +489,8 @@ class ExecutorFeedback(BankIndicatorMixin):
         delay = self._poller.interval()
         if self._overlays:
             now = self._clock()
-            soonest = min(o.until for o in self._overlays.values())
+            timed = [o.until for o in self._overlays.values() if o.until is not None]
+            soonest = min(timed) if timed else now + delay
             delay = max(0.01, min(delay, soonest - now))
         if self._poll_now.is_set():
             self._poll_now.clear()

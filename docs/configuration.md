@@ -758,26 +758,33 @@ daemon follows it (both banks move). The web UI shows the active bank as
 "Bank n" on the status page and the devices tab.
 
 A bank switch is a node of the signal graph (`bank.select`); `[mapping.bank_select]`
-compiles the usual case into the standard graph:
+compiles the usual case into the standard graph. The shipped configuration uses
+the Nipple key (`asl_button_3`, a modifier with `hardkey = "NIPPLE"`) and selects
+at the device itself: hold Nipple, then press a key of rows 1–3 in column *n* to
+choose bank *n*; U1–U4 on the Cherry keyboard work the same way:
 
 ```toml
 [mapping.bank_select]
-modifier = "ma"        # held while the key is pressed; "" = no modifier
-
-[[mapping.bank_select.assign]]
-control = "u1"         # key (any device) that selects bank 1 of midicraft-enc
-device = "midicraft-enc"
-bank = 1
-
-[[mapping.bank_select.assign]]
-control = "u2"
-device = "midicraft-enc"
-bank = 2
+modifier = "asl_button_3"   # held while the key is pressed; "" = no modifier
+assign = [
+  { control = "u1", device = "midicraft-enc", bank = 1 },     # key (any device) -> bank of a device
+  { control = "u2", device = "midicraft-enc", bank = 2 },
+  { control = "mc_row3_2", device = "midicraft-enc", bank = 2 },  # a key of the ENC itself
+]
 ```
 
 A bank number must exist in the device's profile, the device must use software
 banks, a control may be assigned once per device, and the modifier cannot be an
 assigned control. Selecting the active bank again does nothing.
+
+While the modifier is held, the device shows the active bank: the keys of layout
+column *n* light in `feedback.bank_indicator_color`, and the column follows each
+switch until the modifier is released (the standard graph adds one
+`bank.indicator` node per device for this). A switch without the modifier (web
+UI, a switch at the device itself) lights the column for
+`feedback.bank_indicator_ms` instead; `0` turns both indications off. An assigned
+control only switches banks while the modifier is held; otherwise it keeps its
+normal mapping.
 
 ### `[[mapping.encoders]]`
 
