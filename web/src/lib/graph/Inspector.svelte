@@ -307,6 +307,8 @@
     align-content: start;
     min-width: 0;
     font-size: 0.9rem;
+    overflow-x: hidden;
+    overflow-wrap: anywhere;
   }
 
   h2,
@@ -333,10 +335,13 @@
   code {
     font-family: var(--font-mono);
     font-size: 0.8rem;
+    overflow-wrap: anywhere;
   }
 
   p {
     margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .params {
@@ -385,6 +390,8 @@
     text-align: left;
     text-decoration: underline;
     color: var(--accent);
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   .learn,

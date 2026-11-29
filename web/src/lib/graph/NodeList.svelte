@@ -139,6 +139,8 @@
   code {
     font-family: var(--font-mono);
     font-size: 0.8rem;
+    overflow-wrap: anywhere;
+    min-width: 0;
   }
 
   .warn {

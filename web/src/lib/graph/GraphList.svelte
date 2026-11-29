@@ -231,6 +231,8 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     transition: border-color 0.15s;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .card:hover {
@@ -251,6 +253,7 @@
     align-items: center;
     gap: 0.5rem;
     width: 100%;
+    min-width: 0;
     min-height: 2rem;
     padding: 0.15rem 0;
     text-align: left;
@@ -266,6 +269,7 @@
   }
 
   .title {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -277,6 +281,7 @@
     align-items: center;
     gap: 0.4rem;
     font-size: 0.8rem;
+    min-width: 0;
   }
 
   .chip {
@@ -324,11 +329,20 @@
 
   .fault {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.3rem;
     margin: 0;
     font-size: 0.8rem;
     color: var(--danger);
+    min-width: 0;
+    max-height: 2.6em;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  .fault :global(svg) {
+    flex: none;
+    margin-top: 0.15rem;
   }
 
   .confirm {
@@ -369,6 +383,7 @@
   .error {
     color: var(--danger);
     margin: 0;
+    overflow-wrap: anywhere;
   }
 
   .visually-hidden {

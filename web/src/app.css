@@ -96,7 +96,9 @@
 body {
   margin: 0;
   min-height: 100vh;
+  min-width: 0;
   background: var(--bg);
+  overflow-x: hidden;
 }
 
 :where(button, input, select, textarea, a):focus-visible {
@@ -106,12 +108,13 @@ body {
 
 .topbar {
   display: grid;
-  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 1.5rem;
   padding: 0.75rem 1.25rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+  min-width: 0;
 }
 
 .brand {
@@ -145,6 +148,7 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.35rem;
+  min-width: 0;
 }
 
 .topbar nav button {
@@ -217,11 +221,14 @@ button[type='submit']:hover:not(:disabled) {
 
 main {
   padding: 1.25rem;
+  min-width: 0;
+  overflow-x: hidden;
 }
 
 .page {
   max-width: 1100px;
   margin-inline: auto;
+  min-width: 0;
 }
 
 h1 {
@@ -244,10 +251,12 @@ h1 {
   background: var(--warning-bg);
   border-bottom: 1px solid var(--warning);
   color: var(--warning);
+  overflow-wrap: anywhere;
 }
 
 .banner.warn {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   background: var(--danger-bg);
@@ -554,6 +563,7 @@ h2 {
   padding: 0.5rem 0.8rem 0.6rem;
   list-style: none;
   max-height: 22rem;
+  overflow-x: auto;
   overflow-y: auto;
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -611,9 +621,10 @@ h2 {
 
 .form {
   display: grid;
-  grid-template-columns: minmax(120px, 180px) minmax(240px, 420px);
+  grid-template-columns: minmax(120px, 180px) minmax(0, 420px);
   gap: 0.5rem 1rem;
   align-items: center;
+  min-width: 0;
 }
 
 .form label {
@@ -638,6 +649,8 @@ h2 {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   padding: 0.4rem 0.55rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .form input:focus,
@@ -806,6 +819,10 @@ button.danger:hover:not(:disabled) {
   align-self: center;
 }
 
+.table-page {
+  overflow-x: auto;
+}
+
 .table-page table {
   width: 100%;
   border-collapse: collapse;
@@ -898,7 +915,20 @@ button.danger:hover:not(:disabled) {
   justify-self: end;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hint,
+  .field-error {
+    grid-column: 1;
+  }
+
+  .network-mode {
+    flex-wrap: wrap;
+  }
+
   .topbar {
     grid-template-columns: 1fr;
     gap: 0.5rem 0.75rem;

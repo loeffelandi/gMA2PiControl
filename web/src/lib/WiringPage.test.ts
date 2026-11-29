@@ -133,6 +133,26 @@ describe('canvas', () => {
     expect(screen.getByTestId('palette').textContent).toContain('Signaltypen');
   });
 
+  it('shows the type id under the label in the palette', async () => {
+    await mount({ layers }, { selected: 'layers' });
+    const entry = await screen.findByTestId('add-input.control');
+    expect(entry.querySelector('.name')?.textContent).toContain('Control');
+    expect(entry.querySelector('.id')?.textContent).toBe('input.control');
+  });
+
+  it('can fold the palette away', async () => {
+    await mount({ layers }, { selected: 'layers' });
+    await screen.findByTestId('palette');
+    const toggle = await screen.findByRole('button', { name: 'Palette' });
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    await fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByTestId('palette')).toBeNull();
+    await fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('palette')).toBeTruthy();
+  });
+
   it('adds a node type that the catalog lists, with no code for it', async () => {
     const { daemon, configStore } = await mount({ layers }, { selected: 'layers' });
     await waitFor(() => expect(screen.getByTestId('add-logic.not')).toBeTruthy());
