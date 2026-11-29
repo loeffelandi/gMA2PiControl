@@ -62,7 +62,7 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
   keinen Treffer; Golden-Test und Fehlerpfad-Tabelle aus 0.3 grün (Prüfung
   `ConfigError.path` für `led.note`/`led.fine_note`/`led.nipple_note` und
   `midi_remote.channels`).
-- [ ] 1.3 Abschnittsmodule (`services.py` enthält auch `MidiRemoteSettings`;
+- [x] 1.3 Abschnittsmodule (`services.py` enthält auch `MidiRemoteSettings`;
   `effective_transport` wird öffentlich exportiert): `connection.py`, `services.py`, `devices.py`,
   `layouts.py`, `hardkey_codes.py` mit Dataclass und Parser nebeneinander;
   `_parse_layouts` (123 Z.), `_parse_led` (109 Z.) und `_parse_ma2` (93 Z.) in

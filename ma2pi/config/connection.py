@@ -1,9 +1,11 @@
+"""``[ma2]``, ``[reconnect]`` and ``[rate_limit]``: connection to the console."""
+
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 from .errors import ConfigError
 from .fields import choice, float_, int_, reject_unknown, require, string, table
@@ -64,26 +66,26 @@ class RateLimitSettings:
     max_pending_delta: int = 1000
 
 
-def parse_ma2(raw: Any) -> Ma2Settings:
-    path = "ma2"
-    data = table(raw, path)
-    allowed = {
-        "host",
-        "port",
-        "path",
-        "username",
-        "password_file",
-        "password_env",
-        "keepalive_interval",
-        "login_timeout",
-        "hardkey_transport",
-        "hardkey_hold_threshold",
-        "hardkey_press_value",
-        "hardkey_release_value",
-        "page_refresh_interval",
-    }
-    reject_unknown(data, allowed, path)
+_MA2_KEYS = {
+    "host",
+    "port",
+    "path",
+    "username",
+    "password_file",
+    "password_env",
+    "keepalive_interval",
+    "login_timeout",
+    "hardkey_transport",
+    "hardkey_hold_threshold",
+    "hardkey_press_value",
+    "hardkey_release_value",
+    "page_refresh_interval",
+}
 
+
+def _parse_ma2_credentials(
+    data: Mapping[str, Any], path: str
+) -> tuple[str, str, str | None, str | None]:
     host = string(require(data, "host", path), f"{path}.host")
     username = string(require(data, "username", path), f"{path}.username")
     password_file = data.get("password_file")
@@ -97,14 +99,20 @@ def parse_ma2(raw: Any) -> Ma2Settings:
             path,
             "genau eine Passwortquelle angeben: password_file oder password_env",
         )
+    return host, username, password_file, password_env
 
+
+def _parse_ma2_endpoint(data: Mapping[str, Any], path: str) -> tuple[int, str]:
     port = int_(data.get("port", 80), f"{path}.port")
     if not 1 <= port <= 65535:
         raise ConfigError(f"{path}.port", "muss zwischen 1 und 65535 liegen")
     ws_path = string(data.get("path", "/?ma=1"), f"{path}.path")
     if not ws_path.startswith("/"):
         raise ConfigError(f"{path}.path", "muss mit / beginnen")
+    return port, ws_path
 
+
+def _parse_ma2_timing(data: Mapping[str, Any], path: str) -> tuple[float, float]:
     keepalive = float_(data.get("keepalive_interval", 5.0), f"{path}.keepalive_interval")
     if not 0 < keepalive < 10:
         raise ConfigError(
@@ -114,19 +122,22 @@ def parse_ma2(raw: Any) -> Ma2Settings:
     login_timeout = float_(data.get("login_timeout", 10.0), f"{path}.login_timeout")
     if login_timeout <= 0:
         raise ConfigError(f"{path}.login_timeout", "muss größer 0 sein")
+    return keepalive, login_timeout
 
-    hardkey_transport = choice(
+
+def _parse_ma2_hardkeys(
+    data: Mapping[str, Any], path: str
+) -> tuple[str, float, float, float]:
+    transport = choice(
         data.get("hardkey_transport", "lua"),
         f"{path}.hardkey_transport",
         {"lua", "native"},
     )
-
     hold_threshold = float_(
         data.get("hardkey_hold_threshold", 0.5), f"{path}.hardkey_hold_threshold"
     )
     if hold_threshold <= 0:
         raise ConfigError(f"{path}.hardkey_hold_threshold", "muss größer 0 sein")
-
     press = float_(data.get("hardkey_press_value", 1.0), f"{path}.hardkey_press_value")
     release = float_(
         data.get("hardkey_release_value", 0.0), f"{path}.hardkey_release_value"
@@ -135,6 +146,18 @@ def parse_ma2(raw: Any) -> Ma2Settings:
         raise ConfigError(f"{path}.hardkey_press_value", "muss größer als 0.9 sein")
     if release >= 0.9:
         raise ConfigError(f"{path}.hardkey_release_value", "muss kleiner als 0.9 sein")
+    return transport, hold_threshold, press, release
+
+
+def parse_ma2(raw: Any) -> Ma2Settings:
+    path = "ma2"
+    data = table(raw, path)
+    reject_unknown(data, _MA2_KEYS, path)
+
+    host, username, password_file, password_env = _parse_ma2_credentials(data, path)
+    port, ws_path = _parse_ma2_endpoint(data, path)
+    keepalive, login_timeout = _parse_ma2_timing(data, path)
+    transport, hold_threshold, press, release = _parse_ma2_hardkeys(data, path)
 
     page_refresh = float_(
         data.get("page_refresh_interval", 1.0), f"{path}.page_refresh_interval"
@@ -151,7 +174,7 @@ def parse_ma2(raw: Any) -> Ma2Settings:
         password_env=password_env,
         keepalive_interval=keepalive,
         login_timeout=login_timeout,
-        hardkey_transport=hardkey_transport,
+        hardkey_transport=transport,
         hardkey_hold_threshold=hold_threshold,
         hardkey_press_value=press,
         hardkey_release_value=release,

@@ -1,7 +1,10 @@
+"""Service sections: ``[logging]``, ``[web]``, ``[led]``, ``[feedback]``, ``[screen_helper]``,
+``[midi_remote]`` and ``[power]``."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Mapping
 
 from ..palette import parse_color
 from ..palette import PALETTE
@@ -110,115 +113,105 @@ def parse_logging(raw: Any) -> LoggingSettings:
     return LoggingSettings(level)
 
 
-def parse_led(raw: Any) -> LedSettings:
-    path = "led"
-    data = table(raw, path)
-    reject_unknown(
-        data,
-        {
-            "enabled",
-            "device",
-            "note",
-            "attribute_color",
-            "screen_color",
-            "brightness",
-            "brightness_channel",
-            "color_channel",
-            "nipple_note",
-            "nipple_idle_color",
-            "nipple_idle_brightness",
-            "nipple_pressed_color",
-            "nipple_pressed_brightness",
-            "fine_note",
-            "fine_color",
-            "fine_idle_brightness",
-            "fine_pressed_brightness",
-        },
-        path,
-    )
+_LED_KEYS = {
+    "enabled",
+    "device",
+    "note",
+    "attribute_color",
+    "screen_color",
+    "brightness",
+    "brightness_channel",
+    "color_channel",
+    "nipple_note",
+    "nipple_idle_color",
+    "nipple_idle_brightness",
+    "nipple_pressed_color",
+    "nipple_pressed_brightness",
+    "fine_note",
+    "fine_color",
+    "fine_idle_brightness",
+    "fine_pressed_brightness",
+}
+
+
+def _led_int(data: Mapping[str, Any], path: str, key: str, default: int, low: int, high: int) -> int:
+    value = int_(data.get(key, default), f"{path}.{key}")
+    if not low <= value <= high:
+        raise ConfigError(f"{path}.{key}", f"muss zwischen {low} und {high} liegen")
+    return value
+
+
+def _led_color(data: Mapping[str, Any], path: str, key: str, default: object) -> int:
+    try:
+        return parse_color(data.get(key, default))
+    except ValueError as exc:
+        raise ConfigError(f"{path}.{key}", str(exc)) from exc
+
+
+def _parse_led_function(data: Mapping[str, Any], path: str) -> dict[str, Any]:
     enabled = bool_(data.get("enabled", False), f"{path}.enabled")
     device = data.get("device")
     if device is not None:
         device = string(device, f"{path}.device")
-    note = int_(data.get("note", 9), f"{path}.note")
-    if not 1 <= note <= 127:
-        raise ConfigError(f"{path}.note", "muss zwischen 1 und 127 liegen")
-    try:
-        attribute_color = parse_color(data.get("attribute_color", "red"))
-    except ValueError as exc:
-        raise ConfigError(f"{path}.attribute_color", str(exc)) from exc
-    try:
-        screen_color = parse_color(data.get("screen_color", "green"))
-    except ValueError as exc:
-        raise ConfigError(f"{path}.screen_color", str(exc)) from exc
-    brightness = int_(data.get("brightness", 127), f"{path}.brightness")
-    if not 0 <= brightness <= 127:
-        raise ConfigError(f"{path}.brightness", "muss zwischen 0 und 127 liegen")
+    note = _led_int(data, path, "note", 9, 1, 127)
+    attribute_color = _led_color(data, path, "attribute_color", "red")
+    screen_color = _led_color(data, path, "screen_color", "green")
+    brightness = _led_int(data, path, "brightness", 127, 0, 127)
+    return {
+        "enabled": enabled,
+        "device": device,
+        "note": note,
+        "attribute_color": attribute_color,
+        "screen_color": screen_color,
+        "brightness": brightness,
+    }
 
-    channels = []
-    for key, default in (("brightness_channel", 1), ("color_channel", 2)):
-        value = int_(data.get(key, default), f"{path}.{key}")
-        if not 1 <= value <= 16:
-            raise ConfigError(f"{path}.{key}", "muss zwischen 1 und 16 liegen")
-        channels.append(value)
-    brightness_channel, color_channel = channels
+
+def _parse_led_channels(data: Mapping[str, Any], path: str) -> dict[str, Any]:
+    brightness_channel = _led_int(data, path, "brightness_channel", 1, 1, 16)
+    color_channel = _led_int(data, path, "color_channel", 2, 1, 16)
     if brightness_channel == color_channel:
         raise ConfigError(path, "brightness_channel und color_channel müssen verschieden sein")
+    return {"brightness_channel": brightness_channel, "color_channel": color_channel}
 
-    nipple_note = int_(data.get("nipple_note", 11), f"{path}.nipple_note")
-    if not 1 <= nipple_note <= 127:
-        raise ConfigError(f"{path}.nipple_note", "muss zwischen 1 und 127 liegen")
-    nipple: dict[str, int] = {}
-    for key, default in (
-        ("nipple_idle_color", 121),
-        ("nipple_pressed_color", 116),
-    ):
-        try:
-            nipple[key] = parse_color(data.get(key, default))
-        except ValueError as exc:
-            raise ConfigError(f"{path}.{key}", str(exc)) from exc
-    for key, default in (
-        ("nipple_idle_brightness", 25),
-        ("nipple_pressed_brightness", 127),
-    ):
-        value = int_(data.get(key, default), f"{path}.{key}")
-        if not 0 <= value <= 127:
-            raise ConfigError(f"{path}.{key}", "muss zwischen 0 und 127 liegen")
-        nipple[key] = value
 
-    fine_note = int_(data.get("fine_note", 10), f"{path}.fine_note")
-    if not 1 <= fine_note <= 127:
-        raise ConfigError(f"{path}.fine_note", "muss zwischen 1 und 127 liegen")
-    try:
-        fine_color = parse_color(data.get("fine_color", 123))
-    except ValueError as exc:
-        raise ConfigError(f"{path}.fine_color", str(exc)) from exc
-    fine_levels: dict[str, int] = {}
-    for key, default in (("fine_idle_brightness", 25), ("fine_pressed_brightness", 127)):
-        value = int_(data.get(key, default), f"{path}.{key}")
-        if not 0 <= value <= 127:
-            raise ConfigError(f"{path}.{key}", "muss zwischen 0 und 127 liegen")
-        fine_levels[key] = value
+def _parse_led_nipple(data: Mapping[str, Any], path: str) -> dict[str, Any]:
+    nipple_note = _led_int(data, path, "nipple_note", 11, 1, 127)
+    idle_color = _led_color(data, path, "nipple_idle_color", 121)
+    pressed_color = _led_color(data, path, "nipple_pressed_color", 116)
+    idle_brightness = _led_int(data, path, "nipple_idle_brightness", 25, 0, 127)
+    pressed_brightness = _led_int(data, path, "nipple_pressed_brightness", 127, 0, 127)
+    return {
+        "nipple_note": nipple_note,
+        "nipple_idle_color": idle_color,
+        "nipple_idle_brightness": idle_brightness,
+        "nipple_pressed_color": pressed_color,
+        "nipple_pressed_brightness": pressed_brightness,
+    }
 
-    return LedSettings(
-        enabled=enabled,
-        device=device,
-        note=note,
-        attribute_color=attribute_color,
-        screen_color=screen_color,
-        brightness=brightness,
-        brightness_channel=brightness_channel,
-        color_channel=color_channel,
-        nipple_note=nipple_note,
-        nipple_idle_color=nipple["nipple_idle_color"],
-        nipple_idle_brightness=nipple["nipple_idle_brightness"],
-        nipple_pressed_color=nipple["nipple_pressed_color"],
-        nipple_pressed_brightness=nipple["nipple_pressed_brightness"],
-        fine_note=fine_note,
-        fine_color=fine_color,
-        fine_idle_brightness=fine_levels["fine_idle_brightness"],
-        fine_pressed_brightness=fine_levels["fine_pressed_brightness"],
-    )
+
+def _parse_led_fine(data: Mapping[str, Any], path: str) -> dict[str, Any]:
+    fine_note = _led_int(data, path, "fine_note", 10, 1, 127)
+    fine_color = _led_color(data, path, "fine_color", 123)
+    idle = _led_int(data, path, "fine_idle_brightness", 25, 0, 127)
+    pressed = _led_int(data, path, "fine_pressed_brightness", 127, 0, 127)
+    return {
+        "fine_note": fine_note,
+        "fine_color": fine_color,
+        "fine_idle_brightness": idle,
+        "fine_pressed_brightness": pressed,
+    }
+
+
+def parse_led(raw: Any) -> LedSettings:
+    path = "led"
+    data = table(raw, path)
+    reject_unknown(data, _LED_KEYS, path)
+    values = _parse_led_function(data, path)
+    values |= _parse_led_channels(data, path)
+    values |= _parse_led_nipple(data, path)
+    values |= _parse_led_fine(data, path)
+    return LedSettings(**values)
 
 
 def parse_feedback(raw: Any) -> FeedbackSettings:
