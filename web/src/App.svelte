@@ -22,6 +22,7 @@
   import WiringPage from './lib/WiringPage.svelte';
   import { StatusStore } from './lib/status';
   import NotifyBell from './lib/NotifyBell.svelte';
+  import ScenarioSwitcher from './lib/ScenarioSwitcher.svelte';
   import Toasts from './lib/Toasts.svelte';
   import { notify } from './lib/notify.svelte';
   import { provideOpenDevices, type DevicesTarget } from './lib/settings/devicesLink';
@@ -341,6 +342,7 @@
       {/each}
     </nav>
     <div class="logout">
+      <ScenarioSwitcher store={configStore} />
       <NotifyBell />
       {#if auth.pin_enabled}
         <button type="button" onclick={logout}>
