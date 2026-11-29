@@ -511,6 +511,8 @@ class ExecutorFeedback(BankIndicatorMixin):
         for led in self._dark:
             if led.device not in self._devices:
                 continue
+            if led.channel == 1 and (led.device, led.note) in self._graph_leds:
+                continue  # a signal graph shows this LED: do not switch it off
             encoder = self._encoders.get(led.device, _MIDICRAFT)
             state = encoder.off()
             self._set_led(led.device, led.channel, led.note, state, label="ohne Ziel")

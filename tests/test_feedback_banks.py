@@ -310,3 +310,25 @@ def test_releasing_a_graph_prefix_lets_its_holders_go(make_config):
     feedback.release_bank_indicators("graph:b.")
     assert ENC not in feedback._overlays
     assert not feedback._holds
+
+
+def test_dark_leds_leave_the_leds_a_graph_shows_alone(make_config):
+    """A graph LED on a key without executor must not be switched off every cycle."""
+
+    feedback, _banks, midi, clock = _setup(
+        make_config, lambda data: data["mapping"].update(playbacks={})
+    )
+    dark = [led for led in feedback._dark if led.channel == 1]
+    assert len(dark) >= 2, "without playbacks every LED key is dark"
+    mine, other = dark[0], dark[1]
+    feedback.set_graph_led(ENC, mine.note, palette_index("red"), 127)
+    for _ in range(3):  # several poll cycles
+        feedback._queue_dark()
+        drain(feedback, clock)
+    encoder = feedback._encoders[ENC]
+    red = encoder.frame(1, mine.note, feedback._graph_state(ENC, palette_index("red"), 127))
+    off = encoder.frame(1, mine.note, encoder.off())
+    assert red in _sent(midi)
+    assert _sent(midi).count(off) == 0
+    # the other dark LED is still switched off as before
+    assert encoder.frame(1, other.note, encoder.off()) in _sent(midi)
