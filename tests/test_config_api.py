@@ -535,3 +535,39 @@ async def test_validation_errors_carry_the_field_path(tmp_path):
             assert expected in body["detail"]
     finally:
         await client.close()
+
+
+async def test_removing_a_profile_a_binding_points_at_is_refused(tmp_path):
+    """A hand-edited dangling binding stops the daemon at start; the API never writes one."""
+
+    _, store = _setup(tmp_path)
+    client = await _app(store)
+    headers = {"X-Ma2pi-Request": "1"}
+    try:
+        bound = await client.put(
+            "/api/config", json={"led": {"fine_control": "mcs_button_10"}}, headers=headers
+        )
+        assert bound.status == 200
+        before = store.config.profiles.keys()
+        # Drop every device and layout of the profile, so only the binding can object.
+        devices = {
+            name: None
+            for name, device in store.config.devices.items()
+            if device.profile == "midicraft-spot"
+        }
+        if devices:
+            assert (
+                await client.put("/api/config", json={"devices": devices}, headers=headers)
+            ).status == 200
+        response = await client.put(
+            "/api/config",
+            json={"profiles": {"midicraft-spot": None}, "layouts": {"midicraft-spot": None}},
+            headers=headers,
+        )
+        body = await response.json()
+        assert response.status == 422, body
+        assert "led.fine_control" in json.dumps(body)
+        assert store.config.profiles.keys() == before
+        assert store.config.led.fine_control == "mcs_button_10"
+    finally:
+        await client.close()

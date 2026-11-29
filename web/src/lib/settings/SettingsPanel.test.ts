@@ -262,3 +262,38 @@ describe('restart hint', () => {
     expect(screen.queryByTestId('restart-test')).toBeNull();
   });
 });
+
+describe('saves that can lock the user out', () => {
+  async function bind(value: string) {
+    const loaded = await loadedStore(baseConfig());
+    render(SettingsPanel, { props: { store: loaded.store, id: 'web', title: 'Allgemein', scope: 'global' } });
+    await screen.findByTestId('section-web');
+    await fireEvent.click(screen.getByLabelText('Erweiterte Felder'));
+    await fireEvent.input(input('web.bind'), { target: { value } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    return loaded;
+  }
+
+  it('asks before binding to a single address and saves only after the confirmation', async () => {
+    const { daemon } = await bind('127.0.0.1');
+    const confirm = await screen.findByTestId('confirm-web');
+    expect(confirm.textContent).toContain('127.0.0.1');
+    expect(daemon.patches()).toEqual([]);
+    await fireEvent.click(within(confirm).getByRole('button', { name: 'Trotzdem speichern' }));
+    await waitFor(() => expect(daemon.patches()).toEqual([{ web: { bind: '127.0.0.1' } }]));
+  });
+
+  it('keeps the old address when the user backs out', async () => {
+    const { daemon } = await bind('127.0.0.1');
+    await fireEvent.click(within(await screen.findByTestId('confirm-web')).getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByTestId('confirm-web')).toBeNull();
+    expect(daemon.patches()).toEqual([]);
+    expect(screen.getByTestId('unsaved-web')).toBeTruthy();
+  });
+
+  it('does not ask for the wildcard address', async () => {
+    const { daemon } = await bind('0.0.0.0');
+    await waitFor(() => expect(daemon.patches()).toEqual([{ web: { bind: '0.0.0.0' } }]));
+    expect(screen.queryByTestId('confirm-web')).toBeNull();
+  });
+});

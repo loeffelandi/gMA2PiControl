@@ -204,6 +204,12 @@ describe('control-ref', () => {
     expect(screen.getByRole('alert').textContent).toBe('unbekanntes Control „gone“');
   });
 
+  it('says so when the named control is unknown to the connected devices, without blocking', () => {
+    setup(spec, 'elsewhere', { controls });
+    expect(screen.getByTestId('unknown-control').textContent).toContain('„elsewhere“');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('offers "nicht gesetzt" for a nullable modifier and sends null', async () => {
     const modifier = specOf('mapping.encoder_resolution.modifiers.cycle');
     const { onchange, path } = setup(modifier, 'asl_button_2', { controls });

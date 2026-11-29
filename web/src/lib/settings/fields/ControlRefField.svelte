@@ -60,6 +60,11 @@
     {/each}
   </select>
   {#if autoText}<span class="auto" data-testid="auto-control">{autoText}</span>{/if}
+  {#if !known}
+    <span class="auto" data-testid="unknown-control">
+      „{current}“ ist an keinem verbundenen Gerät bekannt; der Dienst prüft es beim Speichern.
+    </span>
+  {/if}
 </span>
 
 <style>

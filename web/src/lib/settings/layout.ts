@@ -55,6 +55,22 @@ export const MANAGED_ELSEWHERE: Readonly<Record<string, string>> = {
   'web.pin_enabled': 'Erweitert → PIN-Sperre',
 };
 
+/**
+ * Changes that are valid but can cut the user off.  The panel asks once before
+ * saving them; the text names the consequence.
+ */
+export const SAVE_WARNINGS: Readonly<Record<string, (value: unknown) => string | null>> = {
+  'web.bind': (value) => {
+    const text = typeof value === 'string' ? value.trim() : '';
+    if (text === '' || text === '0.0.0.0' || text === '::') return null;
+    return (
+      `Die Oberfläche hört nach dem Neustart nur noch auf „${text}“. Ist das nicht die Adresse, ` +
+      'über die du gerade zugreifst, ist sie dann nicht mehr erreichbar; zurück geht es nur ' +
+      'direkt am Pi.'
+    );
+  },
+};
+
 export function groupTitle(group: string): string {
   return GROUPS[group]?.title ?? group;
 }

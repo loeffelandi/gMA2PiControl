@@ -51,6 +51,7 @@
   let query = $state('');
   let showAdvanced = $state(false);
   let saving = $state(false);
+  let confirming = $state(false);
   // `StatusStore.state` is plain data that notifies by callback, so mirror it.
   let bindings = $state.raw<StatusInfo['bindings']>(undefined);
 
@@ -87,8 +88,13 @@
     return live.subscribe(read);
   });
 
-  async function save(): Promise<void> {
+  async function save(confirmed = false): Promise<void> {
     if (!form) return;
+    if (!confirmed && form.warnings().length > 0 && form.invalidPaths().length === 0) {
+      confirming = true;
+      return;
+    }
+    confirming = false;
     saving = true;
     try {
       await form.save();
@@ -155,14 +161,30 @@
           <span class="blocked" role="alert">Bitte die markierten Felder korrigieren.</span>
         {/if}
         <span class="actions">
-          <button type="button" class="primary" disabled={saving || store.saving} onclick={save}>
+          <button type="button" class="primary" disabled={saving || store.saving} onclick={() => save()}>
             Speichern
           </button>
-          <button type="button" disabled={saving || store.saving} onclick={() => form.discard()}>
+          <button
+            type="button"
+            disabled={saving || store.saving}
+            onclick={() => {
+              confirming = false;
+              form.discard();
+            }}
+          >
             Verwerfen
           </button>
         </span>
       </div>
+      {#if confirming && form.warnings().length > 0}
+        <div class="banner warn" role="alertdialog" aria-label="Speichern bestätigen" data-testid={`confirm-${id}`}>
+          {#each form.warnings() as text (text)}<p>{text}</p>{/each}
+          <button type="button" class="danger" disabled={saving || store.saving} onclick={() => save(true)}>
+            Trotzdem speichern
+          </button>
+          <button type="button" onclick={() => (confirming = false)}>Abbrechen</button>
+        </div>
+      {/if}
     {:else if form.restartPending.length > 0}
       <p class="banner warn" role="status" data-testid={`restart-${id}`}>
         Gespeichert. Für {form.restartPending.join(', ')} ist ein Neustart des Dienstes nötig.

@@ -16,7 +16,7 @@ import {
   setChange,
   type Changes,
 } from './draft';
-import { conditionPath, GATES, specForPath, type Gate } from './layout';
+import { conditionPath, GATES, SAVE_WARNINGS, specForPath, type Gate } from './layout';
 import { claimNotes, noteConflicts, type NoteClaim } from './notes';
 import type { ControlOption } from './types';
 import { validateValue } from './validate';
@@ -242,6 +242,16 @@ export class SettingsForm {
   backendError(path: string): string | null {
     const error = this.store.fieldError;
     return this.failed && error && error.field === path ? error.message : null;
+  }
+
+  /** Texts of changes that may lock the user out; saved only after a confirmation. */
+  warnings(): string[] {
+    const texts: string[] = [];
+    for (const [path, value] of Object.entries(this.changes)) {
+      const text = value === null ? null : SAVE_WARNINGS[path]?.(value);
+      if (text) texts.push(text);
+    }
+    return texts;
   }
 
   /** Changed paths the browser already knows will be refused. */
