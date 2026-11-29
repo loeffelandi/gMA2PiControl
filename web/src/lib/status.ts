@@ -43,7 +43,10 @@ export interface StatusState {
   lastError: string | null;
 }
 
+/** Lines shown in the log view (after filtering). */
 export const LOG_LIMIT = 100;
+/** Entries kept in the browser; mirrors the daemon's ring so filters can reach back. */
+export const LOG_RING = 1000;
 
 const emptyActivity = (): ActivityState => ({ devices: {}, entries: [] });
 
@@ -64,7 +67,7 @@ export const emptyStatusState = (): StatusState => ({
 function mergeSnapshot(incoming: ActivityInfo | undefined): ActivityState {
   return {
     devices: { ...(incoming?.devices ?? {}) },
-    entries: [...(incoming?.log ?? [])].slice(-LOG_LIMIT),
+    entries: [...(incoming?.log ?? [])].slice(-LOG_RING),
   };
 }
 
@@ -79,7 +82,7 @@ function mergeDelta(
     .sort((a, b) => a.seq - b.seq);
   const entries = [...current.entries, ...added]
     .sort((a, b) => a.seq - b.seq)
-    .slice(-LOG_LIMIT);
+    .slice(-LOG_RING);
   return { devices, entries };
 }
 

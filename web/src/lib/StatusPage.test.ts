@@ -907,6 +907,31 @@ describe('StatusPage', () => {
       store.disconnect();
     });
 
+    it('counts the last 100 within the filtered view', async () => {
+      // 150 rx entries of "cherry" followed by 150 of "ma2": the 100 newest
+      // overall are all "ma2", yet the cherry filter must still show 100 lines.
+      const log = [
+        ...Array.from({ length: 150 }, (_, idx) => entry(idx + 1, 'rx', 'cherry')),
+        ...Array.from({ length: 150 }, (_, idx) => entry(idx + 151, 'rx', 'ma2')),
+      ];
+      const { store, select } = await renderLog(log.slice(-100));
+      // Only 100 are shown unfiltered; load the full ring through the store.
+      store.receive(
+        JSON.stringify({
+          type: 'status',
+          data: { ...status, activity: { devices: {}, log } },
+        }),
+      );
+      await waitFor(() => expect(screen.getAllByText(/^ma2 rx/)).toHaveLength(100));
+
+      await fireEvent.change(select, { target: { value: 'cherry' } });
+      await waitFor(() => expect(screen.getAllByText(/^cherry rx/)).toHaveLength(100));
+      expect(screen.getByText('cherry rx 150')).toBeTruthy();
+      expect(screen.queryByText('cherry rx 50')).toBeNull();
+
+      store.disconnect();
+    });
+
     it('leaves the ring untouched while filtering', async () => {
       const { store, socket, summaries, select } = await renderLog(mixedLog);
 

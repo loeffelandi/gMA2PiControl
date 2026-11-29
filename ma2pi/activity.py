@@ -15,7 +15,9 @@ from typing import Any, Callable
 
 from .events import InputEvent
 
-MAX_LOG = 100
+# The ring is larger than what the UI shows (100 lines) so that a device or
+# direction filter can still fill the view from older entries.
+MAX_LOG = 1000
 MAX_PENDING = 500
 MAX_FLUSH = 100
 MAX_SUMMARY = 120

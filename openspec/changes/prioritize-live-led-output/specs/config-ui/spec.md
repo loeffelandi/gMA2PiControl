@@ -7,7 +7,8 @@
 Das Terminal-Log der Statusseite SHALL einen Gerätefilter („Alle“ oder eine
 Gerätekennung) und einen Richtungsfilter (Alle, RX, TX) anbieten. Beide Filter
 MUST kombinierbar sein und MUST nur die Anzeige einschränken, nicht den Ring
-der Einträge im Browser. Die Auswahl MUST nach einem Neuladen der Seite wieder
+der Einträge im Browser. Die Anzeige MUST nach dem Filtern die letzten 100
+Treffer zeigen, nicht die Treffer unter den letzten 100 Einträgen insgesamt. Die Auswahl MUST nach einem Neuladen der Seite wieder
 auf „Alle“ stehen.
 
 #### Scenario: Nach Gerät filtern
@@ -45,6 +46,13 @@ auf „Alle“ stehen.
 - **WHEN** die gewählten Filter auf keinen Eintrag im Log passen
 - **THEN** zeigt das Terminal „Keine Einträge für diesen Filter.“ statt einer
   leeren Fläche
+
+#### Scenario: Letzte 100 zählen in der gefilterten Ansicht
+
+- **WHEN** ein Gerätefilter aktiv ist und der Ring mehr als 100 Einträge dieses
+  Geräts enthält, auch wenn die letzten 100 Einträge insgesamt von anderen
+  Geräten stammen
+- **THEN** zeigt das Terminal die letzten 100 Einträge dieses Geräts
 
 #### Scenario: Filter ändert den Ring nicht
 

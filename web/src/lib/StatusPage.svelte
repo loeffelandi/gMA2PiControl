@@ -251,11 +251,13 @@
   });
 
   const visibleEntries = $derived(
-    snapshot.activity.entries.filter(
-      (entry) =>
-        (!deviceFilter || entry.device === deviceFilter) &&
-        (!directionFilter || entry.direction === directionFilter),
-    ),
+    snapshot.activity.entries
+      .filter(
+        (entry) =>
+          (!deviceFilter || entry.device === deviceFilter) &&
+          (!directionFilter || entry.direction === directionFilter),
+      )
+      .slice(-LOG_LIMIT),
   );
 
   let stickToBottom = true;

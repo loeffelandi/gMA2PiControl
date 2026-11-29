@@ -50,15 +50,15 @@ Eingabeverarbeitung nicht verzögern.
 
 Der Daemon SHALL ein Ereignis-Log mit fortlaufender Sequenznummer, Zeitstempel,
 Richtung (`rx`/`tx`), Gerätekennung, Art und Kurztext führen. Das Log MUST auf
-100 Einträge begrenzt sein. Wiederkehrende Polling-Frames (`playbacksRequest`)
+1000 Einträge begrenzt sein. Wiederkehrende Polling-Frames (`playbacksRequest`)
 MUST NOT protokolliert werden, damit echte Eingaben im Ring bleiben. Kurztexte
 MUST keine Kommandotexte, Passwörter oder Zugangsdaten enthalten. Die
 Sequenznummer MUST prozessweit monoton steigen.
 
 #### Scenario: Log bleibt begrenzt
 
-- **WHEN** mehr als 100 Ereignisse auflaufen
-- **THEN** enthält das Log nur die letzten 100 Einträge und die Sequenznummern bleiben monoton
+- **WHEN** mehr als 1000 Ereignisse auflaufen
+- **THEN** enthält das Log nur die letzten 1000 Einträge und die Sequenznummern bleiben monoton
 
 #### Scenario: Polling bleibt draußen
 

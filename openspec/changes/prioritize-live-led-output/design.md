@@ -13,7 +13,7 @@ Siehe proposal.md – Why. Ist-Stand in `ma2pi/feedback/service.py`:
   Position; sonst landet er hinter allen Auffrisch-Frames (bis zu
   14 × 20 ms ≈ 280 ms Verzug).
 - Das Terminal-Log in `StatusPage.svelte` zeigt `snapshot.activity.entries`
-  ungefiltert; der Ring im Browser (`LOG_LIMIT = 100`) spiegelt den des Daemons.
+  ungefiltert; der Ring im Browser (`LOG_RING`) spiegelt den des Daemons (`MAX_LOG`).
 
 ## Goals / Non-Goals
 
@@ -62,8 +62,10 @@ ist gewollt: Solange echte Änderungen fließen, ist das LED-Bild ohnehin aktuel
 
 `StatusPage.svelte` hält `deviceFilter` (`''` = Alle) und `directionFilter`
 (`'' | 'rx' | 'tx'`) als lokalen Zustand und leitet die angezeigte Liste per
-`$derived` aus `snapshot.activity.entries` ab. Der Ring in `status.ts` bleibt
-unverändert. Gerätefilter: `<select>` mit „Alle“ plus der sortierten Menge aus
+`$derived` aus `snapshot.activity.entries` ab und zeigt davon nach dem Filtern
+höchstens die letzten `LOG_LIMIT = 100` Einträge. Der Ring (Daemon `MAX_LOG`,
+Browser `LOG_RING`) ist dafür auf 1000 Einträge vergrößert, damit ein Filter
+auch ältere Einträge erreicht. Gerätefilter: `<select>` mit „Alle“ plus der sortierten Menge aus
 Gerätekennungen im Log und `detectedDevices`. Richtungsfilter: drei Knöpfe
 (Alle, RX, TX) im Kopf des Terminals, im Stil der bestehenden Legende. Das
 Auto-Scrollen hängt an der letzten *angezeigten* Sequenznummer. Ein
@@ -80,8 +82,9 @@ eher verwirrend, wenn nach Tagen ein Filter aktiv ist). Verworfen.
 - [Risiko] Auffrischung kommt bei sehr viel Bewegung in der MA (z. B. Chaser
   über viele Executoren) kaum zum Zug → Bankwechsel wird später sichtbar.
   *Mitigation:* akzeptiert, siehe D1; Live-Test mit laufendem Chaser.
-- [Trade-off] Der Ring bleibt bei 100 Einträgen; mit aktivem Filter sind
-  entsprechend weniger Zeilen sichtbar.
+- [Trade-off] Der Ring hält 1000 Einträge, angezeigt werden nach dem Filter die
+  letzten 100. Seltene Geräte können bei aktivem Filter dennoch weniger als 100
+  Zeilen zeigen, wenn sie im Ring seltener vorkommen.
 
 ## Migration Plan
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { LOG_LIMIT, StatusStore, type WebSocketLike } from './status';
+import { LOG_RING, StatusStore, type WebSocketLike } from './status';
 
 class FakeSocket implements WebSocketLike {
   static instances: FakeSocket[] = [];
@@ -81,7 +81,7 @@ describe('StatusStore', () => {
     expect(store.state.activity.entries).toHaveLength(1);
     expect(listener).toHaveBeenCalledTimes(1);
 
-    const bulkEntries = Array.from({ length: LOG_LIMIT + 10 }, (_, idx) => ({
+    const bulkEntries = Array.from({ length: LOG_RING + 10 }, (_, idx) => ({
       seq: idx + 1,
       ts: 100 + idx,
       direction: 'rx' as const,
@@ -94,15 +94,15 @@ describe('StatusStore', () => {
       JSON.stringify({
         type: 'activity',
         data: {
-          devices: { cherry: { rx: LOG_LIMIT + 10, tx: 0, last_rx: 300, last_tx: null } },
+          devices: { cherry: { rx: LOG_RING + 10, tx: 0, last_rx: 300, last_tx: null } },
           entries: [bulkEntries[0], bulkEntries[4], ...bulkEntries],
         },
       }),
     );
 
-    expect(store.state.activity.entries).toHaveLength(LOG_LIMIT);
+    expect(store.state.activity.entries).toHaveLength(LOG_RING);
     expect(store.state.activity.entries[0].seq).toBe(11);
-    expect(store.state.activity.entries.at(-1)?.seq).toBe(LOG_LIMIT + 10);
+    expect(store.state.activity.entries.at(-1)?.seq).toBe(LOG_RING + 10);
 
     unsubscribe();
   });
