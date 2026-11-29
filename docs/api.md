@@ -828,13 +828,23 @@ und `X-Ma2pi-Request: 1`.
   "graph": "layers",
   "nodes": { "switch": { "out0": false, "out1": true } },
   "signals": { "lit": true },
-  "events": { "key": { "pressed": true } }
+  "events": { "key": { "pressed": true } },
+  "ts": 1732932221.234,
+  "changes": [
+    { "ts": 1732932221.201, "node": "key", "port": "pressed", "value": true },
+    { "ts": 1732932221.201, "node": "switch", "port": "out0", "value": false }
+  ]
 } }
 ```
 
 `events` (nur wenn etwas war) nennt die Impulse und Encoder-Schritte seit der
 letzten Meldung. Sie sind nach jeder Auswertung wieder weg und stehen deshalb
 nicht in `nodes`: ein Impuls als `true`, `delta`-Schritte summiert.
+
+Zusätzliche Felder, ältere Clients ignorieren sie: `ts` ist die Unixzeit der
+Meldung. `changes` (nur wenn etwas war) listet jede Ausgangsänderung in
+Auswertungsreihenfolge, je mit eigenem `ts` – auch Pegel und Zahlen, nicht nur
+Impulse. Höchstens 200 Einträge zwischen zwei Meldungen.
 
 ### `GET /api/graph/state`
 

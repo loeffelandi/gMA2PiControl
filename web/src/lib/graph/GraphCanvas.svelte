@@ -20,6 +20,7 @@
   import { refOf, type PortRef } from './model';
   import { clip, nodeDetail } from './nodeDetail';
   import PortMarker from './PortMarker.svelte';
+  import { formatNumber, wireLiveView } from './signalTrace';
 
   interface Props {
     editor: GraphEditor;
@@ -140,14 +141,41 @@
     return `${named} von ${node.id}, ${style}${wired}`;
   }
 
+  const disconnected = $derived(!!(live && (live.stale || live.error)));
+
   function valueText(key: string, type: SignalType): string | null {
     const value = live?.values[key];
-    if (value === undefined || type === 'bool') return null;
-    return typeof value === 'number' ? String(Math.round(value * 1000) / 1000) : String(value);
+    if (value === undefined || type === 'bool' || type === 'pulse') return null;
+    return typeof value === 'number' ? formatNumber(value) : String(value);
   }
 
   function isOn(key: string, type: SignalType): boolean {
-    return type === 'bool' && live?.values[key] === true;
+    return !disconnected && type === 'bool' && live?.values[key] === true;
+  }
+
+  function activityCount(id: string): number {
+    return live?.activity[id]?.count ?? 0;
+  }
+
+  function incomingCount(node: PlacedNode): number {
+    if (!live) return 0;
+    let max = 0;
+    for (const port of node.inputs) {
+      const source = editor.shown?.wires[refOf(node.id, port.name)];
+      if (!source) continue;
+      const nid = source.slice(0, source.indexOf('.'));
+      max = Math.max(max, activityCount(nid));
+    }
+    return max;
+  }
+
+  function inputHeld(node: PlacedNode): boolean {
+    if (!live || disconnected) return false;
+    return node.inputs.some((port) => {
+      if (port.type !== 'bool') return false;
+      const source = editor.shown?.wires[refOf(node.id, port.name)];
+      return source ? live.values[source] === true : false;
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -376,45 +404,59 @@
     <g {transform}>
       {#each wires as wire (wire.target)}
         {@const style = SIGNAL_STYLES[wire.type]}
-        {@const on = isOn(wire.source, wire.type)}
         {@const flash = live?.flashes[wire.source]}
-        {@const text = valueText(wire.source, wire.type)}
+        {@const liveView = wireLiveView({
+          type: wire.type,
+          value: live?.values[wire.source],
+          flash,
+          changed: live?.changed[wire.source],
+          stale: disconnected,
+        })}
+        {@const path = wirePath(wire.from, wire.to)}
         <g
           class={{
             wire: true,
             selected: editor.selectedWire === wire.target,
             loop: wire.loop,
             failed: wire.failed,
-            on,
-            stale: live?.stale && on,
+            on: liveView.on,
+            stale: liveView.stale,
           }}
           data-testid={`wire-${wire.target}`}
           data-source={wire.source}
         >
           <path
             class="line"
-            d={wirePath(wire.from, wire.to)}
+            d={path}
             stroke={style.color}
             stroke-dasharray={style.dash === 'none' ? undefined : style.dash}
           />
-          {#if flash}
+          {#if liveView.showFlash && flash}
             {#key flash.count}
-              <path class="flash" d={wirePath(wire.from, wire.to)} stroke={style.color} />
+              <path class="flash" d={path} stroke={style.color} data-flash-count={flash.count} />
+              <circle
+                class="runner"
+                r="4.5"
+                fill={style.color}
+                style:offset-path={`path('${path}')`}
+              />
             {/key}
           {/if}
           <path
             class="hit"
-            d={wirePath(wire.from, wire.to)}
+            d={path}
             role="presentation"
             onclick={() => editor.selectWire(wire.target)}
           />
-          {#if text !== null}
-            <text
-              class="value"
-              x={(wire.from.x + wire.to.x) / 2}
-              y={(wire.from.y + wire.to.y) / 2 - 6}
-              text-anchor="middle">{text}</text
-            >
+          {#if liveView.label !== null}
+            {#key liveView.labelKey}
+              <text
+                class="value"
+                x={(wire.from.x + wire.to.x) / 2}
+                y={(wire.from.y + wire.to.y) / 2 - 6}
+                text-anchor="middle">{liveView.label}</text
+              >
+            {/key}
           {/if}
           <title>{`${wire.source} → ${wire.target}`}</title>
         </g>
@@ -428,6 +470,9 @@
         {#if visible.has(node.id)}
           {@const failure = editor.nodeError(node.id)}
           {@const info = detail(node)}
+          {@const sink = kind(node) === 'effect' || kind(node) === 'display'}
+          {@const hit = disconnected ? 0 : Math.max(activityCount(node.id), incomingCount(node))}
+          {@const holding = !disconnected && sink && inputHeld(node)}
           <g
             class={{
               node: true,
@@ -435,6 +480,8 @@
               selected: editor.selection.includes(node.id),
               loop: editor.loopNodes.has(node.id),
               failed: failure.text !== null || failure.param !== null,
+              holding,
+              stale: disconnected,
             }}
             transform={`translate(${node.box.x} ${node.box.y})`}
             role="button"
@@ -449,6 +496,16 @@
             onkeydown={(event) => nodeKey(event, node.id)}
           >
             <rect class="body" width={node.box.width} height={node.box.height} rx={CORNER} />
+            {#if hit}
+              {#key hit}
+                <rect
+                  class={{ 'flash-ring': true, acted: sink }}
+                  width={node.box.width}
+                  height={node.box.height}
+                  rx={CORNER}
+                />
+              {/key}
+            {/if}
             <path class="head" d={headPath} />
             {#if info.tag}
               <rect
@@ -503,7 +560,7 @@
                   r="12"
                   role="presentation"
                 />
-                <PortMarker type={port.type} x={0} y={port.y - node.box.y} />
+                <PortMarker type={port.type} x={0} y={port.y - node.box.y} stale={disconnected} />
                 <text class="label" x="12" y={port.y - node.box.y + 4}>{clip(portText(port), 14)}</text>
                 {#if candidate?.state === 'blocked'}<title>{candidate.reason}</title>{/if}
                 {#if missingKeys.has(key)}<title>Pflichteingang ist nicht verdrahtet</title>{/if}
@@ -537,7 +594,7 @@
                 }}
               >
                 <circle class="halo" cx={NODE_WIDTH} cy={port.y - node.box.y} r="12" role="presentation" />
-                {#if flash}
+                {#if flash && !disconnected}
                   {#key flash.count}
                     <circle
                       class="pulse"
@@ -553,6 +610,7 @@
                   x={NODE_WIDTH}
                   y={port.y - node.box.y}
                   active={isOn(key, port.type)}
+                  stale={disconnected}
                 />
                 <text class="label" x={NODE_WIDTH - 12} y={port.y - node.box.y + 4} text-anchor="end"
                   >{value !== null ? `${clip(portText(port), 8)} ${value}` : clip(portText(port), 14)}</text
@@ -611,17 +669,21 @@
 
   .wire .line {
     fill: none;
-    stroke-width: 2.5;
-    opacity: 0.55;
+    stroke-width: 2;
+    opacity: 0.28;
   }
 
   .wire.on .line {
     opacity: 1;
     stroke-width: 3.5;
+    filter: brightness(1.25) drop-shadow(0 0 3px currentColor);
   }
 
   .wire.stale .line {
-    opacity: 0.4;
+    stroke: var(--text-muted) !important;
+    stroke-dasharray: 4 3;
+    opacity: 0.45;
+    filter: none;
   }
 
   .wire.selected .line {
@@ -648,8 +710,14 @@
 
   .wire .flash {
     fill: none;
-    stroke-width: 6;
-    animation: flash 0.6s ease-out forwards;
+    stroke-width: 7;
+    animation: flash 1.2s ease-out forwards;
+    pointer-events: none;
+  }
+
+  .wire .runner {
+    offset-rotate: 0deg;
+    animation: run 1.2s ease-out forwards;
     pointer-events: none;
   }
 
@@ -660,6 +728,8 @@
     paint-order: stroke;
     stroke: var(--surface-inset);
     stroke-width: 3px;
+    animation: fade-label 1.2s ease-out forwards;
+    pointer-events: none;
   }
 
   .preview {
@@ -716,6 +786,33 @@
   .node.failed .body {
     stroke: var(--danger);
     stroke-width: 2.5;
+  }
+
+  .node.holding .body {
+    stroke: var(--accent);
+    stroke-width: 2.5;
+    filter: drop-shadow(0 0 7px var(--accent));
+  }
+
+  .node.holding.failed .body {
+    stroke: var(--danger);
+  }
+
+  .node.stale {
+    filter: grayscale(1);
+    opacity: 0.72;
+  }
+
+  .flash-ring {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 3;
+    pointer-events: none;
+    animation: ring 1.2s ease-out forwards;
+  }
+
+  .flash-ring.acted {
+    stroke: #e0a458;
   }
 
   .node text {
@@ -786,7 +883,7 @@
   .port .pulse {
     fill: none;
     stroke-width: 3;
-    animation: pulse 0.6s ease-out forwards;
+    animation: pulse 1.2s ease-out forwards;
     transform-box: fill-box;
     transform-origin: center;
     pointer-events: none;
@@ -794,9 +891,20 @@
 
   @keyframes flash {
     from {
-      opacity: 0.9;
+      opacity: 0.95;
     }
     to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes run {
+    from {
+      offset-distance: 0%;
+      opacity: 1;
+    }
+    to {
+      offset-distance: 100%;
       opacity: 0;
     }
   }
@@ -812,10 +920,37 @@
     }
   }
 
+  @keyframes ring {
+    from {
+      opacity: 0.95;
+      stroke-width: 5;
+    }
+    to {
+      opacity: 0;
+      stroke-width: 2;
+    }
+  }
+
+  @keyframes fade-label {
+    0%,
+    25% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .wire .flash,
-    .port .pulse {
-      animation-duration: 0.01s;
+    .port .pulse,
+    .flash-ring,
+    .wire .value {
+      animation-timing-function: step-end;
+    }
+
+    .wire .runner {
+      display: none;
     }
   }
 

@@ -66,6 +66,40 @@ describe('GraphLive', () => {
     expect(live.values['key.held']).toBe(true);
     expect(live.flashes['key.pressed']).toEqual({ count: 2, value: true });
     expect(live.flashes['enc.delta']).toEqual({ count: 1, value: -2 });
+    expect(live.changed['key.held']?.count).toBe(1);
+    expect(live.changed['enc.delta']?.count).toBe(1);
+    expect(live.activity.key.count).toBe(2);
+    expect(live.activity.enc.count).toBe(1);
+    live.stop();
+  });
+
+  it('records a log from events, newest first, and pause leaves the canvas live', async () => {
+    const { live, push } = setup();
+    await live.start('g');
+    push('graph_signals', {
+      graph: 'g',
+      nodes: { key: { held: true } },
+      signals: {},
+      events: { key: { pressed: true } },
+      ts: 10,
+    });
+    expect(live.log).toHaveLength(1);
+    expect(live.log[0].changes[0]).toMatchObject({ node: 'key', port: 'pressed', value: true });
+    live.pause();
+    push('graph_signals', { graph: 'g', nodes: { toggle: { out: false } }, signals: {} });
+    expect(live.log).toHaveLength(1);
+    expect(live.values['toggle.out']).toBe(false);
+    live.resume();
+    push('graph_signals', {
+      graph: 'g',
+      nodes: {},
+      signals: {},
+      changes: [{ ts: 11, node: 'key', port: 'released', value: true }],
+    });
+    expect(live.log).toHaveLength(2);
+    expect(live.log[0].changes[0].port).toBe('released');
+    live.clearLog();
+    expect(live.log).toEqual([]);
     live.stop();
   });
 

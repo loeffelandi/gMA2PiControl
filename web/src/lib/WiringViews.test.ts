@@ -86,18 +86,31 @@ describe('live view', () => {
       props: { api: daemon.api, configStore, status: status.status, selected: 'w', onSelect: () => undefined },
     });
     await screen.findByTestId('node-key');
-    // a socket that never opened: values are shown but marked stale
-    await waitFor(() => expect(screen.getByTestId('wire-log.in').classList.contains('on')).toBe(true));
+    // a socket that never opened: values stay visible but must not look active
+    await waitFor(() => expect(port('key.value').textContent).toContain('3.5'));
     expect(screen.getByTestId('live-state').textContent).toContain('veraltet');
-    expect(port('key.held').querySelector('[data-shape="circle"]')!.getAttribute('fill')).toBe('#6cbb89');
-    expect(screen.getByTestId('wire-log.in').classList.contains('on')).toBe(true);
     expect(screen.getByTestId('wire-log.in').classList.contains('stale')).toBe(true);
-    expect(port('key.value').textContent).toContain('3.5');
+    expect(screen.getByTestId('wire-log.in').classList.contains('on')).toBe(false);
+    expect(port('key.held').querySelector('[data-shape="circle"]')!.getAttribute('fill')).toBe('var(--surface-inset)');
     expect(port('key.pressed').querySelector('.pulse')).toBeNull();
+
+    status.open();
+    await waitFor(() => expect(screen.getByTestId('live-state').textContent).toContain('aktiv'));
+    await waitFor(() => expect(screen.getByTestId('wire-log.in').classList.contains('on')).toBe(true));
+    expect(port('key.held').querySelector('[data-shape="circle"]')!.getAttribute('fill')).toBe('#6cbb89');
 
     status.push('graph_signals', { graph: 'w', nodes: {}, signals: {}, events: { key: { pressed: true } } });
     await waitFor(() => expect(port('key.pressed').querySelector('.pulse')).not.toBeNull());
-    expect(screen.getByTestId('wire-toggle.toggle').querySelector('.flash')).not.toBeNull();
+    const flash = screen.getByTestId('wire-toggle.toggle').querySelector('.flash');
+    expect(flash).not.toBeNull();
+    expect(flash!.getAttribute('data-flash-count')).toBe('1');
+
+    status.push('graph_signals', { graph: 'w', nodes: {}, signals: {}, events: { key: { pressed: true } } });
+    await waitFor(() =>
+      expect(screen.getByTestId('wire-toggle.toggle').querySelector('.flash')!.getAttribute('data-flash-count')).toBe(
+        '2',
+      ),
+    );
 
     status.push('graph_signals', { graph: 'w', nodes: { toggle: { out: false } }, signals: {} });
     await waitFor(() => expect(screen.getByTestId('wire-log.in').classList.contains('on')).toBe(false));

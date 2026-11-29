@@ -185,6 +185,37 @@ def test_watch_publishes_changes_only_and_only_while_leased(make_config):
     assert watch.pump() == 0 and watch.watched() == []  # the lease ran out
 
 
+def test_watch_adds_timestamped_changes_in_evaluation_order(make_config):
+    """Extra fields: wall-clock ``ts`` and ``changes``; existing fields stay."""
+
+    config = _config(make_config)
+    runtime = _runtime(config)
+    stamps = iter([1000.0 + i * 0.001 for i in range(20)])
+    messages: list[dict] = []
+    watch = GraphWatch(runtime, messages.append, Clock(), stamp=lambda: next(stamps))
+    watch.lease("g")
+    watch.pump()
+    first = messages[0]["data"]
+    assert first["graph"] == "g" and "nodes" in first and "signals" in first
+    assert first["ts"] == 1000.0
+    assert "changes" not in first  # the first picture is a snapshot, not a log
+    messages.clear()
+    runtime.on_event(key("fix", 1), 0.0)
+    watch.pump()
+    data = messages[-1]["data"]
+    assert data["signals"] == {"lit": True}
+    assert data["nodes"]["t"]["out"] is True
+    assert data["events"]["k"]["pressed"] is True
+    assert data["ts"] >= data["changes"][-1]["ts"]
+    ports = [(item["node"], item["port"]) for item in data["changes"]]
+    assert ("k", "pressed") in ports
+    assert ("k", "held") in ports
+    assert ("t", "out") in ports
+    assert ports.index(("k", "pressed")) < ports.index(("t", "out"))
+    assert all({"ts", "node", "port", "value"} <= set(item) for item in data["changes"])
+    assert data["changes"][0]["ts"] <= data["changes"][-1]["ts"]
+
+
 def test_watch_is_throttled_to_one_message_per_pump(make_config):
     config = _config(make_config)
     runtime = _runtime(config)
