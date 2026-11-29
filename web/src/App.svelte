@@ -177,40 +177,60 @@
   const WIRING_HASH = /^#\/wiring(?:\/([a-z0-9_-]+))?$/;
   /** The retired mapping tab; old bookmarks land on the devices tab. */
   const RETIRED_MAPPING_HASH = /^#\/mapping\/?$/;
+  const TAB_HASH = /^#\/(status|ma2|network|devices|advanced|backups)$/;
 
-  /** An address like `#/wiring/layers` opens that graph; other tabs link to it this way. */
-  function readHash(): void {
-    if (RETIRED_MAPPING_HASH.test(window.location.hash)) {
-      page = 'devices';
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      return;
+  function hashFor(next: Page, graph: string | null): string {
+    if (next === 'wiring') return `#/wiring${graph ? `/${graph}` : ''}`;
+    return `#/${next}`;
+  }
+
+  function parseHash(hash: string): {
+    page: Page;
+    graph: string | null;
+    cleanup: 'mapping' | 'invalid' | null;
+  } {
+    if (hash === '' || hash === '#' || hash === '#/') {
+      return { page: 'status', graph: null, cleanup: null };
     }
-    const match = WIRING_HASH.exec(window.location.hash);
-    if (!match) return;
-    page = 'wiring';
-    wiringGraph = match[1] ?? null;
+    if (RETIRED_MAPPING_HASH.test(hash)) {
+      return { page: 'devices', graph: null, cleanup: 'mapping' };
+    }
+    const wiring = WIRING_HASH.exec(hash);
+    if (wiring) {
+      return { page: 'wiring', graph: wiring[1] ?? null, cleanup: null };
+    }
+    const tab = TAB_HASH.exec(hash);
+    if (tab) {
+      return { page: tab[1] as Page, graph: null, cleanup: null };
+    }
+    return { page: 'status', graph: null, cleanup: 'invalid' };
+  }
+
+  function writeHash(mode: 'push' | 'replace', next: string): void {
+    if (window.location.hash === next) return;
+    if (mode === 'push') window.history.pushState(null, '', next);
+    else window.history.replaceState(null, '', next);
+  }
+
+  /** The address follows the tab: `#/status`, `#/ma2`, `#/wiring/<id>`, … */
+  function readHash(): void {
+    const parsed = parseHash(window.location.hash);
+    page = parsed.page;
+    if (parsed.page === 'wiring') wiringGraph = parsed.graph;
+    if (parsed.cleanup) writeHash('replace', hashFor(parsed.page, null));
   }
 
   function selectGraph(id: string | null): void {
     wiringGraph = id;
     wiringNode = null;
+    if (page === 'wiring') writeHash('replace', hashFor('wiring', id));
   }
-
-  // The address follows the tab: `#/wiring/<id>` on the wiring tab, none elsewhere.
-  $effect(() => {
-    const wanted = page === 'wiring' ? `#/wiring${wiringGraph ? `/${wiringGraph}` : ''}` : null;
-    const current = window.location.hash;
-    if (wanted !== null && current !== wanted) {
-      window.history.replaceState(null, '', wanted);
-    } else if (wanted === null && WIRING_HASH.test(current)) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-  });
 
   function openWiring(id: string | null = null, node: string | null = null): void {
     wiringGraph = id;
     wiringNode = node;
     page = 'wiring';
+    writeHash('push', hashFor('wiring', id));
   }
   provideOpenWiring(openWiring);
 
@@ -218,6 +238,7 @@
     // A node link only counts for the visit it opened.
     if (next !== 'wiring') wiringNode = null;
     page = next;
+    writeHash('push', hashFor(next, next === 'wiring' ? wiringGraph : null));
   }
 
   /** The devices tab on the device and bank a link names. */
@@ -226,11 +247,13 @@
     if (target.bank !== null) configStore.selectBank(target.bank);
     devicesControl = target.control;
     page = 'devices';
+    writeHash('push', hashFor('devices', null));
   }
   provideOpenDevices(openDevices);
 
   function unlocked(): void {
     applyAuth({ pin_enabled: true, pin_set: true, authenticated: true });
+    readHash();
   }
 
   async function logout(): Promise<void> {
@@ -259,9 +282,11 @@
   onMount(() => {
     readHash();
     window.addEventListener('hashchange', readHash);
+    window.addEventListener('popstate', readHash);
     void refreshAuth({ initial: true });
     return () => {
       window.removeEventListener('hashchange', readHash);
+      window.removeEventListener('popstate', readHash);
       api.onUnauthorized = null;
       configStore.detach();
       stopLive();
@@ -319,7 +344,7 @@
   {#if !auth.pin_enabled || !auth.pin_set}
     <p class="banner warn" role="status">
       Keine PIN gesetzt – Oberfläche und API sind im LAN ungeschützt.
-      <button type="button" onclick={() => (page = 'advanced')}>PIN setzen</button>
+      <button type="button" onclick={() => show('advanced')}>PIN setzen</button>
     </p>
   {/if}
 

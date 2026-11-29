@@ -33,6 +33,7 @@
   import ViewFilter from './ViewFilter.svelte';
   import Palette from './Palette.svelte';
   import { fillViewport } from './viewport';
+  import { loadUiState, patchUiState, wiringModeFallback } from '../uiState';
 
   interface Props {
     api: ApiClient;
@@ -72,15 +73,13 @@
 
   // The session lives as long as this component; a different graph remounts it (`{#key}`).
   const live = untrack(() => new GraphLive(api, status));
+  const savedWiring = untrack(() => loadUiState().wiring);
 
-  let mode = $state<'canvas' | 'list'>(
-    typeof window !== 'undefined' && window.matchMedia?.('(max-width: 820px)').matches
-      ? 'list'
-      : 'canvas',
-  );
+  let mode = $state<'canvas' | 'list'>(wiringModeFallback());
   /** Palette and inspector can be folded away to give the canvas the width. */
-  let showPalette = $state(true);
-  let showInspector = $state(true);
+  let showPalette = $state(savedWiring?.showPalette ?? true);
+  let showInspector = $state(savedWiring?.showInspector ?? true);
+  let uiHydrated = $state(false);
   let search = $state('');
   let found = $state<number | null>(null);
   let saving = $state(false);
@@ -111,6 +110,35 @@
       editor.select([wanted]);
       editor.centerOn(wanted);
     });
+  });
+
+  $effect(() => {
+    if (uiHydrated || !model) return;
+    untrack(() => {
+      const saved = loadUiState().wiring;
+      if (saved) {
+        if ((saved.deviceFilters?.length ?? 0) > 0 || (saved.functionFilters?.length ?? 0) > 0) {
+          editor.restoreFilters(saved.deviceFilters ?? [], saved.functionFilters ?? []);
+        }
+        if (!focusNode && saved.node && saved.node in model.nodes) {
+          editor.select([saved.node]);
+        }
+      }
+      uiHydrated = true;
+    });
+  });
+
+  $effect(() => {
+    if (!uiHydrated) return;
+    const snapshot = {
+      mode,
+      showPalette,
+      showInspector,
+      deviceFilters: [...editor.deviceFilters],
+      functionFilters: [...editor.functionFilters],
+      node: editor.focused,
+    };
+    untrack(() => patchUiState({ wiring: snapshot }));
   });
 
   // Whatever the daemon or another client changed under an open draft may remove nodes.

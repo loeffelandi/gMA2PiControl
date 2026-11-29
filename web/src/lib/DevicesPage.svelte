@@ -16,6 +16,7 @@
   import OrphanEntries from './OrphanEntries.svelte';
   import SelectionBar from './SelectionBar.svelte';
   import type { StatusStore } from './status';
+  import { loadUiState, patchUiState } from './uiState';
 
   interface Props {
     api: ApiClient;
@@ -48,6 +49,7 @@
   let viewModes = $state.raw<Record<string, 'surface' | 'list'>>({});
   /** "Ohne Gerät" is open instead of a device; another device chosen elsewhere closes it. */
   let orphansAt = $state.raw<{ device: string | null } | null>(null);
+  let uiHydrated = $state(false);
 
   const device = $derived(cfg.device);
   const controls = $derived(cfg.controls);
@@ -130,6 +132,34 @@
       }
       onFocused?.();
     });
+  });
+
+  $effect(() => {
+    if (!cfg.loaded || uiHydrated) return;
+    untrack(() => {
+      if (!focusControl) {
+        const saved = loadUiState().devices;
+        if (saved) {
+          if (saved.device) cfg.selectDevice(saved.device);
+          if (typeof saved.bank === 'number') cfg.selectBank(saved.bank);
+          cfg.ensureSelection();
+          const ids = cfg.controls.map((entry) => entry.id);
+          if (saved.control && ids.includes(saved.control)) {
+            setSelection([saved.control]);
+            panelTab = 'control';
+          }
+        }
+      }
+      uiHydrated = true;
+    });
+  });
+
+  $effect(() => {
+    if (!uiHydrated) return;
+    const device = cfg.selectedDevice;
+    const bank = cfg.bank;
+    const control = selection[0] ?? null;
+    untrack(() => patchUiState({ devices: { device, bank, control } }));
   });
 
   onMount(() => {

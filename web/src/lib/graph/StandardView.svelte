@@ -21,6 +21,7 @@
   import StandardSettings from './StandardSettings.svelte';
   import ViewFilter from './ViewFilter.svelte';
   import { fillViewport } from './viewport';
+  import { loadUiState, patchUiState, wiringModeFallback } from '../uiState';
 
   interface Props {
     api: ApiClient;
@@ -40,7 +41,8 @@
   let asking = $state(false);
   let busy = $state(false);
   let failure = $state<string | null>(null);
-  let mode = $state<'canvas' | 'list'>('canvas');
+  let mode = $state<'canvas' | 'list'>(wiringModeFallback());
+  let uiHydrated = $state(false);
 
   // The daemon only sketches positions; the view lays the graph out so nothing overlaps.
   const model = $derived.by((): GraphModel | null => {
@@ -81,6 +83,33 @@
       editor.select([wanted]);
       editor.centerOn(wanted);
     });
+  });
+
+  $effect(() => {
+    if (uiHydrated || !model) return;
+    untrack(() => {
+      const saved = loadUiState().wiring;
+      if (saved) {
+        if ((saved.deviceFilters?.length ?? 0) > 0 || (saved.functionFilters?.length ?? 0) > 0) {
+          editor.restoreFilters(saved.deviceFilters ?? [], saved.functionFilters ?? []);
+        }
+        if (!focusNode && saved.node && saved.node in model.nodes) {
+          editor.select([saved.node]);
+        }
+      }
+      uiHydrated = true;
+    });
+  });
+
+  $effect(() => {
+    if (!uiHydrated) return;
+    const snapshot = {
+      mode,
+      deviceFilters: [...editor.deviceFilters],
+      functionFilters: [...editor.functionFilters],
+      node: editor.focused,
+    };
+    untrack(() => patchUiState({ wiring: snapshot }));
   });
 
   onMount(() => {

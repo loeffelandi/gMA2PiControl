@@ -105,6 +105,8 @@ describe('App navigation', () => {
       if (url.endsWith('/api/config')) return json({ mapping: { keys: {} }, profiles: {} });
       if (url.endsWith('/api/devices')) return json({ devices: [] });
       if (url.endsWith('/api/status')) return json({ connected: false });
+      if (url.endsWith('/api/network')) return json(network);
+      if (url.endsWith('/api/backups')) return json({ backups: [] });
       return json({});
     });
     vi.stubGlobal('fetch', fetchImpl);
@@ -126,7 +128,7 @@ describe('App navigation', () => {
       render(App);
       expect(await screen.findByText('Keine Geräte konfiguriert.')).toBeTruthy();
       expect(screen.getByRole('button', { name: /Geräte/ }).classList.contains('active')).toBe(true);
-      expect(window.location.hash).toBe('');
+      expect(window.location.hash).toBe('#/devices');
     } finally {
       window.location.hash = '';
     }
@@ -352,6 +354,101 @@ describe('App navigation', () => {
       expect(
         screen.getByText('Bitte PIN eingeben, um die Oberfläche zu entsperren.'),
       ).toBeTruthy();
+    });
+  });
+
+  describe('tab address', () => {
+    const tabs: { hash: string; name: RegExp }[] = [
+      { hash: '#/status', name: /^Status/ },
+      { hash: '#/ma2', name: /^MA2/ },
+      { hash: '#/network', name: /^Netzwerk/ },
+      { hash: '#/devices', name: /^Geräte/ },
+      { hash: '#/wiring', name: /^Verdrahtung/ },
+      { hash: '#/advanced', name: /^Einstellungen/ },
+      { hash: '#/backups', name: /^Backups/ },
+    ];
+
+    function stubPages(): void {
+      stubDaemon();
+    }
+
+    it.each(tabs)('opens $hash from the address', async ({ hash, name }) => {
+      stubPages();
+      window.location.hash = hash;
+      render(App);
+      const tab = await screen.findByRole('button', { name });
+      expect(tab.classList.contains('active')).toBe(true);
+    });
+
+    it('opens an empty address on the status tab', async () => {
+      stubPages();
+      window.location.hash = '';
+      render(App);
+      const tab = await screen.findByRole('button', { name: /^Status/ });
+      expect(tab.classList.contains('active')).toBe(true);
+    });
+
+    it('falls back to status for an unknown address', async () => {
+      stubPages();
+      window.location.hash = '#/nope';
+      render(App);
+      const tab = await screen.findByRole('button', { name: /^Status/ });
+      expect(tab.classList.contains('active')).toBe(true);
+      expect(window.location.hash).toBe('#/status');
+    });
+
+    it('writes the address when a tab is chosen', async () => {
+      stubPages();
+      render(App);
+      await screen.findByRole('button', { name: /^Netzwerk/ });
+      await fireEvent.click(screen.getByRole('button', { name: /^Netzwerk/ }));
+      expect(window.location.hash).toBe('#/network');
+      expect(screen.getByRole('button', { name: /^Netzwerk/ }).classList.contains('active')).toBe(true);
+      await fireEvent.click(screen.getByRole('button', { name: /^MA2/ }));
+      expect(window.location.hash).toBe('#/ma2');
+    });
+
+    it('goes back to the previous tab with the browser back button', async () => {
+      stubPages();
+      render(App);
+      await screen.findByRole('button', { name: /^Netzwerk/ });
+      await fireEvent.click(screen.getByRole('button', { name: /^Netzwerk/ }));
+      await fireEvent.click(screen.getByRole('button', { name: /^MA2/ }));
+      expect(window.location.hash).toBe('#/ma2');
+      window.history.back();
+      await waitFor(() => {
+        expect(window.location.hash).toBe('#/network');
+        expect(screen.getByRole('button', { name: /^Netzwerk/ }).classList.contains('active')).toBe(
+          true,
+        );
+      });
+    });
+
+    it('opens the remembered tab after PIN unlock', async () => {
+      const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.endsWith('/api/auth/status')) {
+          return json({ pin_enabled: true, pin_set: true, authenticated: false });
+        }
+        if (url.endsWith('/api/auth/login')) return json({ ok: true });
+        if (url.endsWith('/api/version')) return json({ api: '1', package: '0.1.0', ui: 'x' });
+        if (url.endsWith('/api/config')) return json({ mapping: { keys: {} }, profiles: {} });
+        if (url.endsWith('/api/devices')) return json({ devices: [] });
+        return json({});
+      });
+      vi.stubGlobal('fetch', fetchImpl);
+      vi.stubGlobal('WebSocket', QuietSocket);
+      window.location.hash = '#/ma2';
+      render(App);
+      expect(
+        await screen.findByText('Bitte PIN eingeben, um die Oberfläche zu entsperren.'),
+      ).toBeTruthy();
+      await fireEvent.input(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+      await fireEvent.click(screen.getByText('Entsperren'));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /^MA2/ }).classList.contains('active')).toBe(true);
+      });
+      expect(window.location.hash).toBe('#/ma2');
     });
   });
 });

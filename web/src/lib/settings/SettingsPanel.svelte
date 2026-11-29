@@ -8,6 +8,7 @@
   import { SettingsForm } from './form.svelte';
   import { searchSections, sectionsOf, specForPath } from './layout';
   import SettingsSection from './SettingsSection.svelte';
+  import { loadUiState, patchUiState } from '../uiState';
 
   interface Props {
     store: ConfigStore;
@@ -52,6 +53,8 @@
   let showAdvanced = $state(false);
   let saving = $state(false);
   let confirming = $state(false);
+  let selectedGroup = $state<string | null>(loadUiState().settings?.group ?? null);
+  let groupRestored = $state(false);
   // `StatusStore.state` is plain data that notifies by callback, so mirror it.
   let bindings = $state.raw<StatusInfo['bindings']>(undefined);
 
@@ -75,6 +78,25 @@
     const spec = specForPath(schema, error.field);
     const shown = spec !== undefined && sections.some((section) => section.fields.includes(spec));
     return shown ? null : error;
+  });
+
+  $effect(() => {
+    if (id !== 'general') return;
+    const group = selectedGroup;
+    untrack(() => patchUiState({ settings: { group } }));
+  });
+
+  $effect(() => {
+    if (groupRestored || id !== 'general' || !selectedGroup || !schema || !store.loaded) return;
+    const group = selectedGroup;
+    if (!sections.some((section) => section.group === group)) return;
+    groupRestored = true;
+    untrack(() => {
+      const section = document.querySelector(`[data-testid="section-${group}"]`);
+      if (section instanceof HTMLElement && typeof section.scrollIntoView === 'function') {
+        section.scrollIntoView({ block: 'nearest' });
+      }
+    });
   });
 
   onMount(() => {
@@ -137,6 +159,8 @@
         {section}
         showAdvanced={showAdvanced || query.trim() !== ''}
         note={notes[section.group]}
+        selected={selectedGroup === section.group}
+        onSelect={() => (selectedGroup = section.group)}
       />
     {:else}
       <p class="muted" data-testid="no-sections">

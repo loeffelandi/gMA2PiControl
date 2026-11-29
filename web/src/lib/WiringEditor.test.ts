@@ -28,7 +28,12 @@ async function open(graph: Record<string, unknown> = wiring, devices: DeviceEntr
   render(WiringPage, {
     props: { api: daemon.api, configStore, status: live.status, selected: 'w', onSelect: () => undefined },
   });
-  await screen.findByTestId(`node-${Object.keys(graph.nodes as object)[0]}`);
+  const first = Object.keys(graph.nodes as object)[0];
+  await waitFor(() => {
+    expect(
+      screen.queryByTestId(`node-${first}`) ?? screen.queryByTestId(`list-node-${first}`),
+    ).toBeTruthy();
+  });
   return { daemon, configStore, ...live };
 }
 
@@ -481,5 +486,63 @@ describe('copy and delete', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
     expect(model(configStore).nodes.edge).toBeDefined();
     expect(configStore.wiring.canUndo('w')).toBe(false);
+  });
+});
+
+describe('view survives reload', () => {
+  it('restores list mode, device filter, panels and the selected node', async () => {
+    sessionStorage.setItem(
+      'ma2pi.ui.v1',
+      JSON.stringify({
+        v: 1,
+        wiring: {
+          mode: 'list',
+          deviceFilters: ['midicraft'],
+          showPalette: false,
+          showInspector: false,
+          node: 'key',
+        },
+      }),
+    );
+    await open();
+    expect(screen.getByRole('button', { name: 'Liste' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Palette' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Inspektor' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    expect(screen.getByTestId('list-node-key').getAttribute('aria-pressed')).toBe('true');
+    const filter = screen.getByTestId('wiring-device-filter');
+    expect(within(filter).getByRole('button', { name: /midicraft/ }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+  });
+
+  it('writes view, filter and node to sessionStorage', async () => {
+    await open();
+    await select('delay');
+    await fireEvent.click(screen.getByRole('button', { name: 'Liste' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Palette' }));
+    await fireEvent.click(
+      within(screen.getByTestId('wiring-device-filter')).getByRole('button', { name: /midicraft/ }),
+    );
+    await waitFor(() => {
+      const saved = JSON.parse(sessionStorage.getItem('ma2pi.ui.v1') ?? '{}') as {
+        wiring?: { mode?: string; node?: string; deviceFilters?: string[]; showPalette?: boolean };
+      };
+      expect(saved.wiring?.mode).toBe('list');
+      expect(saved.wiring?.node).toBe('delay');
+      expect(saved.wiring?.deviceFilters).toContain('midicraft');
+      expect(saved.wiring?.showPalette).toBe(false);
+    });
+  });
+
+  it('drops a node that no longer exists', async () => {
+    sessionStorage.setItem(
+      'ma2pi.ui.v1',
+      JSON.stringify({ v: 1, wiring: { mode: 'canvas', node: 'ghost' } }),
+    );
+    await open();
+    expect(screen.queryByTestId('node-ghost')).toBeNull();
+    expect(screen.getByTestId('node-key').getAttribute('aria-pressed')).toBe('false');
   });
 });
