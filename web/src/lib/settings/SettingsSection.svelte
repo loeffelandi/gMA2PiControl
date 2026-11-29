@@ -81,7 +81,7 @@
     <h3 id={`title-${section.group}`}>{heading}</h3>
     {#if note ?? section.description}<p class="description">{note ?? section.description}</p>{/if}
     {#if optional && tablePath && !declared}
-      <p class="gate" role="note" data-testid={`absent-${section.group}`}>{optional.absent}</p>
+      <p class="condition" role="note" data-testid={`absent-${section.group}`}>{optional.absent}</p>
       <div class="table-actions">
         <button
           type="button"
@@ -92,7 +92,7 @@
         </button>
       </div>
     {/if}
-    {#if gate}<p class="gate" role="note" data-testid={`gate-${section.group}`}>{gate.note}</p>{/if}
+    {#if gate}<p class="condition" role="note" data-testid={`gate-${section.group}`}>{gate.note}</p>{/if}
 
     {#each basic as item (item.path)}
       {@render row(item)}
@@ -134,7 +134,8 @@
     font-size: 0.8rem;
   }
 
-  .gate {
+  /* Not ".gate": app.css uses that for the full-screen login. */
+  .condition {
     margin: 0.3rem 0;
     padding: 0.4rem 0.6rem;
     border: 1px solid var(--warning);
