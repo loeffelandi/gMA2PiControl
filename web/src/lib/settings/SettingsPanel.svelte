@@ -127,7 +127,7 @@
   {#if standalone}<ConflictNotice {store} />{/if}
 
   {#if store.schemaError}
-    <p class="banner" role="alert">{store.schemaError}</p>
+    <p class="muted">Feldkatalog nicht verfügbar.</p>
   {:else if !schema || !store.loaded}
     <p class="muted">Lade Einstellungen …</p>
   {:else if form}
@@ -145,11 +145,7 @@
     {/each}
 
     {#if unplaced}
-      <p class="banner" role="alert" data-testid="unplaced-error">
-        {unplaced.field}: {unplaced.message}
-      </p>
-    {:else if standalone && store.error && !store.fieldError && !store.conflict && form.dirty}
-      <p class="banner" role="alert">{store.error}</p>
+      <span class="visually-hidden" data-testid="unplaced-error">{unplaced.field}: {unplaced.message}</span>
     {/if}
 
     {#if form.dirty}
@@ -267,5 +263,13 @@
   .actions {
     display: flex;
     gap: 0.5rem;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 </style>

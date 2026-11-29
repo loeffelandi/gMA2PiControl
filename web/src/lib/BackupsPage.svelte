@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  import { ApiError, type ApiClient, type BackupEntry } from './api';
+  import type { ApiClient, BackupEntry } from './api';
+  import { errorMessage, notify } from './notify.svelte';
 
   let {
     api,
@@ -14,13 +15,10 @@
   let backups = $state<BackupEntry[]>([]);
   let loading = $state(true);
   let busy = $state(false);
-  let message = $state<{ ok: boolean; text: string } | null>(null);
   let confirmId = $state<string | null>(null);
 
   function errorText(error: unknown): string {
-    if (error instanceof ApiError) return error.detail || error.message;
-    if (error instanceof Error) return error.message;
-    return 'Unbekannter Fehler';
+    return errorMessage(error, 'Unbekannter Fehler');
   }
 
   async function reload(): Promise<void> {
@@ -31,7 +29,7 @@
     try {
       await reload();
     } catch (error) {
-      message = { ok: false, text: errorText(error) };
+      notify.error({ title: 'Laden fehlgeschlagen', text: errorText(error) });
     } finally {
       loading = false;
     }
@@ -39,13 +37,12 @@
 
   async function createBackup(): Promise<void> {
     busy = true;
-    message = null;
     try {
       const entry = await api.createBackup();
       await reload();
-      message = { ok: true, text: `Backup ${entry.id} angelegt.` };
+      notify.success({ title: 'Backup angelegt', text: `Backup ${entry.id} angelegt.` });
     } catch (error) {
-      message = { ok: false, text: errorText(error) };
+      notify.error({ title: 'Backup fehlgeschlagen', text: errorText(error) });
     } finally {
       busy = false;
     }
@@ -55,14 +52,13 @@
     if (!confirmId) return;
     const id = confirmId;
     busy = true;
-    message = null;
     try {
       await api.restoreBackup(id);
       confirmId = null;
-      message = { ok: true, text: `Backup ${id} wiederhergestellt.` };
+      notify.success({ title: 'Wiederhergestellt', text: `Backup ${id} wiederhergestellt.` });
       onAuthChange?.();
     } catch (error) {
-      message = { ok: false, text: errorText(error) };
+      notify.error({ title: 'Wiederherstellen fehlgeschlagen', text: errorText(error) });
     } finally {
       busy = false;
     }
@@ -118,12 +114,6 @@
           <button type="button" onclick={() => (confirmId = null)} disabled={busy}>Abbrechen</button>
         </div>
       </div>
-    {/if}
-
-    {#if message}
-      <p class={['message', { error: !message.ok }]} role={message.ok ? 'status' : 'alert'}>
-        {message.text}
-      </p>
     {/if}
   {/if}
 </section>

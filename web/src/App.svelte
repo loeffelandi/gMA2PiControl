@@ -21,6 +21,9 @@
   import StatusPage from './lib/StatusPage.svelte';
   import WiringPage from './lib/WiringPage.svelte';
   import { StatusStore } from './lib/status';
+  import NotifyBell from './lib/NotifyBell.svelte';
+  import Toasts from './lib/Toasts.svelte';
+  import { notify } from './lib/notify.svelte';
   import { provideOpenDevices, type DevicesTarget } from './lib/settings/devicesLink';
   import { provideOpenWiring } from './lib/settings/wiringLink';
   import { provideDevices } from './lib/settings/leds';
@@ -101,9 +104,11 @@
       .checkVersion()
       .then(() => {
         versionError = null;
+        notify.clearKey('version');
       })
       .catch((error: unknown) => {
         versionError = formatError(error, 'Versionsprüfung fehlgeschlagen');
+        notify.error({ key: 'version', title: 'Verbindung', text: versionError });
       });
   }
 
@@ -124,6 +129,7 @@
     if (clear) {
       statusStore.reset();
       configStore.reset();
+      notify.reset();
     } else {
       statusStore.disconnect();
     }
@@ -160,6 +166,7 @@
         authError = formatError(error, 'Authentifizierung fehlgeschlagen');
       } else {
         versionError = formatError(error, 'Authentifizierung fehlgeschlagen');
+        notify.error({ key: 'version', title: 'Verbindung', text: versionError });
       }
     } finally {
       if (options.initial) {
@@ -332,23 +339,23 @@
         </button>
       {/each}
     </nav>
-    {#if auth.pin_enabled}
-      <button type="button" class="logout" onclick={logout}>
-        <LogOut size={15} aria-hidden="true" />
-        Abmelden
-      </button>
-    {/if}
+    <div class="logout">
+      <NotifyBell />
+      {#if auth.pin_enabled}
+        <button type="button" onclick={logout}>
+          <LogOut size={15} aria-hidden="true" />
+          Abmelden
+        </button>
+      {/if}
+    </div>
   </header>
+  <Toasts />
 
   {#if !auth.pin_enabled || !auth.pin_set}
     <p class="banner warn" role="status">
       Keine PIN gesetzt – Oberfläche und API sind im LAN ungeschützt.
       <button type="button" onclick={() => (page = 'advanced')}>PIN setzen</button>
     </p>
-  {/if}
-
-  {#if versionError}
-    <p class="banner" role="alert">{versionError}</p>
   {/if}
 
   <main>

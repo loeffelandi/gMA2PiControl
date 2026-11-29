@@ -282,13 +282,14 @@
       error = null;
       errorField = null;
     } else if (cause instanceof SaveError || cause instanceof AssignmentError) {
-      error = cause.message || fallback;
       errorField = cause.field ? inputFor(cause.field) : null;
+      // Field-level messages stay on the input; collection errors are toasts.
+      error = errorField ? cause.message || fallback : null;
     } else if (cause instanceof Error) {
-      error = cause.message || fallback;
+      error = null;
       errorField = null;
     } else {
-      error = fallback;
+      error = null;
       errorField = null;
     }
   }

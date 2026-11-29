@@ -43,6 +43,7 @@ import {
 import { buildBankSelectPatch, type BankSelectInput } from './bankSelect';
 import { controlRef, controlsOf, type ControlInfo } from './deviceControls';
 import { mapFieldError, type ErrorTarget } from './graph/errors';
+import { notify } from './notify.svelte';
 import { WiringDrafts } from './graph/wiring.svelte';
 import { SettingsDrafts } from './settings/drafts.svelte';
 import type { StatusStore } from './status';
@@ -213,6 +214,7 @@ export class ConfigStore {
       this.loaded = true;
     } catch (cause) {
       this.error = errorText(cause, 'Laden fehlgeschlagen');
+      notify.error({ key: 'config-load', title: 'Laden fehlgeschlagen', text: this.error });
     } finally {
       this.loading = false;
     }
@@ -223,8 +225,10 @@ export class ConfigStore {
     try {
       await this.fetchAll();
       this.error = null;
+      notify.clearKey('config-load');
     } catch (cause) {
       this.error = errorText(cause, 'Laden fehlgeschlagen');
+      notify.error({ key: 'config-load', title: 'Laden fehlgeschlagen', text: this.error });
     }
   }
 
@@ -247,6 +251,7 @@ export class ConfigStore {
       this.ensureSelection();
     } catch (cause) {
       this.error = errorText(cause, 'Laden fehlgeschlagen');
+      notify.error({ key: 'config-load', title: 'Geräte laden fehlgeschlagen', text: this.error });
     }
   }
 
@@ -295,16 +300,32 @@ export class ConfigStore {
       } else {
         await this.fetchAll();
       }
+      notify.clearKey('stale-config');
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 412) {
         this.conflict = true;
         this.error = cause.detail || 'Die Konfiguration wurde inzwischen geändert.';
+        notify.warning({
+          key: 'stale-config',
+          title: 'Konfiguration veraltet',
+          text: 'Die Konfiguration wurde inzwischen an anderer Stelle geändert. Nichts wurde überschrieben.',
+          testId: 'config-conflict',
+          actions: [
+            { label: 'Neu laden', run: () => void this.resolveConflict('reload') },
+            { label: 'Verwerfen', run: () => void this.resolveConflict('discard') },
+          ],
+        });
         throw new SaveError(this.error, { stale: true });
       }
       const message = errorText(cause, 'Speichern fehlgeschlagen');
       const field = cause instanceof ApiError ? (cause.field ?? null) : null;
       this.error = message;
       if (field) this.fieldError = { field, message };
+      notify.error({
+        title: 'Speichern fehlgeschlagen',
+        text: message,
+        field,
+      });
       throw new SaveError(message, { field });
     } finally {
       this.saving = false;
@@ -317,6 +338,7 @@ export class ConfigStore {
     this.conflict = false;
     this.error = null;
     this.fieldError = null;
+    notify.clearKey('stale-config');
     if (choice === 'discard') {
       this.discardEpoch += 1;
       this.drafts.discard();
@@ -332,6 +354,11 @@ export class ConfigStore {
       this.schemaError = null;
     } catch (cause) {
       this.schemaError = errorText(cause, 'Feldkatalog nicht verfügbar');
+      notify.error({
+        key: 'schema',
+        title: 'Feldkatalog nicht verfügbar',
+        text: this.schemaError,
+      });
     }
   }
 
@@ -343,6 +370,11 @@ export class ConfigStore {
       this.graphCatalogError = null;
     } catch (cause) {
       this.graphCatalogError = errorText(cause, 'Knotenkatalog nicht verfügbar');
+      notify.error({
+        key: 'graph-catalog',
+        title: 'Knotenkatalog nicht verfügbar',
+        text: this.graphCatalogError,
+      });
     }
   }
 

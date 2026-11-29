@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  import { ApiError, type ApiClient } from './api';
+  import type { ApiClient } from './api';
+  import { errorMessage, notify } from './notify.svelte';
 
   let { api }: { api: ApiClient } = $props();
 
@@ -13,12 +14,9 @@
   let passwordSet = $state(false);
   let loading = $state(true);
   let busy = $state(false);
-  let message = $state<{ ok: boolean; text: string } | null>(null);
 
   function errorText(error: unknown): string {
-    if (error instanceof ApiError) return error.detail || error.message;
-    if (error instanceof Error) return error.message;
-    return 'Unbekannter Fehler';
+    return errorMessage(error, 'Unbekannter Fehler');
   }
 
   function credentials(): Record<string, unknown> {
@@ -41,7 +39,7 @@
       username = String(ma2.username ?? '');
       passwordSet = Boolean(ma2.password_set);
     } catch (error) {
-      message = { ok: false, text: errorText(error) };
+      notify.error({ title: 'Laden fehlgeschlagen', text: errorText(error) });
     } finally {
       loading = false;
     }
@@ -49,15 +47,14 @@
 
   async function test(): Promise<void> {
     busy = true;
-    message = null;
     try {
       const result = await api.testConnection(credentials());
-      message = {
-        ok: true,
-        text: `Verbindung erfolgreich: ${String(result.username)} (Session ${String(result.session)})`,
-      };
+      notify.success({
+        title: 'Verbindung erfolgreich',
+        text: `${String(result.username)} (Session ${String(result.session)})`,
+      });
     } catch (error) {
-      message = { ok: false, text: errorText(error) };
+      notify.error({ title: 'Verbindung fehlgeschlagen', text: errorText(error) });
     } finally {
       busy = false;
     }
@@ -65,14 +62,13 @@
 
   async function save(): Promise<void> {
     busy = true;
-    message = null;
     try {
       await api.updateConfig({ ma2: credentials() });
       password = '';
       passwordSet = true;
-      message = { ok: true, text: 'Zugangsdaten gespeichert.' };
+      notify.success({ title: 'Gespeichert', text: 'Zugangsdaten gespeichert.' });
     } catch (error) {
-      message = { ok: false, text: errorText(error) };
+      notify.error({ title: 'Speichern fehlgeschlagen', text: errorText(error) });
     } finally {
       busy = false;
     }
@@ -116,11 +112,5 @@
         <button type="button" onclick={save} disabled={busy}>Speichern</button>
       </div>
     </form>
-
-    {#if message}
-      <p class:error={!message.ok} class="message" role={message.ok ? 'status' : 'alert'}>
-        {message.text}
-      </p>
-    {/if}
   {/if}
 </section>

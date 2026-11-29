@@ -192,7 +192,7 @@ describe('DevicesPage', () => {
 
     await fireEvent.click(screen.getByText('Einstellungen speichern'));
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toBe('Kanal bereits vergeben');
+      expect(screen.getByRole('alert').textContent).toContain('Kanal bereits vergeben');
     });
   });
 });

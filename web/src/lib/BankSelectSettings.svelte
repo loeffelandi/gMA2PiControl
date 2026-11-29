@@ -1,5 +1,6 @@
 <script lang="ts">
   import { SaveError, type ConfigStore } from './configStore.svelte';
+  import { notify } from './notify.svelte';
   import { controlsOf } from './deviceControls';
   import type { BankSelectRow } from './bankSelect';
 
@@ -27,7 +28,6 @@
 
   let draft = $state.raw<{ modifier: string; rows: BankSelectRow[] } | null>(null);
   let saving = $state(false);
-  let message = $state<string | null>(null);
 
   const modifier = $derived(draft?.modifier ?? storedModifier);
   const rows = $derived(draft?.rows ?? storedRows);
@@ -51,14 +51,15 @@
   async function save(): Promise<void> {
     if (saving) return;
     saving = true;
-    message = null;
     try {
       await store.saveBankSelect({ modifier, assign: rows });
       draft = null;
     } catch (cause) {
-      // The store already holds the message; keep the draft for correction.
       if (!(cause instanceof SaveError)) {
-        message = cause instanceof Error ? cause.message : 'Speichern fehlgeschlagen';
+        notify.error({
+          title: 'Speichern fehlgeschlagen',
+          text: cause instanceof Error ? cause.message : 'Speichern fehlgeschlagen',
+        });
       }
     } finally {
       saving = false;
@@ -127,9 +128,6 @@
         Bank-Tasten speichern
       </button>
     </div>
-    {#if message}
-      <p class="error" role="alert">{message}</p>
-    {/if}
   </section>
 {/if}
 
@@ -168,11 +166,6 @@
   .actions {
     display: flex;
     gap: 0.5rem;
-  }
-
-  .error {
-    margin: 0;
-    color: var(--danger);
   }
 
   input,

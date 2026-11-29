@@ -23,12 +23,6 @@
   );
   const conflicts = $derived(form.noteConflicts(null));
   const count = $derived(Object.keys(form.changes).length);
-  const failure = $derived.by(() => {
-    const error = form.store.error;
-    if (!form.failed || !error) return null;
-    const field = form.store.fieldError?.field;
-    return field && items.some((item) => item.path === field) ? null : error;
-  });
 
   async function save(): Promise<void> {
     saving = true;
@@ -60,8 +54,6 @@
     {/each}
   </div>
 {/if}
-
-{#if failure}<p class="error" role="alert">{failure}</p>{/if}
 
 {#if form.dirty}
   <div class="bar" role="status" data-testid="unsaved-standard">

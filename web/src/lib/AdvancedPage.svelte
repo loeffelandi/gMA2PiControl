@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  import { ApiError, type ApiClient } from './api';
+  import type { ApiClient } from './api';
   import type { ConfigStore } from './configStore.svelte';
+  import { errorMessage, notify } from './notify.svelte';
   import SettingsPanel from './settings/SettingsPanel.svelte';
 
   let {
@@ -18,7 +19,6 @@
 
   let loading = $state(true);
   let busy = $state(false);
-  let message = $state<{ ok: boolean; text: string } | null>(null);
 
   let rate = $state(25);
   let burst = $state(10);
@@ -43,7 +43,6 @@
   let confirming = $state(false);
   let powerBusy = $state(false);
   let shuttingDown = $state(false);
-  let powerError = $state<string | null>(null);
 
   const CONTROL_LABELS: Record<string, string> = {
     ma: 'MA',
@@ -121,9 +120,7 @@
   }
 
   function errorText(error: unknown): string {
-    if (error instanceof ApiError) return error.detail || error.message;
-    if (error instanceof Error) return error.message;
-    return 'Unbekannter Fehler';
+    return errorMessage(error, 'Unbekannter Fehler');
   }
 
   onMount(async () => {
@@ -151,7 +148,7 @@
       confirmControl = String(power.confirm_control ?? 'please_big');
       confirmPresses = Number(power.confirm_presses ?? 2);
     } catch (error) {
-      message = { ok: false, text: errorText(error) };
+      notify.error({ title: 'Laden fehlgeschlagen', text: errorText(error) });
     } finally {
       loading = false;
     }
@@ -159,7 +156,6 @@
 
   async function saveSettings(): Promise<void> {
     busy = true;
-    message = null;
     try {
       await api.updateConfig({
         rate_limit: {
@@ -182,10 +178,10 @@
       tokenDraft = '';
       revealedToken = '';
       tokenCleared = false;
-      message = { ok: true, text: 'Einstellungen gespeichert.' };
+      notify.success({ title: 'Gespeichert', text: 'Einstellungen gespeichert.' });
       onAuthChange?.();
     } catch (error) {
-      message = { ok: false, text: errorText(error) };
+      notify.error({ title: 'Speichern fehlgeschlagen', text: errorText(error) });
     } finally {
       busy = false;
     }
@@ -193,13 +189,12 @@
 
   async function shutdown(): Promise<void> {
     powerBusy = true;
-    powerError = null;
     try {
       await api.shutdown();
       shuttingDown = true;
       confirming = false;
     } catch (error) {
-      powerError = errorText(error);
+      notify.error({ title: 'Herunterfahren abgelehnt', text: errorText(error) });
     } finally {
       powerBusy = false;
     }
@@ -335,12 +330,6 @@
       </div>
     </form>
 
-    {#if message}
-      <p class={['message', { error: !message.ok }]} role={message.ok ? 'status' : 'alert'}>
-        {message.text}
-      </p>
-    {/if}
-
     <h2>Raspberry Pi</h2>
     <div class="power">
       {#if shuttingDown}
@@ -372,9 +361,6 @@
             Pi herunterfahren
           </button>
         </div>
-      {/if}
-      {#if powerError}
-        <p class="message error" role="alert">{powerError}</p>
       {/if}
       <p class="muted">{comboHint}</p>
     </div>

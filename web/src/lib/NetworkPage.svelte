@@ -11,6 +11,7 @@
     type NetworkStatus,
     type RecoveryStatus,
   } from './api';
+  import { errorMessage, notify } from './notify.svelte';
   import type { StatusStore } from './status';
 
   let { api, store }: { api: ApiClient; store?: StatusStore } = $props();
@@ -19,7 +20,6 @@
   let busy = $state(false);
   let initialized = $state(false);
   let error = $state<string | null>(null);
-  let message = $state<{ ok: boolean; text: string } | null>(null);
   let fieldErrors = $state<Record<string, string>>({});
   let warnings = $state<string[]>([]);
   let status = $state<NetworkStatus | null>(null);
@@ -39,7 +39,6 @@
   let recoveryPassword = $state('');
   let recoveryAuto = $state(true);
   let recoveryInitialized = $state(false);
-  let recoveryMessage = $state<{ ok: boolean; text: string } | null>(null);
   let recoveryFieldError = $state<string | null>(null);
 
   let ticker: ReturnType<typeof setInterval> | null = null;
@@ -104,9 +103,7 @@
   }
 
   function errorText(value: unknown): string {
-    if (value instanceof ApiError) return value.detail || value.message;
-    if (value instanceof Error) return value.message;
-    return 'Unbekannter Fehler';
+    return errorMessage(value, 'Unbekannter Fehler');
   }
 
   function fieldErrorsFrom(value: unknown): Record<string, string> {
@@ -157,8 +154,10 @@
         applyForm(next);
       }
       error = null;
+      notify.clearKey('network-load');
     } catch (value) {
       error = errorText(value);
+      notify.error({ key: 'network-load', title: 'Netzwerk', text: error });
     } finally {
       loading = false;
     }
@@ -176,13 +175,12 @@
         recoveryInitialized = true;
       }
     } catch (value) {
-      recoveryMessage = { ok: false, text: errorText(value) };
+      notify.error({ key: 'recovery-load', title: 'Rettungs-WLAN', text: errorText(value) });
     }
   }
 
   async function saveRecovery(): Promise<void> {
     busy = true;
-    recoveryMessage = null;
     recoveryFieldError = null;
     try {
       const next = await api.saveRecovery({
@@ -192,16 +190,14 @@
         auto: recoveryAuto,
       });
       recovery = next;
-      recoveryMessage = {
-        ok: true,
-        text: next.active
-          ? `Rettungs-WLAN aktiv: ${next.ssid}`
-          : 'Rettungs-WLAN ist aus.',
-      };
+      notify.success({
+        title: 'Rettungs-WLAN',
+        text: next.active ? `Rettungs-WLAN aktiv: ${next.ssid}` : 'Rettungs-WLAN ist aus.',
+      });
     } catch (value) {
       recoveryFieldError =
         value instanceof ApiError && value.field ? value.field : null;
-      recoveryMessage = { ok: false, text: errorText(value) };
+      notify.error({ title: 'Rettungs-WLAN', text: errorText(value) });
     } finally {
       busy = false;
     }
@@ -251,6 +247,7 @@
     } catch (value) {
       fieldErrors = fieldErrorsFrom(value);
       error = Object.keys(fieldErrors).length ? null : errorText(value);
+      if (error) notify.error({ title: 'Netzwerk', text: error });
       return false;
     } finally {
       busy = false;
@@ -259,14 +256,11 @@
 
   async function preview(): Promise<void> {
     if (await check()) {
-      message = { ok: true, text: 'Die Eingaben sind gültig.' };
-    } else {
-      message = null;
+      notify.info({ title: 'Netzwerk', text: 'Die Eingaben sind gültig.' });
     }
   }
 
   async function openDialog(): Promise<void> {
-    message = null;
     if (await check()) dialogOpen = true;
   }
 
@@ -280,10 +274,10 @@
       setPending(result.pending);
       targetUrl = result.target_url;
       if (status) status = { ...status, pending: result.pending };
-      message = null;
     } catch (value) {
       fieldErrors = fieldErrorsFrom(value);
       error = Object.keys(fieldErrors).length ? null : errorText(value);
+      if (error) notify.error({ title: 'Netzwerk', text: error });
     } finally {
       busy = false;
     }
@@ -297,11 +291,12 @@
       status = next;
       setPending(next.pending);
       lastResult = next.last_result;
-      message = { ok: true, text: 'Netzwerkkonfiguration gespeichert.' };
+      notify.success({ title: 'Gespeichert', text: 'Netzwerkkonfiguration gespeichert.' });
       initialized = false;
       applyForm(next);
     } catch (value) {
       error = errorText(value);
+      notify.error({ title: 'Netzwerk', text: error });
     } finally {
       busy = false;
     }
@@ -315,11 +310,11 @@
       status = next;
       setPending(next.pending);
       lastResult = next.last_result;
-      message = null;
       initialized = false;
       applyForm(next);
     } catch (value) {
       error = errorText(value);
+      notify.error({ title: 'Netzwerk', text: error });
     } finally {
       busy = false;
     }
@@ -366,10 +361,6 @@
   {#if loading}
     <p class="muted">Lade Netzwerkstatus …</p>
   {:else}
-    {#if error}
-      <p class="message error" role="alert">{error}</p>
-    {/if}
-
     {#if status}
       {#if !status.available || !status.can_manage || !status.interface}
         <p class="message error" role="status">
@@ -415,7 +406,7 @@
         </div>
       </dl>
 
-      {#if lastResult && !pending && !message}
+      {#if lastResult && !pending}
         <p class={['message', { error: lastResult.status === 'failed' }]}>
           {#if lastResult.status === 'confirmed'}
             Netzwerkkonfiguration gespeichert.
@@ -561,11 +552,6 @@
         </ul>
       {/if}
 
-      {#if message}
-        <p class={['message', { error: !message.ok }]} role={message.ok ? 'status' : 'alert'}>
-          {message.text}
-        </p>
-      {/if}
     {/if}
   {/if}
 
@@ -639,14 +625,6 @@
           Beim Aktivieren wird die bestehende WLAN-Verbindung auf <code>wlan0</code>
           getrennt. Das ist für den Rettungszugang beabsichtigt.
         </p>
-        {#if recoveryMessage}
-          <p
-            class={['message', { error: !recoveryMessage.ok }]}
-            role={recoveryMessage.ok ? 'status' : 'alert'}
-          >
-            {recoveryMessage.text}
-          </p>
-        {/if}
       {/if}
     </section>
   {/if}

@@ -1,5 +1,8 @@
-import { cleanup } from '@testing-library/svelte';
-import { afterEach } from 'vitest';
+import { cleanup, render } from '@testing-library/svelte';
+import { afterEach, beforeEach } from 'vitest';
+
+import Toasts from './lib/Toasts.svelte';
+import { notify } from './lib/notify.svelte';
 
 // jsdom has no PointerEvent; the wiring editor reads `button` and the coordinates from it.
 if (typeof window.PointerEvent === 'undefined') {
@@ -16,4 +19,12 @@ if (typeof window.PointerEvent === 'undefined') {
   window.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
 }
 
-afterEach(() => cleanup());
+beforeEach(() => {
+  notify.reset();
+  render(Toasts);
+});
+
+afterEach(() => {
+  cleanup();
+  notify.reset();
+});
