@@ -202,6 +202,16 @@ describe('wiring by clicking', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Einpassen' }));
     expect(group.getAttribute('transform')).toMatch(/^scale\(/);
   });
+
+  it('zooms in when the wheel scrolls down', async () => {
+    await open();
+    const svg = screen.getByTestId('wiring-canvas').querySelector('svg')!;
+    const group = svg.querySelector(':scope > g')!;
+    const scaleOf = (t: string | null) => Number(/scale\(([^)]+)\)/.exec(t ?? '')?.[1]);
+    const before = scaleOf(group.getAttribute('transform'));
+    await fireEvent.wheel(svg, { deltaY: 100, clientX: 100, clientY: 80 });
+    expect(scaleOf(group.getAttribute('transform'))).toBeGreaterThan(before);
+  });
 });
 
 describe('inspector', () => {

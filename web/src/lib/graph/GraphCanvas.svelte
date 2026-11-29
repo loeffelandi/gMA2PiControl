@@ -328,7 +328,7 @@
     function onWheel(event: WheelEvent): void {
       event.preventDefault();
       const box = element.getBoundingClientRect();
-      editor.zoomBy(event.deltaY < 0 ? 1.1 : 1 / 1.1, {
+      editor.zoomBy(event.deltaY > 0 ? 1.1 : 1 / 1.1, {
         x: event.clientX - box.left,
         y: event.clientY - box.top,
       });
