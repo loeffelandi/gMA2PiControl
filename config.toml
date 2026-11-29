@@ -655,9 +655,10 @@ enabled = true
 frame_interval_ms = 20
 # Das ENC verwirft LED-Noten von Bänken, die es gerade nicht zeigt, und meldet
 # den Bankwechsel nicht. Ein Wert (ms) sendet jede Bank innerhalb dieser Zeit
-# einmal neu; 0 schaltet das aus. Aus, weil die Auffrischung echte Änderungen
-# hinter sich warten lässt.
-refresh_interval_ms = 0
+# einmal neu; 0 schaltet das aus. 1500 ms: Echte LED-Änderungen gehen vor der
+# Auffrischung hinaus (OpenSpec prioritize-live-led-output), ein Bankwechsel
+# am Gerät zeigt so nach spätestens rund 1,5 s die richtigen Farben.
+refresh_interval_ms = 1500
 
 [mapping]
 # Breite (kombinierte) Executoren: "auto" liest sie aus der Konsole. Eine Taste

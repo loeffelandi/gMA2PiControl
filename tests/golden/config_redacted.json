@@ -4189,7 +4189,8 @@
           83,
           84
         ],
-        "protocol": "midicraft-v2"
+        "protocol": "midicraft-v2",
+        "refresh_interval_ms": 1500
       }
     },
     "midicraft-fade": {
