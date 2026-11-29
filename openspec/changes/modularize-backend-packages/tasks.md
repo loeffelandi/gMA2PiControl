@@ -140,7 +140,7 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
 
 ## 4. Phase 4: `ma2pi/network/` und `ma2pi/ma2_client/`
 
-- [ ] 4.1 `network.py` → Paket (`errors`, `parsing`, `models`, `store`, `runner`,
+- [x] 4.1 `network.py` → Paket (`errors`, `parsing`, `models`, `store`, `runner`,
   `backend`, `service`); Fassade exportiert alle bisherigen Namen.
   `_validate_locked` (136 Z.) und `_rollback_locked` (105 Z.) in Teilschritte
   zerlegen.
