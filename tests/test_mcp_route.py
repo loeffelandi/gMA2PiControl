@@ -1,0 +1,103 @@
+"""``POST /mcp``: access rules, content type, methods and the OAuth probe paths."""
+
+from __future__ import annotations
+
+import pytest
+
+from ma2pi.mcp import registry
+from ma2pi.web.keys import CONFIG_STORE_KEY
+
+from .mcp_helpers import JSON, make_store, rpc, start_client
+
+TOKEN = "0123456789abcdef"
+PING = rpc("ping")
+LEGACY = {**JSON, "MCP-Protocol-Version": "2025-06-18"}
+
+
+@pytest.fixture
+async def client(tmp_path):
+    store = make_store(tmp_path)
+    client = await start_client(store)
+    yield client
+    await client.close()
+
+
+async def _status(client, *, headers=LEGACY, body=PING) -> int:
+    response = await client.post("/mcp", data=body, headers=headers)
+    return response.status
+
+
+async def test_open_without_pin_and_token(client):
+    response = await client.post("/mcp", data=PING, headers=LEGACY)
+    assert response.status == 200
+    assert response.content_type == "application/json"
+    assert (await response.json())["result"] == {}
+
+
+async def test_token_set_requires_bearer(client):
+    await client.app[CONFIG_STORE_KEY].apply({"mcp": {"token": TOKEN}})
+    assert await _status(client) == 401
+    assert await _status(client, headers={**LEGACY, "Authorization": "Bearer wrong-wrong-wrong"}) == 401
+    assert await _status(client, headers={**LEGACY, "Authorization": f"Basic {TOKEN}"}) == 401
+    assert await _status(client, headers={**LEGACY, "Authorization": f"Bearer {TOKEN}"}) == 200
+
+
+async def test_token_denial_names_the_scheme_but_not_the_token(client):
+    await client.app[CONFIG_STORE_KEY].apply({"mcp": {"token": TOKEN}})
+    response = await client.post("/mcp", data=PING, headers=LEGACY)
+    assert response.headers["WWW-Authenticate"].startswith("Bearer")
+    assert TOKEN not in await response.text()
+
+
+async def test_pin_without_token_is_locked(client):
+    await client.app[CONFIG_STORE_KEY].apply({"web": {"pin_enabled": True, "pin": "123456"}})
+    response = await client.post("/mcp", data=PING, headers=LEGACY)
+    assert response.status == 401
+    assert "mcp.token" in (await response.json())["detail"]
+
+
+async def test_pin_with_token_accepts_bearer_without_cookie(client):
+    await client.app[CONFIG_STORE_KEY].apply(
+        {"web": {"pin_enabled": True, "pin": "123456"}, "mcp": {"token": TOKEN}}
+    )
+    assert await _status(client, headers={**LEGACY, "Authorization": f"Bearer {TOKEN}"}) == 200
+
+
+async def test_foreign_origin_is_refused(client):
+    response = await client.post("/mcp", data=PING, headers={**LEGACY, "Origin": "http://evil.example"})
+    assert response.status == 403
+
+
+async def test_wrong_content_type_is_415(client):
+    response = await client.post("/mcp", data=PING, headers={"Content-Type": "text/plain"})
+    assert response.status == 415
+
+
+async def test_notification_is_202_without_body(client):
+    body = '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+    response = await client.post("/mcp", data=body, headers=LEGACY)
+    assert response.status == 202
+    assert await response.read() == b""
+
+
+@pytest.mark.parametrize("method", ["GET", "DELETE"])
+async def test_other_methods_are_405(client, method):
+    response = await client.request(method, "/mcp")
+    assert response.status == 405
+    assert response.headers["Allow"] == "POST"
+
+
+@pytest.mark.parametrize("path", ["/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server"])
+async def test_oauth_probe_paths_are_404_not_the_spa(client, path):
+    response = await client.get(path)
+    assert response.status == 404
+    assert response.content_type == "application/json"
+
+
+async def test_tools_list_comes_from_the_registry(client, monkeypatch):
+    from .mcp_helpers import probe_tools
+
+    monkeypatch.setattr(registry, "FACTORIES", (probe_tools,))
+    response = await client.post("/mcp", data=rpc("tools/list"), headers=LEGACY)
+    names = [tool["name"] for tool in (await response.json())["result"]["tools"]]
+    assert names == ["probe_write"]

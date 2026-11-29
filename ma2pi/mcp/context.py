@@ -11,7 +11,9 @@ from aiohttp import web
 from ..config import AppConfig
 from ..runtime import ConfigStore
 from ..web.deps import current_config
+from ..web.events import EventBus
 from ..web.keys import (
+    BUS_KEY,
     CONFIG_STORE_KEY,
     DEVICES_PROVIDER_KEY,
     GRAPH_WATCH_KEY,
@@ -36,6 +38,10 @@ class ToolContext:
         if store is None:
             raise ToolError("Der Daemon läuft ohne Konfigurationsspeicher.")
         return store
+
+    @property
+    def bus(self) -> EventBus:
+        return self.app[BUS_KEY]
 
     @property
     def generation(self) -> int:

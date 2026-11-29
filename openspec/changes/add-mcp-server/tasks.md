@@ -10,9 +10,9 @@
 ## 2. Protokoll und Route
 
 - [x] 2.1 `ma2pi/mcp/protocol.py`: JSON-RPC für Revision `2026-07-28` (`server/discover`, Header-Validierung, `resultType`/`ttlMs`/`cacheScope`) und ältere Revisionen (`initialize` ohne Session, `ping`); Benachrichtigungen → 202; Werkzeugfehler als Ergebnis mit `isError: true`, unbekanntes Werkzeug `-32602`. Test: Discover, initialize, `notifications/initialized` 202, unbekannte Version `-32022`, HeaderMismatch `-32020`, unbekannte Methode 404/`-32601`, Ausnahme im Werkzeug → `isError` ohne Traceback.
-- [ ] 2.2 `ma2pi/web/routes/mcp.py` und Registrierung vor dem SPA-Catch-all; `Content-Type` → 415, GET/DELETE → 405; Token-Prüfung zeitkonstant und PIN-ohne-Token → 401; Origin über bestehenden Guard; `/.well-known/*` → 404. Test: ohne Token bei gesetztem Token 401; PIN aktiv ohne Token 401; gültiges Bearer durch; `text/plain` 415; `/.well-known/oauth-protected-resource` 404.
+- [x] 2.2 `ma2pi/web/routes/mcp.py` und Registrierung vor dem SPA-Catch-all; `Content-Type` → 415, GET/DELETE → 405; Token-Prüfung zeitkonstant und PIN-ohne-Token → 401; Origin über bestehenden Guard; `/.well-known/*` → 404. Test: ohne Token bei gesetztem Token 401; PIN aktiv ohne Token 401; gültiges Bearer durch; `text/plain` 415; `/.well-known/oauth-protected-resource` 404.
 - [ ] 2.3 `tools/list` liefert die sechzehn Werkzeuge in fester Reihenfolge unabhängig von den Schaltern. Test: Reihenfolge und Vollständigkeit bei `write` aus/an.
-- [ ] 2.4 Gemeinsamer Schreibpfad für alle Schreibwerkzeuge: Prüfung von `mcp.write`, `expected_generation`, Schreibgrenze auf dem fertigen Patch, `mcp.allow_commands` gegen den Stand vor dem Schreiben, `ConfigStore.apply`, `apply_busy` als `isError`, Journal-Eintrag. Test: jeder Ablehnungsgrund ändert nichts; Patch außerhalb der Grenze wird abgelehnt; Journal enthält Werkzeug und Ziel, bei Befehlen den Text, nie das Token.
+- [x] 2.4 Gemeinsamer Schreibpfad für alle Schreibwerkzeuge: Prüfung von `mcp.write`, `expected_generation`, Schreibgrenze auf dem fertigen Patch, `mcp.allow_commands` gegen den Stand vor dem Schreiben, `ConfigStore.apply`, `apply_busy` als `isError`, Journal-Eintrag. Test: jeder Ablehnungsgrund ändert nichts; Patch außerhalb der Grenze wird abgelehnt; Journal enthält Werkzeug und Ziel, bei Befehlen den Text, nie das Token.
 
 ## 3. Gemeinsame Lesewerkzeuge
 

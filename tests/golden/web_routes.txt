@@ -1,3 +1,5 @@
+* /.well-known/{tail}
+* /mcp
 GET /
 GET /api/auth/status
 GET /api/backups
@@ -55,6 +57,7 @@ POST /api/network/rollback
 POST /api/network/validate
 POST /api/power/shutdown
 POST /api/test-connection
+POST /mcp
 PUT /api/config
 PUT /api/network
 PUT /api/recovery
