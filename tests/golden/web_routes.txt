@@ -2,6 +2,7 @@ GET /
 GET /api/auth/status
 GET /api/backups
 GET /api/config
+GET /api/config/schema
 GET /api/device-learn
 GET /api/devices
 GET /api/events
@@ -17,6 +18,7 @@ HEAD /
 HEAD /api/auth/status
 HEAD /api/backups
 HEAD /api/config
+HEAD /api/config/schema
 HEAD /api/device-learn
 HEAD /api/devices
 HEAD /api/events

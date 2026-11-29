@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import dataclasses
+import hashlib
+import json
+from functools import lru_cache
 from typing import Any
 
 from aiohttp import web
 
+from ...config.catalog import catalog_payload
 from ...runtime import ApplyBusy, StaleConfig
 from ..deps import etag, json_body, parse_etag, require_store
 from ..errors import apply_error, json_error
@@ -31,6 +35,24 @@ async def get_config(request: web.Request) -> web.Response:
     response = web.json_response(redacted_config(store.config))
     response.headers["ETag"] = etag(store.generation)
     return response
+
+
+@lru_cache(maxsize=1)
+def _schema_body() -> tuple[str, str]:
+    """Serialised catalog and its ETag; it only changes with a new release."""
+
+    text = json.dumps(catalog_payload(), ensure_ascii=False, sort_keys=True)
+    return text, '"' + hashlib.sha256(text.encode()).hexdigest()[:16] + '"'
+
+
+async def get_config_schema(request: web.Request) -> web.Response:
+    """The field catalog: independent of values, devices and secrets."""
+
+    text, tag = _schema_body()
+    headers = {"ETag": tag, "Cache-Control": "private, max-age=300, must-revalidate"}
+    if request.headers.get("If-None-Match") == tag:
+        return web.Response(status=304, headers=headers)
+    return web.Response(text=text, content_type="application/json", headers=headers)
 
 
 async def put_config(request: web.Request) -> web.Response:
@@ -109,6 +131,7 @@ async def test_connection(request: web.Request) -> web.Response:
 
 def register(app: web.Application) -> None:
     app.router.add_get("/api/config", get_config)
+    app.router.add_get("/api/config/schema", get_config_schema)
     app.router.add_put("/api/config", put_config)
     app.router.add_post("/api/config/validate", validate_config)
     app.router.add_post("/api/test-connection", test_connection)

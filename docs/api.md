@@ -252,6 +252,88 @@ Prüft denselben Patch ohne zu schreiben:
 { "valid": true }
 ```
 
+### `GET /api/config/schema`
+
+Der Feldkatalog: beschreibt jedes in der Oberfläche editierbare Feld, damit
+Formulare, Grenzen und Hilfe aus einer Quelle entstehen. Die Antwort hängt
+weder von Werten noch von Geräten ab, enthält nie Geheimnisse (weder MA2-Passwort
+noch PIN) und ist mit `ETag` und `Cache-Control` cachebar (`If-None-Match` →
+`304`). Werte lesen und schreiben bleibt `GET`/`PUT /api/config`.
+
+Top-Level: `version` (Schemaversion), `color_names` (Farbname → Farbindex für
+Vorschauen) und `fields`. Jedes Feld hat `path`, `group`, `scope`, `type`,
+`default`, `label` und `help`; weitere Schlüssel erscheinen nur, wenn sie
+gelten:
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `scope` | `device` (Geräte-Tab), `mapping` (Mapping-Tab), `global` (gemeinsamer Abschnitt) |
+| `type` | `integer`, `number`, `boolean`, `text`, `enum`, `color-index`, `control-ref`, `note`, `note-list`, `path`; ein unbekannter Typ wird schreibgeschützt angezeigt |
+| `min`, `max`, `step` | Grenzen, genau so geprüft wie von der Validierung (inklusive) |
+| `min_exclusive` | `min` selbst ist ungültig (`> min`) |
+| `min_ref` | Pfad eines Feldes, dessen Wert die exklusive Untergrenze bildet (`fast_rate > slow_rate`) |
+| `off_value` | zusätzlich gültiger Wert außerhalb des Bereichs (`refresh_interval_ms = 0` = aus) |
+| `enum` | zulässige Werte |
+| `unit` | Einheit (`ms`, `s`) |
+| `visible_when` | `{key, equals}`: Feld nur anzeigen, solange das Geschwisterfeld diesen Wert hat; der gespeicherte Wert bleibt sonst erhalten |
+| `advanced` | selten gebraucht, standardmäßig eingeklappt |
+| `restart_required` | wirkt erst nach einem Dienstneustart |
+| `nullable` | `null` im Patch entfernt den Schlüssel; es gilt wieder der Default |
+| `symbols` / `ref_kind` | bei `control-ref`: zusätzlich erlaubte Werte (`auto`, `none`) und Art des Ziels (`control`, `modifier`) |
+| `key_min`, `key_max`, `key_enum` | Bereich beziehungsweise Werte des dynamischen letzten Pfadsegments (`*`) |
+| `owner` | LED-Funktion, zu der eine Note gehört (eine Note, eine Funktion) |
+| `assignment` | wird über das gemeinsame Zuweisungsmodell bearbeitet, nicht über einen zweiten Schreibpfad |
+
+`*` im Pfad steht für einen dynamischen Schlüssel (Profilname, Screen-Slot,
+Palettenfarbe). Auszug (maßgeblich ist der Test `tests/test_config_schema_api.py`,
+der diese Beispiele gegen den Katalog prüft):
+
+<!-- schema-example -->
+```json
+[
+  {
+    "path": "led.screen_color",
+    "group": "led.mode",
+    "scope": "device",
+    "type": "color-index",
+    "default": 8,
+    "label": "Farbe im Screen-Modus",
+    "help": "Farbindex der Modus-LED, solange die Encoder Screens steuern.",
+    "min": 0,
+    "max": 127
+  },
+  {
+    "path": "profiles.*.led_feedback.refresh_interval_ms",
+    "group": "profile.led_feedback",
+    "scope": "device",
+    "type": "integer",
+    "default": 0,
+    "label": "Auffrischen",
+    "help": "Sendet jede LED in diesem Abstand neu; 0 schaltet das aus. Nötig für Geräte, die LED-Noten nicht gezeigter Bänke verwerfen.",
+    "min": 200,
+    "max": 60000,
+    "step": 100,
+    "off_value": 0,
+    "unit": "ms",
+    "advanced": true
+  },
+  {
+    "path": "web.port",
+    "group": "web",
+    "scope": "global",
+    "type": "integer",
+    "default": 8080,
+    "label": "Port",
+    "help": "Port der Oberfläche. Wirkt erst nach einem Dienstneustart.",
+    "min": 1,
+    "max": 65535,
+    "step": 1,
+    "advanced": true,
+    "restart_required": true
+  }
+]
+```
+
 ### `POST /api/test-connection`
 
 Testet Zugangsdaten, ohne die Konfiguration zu verändern. Felder dürfen direkt
