@@ -38,10 +38,11 @@
 
   const visible = $derived(
     new Set(
-      editor.placed
+      editor.filteredPlaced
         .filter(
           (node) =>
-            editor.placed.length <= CULL_ABOVE || overlaps(node.box, editor.view, editor.size),
+            editor.filteredPlaced.length <= CULL_ABOVE ||
+            overlaps(node.box, editor.view, editor.size),
         )
         .map((node) => node.id),
     ),
@@ -63,7 +64,12 @@
       const to = locate(target, 'in');
       const from = locate(source, 'out');
       if (!to || !from) continue;
-      if (!visible.has(to.node) && !visible.has(from.node)) continue;
+      // Device filter: both ends must belong in the view. Viewport cull: either end on screen.
+      if (editor.deviceFilter) {
+        if (!visible.has(to.node) || !visible.has(from.node)) continue;
+      } else if (!visible.has(to.node) && !visible.has(from.node)) {
+        continue;
+      }
       const failure = editor.error;
       drawn.push({
         target,
@@ -358,7 +364,7 @@
 <div
   class="surface"
   role="group"
-  aria-label={`Verdrahtungsfläche: ${editor.placed.length} Knoten, ${Object.keys(editor.shown?.wires ?? {}).length} Leitungen. Die Listenansicht bietet dieselben Möglichkeiten als Liste.`}
+  aria-label={`Verdrahtungsfläche: ${editor.filteredPlaced.length} Knoten${editor.deviceFilter ? ` (Gerät ${editor.deviceFilter})` : ''}, ${Object.keys(editor.shown?.wires ?? {}).length} Leitungen. Die Listenansicht bietet dieselben Möglichkeiten als Liste.`}
   tabindex="0"
   onkeydown={wrapperKey}
   {@attach measure}

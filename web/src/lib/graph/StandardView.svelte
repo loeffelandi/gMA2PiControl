@@ -105,6 +105,23 @@
         <List size={16} aria-hidden="true" />Liste
       </button>
     </div>
+    {#if editor.deviceOptions.length > 0}
+      <label class="device-filter">
+        <span class="visually-hidden">Gerätefilter</span>
+        <select
+          class="log-device-filter"
+          aria-label="Gerätefilter"
+          data-testid="wiring-device-filter"
+          value={editor.deviceFilter}
+          onchange={(event) => editor.setDeviceFilter(event.currentTarget.value)}
+        >
+          <option value="">Alle Geräte</option>
+          {#each editor.deviceOptions as name (name)}
+            <option value={name}>{name}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
     <button type="button" class="primary icon" disabled={standard === null} onclick={() => (asking = true)}>
       <CopyPlus size={16} aria-hidden="true" />Zum Bearbeiten übernehmen
     </button>
@@ -211,6 +228,19 @@
   .group {
     display: flex;
     gap: 0.3rem;
+  }
+
+  .device-filter {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .group button[aria-pressed='true'] {

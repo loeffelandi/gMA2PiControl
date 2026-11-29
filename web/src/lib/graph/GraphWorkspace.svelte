@@ -249,6 +249,24 @@
       {/if}
     </div>
 
+    {#if editor.deviceOptions.length > 0}
+      <label class="device-filter">
+        <span class="visually-hidden">Gerätefilter</span>
+        <select
+          class="log-device-filter"
+          aria-label="Gerätefilter"
+          data-testid="wiring-device-filter"
+          value={editor.deviceFilter}
+          onchange={(event) => editor.setDeviceFilter(event.currentTarget.value)}
+        >
+          <option value="">Alle Geräte</option>
+          {#each editor.deviceOptions as name (name)}
+            <option value={name}>{name}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
+
     <form
       class="search"
       role="search"
@@ -405,6 +423,11 @@
   .search {
     display: flex;
     gap: 0.3rem;
+    align-items: center;
+  }
+
+  .device-filter {
+    display: inline-flex;
     align-items: center;
   }
 
