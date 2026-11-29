@@ -68,7 +68,6 @@ MAX_MODULE_LINES = 600
 
 #: Modules allowed above ``MAX_MODULE_LINES``.  A new entry needs a reason.
 ALLOWED_LARGE: dict[str, str] = {
-    "config.py": "monolith, split in phase 1",
     "network.py": "monolith, split in phase 4",
     "ma2_client.py": "monolith, split in phase 4",
     "web/__init__.py": "monolith, split in phase 2",
@@ -149,9 +148,6 @@ def _imports(tree: ast.AST, path: Path, *, module_level: bool) -> set[str]:
 
 
 def _config_files() -> list[Path]:
-    single = PACKAGE / "config.py"
-    if single.exists():
-        return [single]
     return sorted(p for p in (PACKAGE / "config").rglob("*.py") if "__pycache__" not in p.parts)
 
 
@@ -159,11 +155,6 @@ def _is_internal(name: str) -> bool:
     return name == "ma2pi" or name.startswith("ma2pi.")
 
 
-@pytest.mark.xfail(
-    (PACKAGE / "config.py").exists(),
-    reason="config is still the monolith; the import direction holds after phase 1",
-    strict=True,
-)
 def test_config_is_a_leaf_in_the_import_graph() -> None:
     violations: dict[str, list[str]] = {}
     for path in _config_files():
@@ -200,8 +191,6 @@ def test_config_lazy_imports_are_whitelisted() -> None:
         )
         if offending:
             violations[rel] = offending
-    if (PACKAGE / "config.py").exists():
-        pytest.skip("config is still the monolith; lazy imports are not whitelisted yet")
     assert not violations, f"unlisted function level imports in config: {violations}"
 
 

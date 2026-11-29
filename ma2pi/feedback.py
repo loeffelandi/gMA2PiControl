@@ -25,51 +25,13 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Awaitable, Callable, Mapping, Protocol
 
 from .led_output import ENABLE as ASL_ENABLE
+from .palette import PALETTE, PALETTE_RGB
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from .config import AppConfig, LedFeedbackProfile
     from .topology import ExecutorTopology
 
 LOGGER = logging.getLogger("ma2pi.feedback")
-
-#: Palette order of the MIDICRAFT firmware; the index is part of the velocity.
-PALETTE: tuple[str, ...] = (
-    "white",
-    "red",
-    "orange",
-    "yellow",
-    "yellowgreen",
-    "green",
-    "seagreen",
-    "cyan",
-    "lavender",
-    "blue",
-    "violet",
-    "magenta",
-    "pink",
-    "cto",
-    "ctb",
-)
-
-#: Reference colours for matching an appearance colour; CTO stands for warm
-#: white and CTB for cool white, so pure white stays white.
-PALETTE_RGB: dict[str, tuple[int, int, int]] = {
-    "white": (255, 255, 255),
-    "red": (255, 0, 0),
-    "orange": (255, 128, 0),
-    "yellow": (255, 255, 0),
-    "yellowgreen": (180, 255, 0),
-    "green": (0, 255, 0),
-    "seagreen": (0, 255, 128),
-    "cyan": (0, 255, 255),
-    "lavender": (128, 128, 255),
-    "blue": (0, 0, 255),
-    "violet": (128, 0, 255),
-    "magenta": (255, 0, 255),
-    "pink": (255, 128, 255),
-    "cto": (255, 200, 130),
-    "ctb": (200, 225, 255),
-}
 
 #: Velocity base per LED mode (``midicraft-v2``).
 MODE_BASE: dict[str, int] = {"off": 0, "dark": 1, "bright": 17}

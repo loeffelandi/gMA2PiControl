@@ -11,14 +11,7 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass, field
 
-
-@dataclass(frozen=True, slots=True)
-class ValueAccelerationSettings:
-    curve: str = "linear"
-    window: float = 0.12
-    slow_rate: int = 2
-    fast_rate: int = 10
-    max_multiplier: float = 8.0
+from .config import ValueAccelerationSettings
 
 
 def multiplier(settings: ValueAccelerationSettings, rate: int) -> float:

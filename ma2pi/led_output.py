@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import logging
 import os
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
+
+from .config import LedSettings
+from .palette import COLOR_INDICES, parse_color  # noqa: F401  (re-exported)
 
 LOGGER = logging.getLogger("ma2pi.led")
 
@@ -32,53 +34,10 @@ ENABLE = bytes([0x9F, 0x7F, 0x7F])
 DISABLE = bytes([0x9F, 0x7F, 0x7E])
 
 CHANNEL_BASE = 0x90
-#: Colour indices verified on the device.  Other indices are untested.
-COLOR_INDICES: dict[str, int] = {
-    "green": 8,
-    "red": 48,
-    "white": 127,
-}
-
-
-def parse_color(value: object) -> int:
-    """Accept a colour name or a raw colour index (0…127)."""
-    if isinstance(value, str):
-        try:
-            return COLOR_INDICES[value.lower()]
-        except KeyError as exc:
-            raise ValueError(
-                f"unbekannte Farbe {value!r} (erlaubt: {', '.join(sorted(COLOR_INDICES))})"
-            ) from exc
-    if isinstance(value, int) and not isinstance(value, bool):
-        if not 0 <= value <= 127:
-            raise ValueError("Farbindex muss zwischen 0 und 127 liegen")
-        return value
-    raise ValueError("Farbe muss ein Name oder ein Index (0…127) sein")
 
 
 def note_on(channel: int, note: int, velocity: int) -> bytes:
     return bytes([CHANNEL_BASE | ((channel - 1) & 0x0F), note & 0x7F, velocity & 0x7F])
-
-
-@dataclass(frozen=True, slots=True)
-class LedSettings:
-    enabled: bool = False
-    device: str | None = None
-    note: int = 9
-    attribute_color: int = 48  # red
-    screen_color: int = 8  # green
-    brightness: int = 127
-    brightness_channel: int = 1
-    color_channel: int = 2
-    nipple_note: int = 11
-    nipple_idle_color: int = 121
-    nipple_idle_brightness: int = 25
-    nipple_pressed_color: int = 116
-    nipple_pressed_brightness: int = 127
-    fine_note: int = 10
-    fine_color: int = 123
-    fine_idle_brightness: int = 25
-    fine_pressed_brightness: int = 127
 
 
 class LedOutput:

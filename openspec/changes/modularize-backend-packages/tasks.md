@@ -46,10 +46,10 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
 
 ## 1. Phase 1: `ma2pi/config/`
 
-- [ ] 1.1 Verschieben: `config.py` → Paket `ma2pi/config/` mit `__init__.py`-
+- [x] 1.1 Verschieben: `config.py` → Paket `ma2pi/config/` mit `__init__.py`-
   Fassade, `errors.py`, `fields.py` (Primitive ohne Unterstrich), Rest zunächst
   unverändert in `loader.py`/`app.py`. Verifikation: Suite grün, Golden-Test grün.
-- [ ] 1.2 Blatt herstellen: `ma2pi/palette.py` (`PALETTE`, `PALETTE_RGB`,
+- [x] 1.2 Blatt herstellen: `ma2pi/palette.py` (`PALETTE`, `PALETTE_RGB`,
   `COLOR_INDICES`, `parse_color`), `LedSettings` nach `config/services.py`,
   `ValueAccelerationSettings` nach `config/mapping/model.py`; `led_output.py`,
   `acceleration.py`, `feedback.py` importieren und re-exportieren.
