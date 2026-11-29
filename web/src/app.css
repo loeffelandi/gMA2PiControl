@@ -487,6 +487,8 @@ h2 {
 
 .terminal header {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
   padding: 0.55rem 0.8rem;
@@ -500,6 +502,47 @@ h2 {
 
 .terminal-meta {
   white-space: nowrap;
+}
+
+.log-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.log-device-filter {
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  color: inherit;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 0.2rem 0.4rem;
+}
+
+.log-direction-filter {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.log-direction-filter button {
+  padding: 0.15rem 0.55rem;
+  font-size: inherit;
+  letter-spacing: inherit;
+}
+
+.log-direction-filter button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.log-direction-filter button.active:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--on-accent);
 }
 
 .log {

@@ -160,7 +160,8 @@ with `backend = "midi"`. Supported models:
    running, dark when stopped. Frames use the `midicraft-v2` protocol, are
    rate-limited per device (`frame_interval_ms`) and are re-sent per bank
    (`refresh_interval_ms`), because the ENC drops LED notes of banks it is not
-   showing. Several MIDICRAFT devices and an ASL run side by side, each with
+   showing. Real changes always go out before refresh frames, so the refresh
+   never delays them. Several MIDICRAFT devices and an ASL run side by side, each with
    its own protocol.
 
 A device is added to `config.toml` like this (see
@@ -425,7 +426,9 @@ with banks gets LEDs for **every** bank at once, each on the MIDI channel of its
 bank and with the bank's executor offset and overrides. A device like the
 MIDICRAFT ENC only accepts LED notes of the bank it is switched to and does not
 announce a bank switch, so such a profile sets `refresh_interval_ms` and every
-bank is sent again once per interval. A `page =
+bank is sent again once per interval. Refresh frames only fill the gaps: a
+changed LED state is sent before any waiting refresh frame (at most one
+`frame_interval_ms` later) and replaces a waiting refresh of the same LED. A `page =
 "current"` target is requested with `pageIndex = -1`, so the LEDs follow page
 changes on the console (the console answers with the placeholder `iPage = 0`;
 a fixed page `N` is answered with `iPage = N`). The colour is taken from the `bC`/`bdC` fields of the
@@ -458,7 +461,7 @@ run side by side:
 | `led_notes` | array of ints | all profile notes with a button target | Notes of the first bank that actually have an LED. The controls on these notes are LED-capable in every bank, on that bank's own notes; other controls are never lit. |
 | `enabled` | bool | `true` | Per-device switch. `false` leaves this device's LEDs untouched while other devices keep their feedback. |
 | `frame_interval_ms` | int (1–500) | `20` | Minimum gap between two LED frames sent to this device. |
-| `refresh_interval_ms` | int (`0`, 200–60000) | `0` | Re-sends the LEDs of one bank channel at a time so that every bank is refreshed once per interval; `0` = off. Needed for devices like the MIDICRAFT ENC that drop LED notes of banks they do not show and do not announce a bank switch. |
+| `refresh_interval_ms` | int (`0`, 200–60000) | `0` | Re-sends the LEDs of one bank channel at a time so that every bank is refreshed once per interval; `0` = off. Needed for devices like the MIDICRAFT ENC that drop LED notes of banks they do not show and do not announce a bank switch. Real changes always take precedence over refresh frames, so refreshing does not delay them. |
 | `bright_level` | int (0–127) | `127` | `asl-mk2` only: brightness of a running executor. |
 | `dark_level` | int (0–127) | `25` | `asl-mk2` only: brightness of a stopped executor with `off_state = "dark"`. |
 | `colors` | table | see below | `asl-mk2` only: palette name → ASL colour index (0–127). |

@@ -777,4 +777,154 @@ describe('StatusPage', () => {
 
     store.disconnect();
   });
+
+  describe('log filters', () => {
+    function entry(
+      seq: number,
+      direction: 'rx' | 'tx',
+      device: string,
+      summary = `${device} ${direction} ${seq}`,
+    ) {
+      return { seq, ts: 1700000000 + seq, direction, device, kind: 'midi', summary };
+    }
+
+    const mixedLog = [
+      entry(1, 'rx', 'cherry'),
+      entry(2, 'tx', 'midicraft-enc'),
+      entry(3, 'rx', 'midicraft-enc'),
+      entry(4, 'tx', 'ma2'),
+      entry(5, 'rx', 'system'),
+    ];
+
+    async function renderLog(log: ReturnType<typeof entry>[]) {
+      const store = new StatusStore({
+        factory: (url) => new FakeSocket(url),
+        reconnectBaseMs: 10,
+      });
+      const { container } = render(StatusPage, {
+        props: { store, devicesLoader: async () => devices },
+      });
+      store.connect();
+      const socket = FakeSocket.last!;
+      socket.emitOpen();
+      socket.emitMessage({
+        type: 'status',
+        data: { ...status, activity: { devices: {}, log } },
+      });
+      if (log.length) {
+        await waitFor(() =>
+          expect(container.querySelectorAll('.log-summary')).toHaveLength(log.length),
+        );
+      }
+      const summaries = () =>
+        Array.from(container.querySelectorAll('.log-summary')).map((node) =>
+          node.textContent?.trim(),
+        );
+      const select = screen.getByRole('combobox', {
+        name: 'Gerätefilter',
+      }) as HTMLSelectElement;
+      return { store, socket, summaries, select };
+    }
+
+    it('shows only entries of the chosen device, also for new ones', async () => {
+      const { store, socket, summaries, select } = await renderLog(mixedLog);
+
+      await fireEvent.change(select, { target: { value: 'midicraft-enc' } });
+      expect(summaries()).toEqual(['midicraft-enc tx 2', 'midicraft-enc rx 3']);
+
+      socket.emitMessage({
+        type: 'activity',
+        data: {
+          devices: {},
+          entries: [entry(6, 'rx', 'cherry'), entry(7, 'tx', 'midicraft-enc')],
+        },
+      });
+      await waitFor(() => expect(summaries()).toHaveLength(3));
+      expect(summaries()).toEqual([
+        'midicraft-enc tx 2',
+        'midicraft-enc rx 3',
+        'midicraft-enc tx 7',
+      ]);
+
+      store.disconnect();
+    });
+
+    it('shows only entries of the chosen direction', async () => {
+      const { store, summaries } = await renderLog(mixedLog);
+
+      const rx = screen.getByRole('button', { name: 'RX' });
+      await fireEvent.click(rx);
+      expect(rx.getAttribute('aria-pressed')).toBe('true');
+      expect(summaries()).toEqual(['cherry rx 1', 'midicraft-enc rx 3', 'system rx 5']);
+
+      store.disconnect();
+    });
+
+    it('combines device and direction filter', async () => {
+      const { store, summaries, select } = await renderLog(mixedLog);
+
+      await fireEvent.change(select, { target: { value: 'midicraft-enc' } });
+      await fireEvent.click(screen.getByRole('button', { name: 'TX' }));
+      expect(summaries()).toEqual(['midicraft-enc tx 2']);
+
+      store.disconnect();
+    });
+
+    it('offers every device from the log and the device list', async () => {
+      const { store, select } = await renderLog([entry(1, 'tx', 'ma2')]);
+
+      await waitFor(() => {
+        const options = Array.from(select.options).map((option) => option.value);
+        expect(options).toEqual(['', 'cherry', 'ma2']);
+      });
+      expect(select.options[0].textContent?.trim()).toBe('Alle');
+
+      store.disconnect();
+    });
+
+    it('keeps the chosen device when its entries leave the ring', async () => {
+      const { store, socket, summaries, select } = await renderLog(mixedLog);
+
+      await fireEvent.change(select, { target: { value: 'midicraft-enc' } });
+      socket.emitMessage({
+        type: 'status',
+        data: {
+          ...status,
+          activity: { devices: {}, log: [entry(10, 'rx', 'cherry')] },
+        },
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText('Keine Einträge für diesen Filter.')).toBeTruthy();
+      });
+      expect(summaries()).toEqual([]);
+      expect(select.value).toBe('midicraft-enc');
+      expect(Array.from(select.options).map((option) => option.value)).toContain(
+        'midicraft-enc',
+      );
+      expect(screen.queryByText('Noch keine Aktivität.')).toBeNull();
+
+      store.disconnect();
+    });
+
+    it('leaves the ring untouched while filtering', async () => {
+      const { store, socket, summaries, select } = await renderLog(mixedLog);
+
+      await fireEvent.change(select, { target: { value: 'ma2' } });
+      await fireEvent.click(screen.getByRole('button', { name: 'RX' }));
+      expect(summaries()).toEqual([]);
+
+      socket.emitMessage({
+        type: 'activity',
+        data: { devices: {}, entries: [entry(6, 'rx', 'cherry')] },
+      });
+      await fireEvent.change(select, { target: { value: '' } });
+      await fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
+
+      await waitFor(() => expect(summaries()).toHaveLength(6));
+      expect(summaries().at(-1)).toBe('cherry rx 6');
+
+      store.disconnect();
+    });
+  });
 });
