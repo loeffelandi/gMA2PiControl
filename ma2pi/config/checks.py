@@ -52,3 +52,13 @@ def check_midi_address_space(config: AppConfig) -> None:
         assign_addresses(midi_button_targets(config), config.midi_remote.channels)
     except AddressSpaceExhausted as exc:
         raise ConfigError("midi_remote.channels", str(exc)) from exc
+
+
+def check_graphs(config: AppConfig) -> None:
+    """Validate every graph (node types, parameters, wires, loops, LED notes)."""
+
+    if not config.graphs and config.graph.standard_scenarios == "off":
+        return
+    from ..graph.validate import validate_config
+
+    validate_config(config)

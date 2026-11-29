@@ -1,5 +1,12 @@
 # Proposal
 
+> **Status: überholt durch `signal-graph-runtime` (Laufzeit) und `wiring-graph-editor` (Editor), 2026-11-29.** Katalog,
+> Renderer, Statusmodell (fest/momentan/effektiv) und LED-Vorschau sind
+> umgesetzt und gehen in den Nachfolger über; die festen Bindungsfelder und
+> Formulare werden dort zu Standard-Szenarien eines generischen
+> Verdrahtungsgraphen. Dieser Change wird nicht archiviert, sondern nach
+> `signal-graph-runtime` mit `openspec archive encoder-mode-led-ui --skip-specs` beendet.
+
 ## Why
 
 Screen-Encoder-Umschaltung und LED-Feedback sind im Code fest verdrahtet: Der

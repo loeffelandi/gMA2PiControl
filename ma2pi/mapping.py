@@ -92,6 +92,15 @@ class MappingEngine:
         self._keyname_holders: dict[str, int] = {}
         self._keyname_upgraded: set[str] = set()
         self._slot_press_holders: dict[tuple[int, bool], int] = {}
+        #: Console keys and encoder clicks held on behalf of graph nodes, by owner.
+        self._owner_keys: dict[tuple[str, str], bool] = {}
+        self._owner_presses: dict[tuple[str, int, bool], None] = {}
+        self._owner_pending_hold: dict[tuple[str, str], float] = {}
+        self._graph_encoders: dict[str, EncoderState] = {}
+        #: ``() -> bool``: the effective screen mode the graph computed.
+        self.screen_provider: Callable[[], bool] | None = None
+        #: Called with the time on every pass of the encoder loop (graph timers).
+        self.tick_hook: Callable[[float], None] | None = None
         #: Called with ``(control, held)`` when any device starts or stops
         #: holding a control; LED bindings follow it.
         self.control_hook: Callable[[str, bool], None] | None = None
@@ -136,6 +145,7 @@ class MappingEngine:
     def _all_states(self):
         yield from self._encoders.values()
         yield from self._bank_encoder_states.values()
+        yield from self._graph_encoders.values()
 
     def _bank_layer(self, device: str, bank: int):
         settings = self.config.mapping.device_banks.get(device)
@@ -224,6 +234,70 @@ class MappingEngine:
         else:
             self._slot_press_holders[target] = remaining
 
+    # -- owners (signal graph) -----------------------------------------------
+
+    def acquire_owner_key(self, owner: str, keyname: str, now: float | None = None) -> None:
+        """Hold ``keyname`` for ``owner``; shares the console reference count with the mapping."""
+
+        if (owner, keyname) in self._owner_keys:
+            return
+        self._owner_keys[(owner, keyname)] = True
+        self._acquire_keyname(owner, keyname, immediate_hold=False)
+        if self.config.ma2.hardkey_transport == "lua":
+            self._owner_pending_hold[(owner, keyname)] = self._clock() if now is None else now
+
+    def release_owner_key(self, owner: str, keyname: str, *, send: bool = True) -> None:
+        if self._owner_keys.pop((owner, keyname), None) is None:
+            return
+        self._owner_pending_hold.pop((owner, keyname), None)
+        self._release_keyname(owner, keyname, send=send)
+
+    def acquire_owner_press(self, owner: str, slot: int, screen: bool) -> None:
+        if (owner, slot, screen) in self._owner_presses:
+            return
+        self._owner_presses[(owner, slot, screen)] = None
+        self._acquire_encoder_press(slot, screen)
+
+    def release_owner_press(
+        self, owner: str, slot: int, screen: bool, *, send: bool = True
+    ) -> None:
+        if (owner, slot, screen) not in self._owner_presses:
+            return
+        del self._owner_presses[(owner, slot, screen)]
+        self._release_encoder_press(slot, screen, send=send)
+
+    def release_owners(self, prefix: str, *, send: bool = True) -> None:
+        """Release everything owners starting with ``prefix`` hold, newest first."""
+
+        for owner, keyname in [k for k in reversed(self._owner_keys) if k[0].startswith(prefix)]:
+            self.release_owner_key(owner, keyname, send=send)
+        for owner, slot, screen in [k for k in reversed(self._owner_presses) if k[0].startswith(prefix)]:
+            self.release_owner_press(owner, slot, screen, send=send)
+        for owner in [o for o in self._graph_encoders if o.startswith(prefix)]:
+            del self._graph_encoders[owner]
+
+    def feed_owner_encoder(
+        self,
+        owner: str,
+        slot: int | None,
+        attribute: str | None,
+        delta: float,
+        screen: bool,
+        resolution: float,
+        now: float | None = None,
+    ) -> None:
+        """Encoder steps of a graph node: same accumulation, acceleration and rate limit."""
+
+        if self._frozen or delta == 0:
+            return
+        moment = self._clock() if now is None else now
+        state = self._graph_encoders.get(owner)
+        if state is None:
+            mapping = EncoderMapping(id=0, slot=slot, attribute=attribute)
+            state = EncoderState(profile=EncoderProfile(0, owner), mapping=mapping)
+            self._graph_encoders[owner] = state
+        self._accumulate(state, delta, moment, screen, resolution, owner)
+
     # -- input ------------------------------------------------------------
 
     def handle(self, event: InputEvent, now: float | None = None) -> None:
@@ -282,6 +356,10 @@ class MappingEngine:
             return
 
         assert key is not None
+        if key.screen_mode and not self._standard_scenarios():
+            # Replaced by the signal graph: the key does nothing by itself.
+            self._add_held(control, device, None, True, False)
+            return
         if key.screen_mode:
             self.flush_all(now)
             self._add_held(control, device, None, True, False)
@@ -343,6 +421,8 @@ class MappingEngine:
     def _update_screen_modifier(self) -> None:
         """Report the momentary screen-encoder modifier when its state changes."""
 
+        if not self._standard_scenarios():
+            return
         active = self._screen_encoder_requested()
         if active == self._screen_modifier_active:
             return
@@ -406,6 +486,7 @@ class MappingEngine:
         self._update_screen_modifier()
 
     def _release_all(self, *, send: bool) -> int:
+        self.release_owners("", send=send)
         keys = sorted(self._held.values(), key=lambda held: held.order, reverse=True)
         for held in keys:
             held_key = (held.device, held.control)
@@ -424,6 +505,7 @@ class MappingEngine:
         self._keyname_holders.clear()
         self._keyname_upgraded.clear()
         self._slot_press_holders.clear()
+        self._owner_pending_hold.clear()
         self._order = 0
         self.clear_encoder_pending()
         self._update_screen_modifier()
@@ -488,9 +570,20 @@ class MappingEngine:
 
     # -- encoders ---------------------------------------------------------
 
-    def _screen_encoder_requested(self) -> bool:
-        """True while the momentary screen modifier is held (default MA)."""
+    def _standard_scenarios(self) -> bool:
+        """The built-in screen mode, resolution and LED functions are active."""
 
+        return self.config.graph.standard_scenarios == "on"
+
+    def _screen_encoder_requested(self) -> bool:
+        """True while the momentary screen modifier is held (default MA).
+
+        With the standard scenarios off the signal graph decides (its
+        ``screen_encoder_active`` signal, behind ``screen_provider``).
+        """
+
+        if not self._standard_scenarios():
+            return bool(self.screen_provider()) if self.screen_provider is not None else False
         controls = self._momentary_controls()
         return bool(controls) and any(held.control in controls for held in self._held.values())
 
@@ -539,7 +632,22 @@ class MappingEngine:
         if delta == 0:
             return
 
-        screen = self._screen_encoder_requested()
+        resolution = 1.0 if state.is_slot else self._resolution_modifier(state)[1]
+        self._accumulate(
+            state, delta, now, self._screen_encoder_requested(), resolution, f"Encoder {encoder_id}"
+        )
+
+    def _accumulate(
+        self,
+        state: EncoderState,
+        delta: float,
+        now: float,
+        screen: bool,
+        resolution: float,
+        label: str,
+    ) -> None:
+        """Add steps to ``state``: acceleration window, resolution, pending cap."""
+
         if state.is_slot and state.pending != 0 and state.screen != screen:
             self._flush_state(state, now)
         state.screen = screen if state.is_slot else False
@@ -549,10 +657,6 @@ class MappingEngine:
         while state.detent_times and now - state.detent_times[0] > window:
             state.detent_times.popleft()
         multiplier = self._acceleration_multiplier(len(state.detent_times))
-        if state.is_slot:
-            resolution = 1.0
-        else:
-            _, resolution = self._resolution_modifier(state)
         state.pending += delta * multiplier * resolution
         state.first_feed = now if state.first_feed is None else state.first_feed
         state.last_feed = now
@@ -562,14 +666,14 @@ class MappingEngine:
             state.pending = math.copysign(limit, state.pending)
             state.dropped += 1
             LOGGER.warning(
-                "Encoder %d Pending auf %d gekappt (ingesamt %d Kappungen)",
-                encoder_id,
+                "%s Pending auf %d gekappt (ingesamt %d Kappungen)",
+                label,
                 int(limit),
                 state.dropped,
             )
         LOGGER.debug(
-            "Encoder %d delta=%+d rate=%d multiplier=%.2f pending=%.3f",
-            encoder_id,
+            "%s delta=%+g rate=%d multiplier=%.2f pending=%.3f",
+            label,
             delta,
             len(state.detent_times),
             multiplier,
@@ -680,6 +784,15 @@ class MappingEngine:
                 self._keyname_upgraded.add(held.keyname)
                 self._emit_press(held.control, held.keyname, hold=True)
                 sent += 1
+        for owner_key in list(self._owner_pending_hold):
+            if now - self._owner_pending_hold[owner_key] < threshold:
+                continue
+            del self._owner_pending_hold[owner_key]
+            owner, keyname = owner_key
+            if owner_key in self._owner_keys and keyname not in self._keyname_upgraded:
+                self._keyname_upgraded.add(keyname)
+                self._emit_press(owner, keyname, hold=True)
+                sent += 1
         return sent
 
     async def run_encoder_loop(self, interval: float = 0.005) -> None:
@@ -688,6 +801,11 @@ class MappingEngine:
                 moment = self._clock()
                 self.flush_due(moment)
                 self.flush_hold_upgrades(moment)
+                if self.tick_hook is not None and not self._frozen:
+                    try:
+                        self.tick_hook(moment)
+                    except Exception:  # a graph must never stop the encoder loop
+                        LOGGER.exception("Graph-Takt fehlgeschlagen")
                 await asyncio.sleep(interval)
         except asyncio.CancelledError:
             raise

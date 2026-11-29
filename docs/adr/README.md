@@ -30,3 +30,4 @@
 * [28. Modulstruktur: Pakete mit stabiler Fassade](0028-modulstruktur-pakete-mit-stabiler-fassade.md)
 * [29. Kataloggetriebene Konfigurationsoberfläche](0029-kataloggetriebene-konfigurationsoberflaeche.md)
 * [30. Geräteprofile in Dateien und kompakte Deklaration](0030-geraeteprofile-in-dateien-und-kompakte-deklaration.md)
+* [31. Verdrahtungsgraph als Logikschicht über dem Mapping](0031-verdrahtungsgraph-als-logikschicht-ueber-dem-mapping.md)

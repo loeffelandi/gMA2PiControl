@@ -31,19 +31,27 @@ async function mapping(initial = config(), props: Record<string, unknown> = {}) 
 async function devices(initial = config()) {
   const loaded = await loadedStore(initial);
   const view = render(DevicesPage, { props: { api: loaded.daemon.api, configStore: loaded.store } });
-  await screen.findByTestId('section-mapping.screen_mode');
+  await screen.findByTestId('section-mapping.screen_encoders');
   return { ...loaded, ...view };
 }
 
 describe('Screen-Modus & Encoder in the devices tab', () => {
-  it('lists toggle keys, the momentary modifier and the slot targets', async () => {
+  it('lists toggle keys and the slot targets', async () => {
     await devices();
-    expect(screen.getByRole('heading', { name: 'Screen-Modus' })).toBeTruthy();
     expect(screen.getByTestId('toggle-keys').textContent).toContain('mc_click_1');
-    expect(input('mapping.screen_mode.momentary').value).toBe('auto');
     for (const slot of [1, 2, 3, 4]) {
       expect(field(`mapping.screen_encoders.${slot}`).textContent).toContain(`Screen-Encoder ${slot}`);
     }
+  });
+
+  it('says "durch Graph ersetzt" only while the standard scenarios are off', async () => {
+    await devices();
+    expect(document.querySelector('[data-testid="replaced-by-graph"]')).toBeNull();
+  });
+
+  it('points out that a graph replaced the toggle keys and the modifier', async () => {
+    await devices({ ...config(), graph: { standard_scenarios: 'off' } });
+    expect(screen.getByTestId('replaced-by-graph').textContent).toContain('Durch Graph ersetzt');
   });
 
   it('says so when no toggle key exists', async () => {
@@ -51,30 +59,10 @@ describe('Screen-Modus & Encoder in the devices tab', () => {
     expect(screen.getByTestId('toggle-keys').textContent).toContain('keine');
   });
 
-  it('shows the control "auto" resolves to, and "aus" when there is none', async () => {
-    const live = fakeStatus();
-    const loaded = await loadedStore(config(), { status: live.status });
-    render(DevicesPage, { props: { api: loaded.daemon.api, configStore: loaded.store, store: live.status } });
-    await screen.findByTestId('section-mapping.screen_mode');
-
-    live.push('status', { connected: true, bindings: { momentary: 'ma', fine: null, nipple: null } });
-    await waitFor(() =>
-      expect(within(field('mapping.screen_mode.momentary')).getByTestId('auto-control').textContent).toBe(
-        'automatisch: ma',
-      ),
-    );
-    live.push('status', { connected: true, bindings: { momentary: null } });
-    await waitFor(() =>
-      expect(within(field('mapping.screen_mode.momentary')).getByTestId('auto-control').textContent).toBe(
-        'automatisch: aus (kein Control gefunden)',
-      ),
-    );
-  });
-
-  it('offers the controls of the connected devices', async () => {
+  it('does not offer the momentary modifier: the signal graph replaced it', async () => {
     await devices();
-    const options = [...input('mapping.screen_mode.momentary').querySelectorAll('option')].map((o) => o.value);
-    expect(options).toEqual(expect.arrayContaining(['auto', 'none', 'mc_click_1', 'mc_encoder_1']));
+    expect(document.querySelector('[data-testid="field-mapping.screen_mode.momentary"]')).toBeNull();
+    expect(document.querySelector('[data-testid="section-mapping.screen_mode"]')).toBeNull();
   });
 
   it('sets a slot target and removes another with a null patch', async () => {
@@ -99,42 +87,27 @@ describe('Screen-Modus & Encoder in the devices tab', () => {
       'muss zwischen 5 und 10 liegen',
     );
   });
-
-  it('lets the daemon refuse an unknown control at the field', async () => {
-    const { ApiError } = await import('./api');
-    const { daemon } = await devices();
-    daemon.api.updateConfig = (async () => {
-      throw new ApiError(400, 'invalid_config', 'unbekanntes Control „ghost“', 'mapping.screen_mode.momentary');
-    }) as typeof daemon.api.updateConfig;
-    await fireEvent.change(input('mapping.screen_mode.momentary'), { target: { value: 'mc_click_1' } });
-    await save();
-    expect((await screen.findByTestId('error-mapping.screen_mode.momentary')).textContent).toBe(
-      'unbekanntes Control „ghost“',
-    );
-    expect(daemon.config().mapping.screen_mode).toBeUndefined();
-  });
 });
 
 describe('screen mode and the shared configuration', () => {
-  it('saves modifier and slot target as leaf patches from the devices tab', async () => {
+  it('saves a slot target as a leaf patch from the devices tab', async () => {
     const view = await devices();
-    await fireEvent.change(input('mapping.screen_mode.momentary'), { target: { value: 'mc_click_2' } });
     await fireEvent.input(input('mapping.screen_encoders.3'), { target: { value: '8' } });
     await fireEvent.click(within(screen.getByTestId('settings-screen-mode')).getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(view.daemon.patches().length).toBe(1));
     expect(view.daemon.patches()[0]).toEqual({
-      mapping: { screen_mode: { momentary: 'mc_click_2' }, screen_encoders: { '3': 8 } },
+      mapping: { screen_encoders: { '3': 8 } },
     });
   });
 
   it('keeps an unsaved edit when the tab is left and comes back', async () => {
     const loaded = await loadedStore(config());
     const first = render(DevicesPage, { props: { api: loaded.daemon.api, configStore: loaded.store } });
-    await screen.findByTestId('section-mapping.screen_mode');
+    await screen.findByTestId('section-mapping.screen_encoders');
     await fireEvent.input(input('mapping.screen_encoders.1'), { target: { value: '6' } });
     first.unmount();
     render(DevicesPage, { props: { api: loaded.daemon.api, configStore: loaded.store } });
-    await screen.findByTestId('section-mapping.screen_mode');
+    await screen.findByTestId('section-mapping.screen_encoders');
     expect(screen.getByTestId('unsaved-screen-mode').textContent).toContain('1 ungespeicherte');
     expect(input('mapping.screen_encoders.1').value).toBe('6');
     expect(loaded.daemon.patches()).toEqual([]);

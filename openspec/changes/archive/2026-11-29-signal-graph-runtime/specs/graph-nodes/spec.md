@@ -25,7 +25,7 @@ Regel dafür angeben. Geheimnisse MUST NOT enthalten sein.
 #### Scenario: Neuer Knotentyp
 
 - **WHEN** der Daemon um einen Knotentyp erweitert wird
-- **THEN** erscheint er im Katalog und in der Palette, ohne dass die Oberfläche angepasst wurde
+- **THEN** erscheint er im Katalog mit Ports und Parametern, ohne dass ein Oberflächen- oder Katalogtext von Hand ergänzt wurde
 
 #### Scenario: Katalog und Laufzeit stimmen überein
 
@@ -34,11 +34,11 @@ Regel dafür angeben. Geheimnisse MUST NOT enthalten sein.
 
 ### Requirement: Control-Eingang
 
-Der Knoten „Control“ SHALL die Ereignisse eines Controls bereitstellen. Für
-Tasten MUST er `held` (bool), `pressed` und `released` (pulse), für Encoder
-`delta` (delta) ausgeben. Parameter sind Control, optional Gerät und Bank sowie
-`consume`. `held` MUST wahr sein, solange irgendein passendes Gerät das
-Control hält.
+Der Knoten „Control“ SHALL die Ereignisse eines Controls bereitstellen: für
+Tasten `held` (bool), `pressed` und `released` (pulse), für relative Encoder
+`delta`, für absolute Controls `value` (number, 0–1). Parameter sind Control,
+optional Gerät und Bank sowie `consume`. `held` MUST wahr sein, solange
+irgendein passendes Gerät das Control hält.
 
 #### Scenario: Taste gedrückt und losgelassen
 
@@ -49,6 +49,11 @@ Control hält.
 
 - **WHEN** ein Encoder um drei Schritte nach rechts gedreht wird
 - **THEN** liefert `delta` die Schritte mit positivem Vorzeichen
+
+#### Scenario: Absoluter Fader
+
+- **WHEN** ein absoluter Fader auf die Hälfte geschoben wird
+- **THEN** liefert `value` 0,5
 
 #### Scenario: Gerätefilter
 
@@ -76,6 +81,34 @@ sich nach einer Mapping-Änderung ohne Anpassung neu auflösen.
 
 - **WHEN** keine Taste den Hardkey sendet
 - **THEN** bleibt `held` falsch und die Konfiguration ist gültig
+
+### Requirement: Executor-Zustand
+
+Der Knoten „Executor-Zustand“ SHALL den Zustand eines Executors der onPC
+liefern: `running` (bool), `fader` (number, 0–1), `color` (number,
+Palettenindex) und `valid` (bool). Parameter sind Page (fest oder aktuelle
+Master-Page) und Executor. Der Daemon MUST den Executor abfragen, solange ein
+aktiver Knoten ihn nennt, auch ohne LED-Feedback.
+
+#### Scenario: Executor startet
+
+- **WHEN** der genannte Executor in der onPC gestartet wird
+- **THEN** wird `running` innerhalb von zwei Abfrageintervallen wahr
+
+#### Scenario: Rückmeldung auf die eigene Taste
+
+- **WHEN** `running` eine LED speist und eine Taste über „Playback-Taste“ denselben Executor startet
+- **THEN** zeigt die LED den Laufzustand, den die onPC zurückmeldet, nicht den Tastendruck
+
+#### Scenario: Keine Verbindung
+
+- **WHEN** die onPC-Verbindung fehlt oder der Executor unbelegt ist
+- **THEN** ist `valid` falsch, `running` falsch und `fader` 0
+
+#### Scenario: Abfrage ohne LED-Feedback
+
+- **WHEN** `feedback.enabled = false` gilt und ein aktiver Graph einen Executor-Zustand nutzt
+- **THEN** fragt der Daemon diesen Executor trotzdem ab und keine LED des Executor-Feedbacks wird gesetzt
 
 ### Requirement: Konstante und Takt
 
@@ -196,9 +229,10 @@ letzten gültigen Wert behalten.
 
 Der Knoten „Weiche“ SHALL ein Signal anhand eines Selektors an genau einen
 von mehreren Ausgängen leiten; die übrigen sind inaktiv. Bei `bool`-Signalen
-MUST der gewählte Ausgang beim Drücken festgelegt werden und bis zum Loslassen
-gebunden bleiben; bei `pulse` und `delta` entscheidet der Selektor im Moment
-des Ereignisses. Inaktive bool-Ausgänge sind falsch.
+MUST der gewählte Ausgang beim Drücken bis zum Loslassen gebunden bleiben; bei
+`pulse`, `delta` und `number` entscheidet der Selektor im Moment des Werts.
+Inaktive bool-Ausgänge sind falsch, inaktive number-Ausgänge behalten ihren
+letzten Wert.
 
 #### Scenario: Zweitbelegung durch Ebenen-Taste
 
@@ -295,17 +329,40 @@ Ein unbekannter Hardkey MUST die Validierung ablehnen.
 - **WHEN** ein Knoten einen nicht existierenden Hardkey nennt
 - **THEN** lehnt die Validierung ihn mit Pfad des Parameters ab
 
+### Requirement: Playback-Ausgänge
+
+Der Knoten „Playback-Taste“ SHALL einen bool-Pegel als Press und Release einer
+Executor-Taste (Page, Executor, Taste) senden, „Playback-Fader“ einen
+number-Wert (0–1) als Faderstellung. Beide MUST denselben Transport wählen wie
+ein gleichwertiges Playback-Ziel im Mapping (MIDI-Remote oder Web Remote).
+
+#### Scenario: Executor-Taste
+
+- **WHEN** der Eingang der Playback-Taste wahr und wieder falsch wird
+- **THEN** wird die Executor-Taste gedrückt und losgelassen wie bei einem Mapping-Ziel derselben Adresse
+
+#### Scenario: Fader
+
+- **WHEN** der Fader-Eingang 0,75 liefert
+- **THEN** steht der Executor-Fader auf 75 %
+
 ### Requirement: Standard-Belegung
 
 Der Knoten „Standard-Belegung“ SHALL die Eingabe eines übernommenen Controls
-so ausführen, als hätte der Graph sie nicht übernommen: Tasten mit Press,
-Hold und Release laut Mapping, Encoder mit Zuordnung und Beschleunigung. Er
-MUST Gerät und Bank des auslösenden Ereignisses verwenden.
+so ausführen, als hätte der Graph sie nicht übernommen: über Playback-Router
+und Mapping, Tasten mit Press, Hold und Release, Encoder mit Zuordnung und
+Beschleunigung, absolute Werte als Wert. Er MUST Gerät und Bank des
+auslösenden Ereignisses verwenden.
 
 #### Scenario: Taste durchreichen
 
 - **WHEN** eine übernommene Taste über „Standard-Belegung“ geführt wird
 - **THEN** sendet sie die im Mapping dieser Bank belegte Aktion
+
+#### Scenario: Executor-Taste durchreichen
+
+- **WHEN** eine übernommene Taste mit Playback-Ziel über „Standard-Belegung“ geführt wird
+- **THEN** wird die Executor-Taste wie ohne Graph ausgelöst
 
 #### Scenario: Weiche zwischen Standard und Sonderbelegung
 
@@ -314,11 +371,21 @@ MUST Gerät und Bank des auslösenden Ereignisses verwenden.
 
 ### Requirement: LED-Ausgang
 
-Der Knoten „LED“ SHALL eine LED eines Geräts steuern. Parameter sind Gerät,
-Note sowie Farbe und Helligkeit für „an“ und „aus“. Der bool-Eingang `on`
-wählt den Zustand; optionale number-Eingänge `color` und `brightness`
-MUST die Werte des Zustands „an“ ersetzen. Eine LED-Note MUST genau einem
-Verwender gehören. Fehlt das Gerät, MUST der Daemon normal weiterlaufen.
+Der Knoten „LED“ SHALL eine LED über das LED-Protokoll des Geräts steuern.
+Parameter sind Gerät, Note sowie Farbe und Helligkeit für „an“ und „aus“; der
+bool-Eingang `on` wählt den Zustand, optionale number-Eingänge `color` und
+`brightness` ersetzen die Werte von „an“. Ein Gerät ohne LED-Protokoll MUST
+die Validierung ablehnen. Fehlt das Gerät, MUST der Daemon weiterlaufen.
+
+#### Scenario: Protokoll des Geräts
+
+- **WHEN** ein LED-Knoten eine Note eines Geräts mit Protokoll `midicraft-v2` steuert
+- **THEN** wird die LED in dessen Kodierung gesendet und die Helligkeit als Stufe aus, dunkel oder hell abgebildet
+
+#### Scenario: Gerät ohne LED-Protokoll
+
+- **WHEN** ein LED-Knoten ein Gerät ohne LED-Protokoll nennt
+- **THEN** lehnt die Validierung den Parameter `device` ab
 
 #### Scenario: Modus-LED
 

@@ -36,6 +36,7 @@ from .keys import (
     DEVICES_PROVIDER_KEY,
     DIST_KEY,
     LEARN_KEY,
+    GRAPH_WATCH_KEY,
     MIDI_REMOTE_KEY,
     NETWORK_KEY,
     PIN_COOKIE,
@@ -110,6 +111,7 @@ def create_app(
     recovery_service: RecoveryService | None = None,
     power_service: PowerService | None = None,
     midi_remote_service: MidiRemoteService | None = None,
+    graph_watch: Any | None = None,
     pin_clock: Callable[[], float] = time.monotonic,
     event_queue_size: int | None = None,
 ) -> web.Application:
@@ -135,6 +137,7 @@ def create_app(
         (RECOVERY_KEY, recovery_service),
         (POWER_KEY, power_service),
         (MIDI_REMOTE_KEY, midi_remote_service),
+        (GRAPH_WATCH_KEY, graph_watch),
     ]
     for key, value in optional:
         if value is not None:
@@ -143,5 +146,7 @@ def create_app(
     for service in (network_service, recovery_service):
         if service is not None and service.publish is None:
             service.publish = bus.publish
+    if graph_watch is not None and graph_watch.publish is None:
+        graph_watch.publish = bus.publish
     register_routes(app)
     return app

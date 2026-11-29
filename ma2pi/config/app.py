@@ -7,6 +7,7 @@ from .. import hardkeys
 from .connection import Ma2Settings, RateLimitSettings, ReconnectSettings
 from .devices import DeviceConfig
 from .errors import ConfigError
+from .graphs import GraphConfig, GraphSettings
 from .hardkey_codes import HardkeyCode
 from .layouts import DeviceLayout
 from .mapping.model import MappingSettings
@@ -32,6 +33,8 @@ class AppConfig:
     screen_helper: ScreenHelperSettings = field(default_factory=ScreenHelperSettings)
     midi_remote: MidiRemoteSettings = field(default_factory=MidiRemoteSettings)
     power: PowerSettings = field(default_factory=PowerSettings)
+    graph: GraphSettings = field(default_factory=GraphSettings)
+    graphs: Mapping[str, GraphConfig] = field(default_factory=dict)
     source_path: str = ""
     # Not serialised: where the profiles come from (``profiles_dir`` and file per profile).
     profiles_dir: str | None = None

@@ -82,19 +82,19 @@ Vorschau MUST ohne Hardwarezugriff auskommen.
 Der Geräte-Tab SHALL die LED-Werte (Modus, Fine, Nipple, Kanäle, Gerät) und der
 Mapping-Tab die Screen-Modus-Einstellungen (Toggle-Tasten, Screen-Encoder-
 Ziele, Auflösung, Beschleunigung) als einfache Ansicht der Standard-Szenarien
-anbieten. Ersetzt ein eigener Graph die Standard-Szenarien, MUST der Abschnitt
-stattdessen auf den Graphen verweisen und die nun wirkungslosen Felder
-kennzeichnen.
+anbieten. Sind die Standard-Szenarien abgeschaltet
+(`standard_scenarios = "off"`), MUST der Abschnitt das anzeigen und die nun
+wirkungslosen Felder als solche kennzeichnen statt sie editierbar anzubieten.
 
 #### Scenario: Einfache Bearbeitung
 
 - **WHEN** der Benutzer in der einfachen Ansicht die Modus-Farbe ändert und speichert
 - **THEN** wirkt die Änderung ohne Dienstneustart auf die Modus-LED
 
-#### Scenario: Ersetzt durch Graph
+#### Scenario: Standard-Szenarien abgeschaltet
 
-- **WHEN** die Standard-Szenarien durch einen eigenen Graphen ersetzt sind
-- **THEN** zeigt der Abschnitt einen Verweis auf den Graphen und keine editierbaren, wirkungslosen LED-Felder
+- **WHEN** die Standard-Szenarien abgeschaltet sind
+- **THEN** zeigt der Abschnitt den Hinweis „durch Graph ersetzt“ und keine editierbaren, wirkungslosen LED-Felder
 
 #### Scenario: Gemeinsame Zuweisungen bleiben gemeinsam
 

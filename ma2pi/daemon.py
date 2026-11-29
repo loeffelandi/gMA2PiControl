@@ -12,6 +12,7 @@ import asyncio
 import contextlib
 import logging
 import signal
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import PRODUCT_NAME, __version__
@@ -22,9 +23,12 @@ from .config_store import config_paths
 from .device_learn import DeviceLearnManager
 from .events import DeviceLost, InputEvent
 from .feedback import ExecutorFeedback
+from .graph.runtime import GraphRuntime
+from .graph.standard import SIGNAL_ACTIVE
+from .graph_bridge import GraphBridge
 from .hid_input import HidManager
 from .learn import LearnManager
-from .led_service import led_loop, led_step
+from .led_service import led_loop, led_step, resolve_led_device_name
 from .logging_setup import setup_logging
 from .ma2_client import Ma2Client
 from .mapping import MappingEngine
@@ -61,6 +65,8 @@ class Services:
     power: PowerService
     feedback: ExecutorFeedback
     led_holder: dict
+    graph: GraphRuntime
+    bridge: GraphBridge
     web: WebService | None = None
 
 
@@ -111,6 +117,7 @@ def _wire_learn(sv: Services) -> None:
 def _wire_connection(sv: Services) -> None:
     client = sv.client
     client.add_connection_lost_callback(sv.engine.on_connection_lost)
+    client.add_connection_lost_callback(lambda: sv.graph.connection_lost())
     if hasattr(sv.playback, "on_connection_lost"):
         client.add_connection_lost_callback(sv.playback.on_connection_lost)
     client.add_connection_lost_callback(sv.feedback.reset)
@@ -126,14 +133,33 @@ def _register_activate_hooks(sv: Services) -> None:
     store.add_activate_hook(sv.hid.set_config)
     store.add_activate_hook(sv.midi.set_config)
     store.add_activate_hook(sv.feedback.set_config)
+    store.add_activate_hook(lambda cfg: sv.feedback.set_graph_targets(sv.graph.executor_targets()))
     store.add_activate_hook(sv.learn.set_config)
     store.add_activate_hook(sv.device_learn.set_config)
     store.add_activate_hook(
         lambda cfg: logging.getLogger().setLevel(cfg.logging.level.upper())
     )
     store.add_activate_hook(
-        lambda cfg: led_step(cfg, sv.client, sv.midi, sv.led_holder, sv.feedback.resend_device)
+        lambda cfg: led_step(
+            cfg, sv.client, sv.midi, sv.led_holder, _led_released(sv), sv.bridge.resend_leds
+        )
     )
+
+
+def _fixed_led_devices(config: AppConfig) -> set[str]:
+    name = resolve_led_device_name(config) if config.led.enabled else None
+    return {name} if name is not None else set()
+
+
+def _led_released(sv: Services) -> Callable[[str], None]:
+    """``[led]`` handed the buttons of a device back: feedback and graph show theirs again."""
+
+    def released(name: str) -> None:
+        sv.feedback.resend_device(name)
+        if sv.led_holder.get("led") is None:  # not about to be reopened
+            sv.bridge.resend_leds(name)
+
+    return released
 
 
 def build_services(config: AppConfig, dry_run: bool) -> Services:
@@ -162,6 +188,14 @@ def build_services(config: AppConfig, dry_run: bool) -> Services:
         lambda device, data: activity.record_tx(device, "midi", describe_midi(data))
     )
     feedback = ExecutorFeedback(config, client, midi, dry_run=dry_run, topology=topology)
+    led_holder: dict = {}
+    bridge = GraphBridge(engine, playback, feedback, led_holder)
+    bridge.led_devices = lambda: _fixed_led_devices(engine.config)
+    graph = GraphRuntime(bridge)
+    engine.tick_hook = graph.tick
+    # With the standard scenarios off the graph decides when the screen encoders are addressed.
+    engine.screen_provider = lambda: bool(graph.signals.get(SIGNAL_ACTIVE, False))
+    store.set_graph(graph)
     sv = Services(
         config=config,
         dry_run=dry_run,
@@ -179,8 +213,13 @@ def build_services(config: AppConfig, dry_run: bool) -> Services:
         midi=midi,
         power=power,
         feedback=feedback,
-        led_holder={},
+        led_holder=led_holder,
+        graph=graph,
+        bridge=bridge,
     )
+    graph.load_config(config)
+    feedback.set_graph_listener(graph.executor_update)
+    feedback.set_graph_targets(graph.executor_targets())
     _wire_learn(sv)
     _wire_connection(sv)
     _register_activate_hooks(sv)
@@ -202,7 +241,7 @@ def _install_modifier_hooks(sv: Services) -> None:
 
     def control_led(control: str, _pressed: bool) -> None:
         led = sv.led_holder.get("led")
-        if led is None:
+        if led is None or sv.engine.config.graph.standard_scenarios != "on":
             return
         engine = sv.engine
         controls = bound(engine.config)
@@ -223,7 +262,9 @@ async def start_tasks(sv: Services) -> Tasks:
         # Logged in before the service was up: that connect still gets its sync.
         sv.midi_remote.request_sync()
     led_task = asyncio.create_task(
-        led_loop(sv.engine, sv.client, sv.midi, sv.led_holder, sv.feedback.resend_device),
+        led_loop(
+            sv.engine, sv.client, sv.midi, sv.led_holder, _led_released(sv), sv.bridge.resend_leds
+        ),
         name="ma2pi-led",
     )
     _install_modifier_hooks(sv)
@@ -238,6 +279,7 @@ async def start_tasks(sv: Services) -> Tasks:
         sv.midi,
         sv.midi_remote,
         sv.power,
+        graph=sv.graph,
     )
     bus = sv.web.bus if sv.web is not None else None
     if bus is not None and hasattr(sv.device_learn, "publish"):
@@ -259,6 +301,7 @@ async def start_tasks(sv: Services) -> Tasks:
                 sv.device_learn,
                 sv.activity,
                 sv.power,
+                sv.graph,
             ),
             name="ma2pi-input",
         ),
@@ -303,6 +346,7 @@ async def shutdown(sv: Services, tasks: Tasks) -> None:
         client.set_led(None)
     tasks.midi.cancel()
     await _cancel(tasks.midi)
+    sv.graph.release_all(send=client.authenticated)
     if hasattr(sv.playback, "cleanup"):
         sv.playback.cleanup(send=client.authenticated)
     sv.engine.cleanup(send=client.authenticated)

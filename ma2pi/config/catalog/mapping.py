@@ -98,7 +98,7 @@ SCREEN_MODE_FIELDS: tuple[FieldSpec, ...] = (
         "Momentaner Screen-Modifier",
         "Control, dessen Halten die Slot-Encoder auf die Screen-Encoder umschaltet. `auto` bindet den "
         "ersten Control mit Hardkey MA, `none` schaltet den momentanen Modus ab.",
-        symbols=("auto", "none"), ref_kind="control", binding="momentary", assignment=True,
+        symbols=("auto", "none"), ref_kind="control", binding="momentary", assignment=True, deprecated=True,
     ),
 )
 

@@ -91,8 +91,8 @@ bedienbar sein und die Liste nach Typ filtern.
 
 Der Inspektor SHALL die Parameter eines Knotens mit den Feldkomponenten des
 Konfigurationskatalogs darstellen, samt Wertebereich, Hilfe, Farbvorschau und
-Control-Referenz. Fehler MUST am Feld erscheinen und der Entwurf bleibt
-speicherbar erst nach Behebung.
+Control-Referenz. Fehler MUST am Feld erscheinen; solange ein Feld ungültig
+ist, MUST Speichern gesperrt sein.
 
 #### Scenario: Wertebereich
 
@@ -197,8 +197,8 @@ MUST neue Kennungen erhalten, kopierte Zustandsknoten ihren Initialwert.
 ### Requirement: Graphen verwalten
 
 Der Benutzer SHALL Graphen anlegen, benennen, duplizieren, löschen sowie
-ein- und ausschalten können. Löschen MUST bestätigt werden und freigehaltene
-Ausgänge freigeben. Der Zustand „aktiv“ und etwaige Fehler eines Graphen MUST
+ein- und ausschalten können. Löschen MUST bestätigt werden und gehaltene
+Ausgänge des Graphen freigeben. Der Zustand „aktiv“ und etwaige Fehler eines Graphen MUST
 in der Liste sichtbar sein.
 
 #### Scenario: Graph ausschalten
@@ -231,7 +231,7 @@ dem Speichern erklären, dass die bisherigen Felder dadurch nicht mehr wirken.
 #### Scenario: Einfache Felder nach Übernahme
 
 - **WHEN** ein Graph die Standard-Szenarien ersetzt hat
-- **THEN** zeigen die einfachen Abschnitte in Mapping- und Geräte-Tab einen Hinweis mit Verweis auf den Graphen statt wirkungsloser Felder
+- **THEN** führt der Hinweis „durch Graph ersetzt“ in den einfachen Abschnitten von Mapping- und Geräte-Tab per Verweis direkt zu diesem Graphen
 
 ### Requirement: Bausteine und Vorlagen
 

@@ -99,11 +99,16 @@ export function groupDescription(group: string): string | undefined {
  * visible and editable; the section explains the consequence.
  */
 export interface Gate {
-  /** Boolean field that switches the family on. */
+  /** Field whose value switches the family off. */
   field: string;
   covers: (spec: FieldSpec) => boolean;
   note: string;
+  /** The family has no effect for this value; default: the field is `false`. */
+  off?: (value: unknown) => boolean;
 }
+
+/** LED functions the signal graph replaces once the standard scenarios are off. */
+const GRAPH_LED_GROUPS = new Set(['led.mode', 'led.nipple', 'led.fine']);
 
 export const GATES: readonly Gate[] = [
   {
@@ -112,6 +117,15 @@ export const GATES: readonly Gate[] = [
     note:
       'Die LED-Ausgabe am ASL ist ausgeschaltet. Die Werte unten werden gespeichert, haben aber ' +
       'keine Wirkung, bis „LEDs am ASL schalten“ aktiv ist.',
+  },
+  {
+    field: 'graph.standard_scenarios',
+    off: (value) => value === 'off',
+    covers: (spec) =>
+      GRAPH_LED_GROUPS.has(spec.group) && spec.path !== 'led.enabled' && spec.path !== 'led.device',
+    note:
+      'Durch Graph ersetzt: Die Standard-Szenarien sind ausgeschaltet, die LEDs steuert ein Graph. ' +
+      'Die Werte hier bleiben gespeichert, haben aber keine Wirkung.',
   },
 ];
 

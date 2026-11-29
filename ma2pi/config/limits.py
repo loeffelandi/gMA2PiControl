@@ -54,3 +54,26 @@ SCREEN_ENCODER_MAX = 10
 # Acceleration
 ACCELERATION_MULTIPLIER_MIN = 1.0
 VALUE_SLOW_RATE_MIN = 1
+
+# ``[graphs.*]`` (signal graph)
+GRAPH_ID_MAX_LENGTH = 48
+#: Id of the implicit graph that holds the standard scenarios; no user graph may use it.
+GRAPH_STANDARD_ID = "standard"
+CLOCK_INTERVAL_MS_MIN = 50
+CLOCK_INTERVAL_MS_MAX = 3_600_000
+DELAY_MS_MAX = 3_600_000
+LOGIC_INPUTS_MIN = 2
+LOGIC_INPUTS_MAX = 8
+CYCLE_COUNT_MIN = 2
+CYCLE_COUNT_MAX = 16
+SWITCH_OUTPUTS_MIN = 2
+SWITCH_OUTPUTS_MAX = 8
+TABLE_VALUES_MAX = 16
+#: One evaluation may step through at most ``factor * nodes`` node evaluations.
+GRAPH_STEP_FACTOR = 10
+#: Presses, commands and values one effect output may send per second.
+EFFECT_RATE_PER_SECOND = 10
+EXECUTOR_MIN = 1
+EXECUTOR_MAX = 999
+PLAYBACK_PAGE_MIN = 1
+PLAYBACK_PAGE_MAX = 999

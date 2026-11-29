@@ -17,11 +17,14 @@ FIELD_TYPES = (
     "note",
     "note-list",
     "path",
+    "number-list",
+    "page-ref",
 )
 
 #: ``device`` fields live in the Devices tab, ``mapping`` fields in the Mapping
-#: tab and ``global`` fields in the shared section.
-SCOPES = ("device", "mapping", "global")
+#: tab and ``global`` fields in the shared section; ``graph`` fields are node
+#: parameters of the signal graph and only appear in the node catalog.
+SCOPES = ("device", "mapping", "global", "graph")
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +76,9 @@ class FieldSpec:
     owner: str | None = None
     #: Edited through the shared assignment model, not through a second path.
     assignment: bool = False
+    #: Superseded by the signal graph: still read (the standard graph is built
+    #: from it), but no form offers it as an input any more.
+    deprecated: bool = False
 
     def to_payload(self) -> dict[str, Any]:
         """JSON shape of the entry; ``None`` and empty values are omitted."""
@@ -114,6 +120,7 @@ class FieldSpec:
             "restart_required": self.restart_required,
             "nullable": self.nullable,
             "assignment": self.assignment,
+            "deprecated": self.deprecated,
         }
         data.update({key: True for key, value in flags.items() if value})
         return data

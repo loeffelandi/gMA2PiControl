@@ -6,6 +6,9 @@ GET /api/config/schema
 GET /api/device-learn
 GET /api/devices
 GET /api/events
+GET /api/graph/nodes
+GET /api/graph/standard
+GET /api/graph/state
 GET /api/health
 GET /api/network
 GET /api/power
@@ -22,6 +25,9 @@ HEAD /api/config/schema
 HEAD /api/device-learn
 HEAD /api/devices
 HEAD /api/events
+HEAD /api/graph/nodes
+HEAD /api/graph/standard
+HEAD /api/graph/state
 HEAD /api/health
 HEAD /api/network
 HEAD /api/power
@@ -39,6 +45,7 @@ POST /api/device-learn/cancel
 POST /api/device-learn/finish
 POST /api/device-learn/skip
 POST /api/device-learn/start
+POST /api/graph/watch
 POST /api/learn/cancel
 POST /api/learn/start
 POST /api/midi-remote/sync

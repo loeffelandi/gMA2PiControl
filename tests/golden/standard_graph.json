@@ -1,0 +1,109 @@
+{
+  "enabled": true,
+  "nodes": {
+    "active": {
+      "inputs": 2,
+      "signal": "bool",
+      "type": "logic.or",
+      "x": 660.0,
+      "y": 0.0
+    },
+    "fine_key1": {
+      "control": "asl_button_2",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 180.0
+    },
+    "led_fine": {
+      "color_off": 123,
+      "color_on": 123,
+      "device": "asl-mk2-e4b3",
+      "level_off": 25,
+      "level_on": 127,
+      "note": 10,
+      "type": "led.set",
+      "x": 660.0,
+      "y": 90.0
+    },
+    "led_mode": {
+      "color_off": 48,
+      "color_on": 8,
+      "device": "asl-mk2-e4b3",
+      "level_off": 127,
+      "level_on": 127,
+      "note": 9,
+      "type": "led.set",
+      "x": 880.0,
+      "y": 270.0
+    },
+    "led_nipple": {
+      "color_off": 121,
+      "color_on": 116,
+      "device": "asl-mk2-e4b3",
+      "level_off": 25,
+      "level_on": 127,
+      "note": 11,
+      "type": "led.set",
+      "x": 660.0,
+      "y": 180.0
+    },
+    "mode": {
+      "initial": false,
+      "type": "state.toggle",
+      "x": 440.0,
+      "y": 0.0
+    },
+    "modifier_key1": {
+      "control": "ma",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 90.0
+    },
+    "nipple_key1": {
+      "control": "asl_button_3",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 270.0
+    },
+    "status_screen_encoder_active": {
+      "name": "screen_encoder_active",
+      "signal": "bool",
+      "type": "status.signal",
+      "x": 880.0,
+      "y": 180.0
+    },
+    "status_screen_mode": {
+      "name": "screen_mode",
+      "signal": "bool",
+      "type": "status.signal",
+      "x": 880.0,
+      "y": 0.0
+    },
+    "status_screen_modifier_held": {
+      "name": "screen_modifier_held",
+      "signal": "bool",
+      "type": "status.signal",
+      "x": 880.0,
+      "y": 90.0
+    },
+    "toggle_key1": {
+      "consume": true,
+      "control": "asl_bank",
+      "type": "input.control",
+      "x": 0.0,
+      "y": 0.0
+    }
+  },
+  "title": "Standard-Szenarien",
+  "wires": {
+    "active.in1": "mode.out",
+    "active.in2": "modifier_key1.held",
+    "led_fine.on": "fine_key1.held",
+    "led_mode.on": "active.out",
+    "led_nipple.on": "nipple_key1.held",
+    "mode.toggle": "toggle_key1.pressed",
+    "status_screen_encoder_active.in": "active.out",
+    "status_screen_mode.in": "mode.out",
+    "status_screen_modifier_held.in": "modifier_key1.held"
+  }
+}

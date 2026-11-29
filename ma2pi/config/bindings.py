@@ -87,6 +87,12 @@ def _controls_with_hardkey(config: "AppConfig", keyname: str) -> tuple[str, ...]
     return tuple(found)
 
 
+def controls_sending(config: "AppConfig", hardkey: str) -> tuple[str, ...]:
+    """Every control whose mapping sends ``hardkey`` (alias or keyname)."""
+
+    return _controls_with_hardkey(config, hardkeys.resolve(hardkey))
+
+
 def resolve_control_refs(config: "AppConfig", ref: str, kind: str) -> tuple[str, ...]:
     """All controls a binding stands for: none, one named, or every ``auto`` match.
 

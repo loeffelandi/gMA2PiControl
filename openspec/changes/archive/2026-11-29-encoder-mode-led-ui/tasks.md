@@ -1,5 +1,8 @@
 # Tasks
 
+> **Überholt durch `signal-graph-runtime` und `wiring-graph-editor`.** Der offene
+> Hardware-Smoke-Test 7.3 wird in `signal-graph-runtime` Task 6.4 mit abgenommen.
+
 ## 1. Vorbereitung
 
 - [x] 1.1 `mapping-device-feature-parity` und `add-per-device-led-protocols` (beide archiviert) gegen die heutigen Haupt-Specs und den Code prüfen und die dort gültigen Store-, Feld- und Besitzregeln in einer kurzen Konfliktliste festhalten; verifizieren, dass keine offene Doppelung zu `[led]`, `screen_encoders` oder `[mapping.screen_mode]` bleibt.

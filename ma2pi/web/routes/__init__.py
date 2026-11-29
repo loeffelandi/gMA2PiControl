@@ -10,6 +10,7 @@ from . import (
     config,
     device_learn,
     devices,
+    graph,
     learn,
     midi_remote,
     network,
@@ -28,6 +29,7 @@ def register_routes(app: web.Application) -> None:
     system.register_status(app)
     config.register(app)
     devices.register(app)
+    graph.register(app)
     learn.register(app)
     device_learn.register(app)
     backups.register(app)

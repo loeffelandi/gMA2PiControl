@@ -250,6 +250,8 @@ UNMANAGED_SECTIONS = {
     "devices": "Geräte-Tab: Erkennung und Zuordnung zu Profilen",
     "hardkeys": "Hardkey-Codes, nur in der Rohkonfiguration",
     "layouts": "Geräteoberflächen im Geräte-Tab",
+    "graph": "Verdrahtung: Knotenkatalog unter /api/graph/nodes, Editor im Teil B (wiring-graph-editor)",
+    "graphs": "Verdrahtung: Knotenkatalog unter /api/graph/nodes, Editor im Teil B (wiring-graph-editor)",
 }
 #: Fields of a managed section that are not catalogued, with the reason.
 EXCEPTIONS = {

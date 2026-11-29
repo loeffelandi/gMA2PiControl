@@ -68,7 +68,7 @@ LED_FIELDS: tuple[FieldSpec, ...] = (
         "led.nipple_control", NIPPLE, _DEVICE, "control-ref", _D.nipple_control, "Nipple-LED folgt",
         "Control, dessen Druck die Nipple-LED hell schaltet. `auto` bindet den Control mit Hardkey "
         "NIPPLE, `none` schaltet die Funktion ab.",
-        symbols=("auto", "none"), ref_kind="control", binding="nipple",
+        symbols=("auto", "none"), ref_kind="control", binding="nipple", deprecated=True,
     ),
     _note("fine_note", _D.fine_note, FINE, "Fine-LED: Note", "MIDI-Note der Fine-LED.", FINE),
     _color("fine_color", _D.fine_color, "Fine: Farbe", "Farbindex der Fine-LED.", FINE),
@@ -78,6 +78,6 @@ LED_FIELDS: tuple[FieldSpec, ...] = (
         "led.fine_control", FINE, _DEVICE, "control-ref", _D.fine_control, "Fine-LED folgt",
         "Control, dessen Halten die Fine-LED hell schaltet. `auto` bindet den Cycle-Modifier der "
         "Auflösung, `none` schaltet die Funktion ab.",
-        symbols=("auto", "none"), ref_kind="control", binding="fine",
+        symbols=("auto", "none"), ref_kind="control", binding="fine", deprecated=True,
     ),
 )

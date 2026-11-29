@@ -9,8 +9,13 @@ from .hid_input import HidManager
 from .ma2_client import Ma2Client
 from .midi_input import MidiManager
 from .midi_remote_service import MidiRemoteService
+from .graph.runtime import GraphRuntime
+from .graph.standard import SIGNAL_ACTIVE, SIGNAL_MODE, SIGNAL_MODIFIER
 from .power import PowerService
 from .runtime import ConfigStore
+
+
+MODE_SIGNALS = (SIGNAL_MODE, SIGNAL_MODIFIER, SIGNAL_ACTIVE)
 
 
 def status_snapshot(
@@ -20,17 +25,21 @@ def status_snapshot(
     presence: dict[str, dict] | None = None,
     midi_remote: MidiRemoteService | None = None,
     power: PowerService | None = None,
+    graph: GraphRuntime | None = None,
 ) -> dict:
     """Runtime status for the UI; never contains credentials."""
+    modes = _mode_status(client, graph)
     snapshot = {
         "connected": client.connected,
         "authenticated": client.authenticated,
         "session": client.session,
         "queue_depth": len(client.queue),
         "rate": client.limiter.effective_rate,
-        "screen_mode": client.screen_mode,
-        "screen_modifier_held": client.screen_modifier_held,
-        "screen_encoder_active": client.screen_encoder_active,
+        "screen_mode": modes["screen_mode"],
+        "screen_modifier_held": modes["screen_modifier_held"],
+        "screen_encoder_active": modes["screen_encoder_active"],
+        "signals": _signals(client, graph, modes),
+        "graphs": graph.status()["graphs"] if graph is not None else {},
         "bindings": dict(resolved_bindings(client.config)),
         "frames_sent": client.frames_sent,
         "last_frame_types": list(client.last_frame_types)[-10:],
@@ -54,6 +63,26 @@ def status_snapshot(
         ),
     }
     return snapshot
+
+
+def _mode_status(client: Ma2Client, graph: GraphRuntime | None) -> dict[str, bool]:
+    """The encoder mode: the built-in implementation, or the graph's signals when it is off."""
+
+    if client.config.graph.standard_scenarios == "on":
+        return {
+            "screen_mode": client.screen_mode,
+            "screen_modifier_held": client.screen_modifier_held,
+            "screen_encoder_active": client.screen_encoder_active,
+        }
+    signals = graph.signals if graph is not None else {}
+    return {name: bool(signals.get(name, False)) for name in MODE_SIGNALS}
+
+
+def _signals(client: Ma2Client, graph: GraphRuntime | None, modes: dict[str, bool]) -> dict:
+    signals = dict(graph.signals) if graph is not None else {}
+    if client.config.graph.standard_scenarios == "on":
+        signals.update(modes)  # the built-in implementation publishes the standard signals
+    return signals
 
 
 def device_presence(

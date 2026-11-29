@@ -104,6 +104,12 @@ class ConfigStore:
         self._lock = asyncio.Lock()
         self._generation = 0
         self._activate_hooks: list[Callable[[AppConfig], None]] = []
+        self._graph: Any = None
+
+    def set_graph(self, graph: Any) -> None:
+        """Attach the graph runtime so it freezes, releases and reloads with every apply."""
+
+        self._graph = graph
 
     def set_playback(self, playback: Any) -> None:
         """Attach the playback router so held buttons release on apply."""
@@ -262,8 +268,12 @@ class ConfigStore:
             raise
 
         self._engine.freeze()
+        if self._graph is not None:
+            self._graph.frozen = True
         try:
             send_releases = self._client is None or self._client.authenticated or self._client.dry_run
+            if self._graph is not None:
+                self._graph.release_all(send=send_releases)
             if self._playback is not None and hasattr(self._playback, "cleanup"):
                 self._playback.cleanup(send=send_releases)
             self._engine.cleanup(send=send_releases)
@@ -271,12 +281,16 @@ class ConfigStore:
             self._engine.swap_config(candidate)
             self._config = candidate
             self._generation += 1
+            if self._graph is not None:
+                self._graph.load_config(candidate)
             for hook in self._activate_hooks:
                 hook(candidate)
             if self._client is not None:
                 self._client.apply_config(candidate)
             LOGGER.info("Konfiguration angewendet, Generation %d", self._generation)
         finally:
+            if self._graph is not None:
+                self._graph.frozen = False
             self._engine.unfreeze()
 
         if changed and self._client is not None:

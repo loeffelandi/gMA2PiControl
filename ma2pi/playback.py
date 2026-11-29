@@ -10,6 +10,7 @@ from typing import Callable
 from .acceleration import ValueAccelerator
 from .events import InputEvent
 from .mapping import MappingEngine
+from .config import effective_transport
 from .playback_targets import PlaybackTarget, resolve_target
 from .topology import FLOATING_START, ExecutorTopology
 
@@ -44,6 +45,8 @@ class PlaybackRouter:
         self._pressed: dict[tuple[str, str], PlaybackTarget] = {}
         self._warned: set[tuple[str, str]] = set()
         self._last_bank: dict[str, int] = {}
+        #: Executor buttons held for graph nodes, by owner.
+        self._graph_pressed: dict[str, PlaybackTarget] = {}
         self._accelerator = ValueAccelerator(engine.config.mapping.value_acceleration)
         self._config_id = id(engine.config)
 
@@ -125,6 +128,42 @@ class PlaybackRouter:
             reason,
         )
 
+    # -- signal graph --------------------------------------------------------
+
+    def graph_button(
+        self,
+        owner: str,
+        page: int | str,
+        executor: int,
+        button: int,
+        transport: str,
+        pressed: bool,
+        *,
+        send: bool = True,
+    ) -> None:
+        """Press or release an executor button for a graph node (same transport choice as the mapping)."""
+
+        if pressed:
+            if owner in self._graph_pressed:
+                return
+            if transport == "auto":
+                transport = effective_transport("button", None, self._engine.config.midi_remote.enabled)
+            target = PlaybackTarget(page, executor, "button", button, False, transport)
+            target = self._follow_lead(target) if transport != "midi" else target
+            self._graph_pressed[owner] = target
+            self._send_button(target, True)
+            return
+        bound = self._graph_pressed.pop(owner, None)
+        if bound is not None and (send or bound.transport == "midi"):
+            self._send_button(bound, False)
+
+    def graph_fader(self, page: int | str, executor: int, value: float) -> None:
+        self._client.playback_fader(page, executor, max(0.0, min(1.0, float(value))))
+
+    def release_owners(self, prefix: str, *, send: bool = True) -> None:
+        for owner in [o for o in reversed(self._graph_pressed) if o.startswith(prefix)]:
+            self.graph_button(owner, 0, 0, 0, "web", False, send=send)
+
     def release_device(self, device: str, *, send: bool = True) -> None:
         """Release any held playback buttons belonging to ``device``."""
 
@@ -142,6 +181,7 @@ class PlaybackRouter:
             if send or target.transport == "midi":
                 self._send_button(target, False)
         self._pressed.clear()
+        self.release_owners("", send=send)
 
     def on_connection_lost(self) -> None:
         """Reset cached page, fader and button state after session loss.
@@ -153,6 +193,11 @@ class PlaybackRouter:
         self._pressed = {
             key: target
             for key, target in self._pressed.items()
+            if target.transport == "midi"
+        }
+        self._graph_pressed = {
+            owner: target
+            for owner, target in self._graph_pressed.items()
             if target.transport == "midi"
         }
         self._last_bank.clear()

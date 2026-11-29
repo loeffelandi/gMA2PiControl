@@ -12,10 +12,11 @@ from typing import Any, Mapping
 
 from .bindings import check_bindings
 from .app import AppConfig, check_playback_transports, check_power_controls
-from .checks import check_led_note_owner, check_midi_address_space
+from .checks import check_graphs, check_led_note_owner, check_midi_address_space
 from .connection import parse_ma2, parse_rate_limit, parse_reconnect
 from .devices import DeviceConfig, parse_devices
 from .errors import ConfigError
+from .graphs import parse_graph_settings, parse_graphs
 from .fields import int_, reject_unknown, require, table
 from .hardkey_codes import parse_hardkeys, require_hardkey_codes
 from .layouts import parse_layouts
@@ -50,6 +51,8 @@ _TOP_LEVEL_KEYS = {
     "screen_helper",
     "midi_remote",
     "power",
+    "graph",
+    "graphs",
     "profiles_dir",
 }
 
@@ -77,6 +80,7 @@ def _check_assembled(config: AppConfig, data: Mapping[str, Any]) -> None:
     check_playback_transports(config)
     check_midi_address_space(config)
     check_bindings(config)
+    check_graphs(config)
 
 
 def parse_config(
@@ -149,6 +153,8 @@ def _parse_merged(
         screen_helper=parse_screen_helper(data.get("screen_helper", {})),
         midi_remote=parse_midi_remote(data.get("midi_remote", {})),
         power=parse_power(data.get("power", {})),
+        graph=parse_graph_settings(data.get("graph", {})),
+        graphs=parse_graphs(data.get("graphs", {})),
         source_path=source_path,
         profiles_dir=profiles_dir,
         profile_files=dict(sources),

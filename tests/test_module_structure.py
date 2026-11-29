@@ -93,7 +93,7 @@ CONFIG_MAX_FUNCTION_LINES = 80
 CONFIG_ALLOWED_PREFIXES = ("ma2pi.config", "ma2pi.hardkeys", "ma2pi.palette")
 #: Function level imports of the runtime-bound cross checks (design D4).
 CONFIG_LAZY_IMPORTS = {
-    "ma2pi/config/checks.py": {"ma2pi.feedback.targets", "ma2pi.midi_remote", "ma2pi.playback_targets"},
+    "ma2pi/config/checks.py": {"ma2pi.feedback.targets", "ma2pi.graph", "ma2pi.midi_remote", "ma2pi.playback_targets"},
 }
 
 
@@ -223,6 +223,31 @@ def test_config_lazy_imports_are_whitelisted() -> None:
         if offending:
             violations[rel] = offending
     assert not violations, f"unlisted function level imports in config: {violations}"
+
+
+GRAPH_FORBIDDEN = (
+    "ma2pi.mapping", "ma2pi.playback", "ma2pi.ma2_client", "ma2pi.feedback", "ma2pi.pipeline",
+    "ma2pi.daemon", "ma2pi.runtime", "ma2pi.web", "ma2pi.led", "ma2pi.led_service",
+    "ma2pi.graph_bridge", "ma2pi.midi",
+)
+#: Pure helper modules (no I/O, no state) the validation may reuse.
+GRAPH_PURE_ALLOWED = ("ma2pi.feedback.targets",)
+
+
+def test_graph_package_never_imports_engine_or_client() -> None:
+    """The graph only describes effects; ``graph_bridge`` is the one place that sends."""
+
+    violations: dict[str, list[str]] = {}
+    for path in (PACKAGE / "graph").rglob("*.py"):
+        tree = ast.parse(path.read_text())
+        offending = sorted(
+            name
+            for name in _imports(tree, path, module_level=False)
+            if name.startswith(GRAPH_FORBIDDEN) and not name.startswith(GRAPH_PURE_ALLOWED)
+        )
+        if offending:
+            violations[path.relative_to(ROOT).as_posix()] = offending
+    assert not violations, f"graph must not import engine/client modules: {violations}"
 
 
 def test_pyproject_packages_match_the_directories() -> None:

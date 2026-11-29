@@ -31,6 +31,8 @@ POWER_KEY: web.AppKey[PowerService] = web.AppKey("power", PowerService)
 MIDI_REMOTE_KEY: web.AppKey[MidiRemoteService] = web.AppKey(
     "midi_remote", MidiRemoteService
 )
+#: ``GraphWatch``; absent without a daemon.
+GRAPH_WATCH_KEY: web.AppKey[Any] = web.AppKey("graph_watch", Any)
 DIST_KEY: web.AppKey[Path] = web.AppKey("dist_dir", Path)
 BUS_KEY: web.AppKey[EventBus] = web.AppKey("bus", EventBus)
 PIN_SESSIONS_KEY: web.AppKey[PinSessions] = web.AppKey("pin_sessions", PinSessions)

@@ -26,6 +26,7 @@ from .recovery import (
     RecoveryStore,
 )
 from .runtime import ConfigStore
+from .graph.watch import PUMP_INTERVAL, GraphWatch
 from .snapshots import activity_event, device_presence, status_snapshot
 
 LOGGER = logging.getLogger("ma2pi")
@@ -40,8 +41,13 @@ class WebService:
     bus: Any
     network: NetworkService
     recovery_task: "asyncio.Task[None]"
+    watch_task: "asyncio.Task[None] | None" = None
 
     async def stop(self) -> None:
+        if self.watch_task is not None:
+            self.watch_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await self.watch_task
         self.recovery_task.cancel()
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await self.recovery_task
@@ -104,6 +110,7 @@ async def start_web(
     midi: MidiManager | None = None,
     midi_remote: MidiRemoteService | None = None,
     power: PowerService | None = None,
+    graph=None,
 ) -> WebService | None:
     """Start the embedded UI; ``None`` when the port cannot be bound."""
     from aiohttp import web as aiohttp_web
@@ -118,8 +125,9 @@ async def start_web(
         return device_presence(store.config, seen_devices, hid, midi)
 
     def status() -> dict:
-        return status_snapshot(client, store, activity, presence(), midi_remote, power)
+        return status_snapshot(client, store, activity, presence(), midi_remote, power, graph)
 
+    watch = GraphWatch(graph) if graph is not None else None
     network, recovery = _build_network_services(config)
     app = create_app(
         config,
@@ -131,6 +139,7 @@ async def start_web(
         recovery_service=recovery,
         power_service=power,
         midi_remote_service=midi_remote,
+        graph_watch=watch,
     )
     runner = aiohttp_web.AppRunner(app, access_log=None)
     await runner.setup()
@@ -153,7 +162,23 @@ async def start_web(
         recovery_loop(network, recovery), name="ma2pi-recovery"
     )
     LOGGER.info("Web-UI erreichbar unter http://%s:%s/", config.web.bind, config.web.port)
-    return WebService(runner, task, bus, network, recovery_task)
+    watch_task = (
+        asyncio.create_task(graph_watch_loop(watch), name="ma2pi-graph-watch")
+        if watch is not None
+        else None
+    )
+    return WebService(runner, task, bus, network, recovery_task, watch_task)
+
+
+async def graph_watch_loop(watch: GraphWatch) -> None:
+    """Publish the values of watched graphs, at most ten times a second."""
+
+    while True:
+        await asyncio.sleep(PUMP_INTERVAL)
+        try:
+            watch.pump()
+        except Exception as exc:  # pragma: no cover - defensive
+            LOGGER.error("Graph-Anzeige fehlgeschlagen: %s", exc)
 
 
 async def recovery_loop(network: NetworkService, recovery: RecoveryService) -> None:

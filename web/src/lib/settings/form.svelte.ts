@@ -164,7 +164,9 @@ export class SettingsForm {
   /** The gate that makes this field without effect right now, if any. */
   inactiveGate(spec: FieldSpec): Gate | null {
     for (const gate of GATES) {
-      if (gate.covers(spec) && this.value(gate.field) === false) return gate;
+      if (!gate.covers(spec)) continue;
+      const value = this.value(gate.field);
+      if (gate.off ? gate.off(value) : value === false) return gate;
     }
     return null;
   }

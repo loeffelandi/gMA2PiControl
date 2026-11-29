@@ -7,9 +7,19 @@ import logging
 import time
 from typing import TYPE_CHECKING, Any, Awaitable, Callable
 
-from .encoders import LedEncoder, LedState, _MIDICRAFT, encoder_for, palette_index
+from ..palette import PALETTE
+from .encoders import MODE_BASE, AslEncoder, LedEncoder, LedState, _MIDICRAFT, encoder_for, palette_index
 from .snapshot import PlaybackSnapshot
-from .targets import DarkLed, LedTarget, RequestBlock, build_dark_leds, build_feedback_targets, response_page
+from .targets import (
+    DarkLed,
+    LedTarget,
+    RequestBlock,
+    _block_key,
+    blocks_from_ranges,
+    build_dark_leds,
+    build_feedback_targets,
+    response_page,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from ..config import AppConfig
@@ -107,6 +117,7 @@ class ExecutorFeedback:
             client,
             self.topology,
             on_answer=self._apply,
+            on_graph_answer=self._apply_graph,
             clock=clock,
             timeout=timeout,
         )
@@ -128,6 +139,11 @@ class ExecutorFeedback:
         self._stalled: set[str] = set()
         self._refresh_due: dict[str, float] = {}
         self._refresh_turn: dict[str, int] = {}
+        #: LEDs graph nodes drive: ``(device, note) -> (colour, level)``; re-sent after any reset.
+        self._graph_leds: dict[tuple[str, int], tuple[int, int]] = {}
+        #: ``(page, executor)`` the graph reads, and who is told about them.
+        self._graph_targets: set[tuple[int | str, int]] = set()
+        self._graph_listener: Callable[..., None] | None = None
         self._wake = asyncio.Event()
         self.set_config(config)
 
@@ -143,6 +159,7 @@ class ExecutorFeedback:
         self._last.clear()
         self._poller.set_config(config, self._blocks)
         self._clear_output(clear_stalled=True)
+        self._requeue_graph_leds()
 
     def reset(self) -> None:
         """Forget cached states, e.g. after a connection loss."""
@@ -150,6 +167,56 @@ class ExecutorFeedback:
         self._last.clear()
         self._poller.reset()
         self._clear_output()
+        self._requeue_graph_leds()
+        self._graph_invalidate()
+
+    def set_graph_listener(self, listener: Callable[..., None] | None) -> None:
+        """Who receives executor states for ``input.executor`` nodes (``executor_update``)."""
+
+        self._graph_listener = listener
+
+    def set_graph_targets(self, targets: set[tuple[int | str, int]]) -> None:
+        """Executors the graph reads; they are polled even with LED feedback off."""
+
+        targets = set(targets)
+        if targets == self._graph_targets:
+            return
+        self._graph_targets = targets
+        ranges: dict[tuple[int | str, int], list[int]] = {}
+        for page, executor in targets:
+            ranges.setdefault(_block_key(page, executor), []).append(executor)
+        self._poller.set_graph_blocks(blocks_from_ranges(ranges))
+
+    def _graph_invalidate(self) -> None:
+        """The console is gone: every graph input reports ``valid = false``."""
+
+        if self._graph_listener is None:
+            return
+        for page, executor in sorted(self._graph_targets, key=str):
+            self._graph_listener(
+                page, executor, running=False, fader=0.0, color=0.0, valid=False
+            )
+
+    def _apply_graph(self, snapshot: PlaybackSnapshot, block: RequestBlock) -> None:
+        if self._graph_listener is None:
+            return
+        for page, executor in sorted(self._graph_targets, key=str):
+            if page != block.page or executor not in range(
+                block.start + 1, block.start + block.count + 1
+            ):
+                continue
+            if snapshot.page != response_page(page):
+                continue
+            state = snapshot.executors.get(executor)
+            if state is None and snapshot.lead_of(executor) is not None:
+                state = snapshot.executors.get(snapshot.lead_of(executor))
+            if state is None and executor not in snapshot.seen_executors:
+                continue
+            running = bool(state.running) if state is not None else False
+            color = float(state.color) if state is not None and state.color is not None else 0.0
+            self._graph_listener(
+                page, executor, running=running, fader=0.0, color=color, valid=True
+            )
 
     def _clear_output(self, *, clear_stalled: bool = False) -> None:
         self._outbox.clear()
@@ -180,6 +247,52 @@ class ExecutorFeedback:
         self._stalled.discard(device)
         self._refresh_due.pop(device, None)
         self._refresh_turn.pop(device, None)
+        self._requeue_graph_leds(device)
+
+    # -- LEDs driven by signal graphs -----------------------------------------
+
+    def _graph_state(self, device: str, color: int, level: int) -> LedState | None:
+        encoder = self._encoders.get(device)
+        if encoder is None:
+            return None
+        if isinstance(encoder, AslEncoder):
+            return (level, color)
+        index = max(0, min(len(PALETTE) - 1, color))
+        if level <= 0:
+            return MODE_BASE["off"]
+        return MODE_BASE["dark" if level < 64 else "bright"] + index
+
+    def set_graph_led(self, device: str, note: int, color: int, level: int) -> None:
+        """Show ``(colour, level)`` on one LED; the protocol of the device encodes it."""
+
+        self._graph_leds[(device, note)] = (color, level)
+        self._push_graph_led(device, note)
+
+    def _push_graph_led(self, device: str, note: int) -> None:
+        color, level = self._graph_leds[(device, note)]
+        state = self._graph_state(device, color, level)
+        if state is None:
+            LOGGER.debug("Graph-LED %s Note %d: Gerät ohne LED-Protokoll", device, note)
+            return
+        if self._last.get((device, note)) == state:
+            waiting = self._outbox.get(device)
+            if waiting is not None and waiting.get(note, state) != state:
+                del waiting[note]
+            return
+        if self._dry_run:
+            self._last[(device, note)] = state
+            return
+        self._queue_change(device, _outbox_key(1, note), state)
+
+    def _requeue_graph_leds(self, device: str | None = None) -> None:
+        for dev, note in list(self._graph_leds):
+            if device is None or dev == device:
+                self._push_graph_led(dev, note)
+
+    def forget_graph_leds(self) -> None:
+        """A new graph generation starts: drop what the old one wanted shown."""
+
+        self._graph_leds.clear()
 
     @property
     def targets(self) -> tuple[LedTarget, ...]:
@@ -209,6 +322,7 @@ class ExecutorFeedback:
                             "Executor-Feedback aktiv, aber kein LED-fähiges Button-Ziel"
                         )
                 try:
+                    self._sync_devices()
                     await self.step()
                 except asyncio.CancelledError:
                     raise

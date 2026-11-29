@@ -31,17 +31,43 @@ describe('ASL-LED section', () => {
       'led.nipple_idle_brightness',
       'led.nipple_pressed_color',
       'led.nipple_pressed_brightness',
-      'led.nipple_control',
       'led.fine_note',
       'led.fine_color',
       'led.fine_idle_brightness',
       'led.fine_pressed_brightness',
-      'led.fine_control',
       'led.brightness_channel',
       'led.color_channel',
     ]) {
       expect(input(path), path).toBeTruthy();
     }
+  });
+
+  it('does not offer the deprecated binding fields', async () => {
+    await openDevices({ ...baseConfig(), led: { enabled: true } });
+    for (const path of ['led.nipple_control', 'led.fine_control', 'mapping.screen_mode.momentary']) {
+      expect(document.getElementById(`field-${path.replaceAll('.', '-')}`), path).toBeNull();
+    }
+  });
+
+  it('says "durch Graph ersetzt" and marks the LED functions inactive once the standard is off', async () => {
+    await openDevices({ ...baseConfig(), led: { enabled: true }, graph: { standard_scenarios: 'off' } });
+    for (const group of ['led.mode', 'led.nipple', 'led.fine']) {
+      expect(screen.getByTestId(`gate-${group}`).textContent).toContain('Durch Graph ersetzt');
+    }
+    expect(screen.getByTestId('field-led.screen_color').getAttribute('data-inactive')).toBe('true');
+    expect(screen.getByTestId('field-led.nipple_note').getAttribute('data-inactive')).toBe('true');
+    // The output itself and its transport stay editable: the graph still needs them.
+    expect(screen.getByTestId('field-led.enabled').getAttribute('data-inactive')).toBe('false');
+    expect(screen.getByTestId('field-led.device').getAttribute('data-inactive')).toBe('false');
+    expect(screen.getByTestId('field-led.color_channel').getAttribute('data-inactive')).toBe('false');
+  });
+
+  it('shows no such note while the standard scenarios are on', async () => {
+    await openDevices({ ...baseConfig(), led: { enabled: true } });
+    for (const group of ['led.mode', 'led.nipple', 'led.fine']) {
+      expect(document.querySelector(`[data-testid="gate-${group}"]`)).toBeNull();
+    }
+    expect(screen.getByTestId('field-led.screen_color').getAttribute('data-inactive')).toBe('false');
   });
 
   it('saves a changed mode colour as one leaf patch', async () => {

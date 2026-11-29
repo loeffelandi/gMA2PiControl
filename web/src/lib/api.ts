@@ -108,6 +108,10 @@ export interface StatusInfo {
   screen_encoder_active?: boolean;
   /** Control each binding resolves to (`auto` → control, `none` → `null`). */
   bindings?: Partial<Record<BindingKind, string | null>>;
+  /** Named values the signal graphs publish (`status.signal`), plus the standard mode signals. */
+  signals?: Record<string, boolean | number>;
+  /** Per graph: running, or the fault that stopped it. */
+  graphs?: Record<string, { active: boolean; fault: string | null }>;
   frames_sent: number;
   last_frame_types: string[];
   reconnects: number;
@@ -403,6 +407,8 @@ export interface FieldSpec {
   owner?: string;
   /** Edited through the shared assignment model. */
   assignment?: boolean;
+  /** Superseded by the signal graph; still read, but never offered as an input. */
+  deprecated?: boolean;
 }
 
 export interface ConfigSchema {

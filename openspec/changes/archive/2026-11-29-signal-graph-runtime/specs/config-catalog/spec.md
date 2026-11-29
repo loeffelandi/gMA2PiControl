@@ -70,7 +70,7 @@ Schreibpfad erreichbar sein.
 
 #### Scenario: Auflösung gehört zum Mapping
 
-- **WHEN** ein Feld aus `[mapping.resolution]` im Katalog geführt wird
+- **WHEN** ein Feld aus `[mapping.encoder_resolution]` im Katalog geführt wird
 - **THEN** erscheint es im Mapping-Tab
 
 ### Requirement: Feldtypen und Referenzen

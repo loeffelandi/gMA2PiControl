@@ -22,6 +22,7 @@
   const declared = $derived(tablePath === null || form.declared(tablePath));
   const all = $derived(
     section.fields
+      .filter((spec) => !spec.deprecated)
       .flatMap((spec) => instancesOf(spec, form.profile))
       .filter((item) => form.visible(item.spec, item.path)),
   );

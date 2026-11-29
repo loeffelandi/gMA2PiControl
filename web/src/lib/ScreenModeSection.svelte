@@ -30,11 +30,20 @@
   }: Props = $props();
 
   const keys = $derived(toggleKeys(store.config));
+  const standardOff = $derived(
+    (store.config as { graph?: { standard_scenarios?: string } } | null)?.graph?.standard_scenarios === 'off',
+  );
   const showsScreenMode = $derived(groups === undefined || groups.includes('mapping.screen_mode'));
 </script>
 
 <SettingsPanel {store} {id} {title} scope="mapping" {groups} {status} {searchable} {standalone}>
   {#snippet intro()}
+    {#if showsScreenMode && standardOff}
+      <p class="replaced" data-testid="replaced-by-graph">
+        Durch Graph ersetzt: Die Standard-Szenarien sind ausgeschaltet. Toggle-Tasten und der momentane
+        Modifier wirken nur noch, wenn ein Graph sie verdrahtet.
+      </p>
+    {/if}
     {#if showsScreenMode}
       <p class="toggles" data-testid="toggle-keys">
         Toggle-Tasten:

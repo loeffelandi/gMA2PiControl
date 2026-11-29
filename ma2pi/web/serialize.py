@@ -395,4 +395,27 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
             "confirm_presses": config.power.confirm_presses,
             "console_notice": config.power.console_notice,
         },
+        "graph": {"standard_scenarios": config.graph.standard_scenarios},
+        "graphs": {
+            gid: serialize_graph(graph) for gid, graph in config.graphs.items()
+        },
+    }
+
+
+def serialize_graph(graph) -> dict[str, Any]:
+    """One graph in the shape of ``[graphs.<id>]`` (also used for the standard graph)."""
+
+    nodes: dict[str, Any] = {}
+    for node_id, node in graph.nodes.items():
+        item: dict[str, Any] = {"type": node.type, **node.params}
+        if node.x is not None:
+            item["x"] = node.x
+        if node.y is not None:
+            item["y"] = node.y
+        nodes[node_id] = item
+    return {
+        "title": graph.title,
+        "enabled": graph.enabled,
+        "nodes": nodes,
+        "wires": dict(graph.wires),
     }

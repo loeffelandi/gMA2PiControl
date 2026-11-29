@@ -22,10 +22,21 @@ async def process_input(
     device_learn: DeviceLearnManager | None = None,
     activity: ActivityTracker | None = None,
     power: PowerService | None = None,
+    graph=None,
 ) -> None:
-    def dispatch(event: InputEvent) -> None:
+    def rest(event: InputEvent) -> None:
         if playback is None or not playback.handle(event):
             engine.handle(event)
+
+    def dispatch(event: InputEvent) -> None:
+        # The graph reads every event first; a control it took (``consume``)
+        # does not reach playback router and mapping.
+        if graph is not None and graph.on_event(event):
+            return
+        rest(event)
+
+    if graph is not None and hasattr(graph.sinks, "rest"):
+        graph.sinks.rest = rest
 
     while True:
         item = await queue.get()
@@ -50,11 +61,15 @@ async def process_input(
             if playback is not None and hasattr(playback, "release_device"):
                 playback.release_device(item.device)
             engine.release_device(item.device)
+            if graph is not None:
+                graph.device_lost(item.device)
         elif learn.active:
             # Learn owns all input while a session is open; no mapping action
             # may reach the onPC, including the captured key's release.
             if power is not None:
                 power.reset_combo()
+            if graph is not None:
+                graph.suspend()
             publish_learn(bus, learn.feed(item))
         elif (
             device_learn is not None
@@ -65,6 +80,8 @@ async def process_input(
             # including events that were queued before it started.
             if power is not None:
                 power.reset_combo()
+            if graph is not None:
+                graph.suspend()
             continue
         else:
             if power is not None:

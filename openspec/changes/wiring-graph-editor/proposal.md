@@ -2,115 +2,62 @@
 
 ## Why
 
-Der Change `encoder-mode-led-ui` liefert ein Formular, das genau die heute
-vorhandenen Szenarien einstellbar macht: Screen-Modus, momentaner Modifier,
-Fine- und Nipple-LED, jeweils mit einem festen Feld (`auto | <control> | none`).
-Das ist eine Bedienoberfläche für das, was schon gebaut ist – kein Werkzeug,
-um **neue** Funktionen dieser Art zu bauen.
+`signal-graph-runtime` (Teil A) liefert Verdrahtungsgraphen als Laufzeit,
+Knotenkatalog und API. Gebaut werden sie dort per TOML oder
+`PUT /api/config` – das reicht für die Abnahme, aber nicht für das Ziel: Der
+Benutzer soll Funktionen wie Zweitbelegungen, Ebenen, Moduswechsel und
+Rückmeldungen der MA **in der Oberfläche** zusammenziehen und verdrahten, so wie
+in n8n oder ShowCockpit, und im Betrieb sehen, was durch die Leitungen fließt.
 
-Gewollt ist ein generischer Baukasten im Stil von n8n oder ShowCockpit: Man
-zieht Eingänge (Taste, Encoder), Zustände (Umschalter, Halten, Zähler),
-Logik (Und, Oder, Weiche) und Ausgänge (MA-Taste, Encoder-Ziel, LED) auf eine
-Fläche und verdrahtet sie – inklusive Rückkopplung (Zustand färbt LED, LED-Zustand
-schaltet Belegung). Zweitbelegungen, Ebenen und Moduswechsel sind dann
-**Anwendungen** dieses Baukastens, keine Sonderfälle im Code.
-
-Heute sind diese Dinge fest verdrahtet: `SCREEN_ENCODER_MODIFIER`, der
-Toggle-Schalter im `Ma2Client`, `_install_modifier_hooks` für Fine und Nipple,
-`resolution.cycle_modifier`, `LedOutput.set_fine`/`set_nipple`. Jede neue Idee
-erfordert Python-Änderungen an mehreren Stellen.
+Dieser Change ist **Teil B**: der Editor.
 
 ## What Changes
 
-- **Neue Capability `signal-graph`:** Ein Verdrahtungsgraph aus Knoten und
-  Leitungen mit typisierten Signalen (`bool`, `pulse`, `delta`, `number`).
-  Ereignisgetriebene, deterministische Auswertung; Rückkopplung ist erlaubt,
-  sofern jede Schleife über einen Zustandsknoten läuft. Graphen sind
-  Konfiguration (`[graphs.<id>]`), werden validiert und im Betrieb atomar
-  getauscht.
-- **Neue Capability `graph-nodes`:** Ein Knotentyp-Katalog
-  (`GET /api/graph/nodes`) mit Ports und Parametern. Eingänge (Control,
-  Hardkey-Auslöser, Konstante, Takt), Logik und Zustand (Nicht, Und, Oder,
-  Umschalter, Halten, Flanke, Verzögerung, Zähler, Auswahl, Vergleich,
-  Skalieren), Weichen (Zweitbelegung) und Ausgänge (MA-Taste, MA-Befehl,
-  Encoder-Ziel, Encoder-Klick, Auflösung, Screen-Taste, Playback,
-  Standard-Belegung, LED, Status-Signal, Log). Ein neuer Knotentyp braucht einen
-  Katalogeintrag, keinen Oberflächencode.
-- **Neue Capability `graph-editor`:** Neuer Tab „Verdrahtung“ mit Zeichenfläche:
-  Knoten aus der Palette setzen, Leitungen ziehen (oder per Auswahl im
-  Inspektor), Parameter über die Katalogfelder bearbeiten, Control per Learn
-  wählen, Live-Werte auf Leitungen und Knoten sehen, Entwurf speichern/verwerfen.
-- **Standard-Szenarien werden Graphen:** Screen-Modus (Toggle-Taste und
-  momentaner Modifier), Fine-/Ultra-/Cycle-Auflösung, Fine- und Nipple-LED und
-  die Modus-LED werden aus den bisherigen Feldern in einen impliziten Graphen
-  kompiliert und laufen auf derselben Laufzeit. Das Verhalten bleibt
-  identisch. „Zum Bearbeiten übernehmen“ schreibt ihn als normalen Graphen in
-  die Konfiguration.
-- **Ebene über dem Mapping, nicht ein Ersatz:** Einfache Zuweisungen (Taste →
-  Hardkey, Encoder → Slot) bleiben im Mapping und im `AssignmentDialog`. Der
-  Graph liest dieselben Eingänge, kann sie übernehmen (`consume`) und die
-  Standard-Belegung gezielt wieder anspringen (Knoten „Standard-Belegung“).
-- **Sichere Senken:** Ausgänge nutzen die vorhandenen gesicherten Pfade
-  (Press/Release-Zählung, Encoder-Akkumulation und Rate-Limit, LED nur bei
-  Änderung). Der Graph schreibt nie direkt Frames.
-- **Aus `encoder-mode-led-ui` übernommen:** Katalog-Infrastruktur
-  (`config-catalog`, kataloggetriebene Abschnitte), Statusmodell (fest, momentan,
-  effektiv) und LED-Vorschau. Die Bindungsfelder `mapping.screen_mode.momentary`,
-  `led.fine_control` und `led.nipple_control` bleiben als **veraltete** Eingabe
-  für die Kompilierung gültig und verschwinden aus der Oberfläche.
-- **BREAKING:** keine. Konfigurationen ohne `[graphs]` verhalten sich wie
-  heute.
-- **Nicht enthalten:** Simulation oder Einspeisen künstlicher Eingaben, Skript-
-  oder Code-Knoten, Graphen über mehrere Daemons, Persistenz von Zuständen über
-  einen Neustart, Executor-Zustand als Eingang (das Executor-Feedback bleibt
-  eigenständig), Auslagern der Graphen in eigene Dateien (folgt über den
-  Dateisatz aus `device-profile-files`), Ablösen des Mappings.
+- **Neue Capability `graph-editor`:** neuer Tab „Verdrahtung“ mit
+  - Graphliste (anlegen, benennen, duplizieren, löschen, ein-/ausschalten,
+    Störungen sichtbar),
+  - Zeichenfläche mit Palette aus `GET /api/graph/nodes`, Leitungen ziehen mit
+    Typprüfung und Schleifenerkennung,
+  - Inspektor mit Parametern aus den Feldkomponenten des Konfigurationskatalogs
+    und Verdrahtung ohne Ziehen (typgefilterte Quellenliste je Eingang),
+  - Control per Learn,
+  - Live-Ansicht (Watch-Lease aus Teil A),
+  - Entwurf, Rückgängig/Wiederholen, Kopieren/Einfügen, Suche, Zoom,
+  - Ansicht und Übernahme der Standard-Szenarien mit Verweis aus den einfachen
+    Abschnitten,
+  - Vorlagen als Einfügehilfe,
+  - Listenansicht für schmale Fenster und Hilfstechnik.
+- Kein neuer Knotentyp und keine Laufzeitänderung: Der Editor kennt
+  Knotentypen ausschließlich aus dem Katalog.
+- **BREAKING:** keine.
+- **Nicht enthalten:** Simulation oder Einspeisen künstlicher Eingaben,
+  gemeinsames Bearbeiten durch mehrere Clients gleichzeitig (Konflikte laufen
+  über die Generation).
 
 ## Capabilities
 
 ### New Capabilities
 
-- `signal-graph`: Modell, Auswertung, Validierung, Persistenz, Tausch im
-  Betrieb und Beobachtbarkeit der Verdrahtungsgraphen; Kompilierung der
-  Standard-Szenarien.
-- `graph-nodes`: Knotentyp-Katalog und Verhalten der Standardknoten.
-- `graph-editor`: Oberfläche zum Bauen, Prüfen und Beobachten von Graphen.
-- `config-catalog`: maschinenlesbare Feldbeschreibung als gemeinsame Quelle für
-  Formulare und Knotenparameter (aus `encoder-mode-led-ui` übernommen).
+- `graph-editor`: Oberfläche zum Bauen, Prüfen und Beobachten von
+  Verdrahtungsgraphen.
 
 ### Modified Capabilities
 
-- `config-ui`: kataloggetriebene Abschnitte, Feldzustand, Vorschau von Farben
-  und LED-Noten, einfache Ansicht der Standard-Szenarien, Live-Status mit
-  festem, momentanem und effektivem Modus.
-- `encoder-control`: effektiver Modus im Status.
+Keine. Die einfachen Abschnitte und der Live-Status sind in Teil A
+spezifiziert; der Verweis aus den einfachen Abschnitten in den Editor ist Teil
+von `graph-editor`.
 
 ## Impact
 
-- **Backend:** neues Paket `ma2pi/graph/` (Modell, Parser, Validierung,
-  Auswertung, Knotenregistry, Kompilierung der Standard-Szenarien), `ma2pi/config/`
-  (Abschnitt `graphs`, veraltete Bindungsfelder), `ma2pi/mapping.py` (Eingänge
-  an den Graphen melden, `consume`, Aufruf der gesicherten Pfade),
-  `ma2pi/ma2_client/client.py` und `ma2pi/daemon.py` (feste Hooks für Screen-
-  Modifier, Fine- und Nipple-LED entfallen), `ma2pi/led_service.py` und
-  `ma2pi/led_output.py` (LED-Senke), `ma2pi/web/routes/` (`/api/graph/nodes`,
-  Signal-Stream), `ma2pi/snapshots.py` (Status).
-- **Frontend:** `web/src/lib/graph/` (Zeichenfläche, Palette, Inspektor,
-  Live-Anzeige), neuer Tab in `App.svelte`, Wiederverwendung von
-  `web/src/lib/settings/` für Knotenparameter.
-- **Abhängigkeiten:** `encoder-mode-led-ui` (Katalog und Bindungen sind
-  umgesetzt, der Change wird durch diesen ersetzt und nicht archiviert);
-  `mapping-device-feature-parity` und `add-per-device-led-protocols`
-  (archiviert). Berührt den laufenden Change `device-profile-files` nicht;
-  beide sollten nicht gleichzeitig `ma2pi/config_store/` ändern.
-- **Neue Frontend-Abhängigkeit:** eine Bibliothek für Knoten-Editoren
-  (Entscheidung und Alternative in `design.md`); der Offline-Check
-  (`npm run check:offline`) bleibt bindend.
-- **Tests:** Laufzeit-Unit-Tests ohne Hardware (Eingangsfolgen → Ausgangsfolgen),
-  Äquivalenztests der Standard-Szenarien gegen das bisherige Verhalten,
-  Validierungs-Matrix, Web-API-Tests, Vitest für Editor-Logik.
-- **Risiko:** Der Graph betrifft den Eingabepfad. Fehler dürfen Eingaben,
-  gehaltene Tasten und Rate-Limits nicht gefährden; das verhindern die
-  gesicherten Senken, Fehlerisolierung und die Äquivalenztests. Ein zu
-  mächtiger Baukasten kann Fehlbedienung erzeugen; Validierung und
-  Live-Ansicht begrenzen das.
+- **Frontend:** `web/src/lib/graph/` (Fläche, Palette, Knoten, Inspektor,
+  Live-Anzeige, Listenansicht, Vorlagen), neuer Tab in `App.svelte`,
+  `web/src/lib/api.ts`, Wiederverwendung von `web/src/lib/settings/` und
+  `ConfigStore`.
+- **Neue Abhängigkeit:** eine Bibliothek für Knoten-Editoren nach Spike
+  (`design.md`); `svelte` muss dafür voraussichtlich von `^5.19` auf `^5.25`.
+  Der Offline-Check (`npm run check:offline`) bleibt bindend.
+- **Backend:** keine Änderung erwartet; fehlende Katalogangaben, die der
+  Editor braucht, werden in Teil A nachgezogen statt im Editor hart codiert.
+- **Abhängigkeit:** setzt die Archivierung von `signal-graph-runtime` voraus.
+- **Tests:** Vitest für Editor-Logik (Patches, Typprüfung, Undo, Vorlagen
+  gegen Backend-Validierung als Fixture), Komponententests, Abnahme auf dem Pi.

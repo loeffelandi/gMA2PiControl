@@ -20,6 +20,7 @@ OSC or Showcockpit path to onPC, and no parameter unlock.
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Configuration reference](#configuration-reference)
+- [Wiring with TOML (signal graphs)](#wiring-with-toml-signal-graphs)
 - [Web interface](#web-interface)
 - [JSON-API](docs/api.md)
 - [Command line](#command-line)
@@ -1091,6 +1092,64 @@ an encoder click cycles the attribute behind that slot Normal → Fine → Ultra
 Normal (native `encoder` frame with `resolution`) instead of sending the encoder
 press. The daemon reads the attribute model once on connect and shortly after
 each change; screen encoders have no resolution and only log a warning.
+
+## Wiring with TOML (signal graphs)
+
+Simple assignments stay in the mapping. Everything that needs a second
+assignment, a layer key, a feedback loop or a timer is wired as a *signal graph*:
+nodes (inputs, logic, state, outputs) joined by wires, written as plain TOML.
+A graph reads the same events as the mapping; a control it owns
+(`consume = true`) no longer reaches the mapping. The node types, ports and
+limits are listed in [docs/api.md](docs/api.md#signal-graphen) and served by
+`GET /api/graph/nodes`.
+
+This graph gives `asl_click_1` a second assignment: it sends `FIX`, and `SET`
+while `asl_click_2` is held. The switch binds the key to its output from press
+to release, so changing the layer while the key is down never leaves `FIX`
+stuck.
+
+<!-- check-config: graph -->
+```toml
+[graph]
+standard_scenarios = "on"
+
+[graphs.layers]
+title = "Second assignment by layer key"
+
+[graphs.layers.nodes.key]
+type = "input.control"
+control = "asl_click_1"
+consume = true
+
+[graphs.layers.nodes.layer]
+type = "input.control"
+control = "asl_click_2"
+
+[graphs.layers.nodes.switch]
+type = "route.switch"
+signal = "bool"
+outputs = 2
+
+[graphs.layers.nodes.first]
+type = "ma.hardkey"
+hardkey = "FIX"
+
+[graphs.layers.nodes.second]
+type = "ma.hardkey"
+hardkey = "SET"
+
+[graphs.layers.wires]
+"switch.in" = "key.held"
+"switch.select" = "layer.held"
+"first.in" = "switch.out0"
+"second.in" = "switch.out1"
+```
+
+`[graph] standard_scenarios = "off"` hands the screen mode and the ASL LEDs
+(mode, fine, nipple) to a graph: `GET /api/graph/standard` returns them as a
+graph to copy under a new id, which makes them freely rewirable. While the
+switch is `"on"`, the built-in implementation does the same work and the copy
+is refused (duplicate LED notes and status signal names).
 
 ## Web interface
 

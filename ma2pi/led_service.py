@@ -53,8 +53,12 @@ def led_step(
     midi: MidiManager,
     holder: dict,
     on_release: Callable[[str], None] | None = None,
+    on_open: Callable[[str], None] | None = None,
 ) -> None:
     """Reconcile ASL LED output over ``MidiManager`` without opening a second fd.
+
+    ``on_open`` is told the device name once its LED output is (re)opened, so
+    the graph can show its wanted LED states again.
 
     ``on_release`` is told the device name whenever ``[led]`` hands the
     buttons back to the device (``9F 7F 7E``), which can blank LEDs that the
@@ -102,7 +106,8 @@ def led_step(
     led.device_name = name
     led.open()
     led.enable()
-    led.apply_mode(client.screen_encoder_active)
+    if config.graph.standard_scenarios == "on":
+        led.apply_mode(client.screen_encoder_active)
     if current is not None and on_release is not None:
         on_release(current.device_name)
     holder.clear()
@@ -116,6 +121,8 @@ def led_step(
     )
     client.set_led(led)
     LOGGER.info("LED-Ausgabe aktiv auf %s (Note %d)", path, config.led.note)
+    if on_open is not None:
+        on_open(name)
 
 
 async def led_loop(
@@ -124,9 +131,10 @@ async def led_loop(
     midi: MidiManager,
     holder: dict,
     on_release: Callable[[str], None] | None = None,
+    on_open: Callable[[str], None] | None = None,
 ) -> None:
     """Keep ``[led]`` synchronised with hot-reloads and MIDI replugs."""
 
     while True:
-        led_step(engine.config, client, midi, holder, on_release)
+        led_step(engine.config, client, midi, holder, on_release, on_open)
         await asyncio.sleep(1.0)

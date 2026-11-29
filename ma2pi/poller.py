@@ -98,6 +98,7 @@ class PlaybackPoller:
         topology: ExecutorTopology,
         *,
         on_answer: Callable[[PlaybackSnapshot, RequestBlock], None] | None = None,
+        on_graph_answer: Callable[[PlaybackSnapshot, RequestBlock], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
         timeout: float | None = None,
     ) -> None:
@@ -105,6 +106,8 @@ class PlaybackPoller:
         self._client = client
         self._topology = topology
         self._on_answer = on_answer
+        self._on_graph_answer = on_graph_answer
+        self._graph_blocks: dict[BlockKey, RequestBlock] = {}
         self._clock = clock
         self._timeout_override = timeout
         self._feedback_blocks: dict[BlockKey, RequestBlock] = {}
@@ -139,6 +142,13 @@ class PlaybackPoller:
         self.reset()
         self._warned.clear()
 
+    def set_graph_blocks(self, blocks: Mapping[BlockKey, RequestBlock]) -> None:
+        """Blocks the signal graph reads (``input.executor``); independent of LED feedback."""
+
+        self._graph_blocks = dict(blocks)
+        for request in [r for r in self._pending if r[0] == "graph"]:
+            self._pending.pop(request, None)
+
     def reset(self) -> None:
         """Forget topology and open requests, e.g. after a connection loss."""
 
@@ -166,6 +176,10 @@ class PlaybackPoller:
         return self.config.feedback.enabled and bool(self._feedback_blocks)
 
     @property
+    def graph_active(self) -> bool:
+        return bool(self._graph_blocks)
+
+    @property
     def topology_active(self) -> bool:
         return self.config.mapping.combined_executors == "auto" and bool(
             self._target_blocks
@@ -180,6 +194,8 @@ class PlaybackPoller:
         """Shortest period any active reader needs."""
 
         periods = []
+        if self.graph_active:
+            periods.append(self.config.feedback.interval_ms / 1000.0)
         if self.feedback_active:
             periods.append(self.config.feedback.interval_ms / 1000.0)
         if self.topology_active or not periods:
@@ -201,6 +217,8 @@ class PlaybackPoller:
         if self.feedback_active:
             for key, block in self._feedback_blocks.items():
                 await self._request_block(("led", *key), key, block)
+        for key, block in self._graph_blocks.items():
+            await self._request_block(("graph", *key), key, block)
         now = self._clock()
         if self.topology_active and now >= self._topology_due:
             self._topology_due = now + self.config.mapping.topology_interval_ms / 1000.0
@@ -261,6 +279,9 @@ class PlaybackPoller:
                 range(block.start + 1, block.start + block.count + 1),
             )
             self._diagnose(key, block)
+        elif kind == "graph":
+            if self._on_graph_answer is not None:
+                self._on_graph_answer(snapshot, block)
         elif self._on_answer is not None and self.feedback_active:
             self._on_answer(snapshot, block)
 

@@ -149,6 +149,7 @@ Beim Verbinden wird ein `status`-Ereignis gesendet. Danach folgen:
 | `config` | Konfiguration wurde angewendet (`generation`) |
 | `backup` | Backup wurde angelegt |
 | `backup_restored` | Backup wurde wiederhergestellt (`id`, `generation`) |
+| `graph_signals` | Geänderte Knotenausgänge eines beobachteten Graphen (siehe Signal-Graphen), höchstens zehnmal pro Sekunde |
 | `network` | Netzwerkänderung gestartet, bestätigt, zurückgerollt oder fehlgeschlagen (`pending`, `last_result`) |
 
 Beispiel:
@@ -277,8 +278,8 @@ gelten:
 
 | Schlüssel | Bedeutung |
 |---|---|
-| `scope` | `device` (Geräte-Tab), `mapping` (Mapping-Tab), `global` (gemeinsamer Abschnitt) |
-| `type` | `integer`, `number`, `boolean`, `text`, `enum`, `color-index`, `control-ref`, `note`, `note-list`, `path`; ein unbekannter Typ wird schreibgeschützt angezeigt |
+| `scope` | `device` (Geräte-Tab), `mapping` (Mapping-Tab), `global` (gemeinsamer Abschnitt), `graph` (Knotenparameter, nur im Knotenkatalog) |
+| `type` | `integer`, `number`, `boolean`, `text`, `enum`, `color-index`, `control-ref`, `note`, `note-list`, `path`, `number-list`, `page-ref`; ein unbekannter Typ wird schreibgeschützt angezeigt |
 | `min`, `max`, `step` | Grenzen, genau so geprüft wie von der Validierung (inklusive) |
 | `min_exclusive` | `min` selbst ist ungültig (`> min`) |
 | `min_ref` | Pfad eines Feldes, dessen Wert die exklusive Untergrenze bildet (`fast_rate > slow_rate`) |
@@ -293,6 +294,7 @@ gelten:
 | `key_min`, `key_max`, `key_enum` | Bereich beziehungsweise Werte des dynamischen letzten Pfadsegments (`*`) |
 | `owner` | LED-Funktion, zu der eine Note gehört (eine Note, eine Funktion) |
 | `assignment` | wird über das gemeinsame Zuweisungsmodell bearbeitet, nicht über einen zweiten Schreibpfad |
+| `deprecated` | vom Signal-Graphen abgelöst: wird noch gelesen (der Standard-Graph entsteht daraus), aber in keinem Formular als Eingabe angeboten |
 
 `*` im Pfad steht für einen dynamischen Schlüssel (Profilname, Screen-Slot,
 Palettenfarbe). Auszug (maßgeblich ist der Test `tests/test_config_schema_api.py`,
@@ -616,6 +618,129 @@ getrennt.
 | 422 | `validation_error` | Feld ist ungültig; `field` nennt es |
 | 500 | `apply_failed` | Aktivierung, Persistenz oder Rollback fehlgeschlagen |
 | 503 | `network_unavailable` | NetworkManager, `nmcli` oder Berechtigung fehlt |
+
+## Signal-Graphen
+
+Ein Graph verdrahtet Knoten (Eingänge, Logik, Zustand, Ausgänge) zu einer
+zusätzlichen Logikschicht über dem Mapping (ADR-0031). Einfache Zuweisungen
+bleiben im Mapping; ein Graph liest dieselben Ereignisse mit und kann Controls
+mit `consume = true` übernehmen.
+
+### Konfiguration
+
+```toml
+[graph]
+standard_scenarios = "on"      # "off": ein übernommener Graph ersetzt Screen-Modus und ASL-LEDs
+
+[graphs.<id>]                  # <id>: a-z, 0-9, _ und -, höchstens 48 Zeichen; "standard" ist reserviert
+title = "..."
+enabled = true
+
+[graphs.<id>.nodes.<knoten>]   # type + eigene Parameter; x und y gehören dem Editor und wirken nicht
+type = "input.control"
+
+[graphs.<id>.wires]            # "ziel.eingang" = "quelle.ausgang", je Eingang genau eine Leitung
+"a.in" = "b.out"
+```
+
+Signaltypen sind `bool` (Pegel), `pulse` (Impuls), `delta` (relative Schritte)
+und `number`; es gibt keine stillen Umwandlungen. Schleifen sind nur über
+Zustandsknoten erlaubt; die Leitung zurück in einen Zustandsknoten liest den
+Wert der vorigen Auswertung. Ein Knoten, der wirft, legt nur seinen Graphen
+still (`status.graphs.<id>.fault`); Mapping und andere Graphen laufen weiter.
+
+### Knotentypen
+
+| Knotentyp | Kategorie | Art | Name |
+| --- | --- | --- | --- |
+| `input.control` | Eingänge | `source` | Control |
+| `input.hardkey` | Eingänge | `source` | Hardkey-Auslöser |
+| `input.executor` | Eingänge | `source` | Executor-Zustand |
+| `input.constant` | Eingänge | `source` | Konstante |
+| `input.timer` | Eingänge | `source` | Takt |
+| `logic.not` | Logik | `logic` | Nicht |
+| `logic.and` | Logik | `logic` | Und |
+| `logic.or` | Logik | `logic` | Oder |
+| `logic.compare` | Logik | `logic` | Vergleich |
+| `logic.edge` | Logik | `logic` | Flanke |
+| `route.select` | Weichen | `logic` | Auswahl |
+| `route.table` | Weichen | `logic` | Wertetabelle |
+| `route.scale` | Weichen | `logic` | Skalieren |
+| `state.toggle` | Zustand | `state` | Umschalter |
+| `state.cycle` | Zustand | `state` | Zyklus |
+| `state.delay` | Zustand | `state` | Verzögerung |
+| `route.switch` | Weichen | `logic` | Weiche |
+| `ma.hardkey` | Ausgänge | `effect` | MA-Taste |
+| `ma.command` | Ausgänge | `effect` | MA-Befehl |
+| `ma.screen_shortcut` | Ausgänge | `effect` | Screen-Taste |
+| `encoder.target` | Ausgänge | `effect` | Encoder-Ziel |
+| `encoder.press` | Ausgänge | `effect` | Encoder-Klick |
+| `encoder.cycle_resolution` | Ausgänge | `effect` | Auflösung weiterschalten |
+| `playback.button` | Ausgänge | `effect` | Playback-Taste |
+| `playback.fader` | Ausgänge | `effect` | Playback-Fader |
+| `mapping.default` | Ausgänge | `effect` | Standard-Belegung |
+| `led.set` | Anzeige | `display` | LED |
+| `status.signal` | Anzeige | `display` | Status-Signal |
+| `debug.log` | Anzeige | `display` | Log |
+| `meta.note` | Notiz | `display` | Notiz |
+
+Ports, Parameter und Grenzen jedes Typs liefert `GET /api/graph/nodes`.
+
+### `GET /api/graph/nodes`
+
+`signals` (die vier Signaltypen), `types` (je Typ `id`, `category`, `kind`,
+`label`, `help`, `params` als Feldbeschreibungen mit `scope = "graph"`,
+`port_rules` und die `ports` bei Standardparametern) und `limits`. Dieselben
+Objekte nutzen Validierung und Laufzeit, die Antwort kann also nicht abweichen.
+
+### `GET /api/graph/standard`
+
+`{ "active": bool, "graph": {...}, "notes": [...] }`: die Standard-Szenarien
+(Screen-Modus, momentaner Modifier, Modus-, Fine- und Nipple-LED, Status-Signale
+`screen_mode`, `screen_modifier_held`, `screen_encoder_active`) als Graph in der
+Form von `[graphs.<id>]`, aus der aktuellen Konfiguration berechnet. `notes`
+nennt Eckfälle, die der Graph nicht exakt nachbildet (zum Beispiel eine
+Bank-Ebene, die eine Toggle-Taste überschreibt). `active` ist `true`, solange
+die eingebaute Umsetzung die Szenarien übernimmt.
+
+Übernahme: den Graphen unter einer neuen Kennung und
+`graph.standard_scenarios = "off"` in **einem** `PUT /api/config` schreiben.
+Ohne das Abschalten lehnt die Validierung die Kopie ab (doppelte
+Status-Signal-Namen, doppelte LED-Noten).
+
+### `POST /api/graph/watch`
+
+Body `{"graph": "<id>"}`; antwortet `{"graph": "<id>", "expires_in": 10}`. Solange
+eine Anmeldung lebt (zehn Sekunden, mit jedem Aufruf erneuert), veröffentlicht
+der Dienst `graph_signals` auf dem Ereignisstrom: nur die geänderten
+Knotenausgänge plus alle Status-Signale, höchstens zehn Meldungen pro Sekunde.
+Ohne Anmeldung wird nichts berechnet oder gesendet. `404 unknown_graph`, wenn
+der Graph nicht geladen ist; wie jeder schreibende Aufruf nur mit PIN-Anmeldung
+und `X-Ma2pi-Request: 1`.
+
+```json
+{ "type": "graph_signals", "data": {
+  "graph": "layers",
+  "nodes": { "switch": { "out0": false, "out1": true } },
+  "signals": { "lit": true }
+} }
+```
+
+### `GET /api/graph/state`
+
+Der volle Stand für den Aufbau der Ansicht: `signals` und je Graph
+`active`, `fault` und `nodes.<knoten>.{out, state}`. Mit `?graph=<id>` nur ein
+Graph (`404`, wenn er nicht geladen ist). `503 graph_unavailable` ohne laufenden
+Dienst.
+
+### Status-Felder
+
+`GET /api/status` enthält `signals` (alle `status.signal`-Werte der Graphen, bei
+`standard_scenarios = "on"` zusätzlich die drei Modus-Signale) und `graphs`
+(`active`, `fault` je Graph). Die Felder `screen_mode`, `screen_modifier_held`
+und `screen_encoder_active` kommen bei `"on"` von der eingebauten Umsetzung und
+bei `"off"` aus den gleichnamigen Signalen; veröffentlicht kein Graph sie, sind
+sie `false`.
 
 ## Ausschalten
 

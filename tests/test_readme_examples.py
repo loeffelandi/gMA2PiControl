@@ -13,7 +13,7 @@ from ma2pi.config.profiles.files import check_profiles_dir
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = re.compile(
-    r"<!-- check-config: (?P<kind>main|profile-file(?: (?P<name>[\w.-]+))?) -->\n```toml\n(?P<body>.*?)```",
+    r"<!-- check-config: (?P<kind>main|graph|profile-file(?: (?P<name>[\w.-]+))?) -->\n```toml\n(?P<body>.*?)```",
     re.S,
 )
 
@@ -28,7 +28,7 @@ def _examples() -> list[tuple[str, str | None, str]]:
 
 def test_the_readme_marks_its_examples():
     kinds = {kind for kind, _, _ in _examples()}
-    assert kinds == {"main", "profile-file"}
+    assert kinds == {"main", "profile-file", "graph"}
 
 
 @pytest.mark.parametrize("kind,name,body", _examples())
@@ -37,6 +37,13 @@ def test_example_loads(tmp_path, kind, name, body):
 
     config = tmp_path / "config.toml"
     copy_shipped_config(config)
+    if kind == "graph":
+        text = config.read_text(encoding="utf-8")
+        config.write_text(text.rstrip() + "\n\n" + body, encoding="utf-8")
+        loaded = load_config(config)
+        assert loaded.graph.standard_scenarios == "on"
+        assert set(loaded.graphs["layers"].nodes) == {"key", "layer", "switch", "first", "second"}
+        return
     if kind == "main":
         value = __import__("tomllib").loads(body)["profiles_dir"]
         assert check_profiles_dir(value) == "profiles.d"

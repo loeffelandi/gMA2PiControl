@@ -1,0 +1,419 @@
+# signal-graph Specification
+
+## Purpose
+
+Beschreibt Verdrahtungsgraphen, mit denen Eingaben, Konsolenzustände, Zustände,
+Logik und Ausgänge (MA-Tasten, Encoder-Ziele, Playbacks, LEDs) frei verbunden
+werden, einschließlich Rückkopplung. Die bisher fest codierten Szenarien
+Screen-Modus, Auflösung sowie Fine-, Nipple- und Modus-LED sind Anwendungen
+dieses Modells.
+
+## Requirements
+
+### Requirement: Graph als Konfiguration
+
+Ein Graph SHALL unter `[graphs.<id>]` in der Konfiguration stehen und aus
+Knoten (`nodes.<knoten-id>` mit Typ, Parametern und optionaler Position) und
+Leitungen bestehen. Eine Leitung MUST einen Ausgang eines Knotens mit einem
+Eingang eines anderen verbinden; ein Eingang MUST höchstens eine Leitung haben,
+ein Ausgang darf mehrere speisen. Ein Graph MAY mit `enabled = false`
+abgeschaltet sein.
+
+#### Scenario: Graph laden
+
+- **WHEN** die Konfiguration einen gültigen Graphen mit drei Knoten und zwei Leitungen enthält
+- **THEN** ist er nach dem Laden aktiv und `GET /api/config` liefert Knoten, Leitungen und Positionen
+
+#### Scenario: Zwei Leitungen an einem Eingang
+
+- **WHEN** eine Konfiguration zwei Leitungen auf denselben Eingang führt
+- **THEN** lehnt die Validierung sie mit Pfad des Eingangs ab
+
+#### Scenario: Ein Ausgang speist mehrere Eingänge
+
+- **WHEN** ein Ausgang mit drei Eingängen verbunden ist
+- **THEN** erhalten alle drei denselben Wert
+
+#### Scenario: Abgeschalteter Graph
+
+- **WHEN** `enabled = false` gilt
+- **THEN** erzeugt der Graph keine Wirkung, übernimmt keine Controls und bleibt in der Konfiguration erhalten
+
+### Requirement: Typisierte Signale
+
+Jeder Port SHALL genau einen Signaltyp haben: `bool` (Pegel), `pulse`
+(Einzelereignis), `delta` (relative Encoder-Schritte) oder `number`
+(Zahlenwert). Eine Leitung MUST Ports gleichen Typs verbinden; es gibt keine
+stille Umwandlung. Typwechsel erfolgen ausschließlich über eigene Knoten.
+
+#### Scenario: Typfremde Verbindung
+
+- **WHEN** ein `pulse`-Ausgang mit einem `bool`-Eingang verbunden werden soll
+- **THEN** lehnt die Validierung die Leitung mit beiden Porttypen ab
+
+#### Scenario: Typwechsel über Knoten
+
+- **WHEN** ein `bool`-Pegel über den Flankenknoten geführt wird
+- **THEN** liefert dieser `pulse`-Ausgänge, die an `pulse`-Eingänge passen
+
+### Requirement: Ereignisgetriebene, deterministische Auswertung
+
+Jedes Ereignis (Eingabe, Konsolenzustand, Timer) MUST genau eine Auswertung
+auslösen. Dabei wird jeder betroffene Knoten genau einmal in
+Abhängigkeitsreihenfolge berechnet; Ausgänge sehen nur den Endzustand der
+Auswertung, keine Zwischenwerte. Gleiche Ereignisfolgen MUST gleiche
+Wirkungsfolgen ergeben.
+
+#### Scenario: Keine Zwischenzustände
+
+- **WHEN** ein Umschalter und eine Weiche vom selben Tastendruck abhängen
+- **THEN** sehen die Ausgänge den neuen Zustand beider gemeinsam und nie einen Mischzustand
+
+#### Scenario: Wiederholbarkeit
+
+- **WHEN** dieselbe Ereignisfolge zweimal in einen frisch geladenen Graphen gegeben wird
+- **THEN** entstehen zweimal dieselben Wirkungen in derselben Reihenfolge
+
+### Requirement: Rückkopplung nur über Zustandsknoten
+
+Ein Graph MAY Schleifen enthalten, sofern jede Schleife mindestens einen
+Zustandsknoten durchläuft. Die rückgeführte Leitung MUST den Wert der
+vorherigen Auswertung liefern. Eine Schleife ohne Zustandsknoten MUST die
+Validierung mit Nennung der beteiligten Knoten ablehnen. Zusätzlich MUST die
+Auswertung auf eine begrenzte Zahl von Schritten beschränkt sein.
+
+#### Scenario: Schleife über Umschalter
+
+- **WHEN** der Zustand eines Umschalters über Nicht und Und wieder auf dessen Eingang zurückgeführt wird
+- **THEN** ist der Graph gültig und jeder Tastendruck erzeugt genau eine Zustandsänderung
+
+#### Scenario: Schleife ohne Zustand
+
+- **WHEN** zwei Logikknoten sich gegenseitig speisen
+- **THEN** lehnt die Validierung die Konfiguration mit Nennung beider Knoten ab
+
+### Requirement: Zustand und Initialwerte
+
+Jeder Zustandsknoten SHALL einen Initialwert haben und beim Start mit ihm
+beginnen. Zustände MUST NOT über einen Neustart hinaus gespeichert werden und
+MUST Geräte- und Verbindungsverlust unverändert überstehen. Beim Tausch eines
+Graphen MUST der Zustand eines Knotens erhalten bleiben, wenn Knoten-ID, Typ
+und Parameter unverändert sind; sonst beginnt er mit dem Initialwert.
+
+#### Scenario: Neustart
+
+- **WHEN** der Daemon neu startet, nachdem ein Umschalter eingeschaltet war
+- **THEN** beginnt der Umschalter mit seinem Initialwert
+
+#### Scenario: Verbindungsverlust
+
+- **WHEN** der Screen-Modus-Umschalter eingeschaltet ist und die onPC-Verbindung abbricht und wiederkommt
+- **THEN** ist der Umschalter weiterhin eingeschaltet
+
+#### Scenario: Zustand bleibt beim Speichern
+
+- **WHEN** ein Graph gespeichert wird, ohne einen Zustandsknoten zu ändern
+- **THEN** behält dieser Knoten seinen aktuellen Zustand
+
+#### Scenario: Geänderter Zustandsknoten
+
+- **WHEN** der Initialwert eines Umschalters geändert und gespeichert wird
+- **THEN** beginnt der Knoten mit dem neuen Initialwert
+
+### Requirement: Gehaltene Eingänge bei Verlust
+
+Bei Geräteverlust MUST `held` aller Eingänge dieses Geräts falsch werden, bei
+onPC-Verbindungsverlust und Learn-Start `held` aller Eingänge, jeweils ohne
+`released`-Impuls. Davon abhängige Wirkungsausgänge MUST freigegeben werden; bei
+Verbindungsverlust lokal, ohne Frames in die neue Session zu senden.
+
+#### Scenario: Gerät verloren
+
+- **WHEN** das Gerät während einer gehaltenen Taste verschwindet
+- **THEN** wird `held` falsch, der daran hängende Hardkey-Ausgang wird freigegeben und kein `released`-Impuls schaltet einen Umschalter
+
+#### Scenario: Momentaner Modus bei Verbindungsverlust
+
+- **WHEN** die onPC-Verbindung abbricht, während der momentane Screen-Modifier gehalten wird
+- **THEN** gilt der Modifier als losgelassen und die Modus-LED zeigt die Farbe des festen Modus
+
+### Requirement: Position im Eingabepfad
+
+Der Graph SHALL nur Eingaben sehen, die Learn, Geräte-Learn und der Filter der
+Shutdown-Kombination durchgelassen haben, und MUST vor Playback-Router und
+Mapping ausgewertet werden. Ein Eingangsknoten liest mit, ohne die
+Standard-Belegung zu verändern; mit `consume` übernimmt der Graph das Control,
+sodass Playback-Router und Mapping es nicht mehr selbst verarbeiten.
+
+#### Scenario: Nur mitlesen
+
+- **WHEN** ein Eingangsknoten ohne `consume` auf MA zeigt und MA gedrückt wird
+- **THEN** führt das Mapping die MA-Taste unverändert aus und der Graph sieht den Druck
+
+#### Scenario: Übernommenes Control
+
+- **WHEN** ein Eingangsknoten mit `consume` auf Taste X zeigt und nichts verdrahtet ist
+- **THEN** löst Taste X keine Aktion aus
+
+#### Scenario: Shutdown-Kombination bleibt intakt
+
+- **WHEN** ein Graph MA mit `consume` übernimmt und MA + Off gehalten und zweimal Please gedrückt wird
+- **THEN** verhält sich die Shutdown-Kombination wie ohne Graph
+
+#### Scenario: Learn hat Vorrang
+
+- **WHEN** ein Learn-Lauf aktiv ist
+- **THEN** erhält kein Graph Eingaben und es entsteht keine Graph-Wirkung
+
+### Requirement: Ausgänge nutzen die gesicherten Pfade
+
+Ausgangsknoten MUST ihre Wirkung über die bestehenden gesicherten Pfade
+erzeugen: Hardkeys mit Press-/Release-Zählung je Konsolen-Taste und
+Hold-Upgrade, Encoder-Deltas über Akkumulation, Beschleunigung und Rate-Limit,
+Playback-Ziele über den Playback-Router, LEDs nur bei Änderung. Ein Graph MUST
+NOT Frames unter Umgehung dieser Pfade senden.
+
+#### Scenario: Gemeinsame Taste
+
+- **WHEN** ein Graphausgang und das Mapping dieselbe Konsolen-Taste gleichzeitig halten
+- **THEN** sendet die Konsole ein Press und erst nach dem letzten Loslassen ein Release
+
+#### Scenario: Encoder-Rate
+
+- **WHEN** ein Graph Encoder-Schritte schneller liefert, als der Rate-Limiter zulässt
+- **THEN** werden sie wie Mapping-Encoder gebündelt und begrenzt
+
+#### Scenario: LED unverändert
+
+- **WHEN** ein LED-Knoten denselben Wert erneut erhält
+- **THEN** wird kein LED-Frame gesendet
+
+### Requirement: Wirkungsbremse je Ausgang
+
+Jeder Wirkungsausgang (MA-Taste, MA-Befehl, Screen-Taste, Encoder-Klick,
+Auflösung, Playback) MUST auf höchstens zehn Wirkungen pro Sekunde begrenzt
+sein. Darüber hinaus MUST er Wirkungen verwerfen, sie zählen und höchstens
+einmal pro Sekunde eine Warnung mit Graph und Knoten protokollieren. Ein
+gehaltener Ausgang MUST trotz Bremse immer freigegeben werden.
+
+#### Scenario: Takt treibt einen Befehl
+
+- **WHEN** ein Takt mit 20 ms Intervall einen MA-Befehl auslöst
+- **THEN** werden höchstens zehn Befehle pro Sekunde gesendet und das Log nennt die verworfenen
+
+#### Scenario: Freigabe trotz Bremse
+
+- **WHEN** ein Hardkey-Ausgang an der Grenze gedrückt wurde und sein Eingang falsch wird
+- **THEN** wird das Release gesendet
+
+### Requirement: Kein Replay nach Start und Tausch
+
+Nach dem Start und nach jedem Tausch MUST ein Wirkungsausgang erst auf einen
+Wechsel reagieren, der nach diesem Zeitpunkt entsteht; ein bereits wahrer Pegel
+MUST NOT eine Wirkung auslösen. Anzeigeausgänge (LED, Status-Signal) MUST den
+aktuellen Wert sofort darstellen.
+
+#### Scenario: Taste beim Tausch gehalten
+
+- **WHEN** eine Taste über einen Hardkey-Ausgang gehalten wird und die Konfiguration getauscht wird
+- **THEN** wird der Hardkey einmal freigegeben, nach dem Tausch nicht erneut gedrückt und `held` des Eingangsknotens bleibt wahr
+
+#### Scenario: Konstante beim Start
+
+- **WHEN** eine Konstante `true` direkt einen Hardkey-Ausgang speist
+- **THEN** wird beim Start kein Press gesendet
+
+#### Scenario: LED nach dem Tausch
+
+- **WHEN** ein Umschalter eingeschaltet ist und die Konfiguration getauscht wird
+- **THEN** zeigt die daran hängende LED sofort den Zustand „an“
+
+### Requirement: Keine hängenden Ausgänge
+
+Gehaltene Ausgänge eines Graphen MUST freigegeben werden, wenn der Graph
+getauscht oder abgeschaltet wird, die speisende Eingabe verloren geht, die
+onPC-Verbindung abbricht, ein Learn-Lauf übernimmt oder der Daemon endet. Ein
+Ausgang MUST nach dem Loslassen der speisenden Taste freigegeben sein, auch
+wenn Weichen oder Zustände sich inzwischen geändert haben.
+
+#### Scenario: Weiche wechselt während des Haltens
+
+- **WHEN** eine Taste über eine Weiche einen Hardkey hält und der Selektor währenddessen wechselt
+- **THEN** wird beim Loslassen genau dieser Hardkey freigegeben
+
+#### Scenario: Shutdown
+
+- **WHEN** der Daemon beendet wird, während ein Graph-Ausgang gehalten ist
+- **THEN** wird der Ausgang vor dem Schließen der Verbindung freigegeben
+
+### Requirement: Validierung mit Feldbezug
+
+Ein Graph MUST vor dem Anwenden vollständig validiert werden: Knotentyp,
+Parameter, Wertebereiche, Portnamen, Porttypen, Pflichteingänge,
+Schleifenregel, Control-, Hardkey- und Executor-Referenzen sowie LED-Besitz.
+Jeder Fehler MUST Graph, Knoten und Feld nennen. Bei einem Fehler bleibt die
+bisherige Konfiguration vollständig aktiv.
+
+#### Scenario: Unbekannter Control
+
+- **WHEN** ein Eingangsknoten auf ein Control verweist, das kein Profil kennt
+- **THEN** meldet die Validierung `graphs.<id>.nodes.<knoten>.control` und die alte Konfiguration bleibt aktiv
+
+#### Scenario: Pflichteingang fehlt
+
+- **WHEN** ein Hardkey-Ausgang keine Leitung am Pflichteingang hat
+- **THEN** meldet die Validierung den Knoten und den Port
+
+#### Scenario: LED-Note doppelt
+
+- **WHEN** zwei LED-Knoten, ein LED-Knoten und das Executor-Feedback oder ein LED-Knoten und eine feste `[led]`-Funktion dieselbe Note am selben Gerät belegen
+- **THEN** lehnt die Validierung ab und nennt beide Verwender
+
+### Requirement: Tausch im Betrieb
+
+Ein gespeicherter Graph SHALL ohne Dienstneustart über denselben atomaren
+Pfad wie die übrige Konfiguration wirksam werden. Während des Tauschs MUST
+Eingabe verworfen werden und gehaltene Wirkungsausgänge MUST freigegeben sein.
+Danach kennt der Graph den Haltezustand aller noch gehaltenen Eingänge.
+
+#### Scenario: Speichern ohne Neustart
+
+- **WHEN** ein Graph über `PUT /api/config` gespeichert wird
+- **THEN** wirkt er ohne Dienstneustart und die Generation erhöht sich
+
+#### Scenario: Ungültiger Graph
+
+- **WHEN** ein Graph mit einer typfremden Leitung gespeichert werden soll
+- **THEN** antwortet die API mit Feldfehler und die bisherige Konfiguration bleibt aktiv
+
+### Requirement: Fehlerisolierung
+
+Ein Laufzeitfehler in einem Knoten SHALL den betroffenen Graphen stilllegen,
+seine Ausgänge freigeben und den Fehler mit Graph, Knoten und Ursache im Status
+und im Log melden. Mapping, andere Graphen und die Eingabeverarbeitung MUST
+weiterlaufen. Ein stillgelegter Graph wird erst mit der nächsten angewendeten
+Konfiguration wieder aktiv.
+
+#### Scenario: Knoten wirft einen Fehler
+
+- **WHEN** die Auswertung eines Knotens eine Ausnahme auslöst
+- **THEN** meldet der Status den Graphen als gestört, seine Ausgänge sind freigegeben und die MA-Tasten des Mappings funktionieren weiter
+
+### Requirement: Standard-Szenarien als impliziter Graph
+
+Die Felder für Screen-Modus (`mapping.keys.*.screen_mode`,
+`mapping.screen_encoders`, `mapping.screen_mode.momentary`), Auflösung
+(`mapping.encoder_resolution`, `mapping.keys.*.encoder_press`) sowie Modus-,
+Fine- und Nipple-LED (`[led]`) MUST in einen impliziten, schreibgeschützten
+Graphen kompiliert werden, der das bisherige Verhalten exakt erhält. Mit
+`[graph] standard_scenarios = "off"` entfällt er.
+
+#### Scenario: Konfiguration ohne Graphen
+
+- **WHEN** eine Konfiguration ohne `[graphs]` geladen wird
+- **THEN** verhalten sich Screen-Modus, momentaner MA-Modus, Auflösung und alle drei LEDs wie vor dieser Änderung
+
+#### Scenario: Momentaner Modifier
+
+- **WHEN** der momentane Modifier gehalten und ein Slot-Encoder gedreht wird
+- **THEN** adressiert der Frame den zugeordneten Screen-Encoder und beim Loslassen wieder den Attribut-Encoder
+
+#### Scenario: Modus-LED
+
+- **WHEN** der effektive Screen-Modus wechselt
+- **THEN** wechselt die Modus-LED innerhalb einer Sekunde auf Grün oder Rot
+
+#### Scenario: Fine- und Nipple-LED
+
+- **WHEN** die Fine- oder die Nipple-Taste gehalten und losgelassen wird
+- **THEN** wechselt die jeweilige LED zwischen heller und gedimmter Stufe
+
+#### Scenario: Modus-Toggle bei gehaltener Fine-Taste
+
+- **WHEN** die Fine-Taste gehalten wird und der Screen-Modus umgeschaltet wird
+- **THEN** ändert nur die Modus-LED ihre Farbe und die Fine-LED bleibt hell
+
+#### Scenario: Screen-Modus überdauert Reconnect
+
+- **WHEN** der feste Screen-Modus eingeschaltet ist und die onPC-Verbindung neu aufgebaut wird
+- **THEN** bleibt der Screen-Modus eingeschaltet wie vor dieser Änderung
+
+### Requirement: Übernehmen der Standard-Szenarien
+
+Der Daemon SHALL den impliziten Graphen unter `GET /api/graph/standard` in
+Konfigurationsform liefern, mit den Werten der bisherigen Felder als
+Knotenparameter. Ein Patch, der diesen Graphen unter neuer ID schreibt und
+`standard_scenarios = "off"` setzt, MUST das Verhalten unverändert lassen.
+
+#### Scenario: Übernahme ohne Verhaltensänderung
+
+- **WHEN** der gelieferte Graph mit `standard_scenarios = "off"` in einem Patch gespeichert wird
+- **THEN** erzeugt dieselbe Eingabefolge vor und nach dem Speichern dieselben Wirkungen
+
+#### Scenario: Übernahme ohne Abschalten
+
+- **WHEN** der gelieferte Graph gespeichert wird, ohne die Standard-Szenarien abzuschalten
+- **THEN** lehnt die Validierung ab, weil LED-Noten und Status-Signale doppelt belegt sind, und nennt beide Verwender
+
+### Requirement: Veraltete Bindungsfelder
+
+Die Felder `mapping.screen_mode.momentary`, `led.fine_control` und
+`led.nipple_control` MUST weiter gelesen und validiert werden und dienen als
+Eingabe der Kompilierung der Standard-Szenarien. Sie MUST NOT in der
+Oberfläche angeboten werden und MUST im Katalog als veraltet gekennzeichnet sein.
+
+#### Scenario: Vorhandene Bindung
+
+- **WHEN** eine Konfiguration `led.nipple_control = "asl_button_3"` setzt
+- **THEN** folgt die Nipple-LED dieser Taste wie zuvor
+
+#### Scenario: Nicht angeboten
+
+- **WHEN** die Einstellungsoberfläche gerendert wird
+- **THEN** erscheinen die drei Felder nicht als Eingabe
+
+### Requirement: Beobachten der Laufzeitwerte
+
+Der Daemon SHALL Signalwerte und Knotenzustände eines Graphen melden, solange
+ein Beobachter per `POST /api/graph/watch` angemeldet ist; die Anmeldung gilt
+zehn Sekunden und unterliegt PIN und Schreibregeln. Meldungen MUST nur
+Änderungen enthalten und höchstens zehnmal pro Sekunde erscheinen.
+`GET /api/graph/state` MUST den Gesamtstand liefern.
+
+#### Scenario: Wert ändert sich
+
+- **WHEN** ein Beobachter angemeldet ist und eine Taste gedrückt wird
+- **THEN** erhält er innerhalb einer Sekunde die neuen Werte der betroffenen Leitungen und Zustände
+
+#### Scenario: Kein Beobachter
+
+- **WHEN** keine Anmeldung besteht oder die letzte abgelaufen ist
+- **THEN** werden keine Signalmeldungen erzeugt
+
+#### Scenario: Schneller Encoder
+
+- **WHEN** ein Encoder hundert Schritte pro Sekunde liefert
+- **THEN** überschreitet die Meldefrequenz zehn pro Sekunde nicht und der letzte Wert ist enthalten
+
+#### Scenario: Anmeldung ohne PIN
+
+- **WHEN** die PIN-Sperre aktiv ist und ein Client ohne Sitzung `POST /api/graph/watch` aufruft
+- **THEN** wird die Anmeldung abgelehnt
+
+### Requirement: Status-Signale
+
+Ein Graph SHALL benannte Werte über den Knoten „Status-Signal“ im Status
+veröffentlichen. Die Statusfelder `screen_mode`, `screen_modifier_held` und
+`screen_encoder_active` MUST aus den Status-Signalen `screen_mode`,
+`screen_modifier` und `screen_effective` stammen, sofern ein aktiver Graph sie
+veröffentlicht; andernfalls sind sie falsch.
+
+#### Scenario: Eigener Graph veröffentlicht den Modus
+
+- **WHEN** ein Graph das Status-Signal `screen_effective` veröffentlicht
+- **THEN** zeigt der Status diesen Wert als effektiven Modus
+
+#### Scenario: Kein Graph veröffentlicht den Modus
+
+- **WHEN** der implizite Graph abgeschaltet ist und kein Graph die Signale liefert
+- **THEN** meldet der Status die drei Modusfelder als falsch

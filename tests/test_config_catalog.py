@@ -101,3 +101,12 @@ def test_payload_is_json_and_has_the_required_keys():
 def test_restart_required_marks_the_web_listener():
     flagged = {spec.path for spec in CATALOG if spec.restart_required}
     assert flagged == {"web.bind", "web.port"}
+
+
+def test_deprecated_fields_are_the_three_binding_fields_and_reach_the_payload():
+    from ma2pi.config.catalog import CATALOG
+
+    deprecated = sorted(spec.path for spec in CATALOG if spec.deprecated)
+    assert deprecated == ["led.fine_control", "led.nipple_control", "mapping.screen_mode.momentary"]
+    for spec in CATALOG:
+        assert spec.to_payload().get("deprecated", False) is spec.deprecated
