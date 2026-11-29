@@ -16,7 +16,7 @@
 
 ## 3. Integration und Live-Test
 
-- [ ] 3.1 Web-Build erzeugen und auf den Pi deployen, Auffrischen in der Pi-Konfiguration mit `refresh_interval_ms = 1500` einschalten. Prüfen: Dienst startet ohne Fehler, keine Stau-Warnung im Log.
+- [x] 3.1 Web-Build erzeugen und auf den Pi deployen, Auffrischen in der Pi-Konfiguration mit `refresh_interval_ms = 1500` einschalten. Prüfen: Dienst startet ohne Fehler, keine Stau-Warnung im Log.
 - [ ] 3.2 Live-Test am ENC: Executor-Wechsel folgen ohne spürbaren Verzug (auch mit laufendem Chaser), Bankwechsel am Gerät zeigt nach spätestens rund 1,5 s die richtigen Farben, Terminal-Log filtert nach Gerät und Richtung. Prüfen: Betreiber bestätigt, Ergebnis im Design unter „Live-Test“ notiert.
 - [ ] 3.3 `refresh_interval_ms = 1500` in `config.toml` (Kommentar anpassen) und `tests/golden/config_redacted.json` übernehmen. Prüfen: `.venv/bin/python -m pytest tests/test_config_golden.py` grün.
 
