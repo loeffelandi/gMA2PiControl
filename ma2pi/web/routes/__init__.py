@@ -12,6 +12,7 @@ from . import (
     devices,
     graph,
     learn,
+    mcp,
     midi_remote,
     network,
     power,
@@ -37,4 +38,5 @@ def register_routes(app: web.Application) -> None:
     recovery.register(app)
     power.register(app)
     midi_remote.register(app)
+    mcp.register(app)
     static.register(app)
