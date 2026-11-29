@@ -68,7 +68,11 @@ MAX_MODULE_LINES = 600
 
 #: Modules allowed above ``MAX_MODULE_LINES``.  A new entry needs a reason.
 ALLOWED_LARGE: dict[str, str] = {
-    "ma2_client.py": "monolith, split in phase 4",
+    "ma2_client/client.py": (
+        "Ma2Client is one session state machine (connect, keepalive, send loop, "
+        "dispatch); its tests poke the private state, so splitting it would only "
+        "add indirection"
+    ),
     "feedback.py": "five responsibilities, split in phase 5",
     "midi_input.py": "rawmidi ioctl, parser and manager; cohesive, on the watch list",
     "mapping.py": "mapping engine; cohesive, on the watch list",

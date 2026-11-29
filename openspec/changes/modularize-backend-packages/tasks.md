@@ -146,11 +146,11 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
   zerlegen.
   Verifikation: `tests/test_network.py` (37), `tests/test_network_api.py`,
   `tests/test_recovery.py` grün; Fassaden-Test grün.
-- [ ] 4.2 `ma2_client.py` → Paket (`errors`, `transport`, `auth`, `sendqueue`,
+- [x] 4.2 `ma2_client.py` → Paket (`errors`, `transport`, `auth`, `sendqueue`,
   `client`); Fassade unverändert; `_dispatch` (127 Z.) in Teilhandler
   zerlegen. Verifikation: `tests/test_ma2_client.py` (55),
   `tests/test_integration.py`, `tests/test_runtime_connection.py` grün.
-- [ ] 4.3 Liegt `network/service.py` oder `ma2_client/client.py` danach über 600 Z.,
+- [x] 4.3 Liegt `network/service.py` oder `ma2_client/client.py` danach über 600 Z.,
   nur den Rollback-/Timer-Teil bzw. die Wartungsschleifen in eine
   Hilfsklasse auslagern; sonst Eintrag in `ALLOWED_LARGE` mit Begründung.
   Verifikation: Strukturtest grün.

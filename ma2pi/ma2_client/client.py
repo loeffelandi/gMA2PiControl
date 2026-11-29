@@ -1,453 +1,27 @@
-"""grandMA2 Web Remote WebSocket client.
-
-Responsibilities: session handshake, keepalive, reconnect with backoff, a
-single globally rate-limited send queue with control priority, dry-run mode and
-graceful shutdown.  It knows nothing about HID devices or mapping.
-"""
+"""``Ma2Client``: session lifecycle, send loop and action dispatch."""
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
-import hashlib
-import json
 import logging
 import random
 import time
-from collections import Counter, OrderedDict, deque
-from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Protocol
+from collections import Counter, deque
+from typing import Any, Awaitable, Callable
 
-from . import frames, hardkeys
-from .screen_helper import ScreenHelper
-from .actions import (
-    Action,
-    Command,
-    EncoderAction,
-    EncoderAttribute,
-    ToggleScreenMode,
-    EncoderSlot,
-    PlaybackButton,
-    PlaybackFader,
-    PlaybacksRequest,
-    Press,
-    Release,
-    EncoderPress,
-    EncoderResolution,
-    encoder_key,
-    is_encoder,
-    merge_encoder,
-)
-from .config import AppConfig, Ma2Settings
-from .encoder_page import EncoderPage
-from .logging_setup import log_frame
+from .. import frames, hardkeys
+from ..actions import Action, Command, EncoderAttribute, EncoderPress, EncoderResolution, EncoderSlot, PlaybackButton, PlaybackFader, PlaybacksRequest, Press, Release, ToggleScreenMode
+from ..config import AppConfig
+from ..encoder_page import EncoderPage
+from ..logging_setup import log_frame
+from ..screen_helper import ScreenHelper
+from .auth import authenticate, login_response, read_json, server_ready
+from .errors import ConnectionClosed, HandshakeError, LoginError
+from .sendqueue import BackpressureGuard, SendQueue, TokenBucket
+from .transport import DryRunTransport, Transport, WebSocketTransport
 
 LOGGER = logging.getLogger("ma2pi.client")
-
-#: Resolution values the onPC accepts on an ``encoder`` request.
-
-
-def encode_frame(payload: dict[str, Any]) -> str:
-    """Serialise a frame exactly the way the onPC Web Remote expects it.
-
-    onPC matches the ``login`` request against the raw JSON text: a frame with
-    spaces after ``:`` or ``,`` (``json.dumps``' default) is answered with
-    ``{"result": false}`` even for correct credentials, while the compact form
-    logs in successfully.  Measured against onPC 3.9 with the same session id
-    and password hash, so the separators are not cosmetic.
-    """
-
-    return json.dumps(payload, separators=(",", ":"))
-
-
-class LoginError(RuntimeError):
-    """The server rejected the credentials."""
-
-
-class HandshakeError(RuntimeError):
-    """The server did not complete the expected handshake."""
-
-
-class ConnectionClosed(RuntimeError):
-    """The peer closed the connection."""
-
-
-class Transport(Protocol):
-    async def connect(self, uri: str) -> None: ...
-    async def recv(self) -> str | bytes | None: ...
-    async def send(self, payload: dict[str, Any]) -> None: ...
-    async def close(self) -> None: ...
-    def write_buffer_size(self) -> int: ...
-
-
-class WebSocketTransport:
-    """Production transport based on the ``websockets`` package."""
-
-    def __init__(self) -> None:
-        self._ws: Any = None
-
-    async def connect(self, uri: str) -> None:
-        import socket as _socket
-        import websockets
-
-        if self._ws is not None:
-            await self.close()
-        # grandMA2 onPC's embedded WebSocket server does not answer RFC 6455
-        # PING control frames (verified on hardware: ping_interval=10 drops the
-        # session after 20 s with 1011 keepalive ping timeout).  Keep
-        # ping_interval=None and enable OS-level TCP keepalive instead.
-        self._ws = await websockets.connect(
-            uri,
-            open_timeout=10,
-            ping_interval=None,
-            close_timeout=2.0,
-            max_size=2 * 1024 * 1024,
-        )
-        transport = getattr(self._ws, "transport", None)
-        sock = transport.get_extra_info("socket") if transport is not None else None
-        if sock is not None:
-            with contextlib.suppress(OSError):
-                sock.setsockopt(_socket.SOL_SOCKET, _socket.SO_KEEPALIVE, 1)
-
-    async def recv(self) -> str | bytes | None:
-        assert self._ws is not None
-        try:
-            return await self._ws.recv()
-        except Exception as exc:  # websockets ConnectionClosed
-            raise ConnectionClosed(str(exc)) from exc
-
-    async def send(self, payload: dict[str, Any]) -> None:
-        assert self._ws is not None
-        try:
-            await self._ws.send(encode_frame(payload))
-        except Exception as exc:
-            raise ConnectionClosed(str(exc)) from exc
-
-    async def close(self) -> None:
-        if self._ws is not None:
-            with contextlib.suppress(Exception):
-                await self._ws.close()
-            self._ws = None
-
-    def write_buffer_size(self) -> int:
-        if self._ws is None:
-            return 0
-        transport = getattr(self._ws, "transport", None)
-        if transport is None:
-            return 0
-        try:
-            return int(transport.get_write_buffer_size())
-        except Exception:
-            return 0
-
-
-class DryRunTransport:
-    """Logs frames and never opens a socket."""
-
-    def __init__(self) -> None:
-        self.sent: list[dict[str, Any]] = []
-
-    async def connect(self, uri: str) -> None:  # pragma: no cover - never used
-        raise AssertionError("DryRunTransport must not connect")
-
-    async def recv(self) -> str | bytes | None:  # pragma: no cover
-        raise AssertionError("DryRunTransport must not receive")
-
-    async def send(self, payload: dict[str, Any]) -> None:
-        self.sent.append(payload)
-
-    async def close(self) -> None:
-        return None
-
-    def write_buffer_size(self) -> int:
-        return 0
-
-
-def ma2_uri(ma2: Ma2Settings) -> str:
-    """Return the WebSocket URI for a MA2 target."""
-
-    return f"ws://{ma2.host}:{ma2.port}{ma2.path}"
-
-
-async def _read_json(transport: Transport, timeout: float | None) -> dict[str, Any]:
-    try:
-        if timeout is None:
-            raw = await transport.recv()
-        else:
-            raw = await asyncio.wait_for(transport.recv(), timeout)
-    except asyncio.TimeoutError:
-        raise
-    if raw is None:
-        raise ConnectionClosed("Server hat die Verbindung geschlossen")
-    if isinstance(raw, bytes):
-        raw = raw.decode("utf-8", "replace")
-    try:
-        value = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        raise HandshakeError(f"ungültiges JSON: {raw[:120]!r}") from exc
-    if not isinstance(value, dict):
-        raise HandshakeError("JSON-Frame ist kein Objekt")
-    return value
-
-
-def _server_ready(message: dict[str, Any]) -> bool:
-    return message.get("status") == "server ready" or message.get("appType") == "gma2"
-
-
-def _login_response(message: dict[str, Any]) -> bool:
-    return message.get("requestType") == "loginResponse" or "result" in message
-
-
-async def authenticate(
-    transport: Transport,
-    ma2: Ma2Settings,
-    *,
-    password: str | None = None,
-) -> int:
-    """Run the session/login handshake and return the session id.
-
-    A password passed explicitly is used instead of ``ma2.read_password()`` so
-    the configuration UI can test new credentials before they are stored.  The
-    password never appears in an error or log message.
-    """
-
-    await transport.connect(ma2_uri(ma2))
-    try:
-        async with asyncio.timeout(ma2.login_timeout):
-            message = await _read_json(transport, ma2.login_timeout)
-            while not _server_ready(message):
-                message = await _read_json(transport, ma2.login_timeout)
-
-            await transport.send(frames.session_request_frame())
-
-            message = await _read_json(transport, ma2.login_timeout)
-            while "session" not in message:
-                message = await _read_json(transport, ma2.login_timeout)
-            session = message.get("session")
-            if not isinstance(session, int) or session <= 0:
-                raise HandshakeError(f"ungültige Session-ID in {message!r}")
-
-            secret = password if password is not None else ma2.read_password()
-            digest = hashlib.md5(secret.encode("utf-8")).hexdigest()
-            await transport.send(frames.login_frame(ma2.username, digest, session))
-
-            message = await _read_json(transport, ma2.login_timeout)
-            while not _login_response(message):
-                message = await _read_json(transport, ma2.login_timeout)
-            result = message.get("result")
-            if isinstance(result, dict):
-                result = result.get("result")
-            if result is not True:
-                raise LoginError(message.get("error") or "ungültige Zugangsdaten")
-
-            return session
-    except BaseException:
-        with contextlib.suppress(Exception):
-            await transport.close()
-        raise
-
-
-@dataclass(frozen=True, slots=True)
-class ConnectionCheck:
-    """Result of a connection test; never carries the password."""
-
-    session: int
-    username: str
-    target: str
-    reused: bool = False
-
-
-def _secret(ma2: Ma2Settings) -> str | None:
-    try:
-        return ma2.read_password()
-    except Exception:
-        return None
-
-
-async def check_connection(
-    config: AppConfig,
-    *,
-    password: str | None = None,
-    active: "Ma2Client | None" = None,
-    transport_factory: Callable[[], Transport] | None = None,
-) -> ConnectionCheck:
-    """Test credentials without disturbing a running session.
-
-    When ``active`` is already authenticated with the same target, user and
-    password, its session is reused and no second connection is opened.  For a
-    different target or changed credentials a short-lived session is opened,
-    logged in and closed again with ``closeConnection``.
-    """
-
-    ma2 = config.ma2
-    target = ma2_uri(ma2)
-    secret = password if password is not None else ma2.read_password()
-
-    if active is not None and active.authenticated and active.session is not None:
-        current = active.config.ma2
-        if ma2_uri(current) == target and current.username == ma2.username:
-            if _secret(current) == secret:
-                return ConnectionCheck(
-                    session=active.session,
-                    username=ma2.username,
-                    target=target,
-                    reused=True,
-                )
-
-    transport = (transport_factory or WebSocketTransport)()
-    try:
-        session = await authenticate(transport, ma2, password=secret)
-        with contextlib.suppress(Exception):
-            await transport.send(frames.close_frame(session))
-        return ConnectionCheck(session=session, username=ma2.username, target=target)
-    finally:
-        with contextlib.suppress(Exception):
-            await transport.close()
-
-
-
-class SendQueue:
-    """One queue, four priorities; encoders, faders and requests coalesce."""
-
-    def __init__(self) -> None:
-        self._control: deque[Action] = deque()
-        self._encoder: OrderedDict[tuple[str, str | int], EncoderAction] = OrderedDict()
-        self._playback: OrderedDict[tuple[int | str, int], PlaybackFader] = OrderedDict()
-        self._requests: OrderedDict[tuple[int | str, int, int, int], PlaybacksRequest] = OrderedDict()
-        self._ready = asyncio.Event()
-        self.closed = False
-
-    def put(self, action: Action) -> None:
-        if self.closed:
-            return
-        if is_encoder(action):
-            assert isinstance(action, (EncoderSlot, EncoderAttribute))
-            key = encoder_key(action)
-            existing = self._encoder.get(key)
-            if existing is None:
-                self._encoder[key] = action
-            else:
-                merged = merge_encoder(existing, action)
-                if merged is None:
-                    self._encoder.pop(key, None)
-                else:
-                    self._encoder[key] = merged
-        elif isinstance(action, PlaybackFader):
-            # Absolute values: only the latest value per executor matters.
-            self._playback[(action.page, action.executor)] = action
-        elif isinstance(action, PlaybacksRequest):
-            # Background polling sits below live controls and coalesces per block.
-            self._requests[(action.page, action.start, action.count, action.items_type)] = action
-        else:
-            self._control.append(action)
-        self._ready.set()
-
-    async def get(self) -> Action:
-        while True:
-            if self._control:
-                return self._control.popleft()
-            if self._encoder:
-                _, action = self._encoder.popitem(last=False)
-                return action
-            if self._playback:
-                _, action = self._playback.popitem(last=False)
-                return action
-            if self._requests:
-                _, action = self._requests.popitem(last=False)
-                return action
-            self._ready.clear()
-            await self._ready.wait()
-
-    def clear(self) -> None:
-        self._control.clear()
-        self._encoder.clear()
-        self._playback.clear()
-        self._requests.clear()
-
-    @property
-    def control_depth(self) -> int:
-        return len(self._control)
-
-    @property
-    def total_depth(self) -> int:
-        return (
-            len(self._control)
-            + len(self._encoder)
-            + len(self._playback)
-            + len(self._requests)
-        )
-
-    def __len__(self) -> int:
-        return self.total_depth
-
-
-class TokenBucket:
-    """Global token bucket with an injectable clock for deterministic tests."""
-
-    def __init__(
-        self,
-        rate: int,
-        burst: int,
-        *,
-        clock: Callable[[], float] = time.monotonic,
-        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
-    ) -> None:
-        self.rate = float(rate)
-        self.burst = float(burst)
-        self._clock = clock
-        self._sleep = sleep
-        self._tokens = float(burst)
-        self._updated = clock()
-        self.multiplier = 1.0
-
-    @property
-    def effective_rate(self) -> float:
-        return max(0.1, self.rate * self.multiplier)
-
-    async def acquire(self) -> None:
-        while True:
-            now = self._clock()
-            elapsed = max(0.0, now - self._updated)
-            self._tokens = min(self.burst, self._tokens + elapsed * self.effective_rate)
-            self._updated = now
-            if self._tokens >= 1.0:
-                self._tokens -= 1.0
-                return
-            wait = (1.0 - self._tokens) / self.effective_rate
-            await self._sleep(max(wait, 0.001))
-
-
-@dataclass
-class BackpressureGuard:
-    """Halves the rate while the control queue or socket buffer is saturated."""
-
-    depth_threshold: int = 100
-    buffer_threshold: int = 64 * 1024
-    hold_seconds: float = 2.0
-    recover_seconds: float = 5.0
-    active: bool = False
-    _high_since: float | None = field(default=None, init=False)
-    _low_since: float | None = field(default=None, init=False)
-
-    def observe(self, now: float, control_depth: int, buffer_bytes: int) -> str | None:
-        high = control_depth > self.depth_threshold or buffer_bytes > self.buffer_threshold
-        if high:
-            self._low_since = None
-            if self._high_since is None:
-                self._high_since = now
-            if not self.active and now - self._high_since >= self.hold_seconds:
-                self.active = True
-                return "engaged"
-            return None
-        self._high_since = None
-        if self.active:
-            if self._low_since is None:
-                self._low_since = now
-            if now - self._low_since >= self.recover_seconds:
-                self.active = False
-                self._low_since = None
-                return "released"
-        return None
 
 
 def _format_delta(value: float) -> str:
@@ -805,11 +379,11 @@ class Ma2Client:
 
     @staticmethod
     def _is_server_ready(message: dict[str, Any]) -> bool:
-        return _server_ready(message)
+        return server_ready(message)
 
     @staticmethod
     def _is_login_response(message: dict[str, Any]) -> bool:
-        return _login_response(message)
+        return login_response(message)
 
     async def _read_loop(self) -> None:
         while not self._shutting_down:
@@ -840,7 +414,7 @@ class Ma2Client:
             LOGGER.debug("Playback-Antwort verworfen: Warteschlange voll")
 
     async def _recv_json(self, timeout: float | None) -> dict[str, Any]:
-        return await _read_json(self._transport, timeout)
+        return await read_json(self._transport, timeout)
 
     async def _keepalive_loop(self, session: int) -> None:
         try:
@@ -994,124 +568,13 @@ class Ma2Client:
 
     async def _dispatch(self, action: Action) -> None:
         assert self._session is not None
-        session = self._session
-        ma2 = self.config.ma2
-
-        if isinstance(action, Press):
-            frame = self._hardkey_frame(action.keyname, True, session, ma2, action.hold)
-            if frame is None:
-                return
-            kind = "hardkeyPress"
-        elif isinstance(action, Release):
-            frame = self._hardkey_frame(action.keyname, False, session, ma2, False)
-            if frame is None:
-                return
-            kind = "hardkeyRelease"
-        elif isinstance(action, Command):
-            frame = frames.command_frame(action.text, session)
-            kind = "command"
-        elif isinstance(action, PlaybackButton):
-            frame = frames.playbacks_user_input_button(
-                action.page,
-                action.executor,
-                action.button,
-                action.pressed,
-                action.released,
-                session,
-                cmdline=self._cmdline_text,
-            )
-            kind = "playbackButton"
-        elif isinstance(action, PlaybackFader):
-            frame = frames.playbacks_user_input_fader(
-                action.page,
-                action.executor,
-                max(0.0, min(1.0, action.value)),
-                session,
-            )
-            kind = "playbackFader"
-        elif isinstance(action, PlaybacksRequest):
-            frame = frames.playbacks_request(
-                action.start,
-                action.count,
-                action.page,
-                action.items_type,
-                action.view,
-                session,
-            )
-            kind = "playbacksRequest"
-        elif isinstance(action, EncoderAttribute):
-            frame = frames.encoder_attribute_frame(action.name, action.value, session)
-            kind = "encoderAttribute"
-        elif isinstance(action, EncoderSlot):
-            index = self._encoder_index(action.slot, screen=action.screen)
-            if index is None:
-                return
-            key = ("screen" if action.screen or self._screen_mode else "slot", action.slot)
-            total = self._rest.get(key, 0.0) + action.delta
-            steps = int(total)
-            self._rest[key] = total - steps
-            if steps == 0:
-                return
-            frame = frames.lua_encoder_frame(index, steps, session)
-            kind = "encoderCanbus"
-        elif isinstance(action, EncoderResolution):
-            if action.screen or self._screen_mode:
-                LOGGER.warning(
-                    "Screen-Encoder haben keine Auflösung; Slot %d wird nicht umgeschaltet",
-                    action.slot,
-                )
-                return
-            if (
-                not self.dry_run
-                and self._authenticated
-                and self._session_task is not None
-                and not self._session_task.done()
-            ):
-                self._page_updated.clear()
-                with contextlib.suppress(Exception):
-                    await self._send_raw(
-                        frames.preset_types_frame("full", session), "encoderPage"
-                    )
-                    await asyncio.wait_for(self._page_updated.wait(), timeout=0.2)
-            name = self._page.name_for(action.slot)
-            if name is None:
-                LOGGER.warning(
-                    "Encoder-Slot %d: kein Attribut bekannt, Auflösung nicht umgeschaltet",
-                    action.slot,
-                )
-                return
-            level = (self._page.resolution_for(action.slot) + 1) % 3
-            frame = frames.encoder_resolution_frame(name, level, session)
-            kind = "encoderResolution"
-            LOGGER.info(
-                "Encoder-Slot %d %s Auflösung: %s",
-                action.slot,
-                name,
-                ("Normal", "Fine", "Ultra")[level],
-            )
-        elif isinstance(action, EncoderPress):
-            index = self._encoder_index(action.slot, screen=action.screen)
-            if index is None:
-                return
-            frame = frames.lua_encoder_press_frame(index, action.pressed, session)
-            kind = "encoderPress"
-        elif isinstance(action, ToggleScreenMode):
-            if not self._screen_mode and not self.config.mapping.screen_encoders:
-                LOGGER.warning(
-                    "Screen-Modus ohne mapping.screen_encoders: Modus wechselt, "
-                    "es werden aber keine Encoder-Frames gesendet"
-                )
-            self._screen_mode = not self._screen_mode
-            LOGGER.info(
-                "Encoder-Modus: %s",
-                "Screen" if self._screen_mode else "Attribut",
-            )
-            if self._led is not None:
-                self._led.set_mode_color(self.screen_encoder_active)
+        if isinstance(action, ToggleScreenMode):
+            self._toggle_screen_mode()
             return
-        else:  # pragma: no cover - exhaustive
-            raise TypeError(f"unbekannte Aktion {action!r}")
-
+        built = await self._build_frame(action, self._session)
+        if built is None:
+            return
+        frame, kind = built
         await self._send_raw(frame, kind)
         if kind == "encoderResolution":
             self._schedule_page_refresh()
@@ -1119,6 +582,138 @@ class Ma2Client:
             if isinstance(action, (Press, Release)) and action.keyname == hardkeys.resolve("NIPPLE"):
                 with contextlib.suppress(Exception):
                     self._led.set_nipple(kind == "hardkeyPress")
+
+    async def _build_frame(
+        self, action: Action, session: int
+    ) -> tuple[dict[str, Any], str] | None:
+        """Translate an action into ``(frame, kind)``; ``None`` sends nothing."""
+
+        if isinstance(action, (Press, Release)):
+            pressed = isinstance(action, Press)
+            hold = action.hold if isinstance(action, Press) else False
+            frame = self._hardkey_frame(
+                action.keyname, pressed, session, self.config.ma2, hold
+            )
+            if frame is None:
+                return None
+            return frame, "hardkeyPress" if pressed else "hardkeyRelease"
+        if isinstance(action, Command):
+            return frames.command_frame(action.text, session), "command"
+        if isinstance(action, PlaybackButton):
+            return (
+                frames.playbacks_user_input_button(
+                    action.page,
+                    action.executor,
+                    action.button,
+                    action.pressed,
+                    action.released,
+                    session,
+                    cmdline=self._cmdline_text,
+                ),
+                "playbackButton",
+            )
+        if isinstance(action, PlaybackFader):
+            return (
+                frames.playbacks_user_input_fader(
+                    action.page,
+                    action.executor,
+                    max(0.0, min(1.0, action.value)),
+                    session,
+                ),
+                "playbackFader",
+            )
+        if isinstance(action, PlaybacksRequest):
+            return (
+                frames.playbacks_request(
+                    action.start,
+                    action.count,
+                    action.page,
+                    action.items_type,
+                    action.view,
+                    session,
+                ),
+                "playbacksRequest",
+            )
+        if isinstance(action, EncoderAttribute):
+            return (
+                frames.encoder_attribute_frame(action.name, action.value, session),
+                "encoderAttribute",
+            )
+        if isinstance(action, EncoderSlot):
+            return self._slot_frame(action, session)
+        if isinstance(action, EncoderResolution):
+            return await self._resolution_frame(action, session)
+        if isinstance(action, EncoderPress):
+            index = self._encoder_index(action.slot, screen=action.screen)
+            if index is None:
+                return None
+            return (
+                frames.lua_encoder_press_frame(index, action.pressed, session),
+                "encoderPress",
+            )
+        raise TypeError(f"unbekannte Aktion {action!r}")  # pragma: no cover
+
+    def _slot_frame(
+        self, action: EncoderSlot, session: int
+    ) -> tuple[dict[str, Any], str] | None:
+        index = self._encoder_index(action.slot, screen=action.screen)
+        if index is None:
+            return None
+        key = ("screen" if action.screen or self._screen_mode else "slot", action.slot)
+        total = self._rest.get(key, 0.0) + action.delta
+        steps = int(total)
+        self._rest[key] = total - steps
+        if steps == 0:
+            return None
+        return frames.lua_encoder_frame(index, steps, session), "encoderCanbus"
+
+    async def _resolution_frame(
+        self, action: EncoderResolution, session: int
+    ) -> tuple[dict[str, Any], str] | None:
+        if action.screen or self._screen_mode:
+            LOGGER.warning(
+                "Screen-Encoder haben keine Auflösung; Slot %d wird nicht umgeschaltet",
+                action.slot,
+            )
+            return None
+        if (
+            not self.dry_run
+            and self._authenticated
+            and self._session_task is not None
+            and not self._session_task.done()
+        ):
+            self._page_updated.clear()
+            with contextlib.suppress(Exception):
+                await self._send_raw(
+                    frames.preset_types_frame("full", session), "encoderPage"
+                )
+                await asyncio.wait_for(self._page_updated.wait(), timeout=0.2)
+        name = self._page.name_for(action.slot)
+        if name is None:
+            LOGGER.warning(
+                "Encoder-Slot %d: kein Attribut bekannt, Auflösung nicht umgeschaltet",
+                action.slot,
+            )
+            return None
+        level = (self._page.resolution_for(action.slot) + 1) % 3
+        LOGGER.info(
+            "Encoder-Slot %d %s Auflösung: %s",
+            action.slot,
+            name,
+            ("Normal", "Fine", "Ultra")[level],
+        )
+        return frames.encoder_resolution_frame(name, level, session), "encoderResolution"
+
+    def _toggle_screen_mode(self) -> None:
+        if not self._screen_mode and not self.config.mapping.screen_encoders:
+            LOGGER.warning(
+                "Screen-Modus ohne mapping.screen_encoders: Modus wechselt, "
+                "es werden aber keine Encoder-Frames gesendet"
+            )
+        self._screen_mode = not self._screen_mode
+        LOGGER.info("Encoder-Modus: %s", "Screen" if self._screen_mode else "Attribut")
+        if self._led is not None:
+            self._led.set_mode_color(self.screen_encoder_active)
 
     def _schedule_page_refresh(self) -> None:
         """Re-read the attribute model once, shortly after a resolution change."""
