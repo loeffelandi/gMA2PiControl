@@ -151,6 +151,9 @@ describe('AdvancedPage general settings', () => {
     expect((screen.getByTestId('advanced-web') as HTMLDetailsElement).open).toBe(false);
     expect(section.querySelector('#field-web-pin_enabled')).toBeNull();
     expect(section.querySelector('#field-web-port')).not.toBeNull();
+    expect(screen.queryByTestId('section-mcp')).toBeNull();
+    expect(screen.queryByTestId('field-mcp.write')).toBeNull();
+    expect(screen.queryByTestId('field-mcp.allow_commands')).toBeNull();
     // The PIN form of the page stays the only place for the PIN switch.
     expect(screen.getAllByLabelText('PIN aktiv')).toHaveLength(1);
   });

@@ -113,6 +113,20 @@ def test_led_output_group_holds_the_switch_and_device():
     ]
 
 
+def test_mcp_switches_are_catalogued_without_the_token():
+    by_path = {spec.path: spec for spec in CATALOG}
+    write = by_path["mcp.write"]
+    allow = by_path["mcp.allow_commands"]
+    assert write.group == allow.group == "mcp"
+    assert write.scope == allow.scope == "global"
+    assert write.type == allow.type == "boolean"
+    assert write.default is False
+    assert allow.default is False
+    assert not write.restart_required
+    assert not allow.restart_required
+    assert "mcp.token" not in by_path
+
+
 def test_restart_required_marks_the_web_listener():
     flagged = {spec.path for spec in CATALOG if spec.restart_required}
     assert flagged == {"web.bind", "web.port"}

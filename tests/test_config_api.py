@@ -63,6 +63,70 @@ def test_redacted_config_contains_no_password_material(config):
     assert "password" not in ma2
     assert ma2["password_set"] is True
     assert "source_path" not in payload
+    assert "token" not in payload["mcp"]
+    assert payload["mcp"]["token_set"] is False
+    assert payload["mcp"]["write"] is False
+    assert payload["mcp"]["allow_commands"] is False
+
+
+async def test_get_config_never_returns_mcp_token(tmp_path):
+    _, store = _setup(tmp_path)
+    token = "0123456789abcdef"
+    await store.apply({"mcp": {"token": token, "write": True}})
+    client = await _app(store)
+    try:
+        response = await client.get("/api/config")
+        assert response.status == 200
+        text = await response.text()
+        body = json.loads(text)
+        assert token not in text
+        assert "token" not in body["mcp"]
+        assert body["mcp"]["token_set"] is True
+        assert body["mcp"]["write"] is True
+    finally:
+        await client.close()
+
+
+async def test_put_mcp_token_is_write_only_and_token_set_is_ignored(tmp_path):
+    paths, store = _setup(tmp_path)
+    client = await _app(store)
+    headers = {"X-Ma2pi-Request": "1"}
+    token = "0123456789abcdef"
+    try:
+        written = await client.put(
+            "/api/config", json={"mcp": {"token": token}}, headers=headers
+        )
+        assert written.status == 200
+        text = await written.text()
+        assert token not in text
+        body = await written.json()
+        assert body["config"]["mcp"]["token_set"] is True
+        assert "token" not in body["config"]["mcp"]
+        assert load_config(paths.config).mcp.token == token
+
+        ignored = await client.put(
+            "/api/config",
+            json={"mcp": {"token_set": False, "write": True}},
+            headers=headers,
+        )
+        assert ignored.status == 200
+        after_ignore = load_config(paths.config)
+        assert after_ignore.mcp.token == token
+        assert after_ignore.mcp.write is True
+        ignored_body = await ignored.json()
+        assert ignored_body["config"]["mcp"]["token_set"] is True
+        assert ignored_body["config"]["mcp"]["write"] is True
+
+        cleared = await client.put(
+            "/api/config", json={"mcp": {"token": ""}}, headers=headers
+        )
+        assert cleared.status == 200
+        assert load_config(paths.config).mcp.token == ""
+        get_body = await (await client.get("/api/config")).json()
+        assert get_body["mcp"]["token_set"] is False
+        assert "token" not in get_body["mcp"]
+    finally:
+        await client.close()
 
 
 async def test_get_config_never_returns_password(tmp_path):
@@ -417,6 +481,7 @@ def test_redacted_config_preserves_custom_encoder_dot_control_id(make_config):
     payload["ma2"].pop("password_set", None)
     payload["ma2"]["password_env"] = "MA2PI_PASSWORD"
     payload["web"].pop("pin_set", None)
+    payload["mcp"].pop("token_set", None)
     reparsed = parse_config(payload, source_path="<roundtrip>")
     assert reparsed.profiles["banked-enc"].controls[0].encoder_id == 9
 

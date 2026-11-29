@@ -54,6 +54,15 @@ def test_dict_json_pin_psk_and_traceback_secrets_are_redacted():
     assert "***" in output
 
 
+def test_mcp_token_dict_is_redacted():
+    stream = io.StringIO()
+    setup_logging("INFO", stream)
+    logging.getLogger("ma2pi.test").info("%s", {"token": "sixteencharstok"})
+    output = stream.getvalue()
+    assert "sixteencharstok" not in output
+    assert "***" in output
+
+
 def test_escaped_quotes_inside_secret_are_fully_redacted():
     stream = io.StringIO()
     setup_logging("INFO", stream)

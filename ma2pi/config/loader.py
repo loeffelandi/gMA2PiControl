@@ -23,7 +23,7 @@ from .layouts import parse_layouts
 from .mapping.parse import parse_mapping
 from .profiles.files import ProfileFileReader, check_profiles_dir, fs_reader, locate_error, merge_profile_files
 from .profiles.parse import parse_profiles
-from .services import LedSettings, parse_feedback, parse_led, parse_logging, parse_midi_remote, parse_power, parse_screen_helper, parse_web
+from .services import LedSettings, parse_feedback, parse_led, parse_logging, parse_mcp, parse_midi_remote, parse_power, parse_screen_helper, parse_web
 
 
 DEFAULT_CONFIG_PATHS = (
@@ -51,6 +51,7 @@ _TOP_LEVEL_KEYS = {
     "screen_helper",
     "midi_remote",
     "power",
+    "mcp",
     "graph",
     "graphs",
     "profiles_dir",
@@ -153,6 +154,7 @@ def _parse_merged(
         screen_helper=parse_screen_helper(data.get("screen_helper", {})),
         midi_remote=parse_midi_remote(data.get("midi_remote", {})),
         power=parse_power(data.get("power", {})),
+        mcp=parse_mcp(data.get("mcp", {})),
         graph=parse_graph_settings(data.get("graph", {})),
         graphs=parse_graphs(data.get("graphs", {})),
         source_path=source_path,

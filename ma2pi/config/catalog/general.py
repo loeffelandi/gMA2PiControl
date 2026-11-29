@@ -1,9 +1,9 @@
-"""Global settings that need a restart or carry secrets: ``[web]``."""
+"""Global settings that need a restart or carry secrets: ``[web]`` and ``[mcp]``."""
 
 from __future__ import annotations
 
 from .. import limits as lim
-from ..services import WebSettings
+from ..services import McpSettings, WebSettings
 from .spec import FieldSpec
 
 _D = WebSettings()
@@ -22,5 +22,19 @@ WEB_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec(
         "web.pin_enabled", "web", "global", "boolean", _D.pin_enabled, "PIN-Schutz",
         "Schützt API und Oberfläche mit einer numerischen PIN. Die PIN selbst ist nicht Teil des Katalogs.",
+    ),
+)
+
+_MCP = McpSettings()
+
+MCP_FIELDS: tuple[FieldSpec, ...] = (
+    FieldSpec(
+        "mcp.write", "mcp", "global", "boolean", _MCP.write, "KI darf speichern",
+        "Erlaubt einer KI, Belegungen und Verdrahtung über MCP zu speichern.",
+    ),
+    FieldSpec(
+        "mcp.allow_commands", "mcp", "global", "boolean", _MCP.allow_commands, "Freie MA-Befehle",
+        "Damit darf eine KI selbst geschriebene grandMA2-Befehlszeilen auf Tasten und in "
+        "Verdrahtungs-Graphen legen. Wirkt nur, wenn „KI darf speichern“ eingeschaltet ist.",
     ),
 )

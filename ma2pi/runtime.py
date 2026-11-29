@@ -195,6 +195,9 @@ class ConfigStore:
         web = cleaned.get("web")
         if isinstance(web, dict):
             web.pop("pin_set", None)
+        mcp = cleaned.get("mcp")
+        if isinstance(mcp, dict):
+            mcp.pop("token_set", None)
         return cleaned
 
     def validate(

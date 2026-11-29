@@ -123,3 +123,17 @@ def test_check_config_without_profiles_dir_prints_no_file_count(tmp_path, raw_co
     path.write_text(tomlkit.dumps(raw_config), encoding="utf-8")
     assert main(["--config", str(path), "--check-config"]) == 0
     assert "Profildateien" not in capsys.readouterr().out
+
+
+def test_check_config_accepts_mcp_section(tmp_path, raw_config, capsys):
+    import tomlkit
+
+    raw_config["mcp"] = {
+        "write": True,
+        "allow_commands": False,
+        "token": "0123456789abcdef",
+    }
+    path = tmp_path / "config.toml"
+    path.write_text(tomlkit.dumps(raw_config), encoding="utf-8")
+    assert main(["--config", str(path), "--check-config"]) == 0
+    assert "gültig" in capsys.readouterr().out

@@ -54,6 +54,43 @@ def test_unknown_nested_key(make_config):
         make_config(lambda data: data["ma2"].__setitem__("nope", True))
 
 
+def test_mcp_defaults_when_section_is_missing(make_config):
+    config = make_config()
+    assert config.mcp.write is False
+    assert config.mcp.allow_commands is False
+    assert config.mcp.token == ""
+
+
+def test_mcp_accepts_allow_commands_without_write(make_config):
+    config = make_config(lambda data: data.__setitem__("mcp", {"allow_commands": True}))
+    assert config.mcp.write is False
+    assert config.mcp.allow_commands is True
+    assert config.mcp.token == ""
+
+
+def test_mcp_accepts_a_long_enough_token(make_config):
+    token = "0123456789abcdef"
+    config = make_config(lambda data: data.__setitem__("mcp", {"write": True, "token": token}))
+    assert config.mcp.write is True
+    assert config.mcp.token == token
+
+
+def test_mcp_rejects_a_short_token(make_config):
+    with pytest.raises(ConfigError, match="mcp.token"):
+        make_config(lambda data: data.__setitem__("mcp", {"token": "tooshort"}))
+
+
+def test_mcp_rejects_unknown_keys_and_wrong_types(make_config):
+    with pytest.raises(ConfigError, match="mcp"):
+        make_config(lambda data: data.__setitem__("mcp", {"stdio": True}))
+    with pytest.raises(ConfigError, match="mcp.write"):
+        make_config(lambda data: data.__setitem__("mcp", {"write": "yes"}))
+    with pytest.raises(ConfigError, match="mcp.allow_commands"):
+        make_config(lambda data: data.__setitem__("mcp", {"allow_commands": 1}))
+    with pytest.raises(ConfigError, match="mcp.token"):
+        make_config(lambda data: data.__setitem__("mcp", {"token": 16}))
+
+
 def test_schema_version(make_config):
     with pytest.raises(ConfigError, match="Version 1"):
         make_config(lambda data: data.__setitem__("schema_version", 2))

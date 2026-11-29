@@ -20,6 +20,7 @@ from ma2pi.config import (
     FeedbackSettings,
     LedFeedbackProfile,
     LedSettings,
+    McpSettings,
     ResolutionSet,
     ScreenModeSettings,
     ValueAccelerationSettings,
@@ -171,7 +172,7 @@ def test_device_refs_take_strings_only(make_config, spec):
 def _reset(data: dict) -> None:
     """Section tables present but empty: every key shows its parser default."""
 
-    for section in ("led", "feedback", "web"):
+    for section in ("led", "feedback", "web", "mcp"):
         data[section] = {}
     mapping = data.setdefault("mapping", {})
     for section in ("encoder_resolution", "encoder_acceleration", "value_acceleration", "screen_mode"):
@@ -237,7 +238,7 @@ def test_unset_modifier_refs_and_note_lists_default_to_nothing(make_config):
 
 # ---- coverage ---------------------------------------------------------------
 
-_MANAGED_TOP = {"led", "feedback", "web", "mapping", "profiles"}
+_MANAGED_TOP = {"led", "feedback", "web", "mcp", "mapping", "profiles"}
 
 #: Sections that keep their hand-built forms for now (``Handformulare bleiben
 #: unverändert, bis die Abschnitte abgelöst sind``).  A new ``AppConfig`` field
@@ -259,6 +260,7 @@ UNMANAGED_SECTIONS = {
 #: Fields of a managed section that are not catalogued, with the reason.
 EXCEPTIONS = {
     "web.pin": "Geheimnis: die PIN verlässt den Daemon nie (nur pin_set im Status)",
+    "mcp.token": "Geheimnis: das MCP-Token verlässt den Daemon nie (nur token_set im Status)",
     "ma2.password_file": "Geheimnis: Pfad der Passwortquelle wird nie ausgeliefert",
     "ma2.password_env": "Geheimnis: Name der Passwortquelle wird nie ausgeliefert",
 }
@@ -274,6 +276,7 @@ def _introspected() -> set[str]:
     paths |= _fields(LedSettings, "led")
     paths |= _fields(FeedbackSettings, "feedback")
     paths |= _fields(WebSettings, "web")
+    paths |= _fields(McpSettings, "mcp")
     paths |= _fields(Ma2Settings, "ma2")
     paths |= _fields(ScreenModeSettings, "mapping.screen_mode")
     paths |= _fields(AccelerationSettings, "mapping.encoder_acceleration")
