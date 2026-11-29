@@ -25,6 +25,11 @@
     /** Per-group note that replaces the catalog description. */
     notes?: Readonly<Record<string, string>>;
     searchable?: boolean;
+    /**
+     * The panel shows the conflict notice and general save errors itself.  A
+     * page that already shows them above its content turns this off.
+     */
+    standalone?: boolean;
     /** Free content above the sections (hints, links to another tab). */
     intro?: Snippet;
   }
@@ -39,6 +44,7 @@
     status,
     notes = {},
     searchable = true,
+    standalone = true,
     intro,
   }: Props = $props();
 
@@ -103,12 +109,12 @@
   </header>
 
   {@render intro?.()}
-  <ConflictNotice {store} />
+  {#if standalone}<ConflictNotice {store} />{/if}
 
   {#if store.schemaError}
     <p class="banner" role="alert">{store.schemaError}</p>
-  {:else if !schema}
-    <p class="muted">Lade Feldkatalog …</p>
+  {:else if !schema || !store.loaded}
+    <p class="muted">Lade Einstellungen …</p>
   {:else if form}
     {#each sections as section (section.group)}
       <SettingsSection
@@ -127,7 +133,7 @@
       <p class="banner" role="alert" data-testid="unplaced-error">
         {unplaced.field}: {unplaced.message}
       </p>
-    {:else if store.error && !store.fieldError && !store.conflict && form.dirty}
+    {:else if standalone && store.error && !store.fieldError && !store.conflict && form.dirty}
       <p class="banner" role="alert">{store.error}</p>
     {/if}
 

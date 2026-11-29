@@ -1,6 +1,6 @@
 <script lang="ts">
   import Field from './Field.svelte';
-  import { instancesOf, type Instance, type Section } from './layout';
+  import { instancesOf, OPTIONAL_TABLES, type Instance, type Section } from './layout';
   import type { SettingsForm } from './form.svelte';
 
   interface Props {
@@ -14,11 +14,18 @@
 
   let { form, section, showAdvanced = false, note }: Props = $props();
 
-  const instances = $derived(
+  // A group whose table may be absent only shows its fields once it exists.
+  const optional = $derived(OPTIONAL_TABLES[section.group] ?? null);
+  const tablePath = $derived(
+    optional && form.profile ? optional.table.replace('*', form.profile) : null,
+  );
+  const declared = $derived(tablePath === null || form.declared(tablePath));
+  const all = $derived(
     section.fields
       .flatMap((spec) => instancesOf(spec, form.profile))
       .filter((item) => form.visible(item.spec, item.path)),
   );
+  const instances = $derived(declared ? all : []);
   const basic = $derived(instances.filter((item) => !item.spec.advanced));
   const advanced = $derived(instances.filter((item) => item.spec.advanced));
   // Advanced fields stay folded unless they hold a pending change or an error.
@@ -34,7 +41,14 @@
     return null;
   });
   const conflicts = $derived(form.noteConflicts(form.profile));
+  // Profile-bound groups say which profile they edit.
+  const heading = $derived(
+    form.profile && section.fields.some((spec) => spec.path.startsWith('profiles.*'))
+      ? `${section.title}: ${form.profile}`
+      : section.title,
+  );
   const colorNames = $derived(form.schema.color_names);
+  const profileNotes = $derived(form.profileNotes(form.profile));
 
   function conflictOf(item: Instance): string | null {
     return conflicts[item.path] ?? null;
@@ -55,21 +69,40 @@
     minRefValue={form.minRef(item.spec)}
     noteConflict={conflictOf(item)}
     noteConflicts={conflictOf(item) ? [conflictOf(item) as string] : []}
+    availableNotes={item.spec.type === 'note-list' ? profileNotes : []}
     inactive={form.inactiveGate(item.spec) !== null}
     onchange={(next) => form.set(item.path, next)}
     onreset={() => form.reset(item.path)}
   />
 {/snippet}
 
-{#if instances.length > 0}
+{#if all.length > 0}
   <section class="section" data-testid={`section-${section.group}`} aria-labelledby={`title-${section.group}`}>
-    <h3 id={`title-${section.group}`}>{section.title}</h3>
+    <h3 id={`title-${section.group}`}>{heading}</h3>
     {#if note ?? section.description}<p class="description">{note ?? section.description}</p>{/if}
+    {#if optional && tablePath && !declared}
+      <p class="gate" role="note" data-testid={`absent-${section.group}`}>{optional.absent}</p>
+      <div class="table-actions">
+        <button
+          type="button"
+          class="primary"
+          onclick={() => form.declare(tablePath, optional.activateKey)}
+        >
+          {optional.activate}
+        </button>
+      </div>
+    {/if}
     {#if gate}<p class="gate" role="note" data-testid={`gate-${section.group}`}>{gate.note}</p>{/if}
 
     {#each basic as item (item.path)}
       {@render row(item)}
     {/each}
+
+    {#if optional && tablePath && declared}
+      <div class="table-actions">
+        <button type="button" onclick={() => form.removeTable(tablePath)}>{optional.remove}</button>
+      </div>
+    {/if}
 
     {#if advanced.length > 0}
       <details class="advanced" open={advancedOpen} data-testid={`advanced-${section.group}`}>
@@ -107,6 +140,10 @@
     border: 1px solid var(--warning);
     border-radius: var(--radius);
     font-size: 0.8rem;
+  }
+
+  .table-actions {
+    margin: 0.4rem 0;
   }
 
   .advanced {

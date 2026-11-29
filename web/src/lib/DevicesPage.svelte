@@ -12,6 +12,7 @@
   import DeviceSurface from './DeviceSurface.svelte';
   import LearnPanel from './LearnPanel.svelte';
   import LearnStatusBar from './LearnStatusBar.svelte';
+  import SettingsPanel from './settings/SettingsPanel.svelte';
   import type { StatusStore } from './status';
 
   interface Props {
@@ -289,6 +290,16 @@
       {/if}
     </div>
   </div>
+
+  <SettingsPanel
+    store={cfg}
+    id="devices"
+    title="ASL-LED und LED-Feedback"
+    scope="device"
+    profile={device?.profile ?? null}
+    status={store}
+    standalone={false}
+  />
 
   {#if dialogControls && device}
     <AssignmentDialog

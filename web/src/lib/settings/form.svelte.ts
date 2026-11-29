@@ -7,7 +7,15 @@
 
 import type { BindingKind, ConfigSchema, FieldSpec } from '../api';
 import type { ConfigStore } from '../configStore.svelte';
-import { buildPatch, equalValues, getPath, resetField, setChange, type Changes } from './draft';
+import {
+  buildPatch,
+  dropChange,
+  equalValues,
+  getPath,
+  resetField,
+  setChange,
+  type Changes,
+} from './draft';
 import { conditionPath, GATES, specForPath, type Gate } from './layout';
 import { claimNotes, noteConflicts, type NoteClaim } from './notes';
 import type { ControlOption } from './types';
@@ -63,6 +71,7 @@ export class SettingsForm {
   /** Draft value, else the stored one, else the catalog default. */
   value(path: string): unknown {
     const spec = specForPath(this.schema, path);
+    if (this.removedAbove(path)) return spec?.default;
     if (path in this.changes) {
       const draft = this.changes[path];
       return draft === null ? spec?.default : draft;
@@ -74,7 +83,52 @@ export class SettingsForm {
   set(path: string, value: unknown): void {
     this.restartPending = [];
     this.blocked = false;
-    this.write(setChange(this.changes, path, value, this.stored(path)));
+    // Editing a field of a table marked for removal takes the removal back.
+    let changes = this.changes;
+    for (const key of Object.keys(changes)) {
+      if (changes[key] === null && path.startsWith(`${key}.`)) changes = dropChange(changes, key);
+    }
+    this.write(setChange(changes, path, value, this.stored(path)));
+  }
+
+  /** A table above `path` is marked for removal in the draft. */
+  private removedAbove(path: string): boolean {
+    return Object.entries(this.changes).some(
+      ([key, value]) => value === null && path.startsWith(`${key}.`),
+    );
+  }
+
+  // -- Optional tables (a profile without `led_feedback`) -----------------
+
+  /** Whether the table exists as it will be saved: stored or being created. */
+  declared(table: string): boolean {
+    if (this.changes[table] === null) return false;
+    if (Object.keys(this.changes).some((key) => key.startsWith(`${table}.`))) return true;
+    return this.stored(table) !== undefined;
+  }
+
+  /**
+   * Declare the table: take a pending removal back, else write its first key
+   * explicitly so the table exists.
+   */
+  declare(table: string, key: string): void {
+    if (this.changes[table] === null) {
+      this.write(dropChange(this.changes, table));
+      return;
+    }
+    const spec = specForPath(this.schema, `${table}.${key}`);
+    if (spec) this.set(`${table}.${key}`, spec.default);
+  }
+
+  /** Mark the table for removal; its draft leaves are dropped with it. */
+  removeTable(table: string): void {
+    this.restartPending = [];
+    this.blocked = false;
+    let changes = this.changes;
+    for (const key of Object.keys(changes)) {
+      if (key.startsWith(`${table}.`)) changes = dropChange(changes, key);
+    }
+    this.write(setChange(changes, table, null, this.stored(table)));
   }
 
   reset(path: string): void {
@@ -136,6 +190,20 @@ export class SettingsForm {
   }
 
   // -- Notes -------------------------------------------------------------
+
+  /** Notes the devices of `profile` report, for the note-list hint. */
+  profileNotes(profile: string | null): number[] {
+    if (!profile) return [];
+    const notes = new Set<number>();
+    for (const device of this.store.devices) {
+      if (device.profile !== profile) continue;
+      for (const entry of device.controls.notes) notes.add(entry.note);
+      for (const bank of device.controls.banks) {
+        for (const key of Object.keys(bank.notes)) notes.add(Number(key));
+      }
+    }
+    return [...notes].sort((a, b) => a - b);
+  }
 
   /** Conflict text per note field path, across every LED function. */
   noteConflicts(profile: string | null): Record<string, string> {

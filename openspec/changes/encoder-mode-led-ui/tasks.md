@@ -31,9 +31,9 @@
 
 ## 5. Geräte-Tab
 
-- [ ] 5.1 ASL-LED-Abschnitt mit allen `[led]`-Feldern im Geräte-Tab registrieren, inklusive deaktiviertem Zustand und Erklärung der Wirkungslosigkeit; Test speichert eine geänderte Modus-Farbe und prüft den Patch.
-- [ ] 5.2 LED-Feedback je erkanntem Profil (Protokoll, Notenliste, Takt) anbinden und Profile ohne Deklaration korrekt darstellen; Test deckt Erkennen, Aktivieren und Entfernen ab.
-- [ ] 5.3 Farbvorschau (Index plus Palettenname) und Notenbesitz-Konflikt zwischen Modus-, Fine-, Nipple- und Profilnoten anzeigen, ohne Hardwarezugriff; Komponententest prüft Vorschau und Konflikttext, ein API-Test stellt sicher, dass kein LED-Frame entsteht.
+- [x] 5.1 ASL-LED-Abschnitt mit allen `[led]`-Feldern im Geräte-Tab registrieren, inklusive deaktiviertem Zustand und Erklärung der Wirkungslosigkeit; Test speichert eine geänderte Modus-Farbe und prüft den Patch.
+- [x] 5.2 LED-Feedback je erkanntem Profil (Protokoll, Notenliste, Takt) anbinden und Profile ohne Deklaration korrekt darstellen; Test deckt Erkennen, Aktivieren und Entfernen ab.
+- [x] 5.3 Farbvorschau (Index plus Palettenname) und Notenbesitz-Konflikt zwischen Modus-, Fine-, Nipple- und Profilnoten anzeigen, ohne Hardwarezugriff; Komponententest prüft Vorschau und Konflikttext, ein API-Test stellt sicher, dass kein LED-Frame entsteht.
 
 ## 6. Mapping-Tab
 

@@ -81,6 +81,30 @@ export const GATES: readonly Gate[] = [
   },
 ];
 
+/**
+ * A table that may be absent: the group only has an effect once it exists.
+ * Declaring writes `activateKey` with its default; removing deletes the table.
+ */
+export interface OptionalTable {
+  table: string;
+  activateKey: string;
+  absent: string;
+  activate: string;
+  remove: string;
+}
+
+export const OPTIONAL_TABLES: Readonly<Record<string, OptionalTable>> = {
+  'profile.led_feedback': {
+    table: 'profiles.*.led_feedback',
+    activateKey: 'protocol',
+    absent:
+      'Dieses Profil deklariert kein LED-Feedback. Es werden keine LEDs angesteuert, ' +
+      'bis das Feedback aktiviert wird.',
+    activate: 'LED-Feedback aktivieren',
+    remove: 'LED-Feedback entfernen',
+  },
+};
+
 export interface Section {
   group: string;
   title: string;

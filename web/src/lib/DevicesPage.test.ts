@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import DevicesPage from './DevicesPage.svelte';
 import { ApiError, type ApiClient, type DeviceEntry } from './api';
+import { schema } from './settings/fixtures';
 import { StatusStore, type WebSocketLike } from './status';
 
 const device: DeviceEntry = {
@@ -67,6 +68,7 @@ function fakeApi(devices: DeviceEntry[], cfg: Record<string, unknown> = config) 
     devices: vi.fn().mockResolvedValue(devices),
     config: vi.fn().mockResolvedValue(cfg),
     configSnapshot: vi.fn().mockResolvedValue({ config: cfg, generation: 1 }),
+    configSchema: vi.fn().mockResolvedValue(schema),
     updateConfig: vi.fn().mockResolvedValue({}),
     deviceLearnStatus: vi.fn().mockResolvedValue({ active: false }),
     startDeviceLearn: vi.fn(),
