@@ -107,7 +107,7 @@
       </aside>
       <div class="content">
         {#if selected === 'standard'}
-          <StandardView {api} store={configStore} {controls} {devices} onTaken={select} focusNode={node} />
+          <StandardView {api} store={configStore} {status} {controls} {devices} onTaken={select} focusNode={node} />
         {:else if selected !== null && known}
           {#key selected}
             <GraphWorkspace

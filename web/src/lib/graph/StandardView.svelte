@@ -3,11 +3,12 @@
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import List from '@lucide/svelte/icons/list';
   import Lock from '@lucide/svelte/icons/lock';
-  import { onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
 
   import { ApiError, type ApiClient, type GraphStandard } from '../api';
   import type { ConfigStore } from '../configStore.svelte';
   import { notify } from '../notify.svelte';
+  import type { StatusStore } from '../status';
   import { SettingsForm } from '../settings/form.svelte';
   import type { ControlOption } from '../settings/types';
   import { useOpenDevices } from '../settings/devicesLink';
@@ -15,6 +16,8 @@
   import { GraphEditor } from './editor.svelte';
   import GraphCanvas from './GraphCanvas.svelte';
   import Inspector from './Inspector.svelte';
+  import { GraphLive } from './live.svelte';
+  import SignalTrace from './SignalTrace.svelte';
   import type { DeviceContext } from './devices';
   import { arrange } from './layout';
   import { fromRaw, moveNodes, toRaw, uniqueId, type GraphModel } from './model';
@@ -27,6 +30,7 @@
   interface Props {
     api: ApiClient;
     store: ConfigStore;
+    status?: StatusStore | null;
     controls?: readonly ControlOption[];
     devices?: DeviceContext | null;
     /** The standard scenarios were taken over as this graph. */
@@ -35,7 +39,10 @@
     focusNode?: string | null;
   }
 
-  let { api, store, controls = [], devices = null, onTaken, focusNode = null }: Props = $props();
+  let { api, store, status = null, controls = [], devices = null, onTaken, focusNode = null }: Props =
+    $props();
+
+  const live = untrack(() => (status ? new GraphLive(api, status) : null));
 
   let standard = $state.raw<GraphStandard | null>(null);
   let loadError = $state<string | null>(null);
@@ -114,6 +121,15 @@
 
   onMount(() => {
     void untrack(() => store.loadSchema());
+  });
+
+  onDestroy(() => live?.stop());
+
+  // Bank switching of the standard scenarios runs as the loaded graph `standard_banks`.
+  $effect(() => {
+    if (!live || !on) return;
+    untrack(() => void live.start('standard_banks'));
+    return () => live.stop();
   });
 
   // Read the graph again whenever the configuration changed: after saving here, and when
@@ -298,6 +314,19 @@
     </div>
   {/if}
 
+  {#if live && on}
+    <p class="live" role="status" data-testid="live-state">
+      {#if live.error}
+        Live-Werte nicht verfügbar: {live.error}
+      {:else if live.stale}
+        Live-Werte veraltet – keine Verbindung zum Dienst.
+      {:else}
+        Live-Werte aktiv.
+      {/if}
+    </p>
+    <SignalTrace {live} {editor} />
+  {/if}
+
   {#if loadError}
     <p class="muted">Standard-Szenarien nicht geladen.</p>
   {:else if !standard || !store.graphCatalog}
@@ -311,12 +340,12 @@
     <div class="panes" {@attach fillViewport}>
       <div class="main">
         {#if mode === 'canvas'}
-          <GraphCanvas {editor} />
+          <GraphCanvas {editor} live={live} />
         {:else}
           <NodeList {editor} />
         {/if}
       </div>
-      <aside class="side"><Inspector {editor} {controls} extra={inspectorExtra} {ownsParams} /></aside>
+      <aside class="side"><Inspector {editor} {controls} extra={inspectorExtra} {ownsParams} live={live} /></aside>
     </div>
   {/if}
 </section>
@@ -328,6 +357,12 @@
     min-width: 0;
     container-type: inline-size;
     container-name: standard;
+  }
+
+  .live {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
   }
 
   header {
