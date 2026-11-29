@@ -70,7 +70,6 @@ MAX_MODULE_LINES = 600
 ALLOWED_LARGE: dict[str, str] = {
     "network.py": "monolith, split in phase 4",
     "ma2_client.py": "monolith, split in phase 4",
-    "web/__init__.py": "monolith, split in phase 2",
     "__main__.py": "monolith, split in phase 3",
     "feedback.py": "five responsibilities, split in phase 5",
     "midi_input.py": "rawmidi ioctl, parser and manager; cohesive, on the watch list",
@@ -231,3 +230,13 @@ def test_pyproject_packages_match_the_directories() -> None:
     else:
         include = setuptools["packages"]["find"]["include"]
         assert include == ["ma2pi*"], f"unexpected package discovery: {include}"
+
+
+def test_create_app_only_wires() -> None:
+    tree = ast.parse((PACKAGE / "web" / "__init__.py").read_text())
+    create_app = next(
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "create_app"
+    )
+    length = create_app.end_lineno - create_app.lineno + 1
+    assert length <= 80, f"create_app has {length} lines; move handlers into web/routes/"

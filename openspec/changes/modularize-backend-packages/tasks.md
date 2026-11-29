@@ -90,24 +90,24 @@ Pro Gruppe zwei Commits: erst „verschieben“ (nur Importe angepasst), dann
 
 ## 2. Phase 2: `ma2pi/web/`
 
-- [ ] 2.1 Verschieben: `keys.py`, `sessions.py` (`PinSessions`), `middleware.py`,
+- [x] 2.1 Verschieben: `keys.py`, `sessions.py` (`PinSessions`), `middleware.py`,
   `errors.py` aus `web/__init__.py` herauslösen; `__init__` re-exportiert
   `create_app`, `API_VERSION`, `BUS_KEY`, `REQUEST_HEADER`, … Verifikation:
   `tests/test_web*.py`, `tests/test_api_integration.py`, `tests/test_recovery.py`,
   `tests/test_network_api.py` grün.
-- [ ] 2.2 `status_provider`, `devices_provider`, `dist` als App-Keys ablegen;
+- [x] 2.2 `status_provider`, `devices_provider`, `dist` als App-Keys ablegen;
   `deps.require_store(request)` einführen und alle 503-Blöcke („Config-Store
   fehlt“, derzeit neun Zugriffe auf `CONFIG_STORE_KEY`) ersetzen
   (identische Antwort `503 config_store_unavailable`). Verifikation: neuer Test,
   der alle Store-abhängigen Routen ohne Store aufruft und den Body vergleicht.
-- [ ] 2.3 Handler aus `create_app` in `web/routes/*.py` (`auth`, `system`,
+- [x] 2.3 Handler aus `create_app` in `web/routes/*.py` (`auth`, `system`,
   `config`, `learn`, `device_learn`, `backups`, `network`, `recovery`,
   `devices`, `static`) als Modulfunktionen mit `register(app)`;
   `create_app` nur noch Verdrahtung (< 80 Z.). Verifikation: Routentabelle vor
   und nach dem Umbau identisch (Test vergleicht
   `[(r.method, r.resource.canonical) for r in app.router.routes()]` gegen eine
   gespeicherte Liste); Suite grün.
-- [ ] 2.4 Fachlogik aus `device_learn_finish` nach `ma2pi/device_learn.py`
+- [x] 2.4 Fachlogik aus `device_learn_finish` nach `ma2pi/device_learn.py`
   (`build_bank_patch`) mit typisierten Fehlern; Handler mappt auf
   `409 device_learn_stale|device_learn_conflict`. Verifikation: neue
   Unit-Tests für `build_bank_patch` (Konflikt, stale, Neu-Learn ersetzt

@@ -26,6 +26,55 @@ class DeviceLearnError(RuntimeError):
     """A session cannot be started or a request is invalid."""
 
 
+class DeviceLearnStale(DeviceLearnError):
+    """The learned device is no longer part of the configuration."""
+
+
+class DeviceLearnConflict(DeviceLearnError):
+    """A learned note was bound to another control in the meantime."""
+
+
+def build_bank_patch(
+    config: AppConfig, device: str, bank: int, captured: dict[int, str]
+) -> tuple[str, dict]:
+    """Config patch that stores the learned notes of ``bank``.
+
+    Returns ``(profile_name, patch)``.  Notes already bound to a learned
+    control in this bank are replaced; the other banks stay as they are.
+    Raises ``DeviceLearnStale`` when the device or its profile vanished and
+    ``DeviceLearnConflict`` when a learned note now belongs to another control
+    on the bank's MIDI channel.
+    """
+
+    try:
+        profile_name = config.devices[device].profile
+        profile = config.profiles[profile_name]
+    except KeyError as exc:
+        raise DeviceLearnStale(f"Gerät {device!r} ist nicht mehr konfiguriert") from exc
+    bank_profile = profile.bank(bank)
+    if bank_profile is not None:
+        for note, control in captured.items():
+            for entry in profile.banks:
+                if entry.channel != bank_profile.channel:
+                    continue
+                existing = entry.notes.get(note)
+                if existing is not None and existing != control:
+                    raise DeviceLearnConflict(
+                        f"Note {note} ist inzwischen {existing} zugeordnet"
+                    )
+    banks = []
+    for entry in profile.banks:
+        notes = {str(note): control for note, control in entry.notes.items()}
+        if entry.number == bank:
+            relearned = set(captured.values())
+            notes = {
+                note: control for note, control in notes.items() if control not in relearned
+            }
+            notes.update({str(note): control for note, control in captured.items()})
+        banks.append({"number": entry.number, "channel": entry.channel, "notes": notes})
+    return profile_name, {"profiles": {profile_name: {"banks": banks}}}
+
+
 @dataclass
 class _Session:
     device: str
