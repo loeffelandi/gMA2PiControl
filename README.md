@@ -81,13 +81,14 @@ split by section.
 | `connection.py` | `[ma2]`, `[reconnect]`, `[rate_limit]` |
 | `services.py` | `[logging]`, `[web]`, `[led]`, `[feedback]`, `[screen_helper]`, `[midi_remote]`, `[power]` |
 | `devices.py`, `layouts.py`, `hardkey_codes.py` | `[devices]`, `[layouts]`, `[hardkeys]` |
-| `profiles/` | `[profiles]`: controls, encoders, notes and banks, `led_feedback`; `ProfileRegistry` holds what must be unique across profiles |
+| `profiles/` | `[profiles]`: controls, encoders, notes and banks, `led_feedback`; `ProfileRegistry` holds what must be unique across profiles; `templates.py` expands `control_groups`, `files.py` reads and merges `profiles_dir` |
+| `patterns.py` | the `{n}` placeholder of the compact declarations |
 | `mapping/` | `[mapping]`: modifiers, keys, encoders, playbacks, device banks, acceleration, resolution; `MappingContext` carries the valid controls and encoder IDs |
 | `app.py` | `AppConfig` and the cross checks on the assembled object |
 | `checks.py` | cross checks that need runtime modules (`feedback.targets`, `midi_remote`) |
 | `loader.py` | `parse_config`, `load_config`, `find_config` |
 
-The other packages (`network`, `ma2_client`, `feedback`, `web`) follow the same
+The other packages (`network`, `ma2_client`, `feedback`, `web`, `config_store`) follow the same
 pattern: a facade `__init__.py` re-exports every public name, so importers and
 tests keep their paths.  The decision is recorded in
 [ADR-0028](docs/adr/0028-modulstruktur-pakete-mit-stabiler-fassade.md).
@@ -267,7 +268,9 @@ so atomically (`fsync`, then rename).
 ## Configuration reference
 
 The file is TOML with `schema_version = 1`. Unknown keys are rejected. A
-complete example is in [`config.toml`](config.toml).
+complete example is in [`config.toml`](config.toml); the shipped device profiles
+live next to it in [`profiles.d/`](profiles.d) (see
+[Device profile files](#device-profile-files-profiles_dir)).
 
 ### `[ma2]`
 
@@ -719,6 +722,94 @@ cells = [
 `color` is one of `green`, `blue`, `red`, `yellow`, `grey`, `black`, `white`.
 `col_span`/`row_span` must be at least 1; a control may appear only once per
 layout. A layout is optional; without one the table view stays available.
+
+### Device profile files (`profiles_dir`)
+
+Profiles and their layouts can live in one file each instead of `config.toml`.
+`config.toml` activates this with one key (no auto-discovery):
+
+<!-- check-config: main -->
+```toml
+profiles_dir = "profiles.d"   # relative to the directory of config.toml
+```
+
+The path must be relative, contain no `..` and stay inside the configuration
+directory (symlinks leading out are rejected). The API cannot change it.
+
+Every `*.toml` in that directory defines **one profile**, named after the file
+(`midicraft-enc.toml` is the profile `midicraft-enc`, letters, digits, `.`, `_`,
+`-`). The file may only contain `[profile]` (what is `[profiles.<name>]` in
+`config.toml`) and optionally `[layout]` (what is `[layouts.<name>]`, without the
+`profile` key). A profile name must be defined exactly once; mixing profiles in
+`config.toml` and in files is fine. A layout keyed differently from its profile
+(`[layouts.cherry]` for `cherry-g86`) stays in `config.toml`.
+
+Errors name the file and the path inside it, for example
+`profiles.d/midicraft-push.toml:profile.controls[0].kind: …`; errors in
+`config.toml` read as before. `GET /api/config`, the device API and the runtime
+see the same merged structure either way.
+
+Changes made in the interface are written where the profile is defined: learning
+a bank changes only that profile's file, a mapping change only `config.toml`.
+Before every write the complete old set (`config.toml` plus all profile files)
+is backed up, then profile files are replaced one by one and `config.toml` last.
+
+**Compact form.** Three constructs shorten repetitive profiles; the written-out
+form stays valid and is what the API serves:
+
+* `bank_count = N` declares banks `1..N` (MIDI channel = number, no notes); write
+  `[[profile.banks]]` only for banks that have notes or another channel.
+* `control_groups` list the control inventory as groups (`mc_fader_1` …
+  `mc_fader_5`); it excludes `controls`. Keys: `prefix`, `kind`, `count`,
+  `label` (with `{n}`), `label_start`.
+* A layout cell with `count` expands to `count` cells; `control` must contain
+  `{n}`, `label` may; `start` sets the first number. It cannot be combined with
+  `row`, `col`, `col_span` or `row_span`.
+
+`{n}` is the only placeholder; any other brace is an error. When the interface
+saves banks of a compact profile it leaves the bank list compact again.
+
+**Recipe: a second device of the same model.** Two physical devices must not
+share a profile (the notes per bank are device specific). Copy the profile file,
+change the control prefix (control IDs are unique across profiles) and the bank
+notes, and point a new `[devices.<name>]` at it:
+
+<!-- check-config: profile-file midicraft-enc-2.toml -->
+```toml
+# profiles.d/midicraft-enc-2.toml  ->  profile "midicraft-enc-2"
+[profile]
+bank_count = 16
+control_groups = [
+  { prefix = "mc2_click",   kind = "button",  count = 5, label = "B{n}" },
+  { prefix = "mc2_fader",   kind = "fader",   count = 5, label = "F{n}" },
+  { prefix = "mc2_encoder", kind = "encoder", count = 5, label = "E{n}" },
+]
+
+[[profile.banks]]          # only banks with notes or a different channel
+number = 1
+notes = { 55 = "mc2_click_1", 60 = "mc2_encoder_1", 70 = "mc2_fader_1" }
+
+[layout]
+columns = 5
+
+[[layout.rows]]
+cells = [{ control = "mc2_encoder_{n}", label = "E{n}", color = "blue", count = 5 }]
+```
+
+**Splitting an existing configuration.** `python -m ma2pi --config
+/var/lib/ma2pi/config.toml --split-config` backs up the old file, moves every
+profile (and its layout) into `profiles.d/<profile>.toml`, sets `profiles_dir`,
+validates the result and refuses to write unless the merged view is identical.
+A second call does nothing. It does not compact anything. Check with
+`--check-config` (it reports how many profile files were loaded), then restart
+the service. Rollback: restore the backup set or the old single-file backup (see
+below).
+
+**Update behaviour.** `deploy/install.sh` copies the shipped `profiles.d/*.toml`
+only when `config.toml` uses `profiles_dir` and only for files that do not exist
+yet. Existing profile files hold learned notes and are never overwritten, so
+changes to shipped profiles do not reach an existing installation automatically;
+apply them by hand.
 
 ### `[mapping.modifiers.<control>]`
 
@@ -1275,11 +1366,18 @@ connected for pure mapping changes.
 Backups are stored in `/var/lib/ma2pi/backups/`:
 
 * `config-<timestamp>.toml` – created automatically before every write and on
-  demand in the interface, rotated to the last 20 files.
+  demand in the interface, rotated to the last 20 backups.
 * `last-good.toml` – the previously active configuration before the current
   one.
+* With `profiles_dir` a backup is a **set**: a directory `config-<timestamp>/`
+  holding `config.toml` and `profiles.d/*.toml` (and `last-good/` instead of
+  `last-good.toml`). A set counts as one backup for the rotation. Restoring a
+  set replaces `config.toml` and the profile directory (files not in the backup
+  are removed) after backing up the current set; restoring an old single file
+  activates a configuration without `profiles_dir`, existing profile files stay
+  on disk but are ignored.
 
-The **Backups** page lists the files, creates new ones and restores them after a
+The **Backups** page lists the backups, creates new ones and restores them after a
 confirmation step. A restore is validated first; a damaged or schema-invalid
 backup leaves the active configuration unchanged. After a restore with
 different credentials the daemon tries to reconnect with the restored
@@ -1313,6 +1411,7 @@ version of the unit and the code can be restored; the configuration in
 ```bash
 python -m ma2pi --help
 python -m ma2pi --config /etc/ma2pi/config.toml --check-config
+python -m ma2pi --config /var/lib/ma2pi/config.toml --split-config
 python -m ma2pi --config /etc/ma2pi/config.toml --list-devices
 python -m ma2pi --config /etc/ma2pi/config.toml --dump-input
 python -m ma2pi --config /etc/ma2pi/config.toml --dry-run
@@ -1320,7 +1419,9 @@ python -m ma2pi --config /etc/ma2pi/config.toml --log-level DEBUG
 ```
 
 * `--check-config` validates and exits 0, or prints `file:key: cause`
-  and exits 2.
+  and exits 2. With `profiles_dir` it also reports the number of profile files.
+* `--split-config` moves profiles and layouts into `profiles.d/` (with backup,
+  see [Device profile files](#device-profile-files-profiles_dir)).
 * `--list-devices` prints path, name, vendor/product and capabilities for every
   `/dev/input/event*`. It needs Linux and `evdev`.
 * `--dump-input` prints normalised events live as `kind control value=… device=… bank=… note=…`; the note is shown for MIDI inputs so a bank binding can be verified directly.

@@ -421,12 +421,20 @@ erfassten Noten atomar in `profiles.<id>.banks`.
 
 ```json
 { "backups": [
-  { "id": "config-20261126-010000.toml", "size": 14210,
+  { "id": "config-20261126-010000.toml", "kind": "file", "size": 14210,
     "modified": "2026-11-26T01:00:00", "last_good": false },
-  { "id": "last-good.toml", "size": 14180,
-    "modified": "2026-11-26T01:00:00", "last_good": true }
+  { "id": "config-20261129-120000", "kind": "set", "size": 52800,
+    "modified": "2026-11-29T12:00:00", "last_good": false },
+  { "id": "last-good", "kind": "set", "size": 52700,
+    "modified": "2026-11-29T12:00:00", "last_good": true }
 ] }
 ```
+
+`kind` ist `file` (eine `config-<Zeit>.toml`, Konfiguration ohne `profiles_dir`)
+oder `set` (Verzeichnis `config-<Zeit>/` mit `config.toml` und den Profildateien;
+`size` ist die Summe aller Dateien). Das Feld ist additiv: Clients, die es nicht
+kennen, funktionieren weiter. `{id}` bei `restore` ist der Name aus dieser
+Liste.
 
 ### `POST /api/backups`
 
@@ -434,8 +442,12 @@ Legt ein Backup der aktiven Konfiguration an. Antwort `201` mit dem Eintrag.
 
 ### `POST /api/backups/{id}/restore`
 
-Validiert das Backup und wendet es an. `{id}` ist ein Dateiname aus
-`GET /api/backups`; Pfadwechsel (`../`) werden abgelehnt. Erfolg:
+Validiert das Backup und wendet es an. `{id}` ist ein Name aus
+`GET /api/backups` (Datei oder Satz-Verzeichnis); Pfadwechsel (`../`) werden
+abgelehnt. Ein Satz ersetzt `config.toml` und das Profilverzeichnis (nicht im
+Backup enthaltene Profildateien werden entfernt, der aktuelle Satz wird vorher
+gesichert); ein Einzeldatei-Backup aktiviert eine Konfiguration ohne
+`profiles_dir`. Erfolg:
 
 ```json
 { "ok": true, "id": "config-20261126-010000.toml", "generation": 5,

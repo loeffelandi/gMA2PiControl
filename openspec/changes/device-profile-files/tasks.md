@@ -153,14 +153,14 @@ Zeilen in `config/`, `config_store` unter 600).
   kompakt per R6). Verifikation: Golden-Test auf `redacted_config()` bleibt
   **unverändert**; `wc -l config.toml profiles.d/*.toml` bestätigt die Größen
   aus Task 0.2.
-- [ ] 6.2 Doku: neue ADR `docs/adr/<nächste freie Nummer>-…md` (derzeit 0029; 0028 ist die Modulstruktur; Nummer beim Anlegen per `ls docs/adr` prüfen; ergänzt ADR-0006 und ADR-0009;
+- [x] 6.2 Doku: neue ADR `docs/adr/<nächste freie Nummer>-…md` (derzeit 0029; 0028 ist die Modulstruktur; Nummer beim Anlegen per `ls docs/adr` prüfen; ergänzt ADR-0006 und ADR-0009;
   Entscheidungen R1–R9), Eintrag in `docs/adr/README.md`; `README.md` um
   Abschnitt „Geräteprofile“ (Dateiformat, `profiles_dir`, `--split-config`,
   kompakte Syntax, Upgrade-Verhalten, Rezept „zweites Gerät desselben Modells:
   Profildatei kopieren, Präfix und Bank-Belegung ändern“); `docs/api.md` um das Feld `kind` der
   Backup-Liste. Verifikation: im README dokumentierte Beispiele laufen durch
   `--check-config` (Test, der die Codeblöcke lädt).
-- [ ] 6.3 Abschlussprüfung: `.venv/bin/python -m pytest -q`,
+- [x] 6.3 Abschlussprüfung: `.venv/bin/python -m pytest -q`,
   `cd web && npm run check && npm test -- --run`, frisches venv
   `pip install .` und `python -m ma2pi --config config.toml --check-config`,
   `openspec validate device-profile-files --strict`. Verifikation: alle ohne
