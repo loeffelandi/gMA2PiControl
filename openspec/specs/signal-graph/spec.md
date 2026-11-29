@@ -385,6 +385,11 @@ zehn Sekunden und unterliegt PIN und Schreibregeln. Meldungen MUST nur
 - **WHEN** ein Beobachter angemeldet ist und eine Taste gedrückt wird
 - **THEN** erhält er innerhalb einer Sekunde die neuen Werte der betroffenen Leitungen und Zustände
 
+#### Scenario: Impuls und Encoder-Schritt
+
+- **WHEN** ein Beobachter angemeldet ist und ein Impuls oder ein `delta`-Schritt entsteht, den die Auswertung sofort wieder zurücknimmt
+- **THEN** meldet die nächste Meldung ihn unter `events` (Impuls als wahr, Schritte summiert), obwohl `nodes` ihn nicht zeigt
+
 #### Scenario: Kein Beobachter
 
 - **WHEN** keine Anmeldung besteht oder die letzte abgelaufen ist

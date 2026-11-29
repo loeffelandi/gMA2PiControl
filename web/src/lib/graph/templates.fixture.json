@@ -1,0 +1,228 @@
+{
+  "layer-key": {
+    "requires": [
+      "input.control",
+      "route.switch",
+      "ma.hardkey"
+    ],
+    "graph": {
+      "title": "Zweitbelegung per Ebenen-Taste",
+      "enabled": true,
+      "nodes": {
+        "layer": {
+          "type": "input.control",
+          "control": "asl_click_1",
+          "consume": true,
+          "x": 0,
+          "y": 160
+        },
+        "key": {
+          "type": "input.control",
+          "control": "asl_click_2",
+          "consume": true,
+          "x": 0,
+          "y": 0
+        },
+        "switch": {
+          "type": "route.switch",
+          "signal": "bool",
+          "outputs": 2,
+          "selector": "bool",
+          "x": 300,
+          "y": 40
+        },
+        "base": {
+          "type": "ma.hardkey",
+          "hardkey": "GO_PLUS",
+          "x": 600,
+          "y": 0
+        },
+        "second": {
+          "type": "ma.hardkey",
+          "hardkey": "PAUSE",
+          "x": 600,
+          "y": 130
+        }
+      },
+      "wires": {
+        "switch.in": "key.held",
+        "switch.select": "layer.held",
+        "base.in": "switch.out0",
+        "second.in": "switch.out1"
+      }
+    }
+  },
+  "mode-led": {
+    "requires": [
+      "input.control",
+      "state.toggle",
+      "led.set",
+      "status.signal"
+    ],
+    "graph": {
+      "title": "Modus mit LED",
+      "enabled": true,
+      "nodes": {
+        "key": {
+          "type": "input.control",
+          "control": "asl_click_3",
+          "consume": true,
+          "x": 0,
+          "y": 0
+        },
+        "toggle": {
+          "type": "state.toggle",
+          "x": 300,
+          "y": 0
+        },
+        "led": {
+          "type": "led.set",
+          "device": "asl-mk2-e4b3",
+          "note": 20,
+          "x": 600,
+          "y": 0
+        },
+        "signal": {
+          "type": "status.signal",
+          "name": "modus",
+          "signal": "bool",
+          "x": 600,
+          "y": 190
+        }
+      },
+      "wires": {
+        "toggle.toggle": "key.pressed",
+        "led.on": "toggle.out",
+        "signal.in": "toggle.out"
+      }
+    }
+  },
+  "hold-mode": {
+    "requires": [
+      "input.control",
+      "led.set",
+      "status.signal"
+    ],
+    "graph": {
+      "title": "Halten für Modus",
+      "enabled": true,
+      "nodes": {
+        "key": {
+          "type": "input.control",
+          "control": "asl_click_4",
+          "consume": true,
+          "x": 0,
+          "y": 0
+        },
+        "led": {
+          "type": "led.set",
+          "device": "asl-mk2-e4b3",
+          "note": 21,
+          "x": 300,
+          "y": 0
+        },
+        "signal": {
+          "type": "status.signal",
+          "name": "halten",
+          "signal": "bool",
+          "x": 300,
+          "y": 190
+        }
+      },
+      "wires": {
+        "led.on": "key.held",
+        "signal.in": "key.held"
+      }
+    }
+  },
+  "executor-led": {
+    "requires": [
+      "input.executor",
+      "led.set"
+    ],
+    "graph": {
+      "title": "Executor-Rückmeldung auf LED",
+      "enabled": true,
+      "nodes": {
+        "executor": {
+          "type": "input.executor",
+          "page": "current",
+          "executor": 101,
+          "x": 0,
+          "y": 0
+        },
+        "led": {
+          "type": "led.set",
+          "device": "asl-mk2-e4b3",
+          "note": 22,
+          "x": 300,
+          "y": 0
+        }
+      },
+      "wires": {
+        "led.on": "executor.running"
+      }
+    }
+  },
+  "bank-modifier": {
+    "requires": [
+      "input.control",
+      "route.switch",
+      "logic.edge",
+      "mapping.default",
+      "bank.select"
+    ],
+    "graph": {
+      "title": "Bank per Modifier + Taste",
+      "enabled": true,
+      "nodes": {
+        "key": {
+          "type": "input.control",
+          "control": "asl_click_1",
+          "consume": true,
+          "x": 0,
+          "y": 0
+        },
+        "modifier": {
+          "type": "input.control",
+          "control": "asl_bank",
+          "x": 0,
+          "y": 160
+        },
+        "switch": {
+          "type": "route.switch",
+          "signal": "bool",
+          "outputs": 2,
+          "selector": "bool",
+          "x": 300,
+          "y": 40
+        },
+        "normal": {
+          "type": "mapping.default",
+          "signal": "bool",
+          "x": 600,
+          "y": 0
+        },
+        "edge": {
+          "type": "logic.edge",
+          "x": 600,
+          "y": 130
+        },
+        "bank": {
+          "type": "bank.select",
+          "device": "midicraft-enc",
+          "bank": 2,
+          "x": 880,
+          "y": 130
+        }
+      },
+      "wires": {
+        "switch.in": "key.held",
+        "switch.select": "modifier.held",
+        "normal.in": "switch.out0",
+        "edge.in": "switch.out1",
+        "bank.in": "edge.rising"
+      }
+    }
+  }
+}

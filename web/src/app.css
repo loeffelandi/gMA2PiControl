@@ -75,7 +75,8 @@
   --warning-bg: #2a2413;
 
   /* Form und Schrift */
-  --radius: 2px;
+  --radius: 6px;
+  --radius-lg: 10px;
   --font-display: 'Bebas Neue', 'DM Sans', sans-serif;
   --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -147,6 +148,9 @@ body {
 }
 
 .topbar nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 0.78rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;

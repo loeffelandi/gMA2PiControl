@@ -1,5 +1,13 @@
 <script lang="ts">
+  import Activity from '@lucide/svelte/icons/activity';
+  import Archive from '@lucide/svelte/icons/archive';
+  import Keyboard from '@lucide/svelte/icons/keyboard';
   import LogOut from '@lucide/svelte/icons/log-out';
+  import Network from '@lucide/svelte/icons/network';
+  import Plug from '@lucide/svelte/icons/plug';
+  import Settings from '@lucide/svelte/icons/settings';
+  import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+  import Workflow from '@lucide/svelte/icons/workflow';
   import { onMount, tick } from 'svelte';
 
   import { ApiClient, ApiError, type AuthStatus } from './lib/api';
@@ -13,7 +21,9 @@
   import NetworkPage from './lib/NetworkPage.svelte';
   import PinGate from './lib/PinGate.svelte';
   import StatusPage from './lib/StatusPage.svelte';
+  import WiringPage from './lib/WiringPage.svelte';
   import { StatusStore } from './lib/status';
+  import { provideOpenWiring } from './lib/settings/wiringLink';
 
   type Page =
     | 'status'
@@ -21,17 +31,19 @@
     | 'network'
     | 'devices'
     | 'mapping'
+    | 'wiring'
     | 'advanced'
     | 'backups';
 
-  const pages: { id: Page; label: string }[] = [
-    { id: 'status', label: 'Status' },
-    { id: 'ma2', label: 'MA2' },
-    { id: 'network', label: 'Netzwerk' },
-    { id: 'devices', label: 'Geräte' },
-    { id: 'mapping', label: 'Mapping' },
-    { id: 'advanced', label: 'Einstellungen' },
-    { id: 'backups', label: 'Backups' },
+  const pages: { id: Page; label: string; icon: typeof Activity }[] = [
+    { id: 'status', label: 'Status', icon: Activity },
+    { id: 'ma2', label: 'MA2', icon: Plug },
+    { id: 'network', label: 'Netzwerk', icon: Network },
+    { id: 'devices', label: 'Geräte', icon: Keyboard },
+    { id: 'mapping', label: 'Mapping', icon: SlidersHorizontal },
+    { id: 'wiring', label: 'Verdrahtung', icon: Workflow },
+    { id: 'advanced', label: 'Einstellungen', icon: Settings },
+    { id: 'backups', label: 'Backups', icon: Archive },
   ];
 
   // Draft ids of the settings sections each tab hosts (see `ConfigStore.drafts`).
@@ -39,10 +51,13 @@
     devices: ['devices', 'screen-mode', 'key-leds'],
     mapping: ['mapping'],
   };
+  // The wiring tab keeps its drafts in `ConfigStore.wiring`, not in the settings drafts.
 
   const statusStore = new StatusStore();
 
   let page = $state<Page>('status');
+  /** Graph shown in the wiring tab; it is part of the address (`#/wiring/<id>`). */
+  let wiringGraph = $state<string | null>(null);
   let versionError = $state<string | null>(null);
   let auth = $state<AuthStatus | null>(null);
   let authError = $state<string | null>(null);
@@ -151,8 +166,40 @@
   }
 
   function hasDraft(id: Page): boolean {
+    if (id === 'wiring') return configStore.wiring.dirty();
     return (draftIds[id] ?? []).some((draft) => configStore.drafts.dirty(draft));
   }
+
+  const WIRING_HASH = /^#\/wiring(?:\/([a-z0-9_-]+))?$/;
+
+  /** An address like `#/wiring/layers` opens that graph; other tabs link to it this way. */
+  function readHash(): void {
+    const match = WIRING_HASH.exec(window.location.hash);
+    if (!match) return;
+    page = 'wiring';
+    wiringGraph = match[1] ?? null;
+  }
+
+  function selectGraph(id: string | null): void {
+    wiringGraph = id;
+  }
+
+  // The address follows the tab: `#/wiring/<id>` on the wiring tab, none elsewhere.
+  $effect(() => {
+    const wanted = page === 'wiring' ? `#/wiring${wiringGraph ? `/${wiringGraph}` : ''}` : null;
+    const current = window.location.hash;
+    if (wanted !== null && current !== wanted) {
+      window.history.replaceState(null, '', wanted);
+    } else if (wanted === null && WIRING_HASH.test(current)) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  });
+
+  function openWiring(id: string | null = null): void {
+    wiringGraph = id;
+    page = 'wiring';
+  }
+  provideOpenWiring(openWiring);
 
   function unlocked(): void {
     applyAuth({ pin_enabled: true, pin_set: true, authenticated: true });
@@ -182,8 +229,11 @@
   }
 
   onMount(() => {
+    readHash();
+    window.addEventListener('hashchange', readHash);
     void refreshAuth({ initial: true });
     return () => {
+      window.removeEventListener('hashchange', readHash);
       api.onUnauthorized = null;
       configStore.detach();
       stopLive();
@@ -222,6 +272,7 @@
           class={{ active: page === entry.id }}
           onclick={() => (page = entry.id)}
         >
+          <entry.icon size={15} aria-hidden="true" />
           {entry.label}
           {#if hasDraft(entry.id)}
             <span class="unsaved" title="Ungespeicherte Änderungen" role="img" aria-label="ungespeicherte Änderungen">●</span>
@@ -265,6 +316,14 @@
         {configStore}
         onOpenDevices={() => (page = 'devices')}
         onOpenLed={() => void openLed()}
+      />
+    {:else if page === 'wiring'}
+      <WiringPage
+        {api}
+        {configStore}
+        status={statusStore}
+        selected={wiringGraph}
+        onSelect={selectGraph}
       />
     {:else if page === 'devices'}
       <DevicesPage {api} store={statusStore} {configStore} />

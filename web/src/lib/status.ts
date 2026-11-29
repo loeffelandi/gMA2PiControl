@@ -6,6 +6,7 @@ import type {
   ActivityInfo,
   BackupEntry,
   DeviceLearnStatus,
+  GraphSignalsEvent,
   LearnResult,
   NetworkLastResult,
   NetworkPending,
@@ -40,6 +41,8 @@ export interface StatusState {
   configGeneration: number | null;
   backup: BackupEntry | null;
   backupRestored: BackupRestoredEventData | null;
+  /** Latest `graph_signals` event of a watched graph. */
+  graphSignals: GraphSignalsEvent | null;
   lastError: string | null;
 }
 
@@ -61,6 +64,7 @@ export const emptyStatusState = (): StatusState => ({
   configGeneration: null,
   backup: null,
   backupRestored: null,
+  graphSignals: null,
   lastError: null,
 });
 
@@ -239,6 +243,8 @@ export class StatusStore {
       if (typeof data.generation === 'number') {
         this.patch({ configGeneration: data.generation });
       }
+    } else if (message.type === 'graph_signals' && message.data) {
+      this.patch({ graphSignals: message.data as GraphSignalsEvent });
     } else if (message.type === 'backup' && message.data) {
       this.patch({ backup: message.data as BackupEntry });
     } else if (message.type === 'backup_restored' && message.data) {

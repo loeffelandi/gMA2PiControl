@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import DevicesPage from './DevicesPage.svelte';
 import MappingPage from './MappingPage.svelte';
 import { schema } from './settings/fixtures';
+import { OPEN_WIRING_KEY } from './settings/wiringLink';
 import { sectionsOf } from './settings/layout';
 import { baseConfig, fakeStatus, loadedStore } from './testing';
 
@@ -28,9 +29,12 @@ async function mapping(initial = config(), props: Record<string, unknown> = {}) 
   return { ...loaded, ...view };
 }
 
-async function devices(initial = config()) {
+async function devices(initial = config(), context?: Map<unknown, unknown>) {
   const loaded = await loadedStore(initial);
-  const view = render(DevicesPage, { props: { api: loaded.daemon.api, configStore: loaded.store } });
+  const view = render(DevicesPage, {
+    props: { api: loaded.daemon.api, configStore: loaded.store },
+    ...(context ? { context } : {}),
+  });
   await screen.findByTestId('section-mapping.screen_encoders');
   return { ...loaded, ...view };
 }
@@ -52,6 +56,32 @@ describe('Screen-Modus & Encoder in the devices tab', () => {
   it('points out that a graph replaced the toggle keys and the modifier', async () => {
     await devices({ ...config(), graph: { standard_scenarios: 'off' } });
     expect(screen.getByTestId('replaced-by-graph').textContent).toContain('Durch Graph ersetzt');
+  });
+
+  it('links the "durch Graph ersetzt" hints to the graph that replaced the scenarios', async () => {
+    const open = vi.fn();
+    await devices(
+      {
+        ...config(),
+        led: { enabled: true },
+        graph: { standard_scenarios: 'off' },
+        graphs: { aus: { enabled: false, nodes: {}, wires: {} }, ersatz: { enabled: true, nodes: {}, wires: {} } },
+      } as any,
+      new Map([[OPEN_WIRING_KEY, open]]),
+    );
+    const hint = within(screen.getByTestId('replaced-by-graph')).getByTestId('wiring-link');
+    expect(hint.getAttribute('href')).toBe('#/wiring/ersatz');
+    await fireEvent.click(hint);
+    expect(open).toHaveBeenLastCalledWith('ersatz');
+    const gate = await screen.findByTestId('gate-led.mode');
+    await fireEvent.click(within(gate).getByTestId('wiring-link'));
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows no link when the app gives no way into the wiring tab', async () => {
+    await devices({ ...config(), graph: { standard_scenarios: 'off' } });
+    expect(screen.getByTestId('replaced-by-graph')).toBeTruthy();
+    expect(document.querySelector('[data-testid="wiring-link"]')).toBeNull();
   });
 
   it('says so when no toggle key exists', async () => {

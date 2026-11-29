@@ -47,7 +47,8 @@ class GraphRuntime:
     ) -> None:
         self.sinks: GraphSinks = sinks if sinks is not None else NullSinks()
         self._clock = clock
-        self._eval = Evaluator(on_change)
+        self._listeners: list[Callable[[NodeRt, str, Any], None]] = [on_change] if on_change else []
+        self._eval = Evaluator(self._changed)
         self.graphs: dict[str, GraphRt] = {}
         self.register: dict[tuple[str, str], Held] = {}
         self.signals: dict[str, Any] = {}
@@ -57,6 +58,18 @@ class GraphRuntime:
         #: control name -> control nodes reading it (``input.control``/``input.hardkey``)
         self._by_control: dict[str, list[tuple[GraphRt, NodeRt]]] = {}
         self._controls_of: dict[int, frozenset[str]] = {}
+
+    def add_change_listener(self, listener: Callable[[NodeRt, str, Any], None]) -> None:
+        """``listener(node, port, value)`` sees every changed output, pulses and steps included."""
+
+        self._listeners.append(listener)
+
+    def _changed(self, node: NodeRt, port: str, value: Any) -> None:
+        for listener in self._listeners:
+            try:
+                listener(node, port, value)
+            except Exception:  # an observer must never disturb the evaluation
+                LOGGER.exception("Graph %s Knoten %s: Beobachter gestört", node.graph_id, node.id)
 
     # -- loading ------------------------------------------------------------
 

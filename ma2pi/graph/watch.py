@@ -4,6 +4,10 @@ A client takes a lease (``lease``, ten seconds) for one graph; while any lease
 is alive ``pump`` publishes the node outputs that changed since the last
 message, at most once per call (the web service calls it every 100 ms, so at
 most ten messages per second however fast the inputs run).
+
+Pulses and encoder steps are gone again when an evaluation ends, so a sample of
+the outputs never sees them.  While a graph is watched they are collected
+between two messages and sent as ``events``: a pulse as ``true``, steps summed.
 """
 
 from __future__ import annotations
@@ -11,7 +15,9 @@ from __future__ import annotations
 import time
 from typing import Any, Callable
 
+from .evaluate import NodeRt
 from .runtime import GraphRuntime
+from .types import DELTA, PULSE
 
 LEASE_SECONDS = 10.0
 PUMP_INTERVAL = 0.1
@@ -30,12 +36,22 @@ class GraphWatch:
         self._leases: dict[str, float] = {}
         self._sent: dict[str, dict[str, dict[str, Any]]] = {}
         self._signals: dict[str, Any] | None = None
+        self._events: dict[str, dict[str, dict[str, Any]]] = {}
+        runtime.add_change_listener(self._seen)
+
+    def _seen(self, node: NodeRt, port: str, value: Any) -> None:
+        kind = node.port_types.get(port)
+        if kind not in (PULSE, DELTA) or node.graph_id not in self._leases:
+            return
+        ports = self._events.setdefault(node.graph_id, {}).setdefault(node.id, {})
+        ports[port] = True if kind == PULSE else ports.get(port, 0.0) + value
 
     def lease(self, graph: str) -> float:
         """Watch ``graph`` for ``LEASE_SECONDS``; returns the lease length."""
 
         if graph not in self._leases or self._leases[graph] < self._clock():
             self._sent.pop(graph, None)  # a new watcher gets the full picture first
+            self._events.pop(graph, None)
         self._leases[graph] = self._clock() + LEASE_SECONDS
         return LEASE_SECONDS
 
@@ -44,6 +60,7 @@ class GraphWatch:
         for graph in [g for g, until in self._leases.items() if until < now]:
             del self._leases[graph]
             self._sent.pop(graph, None)
+            self._events.pop(graph, None)
         return sorted(self._leases)
 
     def values(self, graph: str) -> dict[str, dict[str, Any]] | None:
@@ -69,13 +86,15 @@ class GraphWatch:
                 if before.get(nid) != out
             }
             signals = dict(self.runtime.signals)
-            if not changed and signals == self._signals:
+            events = self._events.pop(graph, {})
+            if not changed and not events and signals == self._signals:
                 continue
             self._sent[graph] = current
             self._signals = signals
             if self.publish is not None:
-                self.publish(
-                    {"type": "graph_signals", "data": {"graph": graph, "nodes": changed, "signals": signals}}
-                )
+                data = {"graph": graph, "nodes": changed, "signals": signals}
+                if events:
+                    data["events"] = events
+                self.publish({"type": "graph_signals", "data": data})
             sent += 1
         return sent

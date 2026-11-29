@@ -12,6 +12,7 @@ import {
   ApiError,
   type ApiClient,
   type ConfigSchema,
+  type GraphCatalog,
   type DeviceEntry,
   type DeviceLearnStatus,
   type DevicePresence,
@@ -39,6 +40,8 @@ import {
   type Scope,
 } from './assignment';
 import { controlRef, controlsOf, type ControlInfo } from './deviceControls';
+import { mapFieldError, type ErrorTarget } from './graph/errors';
+import { WiringDrafts } from './graph/wiring.svelte';
 import { SettingsDrafts } from './settings/drafts.svelte';
 import type { StatusStore } from './status';
 
@@ -94,6 +97,11 @@ export class ConfigStore {
   schemaError = $state<string | null>(null);
   /** Unsaved edits of the settings sections, kept across tab switches. */
   readonly drafts = new SettingsDrafts();
+  /** Unsaved edits of the signal graphs, with undo and redo per graph. */
+  readonly wiring = new WiringDrafts(() => this.config?.graphs);
+  /** Node types of the signal graphs (`GET /api/graph/nodes`); `null` until loaded. */
+  graphCatalog = $state.raw<GraphCatalog | null>(null);
+  graphCatalogError = $state<string | null>(null);
   /** Control detection session (`/api/learn`), fed by `learn` events. */
   learn = $state.raw<LearnResult | null>(null);
   /** Note learning session (`/api/device-learn`), fed by `device_learn` events. */
@@ -214,6 +222,7 @@ export class ConfigStore {
     ]);
     this.config = snapshot.config as AnyConfig;
     this.drafts.prune(this.config);
+    this.wiring.prune();
     this.generation = snapshot.generation;
     this.devices = devices;
     this.ensureSelection();
@@ -267,6 +276,7 @@ export class ConfigStore {
       if (next && typeof next === 'object') {
         this.config = next;
         this.drafts.prune(next);
+        this.wiring.prune();
         if (typeof generation === 'number') this.generation = generation;
         await this.refreshDevices();
       } else {
@@ -297,6 +307,7 @@ export class ConfigStore {
     if (choice === 'discard') {
       this.discardEpoch += 1;
       this.drafts.discard();
+      this.wiring.discard();
     }
   }
 
@@ -311,6 +322,40 @@ export class ConfigStore {
     }
   }
 
+  /** Load the node catalog once; a failure is reported, never thrown. */
+  async loadGraphCatalog(): Promise<void> {
+    if (this.graphCatalog) return;
+    try {
+      this.graphCatalog = await this.api.graphNodes();
+      this.graphCatalogError = null;
+    } catch (cause) {
+      this.graphCatalogError = errorText(cause, 'Knotenkatalog nicht verfügbar');
+    }
+  }
+
+  /**
+   * Save the drafts of the given graphs (all when omitted) in one write.  After
+   * success the drafts and their undo history are gone; on a rejected write
+   * they stay, and `wiringError` tells where the daemon found the problem.
+   */
+  async saveWiring(ids?: string[]): Promise<void> {
+    const wanted = ids ?? this.wiring.dirtyIds;
+    const patch = this.wiring.patch(wanted);
+    if (!patch) {
+      this.wiring.discard(wanted);
+      return;
+    }
+    await this.save(patch);
+    this.wiring.discard(wanted);
+  }
+
+  /** Where the last rejected write belongs in a graph, if it concerns one. */
+  get wiringError(): (ErrorTarget & { message: string }) | null {
+    const field = this.fieldError;
+    const target = field ? mapFieldError(field.field, field.message) : null;
+    return target && field ? { ...target, message: field.message } : null;
+  }
+
   clearError(): void {
     this.error = null;
     this.fieldError = null;
@@ -323,6 +368,8 @@ export class ConfigStore {
     this.schema = null;
     this.schemaError = null;
     this.drafts.discard();
+    this.wiring.discard();
+    this.graphCatalog = null;
     this.generation = null;
     this.loaded = false;
     this.selectedDevice = null;

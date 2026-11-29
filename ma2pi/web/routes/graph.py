@@ -19,18 +19,22 @@ from ..keys import GRAPH_WATCH_KEY
 from ..serialize import serialize_graph
 
 
+def nodes_payload() -> dict:
+    """The node catalog; also the source of the editor's test fixture."""
+
+    return {
+        "signals": list(SIGNALS),
+        "types": [node.to_payload() for node in NODE_TYPES.values()],
+        "limits": {
+            "id_max_length": lim.GRAPH_ID_MAX_LENGTH,
+            "standard_id": lim.GRAPH_STANDARD_ID,
+            "step_factor": lim.GRAPH_STEP_FACTOR,
+        },
+    }
+
+
 async def get_nodes(request: web.Request) -> web.Response:
-    return web.json_response(
-        {
-            "signals": list(SIGNALS),
-            "types": [node.to_payload() for node in NODE_TYPES.values()],
-            "limits": {
-                "id_max_length": lim.GRAPH_ID_MAX_LENGTH,
-                "standard_id": lim.GRAPH_STANDARD_ID,
-                "step_factor": lim.GRAPH_STEP_FACTOR,
-            },
-        }
-    )
+    return web.json_response(nodes_payload())
 
 
 async def get_standard(request: web.Request) -> web.Response:

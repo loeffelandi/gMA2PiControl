@@ -411,6 +411,89 @@ export interface FieldSpec {
   deprecated?: boolean;
 }
 
+// ---------------------------------------------------------------------------
+// Signal graphs (`/api/graph/*`)
+
+export type SignalType = 'bool' | 'pulse' | 'delta' | 'number';
+export type NodeKind = 'source' | 'logic' | 'state' | 'effect' | 'display';
+
+/** One port of a node type, as the runtime resolves it for a parameter set. */
+export interface GraphPort {
+  name: string;
+  direction: 'in' | 'out';
+  type: SignalType;
+  required: boolean;
+}
+
+/**
+ * Ports of a type as a function of its parameters: `{n}` in `name` counts from
+ * `start` for `count` (a number or `"$param"`), `type` may be `"$param"`, and a
+ * rule with `when` applies only while that parameter has that value.
+ */
+export interface GraphPortRule {
+  name: string;
+  direction: 'in' | 'out';
+  type: string;
+  required: boolean;
+  count?: number | string;
+  start?: number;
+  when?: { key: string; equals: unknown };
+}
+
+export interface GraphNodeType {
+  id: string;
+  category: string;
+  kind: NodeKind;
+  label: string;
+  help: string;
+  params: FieldSpec[];
+  port_rules: GraphPortRule[];
+  /** Ports with default parameters. */
+  ports: GraphPort[];
+}
+
+export interface GraphCatalog {
+  signals: SignalType[];
+  types: GraphNodeType[];
+  limits: { id_max_length: number; standard_id: string; step_factor: number };
+}
+
+/** One graph in the shape of `[graphs.<id>]`; a node is `{ type, ...params, x?, y? }`. */
+export interface RawGraph {
+  title?: string;
+  enabled?: boolean;
+  nodes?: Record<string, Record<string, unknown>>;
+  wires?: Record<string, string>;
+}
+
+export interface GraphStandard {
+  /** True while the built-in implementation does the standard scenarios. */
+  active: boolean;
+  graph: RawGraph;
+  notes: string[];
+}
+
+export interface GraphNodeState {
+  out: Record<string, boolean | number>;
+  state: Record<string, unknown>;
+}
+
+export interface GraphLive {
+  signals: Record<string, boolean | number>;
+  graphs: Record<
+    string,
+    { active: boolean; fault: string | null; nodes: Record<string, GraphNodeState> }
+  >;
+}
+
+/** `graph_signals` event: changed outputs, pulses and steps since the last one, named signals. */
+export interface GraphSignalsEvent {
+  graph: string;
+  nodes: Record<string, Record<string, boolean | number>>;
+  signals: Record<string, boolean | number>;
+  events?: Record<string, Record<string, boolean | number>>;
+}
+
 export interface ConfigSchema {
   version: number;
   /** Colour name → colour index, for previews. */
@@ -683,6 +766,29 @@ export class ApiClient {
   /** Retrigger the MA MIDI-remote table sync. */
   retriggerMidiSync(): Promise<MidiRemoteStatus> {
     return this.request<MidiRemoteStatus>('POST', '/api/midi-remote/sync', {});
+  }
+
+  /** Node types of the signal graphs: ports, parameters and port rules. */
+  graphNodes(): Promise<GraphCatalog> {
+    return this.request<GraphCatalog>('GET', '/api/graph/nodes');
+  }
+
+  /** The standard scenarios as a graph, computed from the current configuration. */
+  graphStandard(): Promise<GraphStandard> {
+    return this.request<GraphStandard>('GET', '/api/graph/standard');
+  }
+
+  /** Output values and states of the loaded graphs (all, or just `graph`). */
+  graphState(graph?: string): Promise<GraphLive> {
+    const query = graph === undefined ? '' : `?graph=${encodeURIComponent(graph)}`;
+    return this.request<GraphLive>('GET', `/api/graph/state${query}`);
+  }
+
+  /** Take or renew the ten-second lease that makes the daemon publish `graph_signals`. */
+  graphWatch(graph: string): Promise<{ graph: string; expires_in: number }> {
+    return this.request<{ graph: string; expires_in: number }>('POST', '/api/graph/watch', {
+      graph,
+    });
   }
 
   startLearn(kind: 'key' | 'encoder', device?: string): Promise<LearnResult> {

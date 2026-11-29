@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ConfigStore } from './configStore.svelte';
   import SettingsPanel from './settings/SettingsPanel.svelte';
+  import WiringLink from './settings/WiringLink.svelte';
   import { toggleKeys } from './settings/toggleKeys';
   import type { StatusStore } from './status';
 
@@ -42,6 +43,7 @@
       <p class="replaced" data-testid="replaced-by-graph">
         Durch Graph ersetzt: Die Standard-Szenarien sind ausgeschaltet. Toggle-Tasten und der momentane
         Modifier wirken nur noch, wenn ein Graph sie verdrahtet.
+        <WiringLink config={store.config} />
       </p>
     {/if}
     {#if showsScreenMode}

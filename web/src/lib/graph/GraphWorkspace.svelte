@@ -1,0 +1,525 @@
+<script lang="ts">
+  import { onDestroy, untrack } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
+
+  import ClipboardPaste from '@lucide/svelte/icons/clipboard-paste';
+  import Copy from '@lucide/svelte/icons/copy';
+  import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+  import List from '@lucide/svelte/icons/list';
+  import PanelLeft from '@lucide/svelte/icons/panel-left';
+  import PanelRight from '@lucide/svelte/icons/panel-right';
+  import Redo2 from '@lucide/svelte/icons/redo-2';
+  import Save from '@lucide/svelte/icons/save';
+  import Scan from '@lucide/svelte/icons/scan';
+  import Search from '@lucide/svelte/icons/search';
+  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import Undo2 from '@lucide/svelte/icons/undo-2';
+  import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
+  import X from '@lucide/svelte/icons/x';
+  import ZoomIn from '@lucide/svelte/icons/zoom-in';
+  import ZoomOut from '@lucide/svelte/icons/zoom-out';
+
+  import type { ApiClient } from '../api';
+  import type { ConfigStore } from '../configStore.svelte';
+  import type { StatusStore } from '../status';
+  import type { ControlOption } from '../settings/types';
+  import type { DeviceContext } from './devices';
+  import { GraphEditor } from './editor.svelte';
+  import GraphCanvas from './GraphCanvas.svelte';
+  import Inspector from './Inspector.svelte';
+  import { GraphLive } from './live.svelte';
+  import { setTitle } from './model';
+  import NodeList from './NodeList.svelte';
+  import Palette from './Palette.svelte';
+  import { fillViewport } from './viewport';
+
+  interface Props {
+    api: ApiClient;
+    store: ConfigStore;
+    status: StatusStore;
+    graphId: string;
+    controls?: readonly ControlOption[];
+    devices?: DeviceContext | null;
+    /** The draft is gone (a graph that was never saved): leave the editor. */
+    onClosed?: () => void;
+  }
+
+  let { api, store, status, graphId, controls = [], devices = null, onClosed }: Props = $props();
+
+  const editor = new GraphEditor({
+    graphId: () => graphId,
+    model: () => store.wiring.model(graphId),
+    catalog: () => store.graphCatalog,
+    edit: (change) => store.wiring.edit(graphId, change),
+    error: () => {
+      const error = store.wiringError;
+      return error && error.graph === graphId ? error : null;
+    },
+    devices: () => devices,
+  });
+
+  // The session lives as long as this component; a different graph remounts it (`{#key}`).
+  const live = untrack(() => new GraphLive(api, status));
+
+  let mode = $state<'canvas' | 'list'>(
+    typeof window !== 'undefined' && window.matchMedia?.('(max-width: 820px)').matches
+      ? 'list'
+      : 'canvas',
+  );
+  /** Palette and inspector can be folded away to give the canvas the width. */
+  let showPalette = $state(true);
+  let showInspector = $state(true);
+  let search = $state('');
+  let found = $state<number | null>(null);
+  let saving = $state(false);
+  let saved = $state(false);
+
+  const model = $derived(editor.model);
+  const stored = $derived(store.wiring.storedModel(graphId));
+  const dirty = $derived(store.wiring.dirty(graphId));
+  const isNew = $derived(store.wiring.isNew(graphId));
+  const blocked = $derived(editor.invalidParams);
+  const canSave = $derived(dirty && blocked.length === 0 && !saving && !store.conflict);
+
+  // Live values follow the stored graph; a graph that was never saved has none.
+  $effect(() => {
+    if (!isNew && store.graphCatalog) {
+      untrack(() => void live.start(graphId));
+      return () => live.stop();
+    }
+  });
+
+  // Whatever the daemon or another client changed under an open draft may remove nodes.
+  $effect(() => {
+    void model;
+    untrack(() => editor.pruneSelection());
+  });
+
+  onDestroy(() => live.stop());
+
+  async function save(): Promise<void> {
+    saving = true;
+    saved = false;
+    try {
+      await store.saveWiring([graphId]);
+      saved = true;
+      editor.notice = null;
+    } catch {
+      // `store.error` and the field error mark where it went wrong.
+    } finally {
+      saving = false;
+    }
+  }
+
+  function discard(): void {
+    store.wiring.discard([graphId]);
+    saved = false;
+    editor.clearSelection();
+    if (isNew) onClosed?.();
+  }
+
+  function undo(): void {
+    store.wiring.undo(graphId);
+    editor.pruneSelection();
+  }
+
+  function redo(): void {
+    store.wiring.redo(graphId);
+    editor.pruneSelection();
+  }
+
+  function commitTitle(value: string): void {
+    if (value !== model?.title) store.wiring.edit(graphId, (current) => setTitle(current, value));
+  }
+
+  function runSearch(): void {
+    found = editor.showMatches(search);
+  }
+
+  let root: HTMLElement | null = null;
+
+  const hold: Attachment<HTMLElement> = (element) => {
+    root = element;
+    return () => {
+      root = null;
+    };
+  };
+
+  function onKeydown(event: KeyboardEvent): void {
+    if (!root?.contains(document.activeElement)) return;
+    const target = event.target as HTMLElement | null;
+    if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+    if (!(event.ctrlKey || event.metaKey)) return;
+    const key = event.key.toLowerCase();
+    if (key === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) redo();
+      else undo();
+    } else if (key === 'y') {
+      event.preventDefault();
+      redo();
+    } else if (key === 's') {
+      event.preventDefault();
+      if (canSave) void save();
+    }
+  }
+</script>
+
+<svelte:window onkeydown={onKeydown} />
+
+<section class="workspace" {@attach hold} data-testid="wiring-workspace">
+  <header class="toolbar">
+    <label class="title">
+      <span class="visually-hidden">Titel des Graphen</span>
+      <input
+        type="text"
+        value={model?.title ?? ''}
+        placeholder={graphId}
+        autocomplete="off"
+        onchange={(event) => commitTitle(event.currentTarget.value)}
+      />
+    </label>
+    <code class="id" title="Kennung des Graphen">{graphId}</code>
+
+    <div class="group" role="group" aria-label="Bearbeiten">
+      <button type="button" class="icon" disabled={!store.wiring.canUndo(graphId)} onclick={undo}>
+        <Undo2 size={16} aria-hidden="true" />Rückgängig
+      </button>
+      <button type="button" class="icon" disabled={!store.wiring.canRedo(graphId)} onclick={redo}>
+        <Redo2 size={16} aria-hidden="true" />Wiederholen
+      </button>
+      <button type="button" class="icon" disabled={editor.selection.length === 0} onclick={() => editor.copy()}>
+        <Copy size={16} aria-hidden="true" />Kopieren
+      </button>
+      <button type="button" class="icon" disabled={editor.clip === null} onclick={() => editor.paste()}>
+        <ClipboardPaste size={16} aria-hidden="true" />Einfügen
+      </button>
+      <button
+        type="button"
+        class="icon"
+        disabled={editor.selection.length === 0 && editor.selectedWire === null}
+        onclick={() => editor.removeSelection()}
+      >
+        <Trash2 size={16} aria-hidden="true" />Löschen
+      </button>
+    </div>
+
+    <div class="group" role="group" aria-label="Ansicht">
+      <button type="button" class="icon" aria-pressed={mode === 'canvas'} onclick={() => (mode = 'canvas')}>
+        <LayoutGrid size={16} aria-hidden="true" />Fläche
+      </button>
+      <button type="button" class="icon" aria-pressed={mode === 'list'} onclick={() => (mode = 'list')}>
+        <List size={16} aria-hidden="true" />Liste
+      </button>
+      <button
+        type="button"
+        class="icon"
+        aria-pressed={showPalette}
+        onclick={() => (showPalette = !showPalette)}
+      >
+        <PanelLeft size={16} aria-hidden="true" />Palette
+      </button>
+      <button
+        type="button"
+        class="icon"
+        aria-pressed={showInspector}
+        onclick={() => (showInspector = !showInspector)}
+      >
+        <PanelRight size={16} aria-hidden="true" />Inspektor
+      </button>
+      {#if mode === 'canvas'}
+        <button type="button" class="icon only" aria-label="Verkleinern" title="Verkleinern" onclick={() => editor.zoomBy(1 / 1.2)}>
+          <ZoomOut size={16} aria-hidden="true" />
+        </button>
+        <button type="button" class="icon only" aria-label="Vergrößern" title="Vergrößern" onclick={() => editor.zoomBy(1.2)}>
+          <ZoomIn size={16} aria-hidden="true" />
+        </button>
+        <button type="button" class="icon" onclick={() => editor.fit()}>
+          <Scan size={16} aria-hidden="true" />Einpassen
+        </button>
+        <button
+          type="button"
+          class="icon"
+          title="Alle Knoten neu anordnen, ohne Überlappung"
+          disabled={!model || Object.keys(model.nodes).length === 0}
+          onclick={() => editor.arrangeAll()}
+        >
+          <WandSparkles size={16} aria-hidden="true" />Anordnen
+        </button>
+      {/if}
+    </div>
+
+    <form
+      class="search"
+      role="search"
+      onsubmit={(event) => {
+        event.preventDefault();
+        runSearch();
+      }}
+    >
+      <input
+        type="search"
+        placeholder="Knoten suchen"
+        aria-label="Knoten im Graphen suchen"
+        bind:value={search}
+        autocomplete="off"
+      />
+      <button type="submit" class="icon only" aria-label="Suchen" title="Suchen">
+        <Search size={16} aria-hidden="true" />
+      </button>
+      {#if found !== null}
+        <span class="muted" role="status">{found === 0 ? 'Nichts gefunden' : `${found} gefunden`}</span>
+      {/if}
+    </form>
+
+    <div class="group save" role="group" aria-label="Speichern">
+      {#if dirty}<span class="badge">Ungespeichert</span>{:else if saved}<span class="muted" role="status">Gespeichert</span>{/if}
+      <button type="button" class="primary icon" disabled={!canSave} onclick={() => void save()}>
+        <Save size={16} aria-hidden="true" />Speichern
+      </button>
+      <button type="button" class="icon" disabled={!dirty} onclick={discard}>
+        <X size={16} aria-hidden="true" />Verwerfen
+      </button>
+    </div>
+  </header>
+
+  {#if blocked.length}
+    <p class="blocked" role="status" data-testid="save-blocked">
+      Speichern gesperrt: {blocked.map((item) => `${item.node} · ${item.label} ${item.message}`).join('; ')}
+    </p>
+  {/if}
+
+  {#if store.error && !store.conflict}
+    <p class="banner" role="alert" data-testid="wiring-error">{store.error}</p>
+  {/if}
+
+  {#if editor.pendingReplace}
+    {@const pending = editor.pendingReplace}
+    <div class="replace" role="alertdialog" aria-label="Leitung ersetzen" data-testid="replace-prompt">
+      <p>
+        Der Eingang <code>{pending.target.node}.{pending.target.port}</code> ist schon mit
+        <code>{pending.replaces}</code> verbunden. Die alte Leitung ersetzen?
+      </p>
+      <button type="button" onclick={() => editor.confirmReplace()}>Ersetzen</button>
+      <button type="button" onclick={() => editor.cancelReplace()}>Abbrechen</button>
+    </div>
+  {/if}
+
+  {#if editor.notice}
+    <p class="notice" role="status" data-testid="wiring-notice">{editor.notice}</p>
+  {/if}
+
+  {#if !isNew}
+    <p class="live" role="status" data-testid="live-state">
+      {#if live.error}
+        Live-Werte nicht verfügbar: {live.error}
+      {:else if live.stale}
+        Live-Werte veraltet – keine Verbindung zum Dienst.
+      {:else}
+        Live-Werte aktiv{dirty ? ' (für den gespeicherten Stand)' : ''}.
+      {/if}
+    </p>
+  {/if}
+
+  {#if !store.graphCatalog}
+    <p class="muted">
+      {store.graphCatalogError ?? 'Lade Knotenkatalog …'}
+    </p>
+  {:else}
+    <div
+      class={{ panes: true, 'no-palette': !showPalette, 'no-inspector': !showInspector }}
+      {@attach fillViewport}
+    >
+      {#if showPalette}
+        <aside class="side">
+          <Palette {editor} {controls} />
+        </aside>
+      {/if}
+      <div class="main">
+        {#if mode === 'canvas'}
+          <GraphCanvas {editor} live={isNew ? null : live} />
+        {:else}
+          <NodeList {editor} />
+        {/if}
+      </div>
+      {#if showInspector}
+        <aside class="side inspector-side">
+          <Inspector {editor} {store} {stored} {controls} live={isNew ? null : live} />
+        </aside>
+      {/if}
+    </div>
+  {/if}
+</section>
+
+<style>
+  .workspace {
+    display: grid;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+  }
+
+  .title input {
+    min-width: 14rem;
+    font-weight: 600;
+  }
+
+  .id {
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+
+  .group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    align-items: center;
+  }
+
+  .icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .icon.only {
+    padding-inline: 0.5rem;
+  }
+
+  .group button[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .save {
+    margin-left: auto;
+  }
+
+  .search {
+    display: flex;
+    gap: 0.3rem;
+    align-items: center;
+  }
+
+  .badge {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 0 0.35rem;
+  }
+
+  .primary:not(:disabled) {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .panes {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr) 17rem;
+    gap: 0.75rem;
+    align-items: start;
+  }
+
+  .panes.no-palette {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+
+  .panes.no-inspector {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+
+  .panes.no-palette.no-inspector {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .main {
+    min-width: 0;
+    height: var(--canvas-height, 34rem);
+  }
+
+  .side {
+    min-width: 0;
+    max-height: var(--canvas-height, 34rem);
+    overflow: auto;
+  }
+
+  .blocked,
+  .notice,
+  .live {
+    margin: 0;
+    font-size: 0.85rem;
+  }
+
+  .blocked {
+    color: var(--warning);
+  }
+
+  .live {
+    color: var(--text-muted);
+  }
+
+  .replace {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--warning);
+    border-radius: var(--radius);
+  }
+
+  .replace p {
+    margin: 0;
+    flex: 1 1 20rem;
+  }
+
+  @media (max-width: 1100px) {
+    .panes,
+    .panes.no-inspector {
+      grid-template-columns: 13rem minmax(0, 1fr);
+    }
+
+    .panes.no-palette,
+    .panes.no-palette.no-inspector {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .panes .inspector-side {
+      grid-column: 1 / -1;
+      max-height: none;
+    }
+  }
+
+  @media (max-width: 820px) {
+    .panes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .main {
+      height: auto;
+      min-height: 20rem;
+    }
+
+    .side {
+      max-height: none;
+    }
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+</style>

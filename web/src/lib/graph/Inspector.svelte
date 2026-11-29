@@ -1,0 +1,382 @@
+<script lang="ts">
+  import type { ConfigStore } from '../configStore.svelte';
+  import LearnStatusBar from '../LearnStatusBar.svelte';
+  import Field from '../settings/Field.svelte';
+  import type { ControlOption } from '../settings/types';
+  import { SIGNAL_STYLES, editableParams, paramValue } from './catalog';
+  import type { GraphEditor } from './editor.svelte';
+  import type { GraphLive } from './live.svelte';
+  import { parseRef, refOf, type GraphModel } from './model';
+
+  interface Props {
+    editor: GraphEditor;
+    /** Needed for learning controls; absent in the read-only view. */
+    store?: ConfigStore | null;
+    /** The graph as stored, to mark what the draft changed. */
+    stored?: GraphModel | null;
+    controls?: readonly ControlOption[];
+    live?: GraphLive | null;
+  }
+
+  let { editor, store = null, stored = null, controls = [], live = null }: Props = $props();
+
+  const id = $derived(editor.focused);
+  const node = $derived(id ? (editor.model?.nodes[id] ?? null) : null);
+  const type = $derived(id ? editor.typeOf(id) : undefined);
+  const ports = $derived(id ? editor.portsOf(id) : []);
+  const inputs = $derived(ports.filter((port) => port.direction === 'in'));
+  const outputs = $derived(ports.filter((port) => port.direction === 'out'));
+  const specs = $derived(type ? editableParams(type) : []);
+  const error = $derived(editor.error);
+  const learning = $derived(store?.learn?.status === 'active');
+
+  const wire = $derived(editor.selectedWire ? parseRef(editor.selectedWire) : null);
+  const wireSource = $derived(
+    editor.selectedWire ? (editor.model?.wires[editor.selectedWire] ?? null) : null,
+  );
+
+  /** Where an output goes. */
+  function targetsOf(node: string, port: string): string[] {
+    const source = refOf(node, port);
+    return Object.entries(editor.model?.wires ?? {})
+      .filter(([, from]) => from === source)
+      .map(([target]) => target);
+  }
+
+  function errorFor(param: string): string | null {
+    return error?.kind === 'param' && error.node === id && error.param === param
+      ? error.message
+      : null;
+  }
+
+  function wireError(port: string): string | null {
+    return error?.kind === 'wire' && error.node === id && error.port === port ? error.message : null;
+  }
+
+  function chooseSource(port: string, value: string): void {
+    if (!id) return;
+    const target = { node: id, port };
+    if (value === '') {
+      editor.disconnect(target);
+      return;
+    }
+    const source = parseRef(value);
+    if (source) editor.connect(source, target, { replace: true });
+  }
+
+  function assignDetected(control: string): void {
+    if (!id) return;
+    editor.setParam(id, 'control', control);
+    store?.clearDetectedControl();
+  }
+
+  const stateText = $derived.by(() => {
+    if (!id || live?.stale !== false) return null;
+    const state = live.states[id];
+    return state && Object.keys(state).length ? JSON.stringify(state) : null;
+  });
+
+  const problems = $derived([
+    ...editor.invalidParams.map((item) => ({
+      key: `p-${item.node}-${item.param}`,
+      node: item.node,
+      text: `${item.node}: ${item.label} ${item.message}`,
+    })),
+    ...editor.missing.map((item) => ({
+      key: `m-${item.node}-${item.port}`,
+      node: item.node,
+      text: `${item.node}: Pflichteingang ${item.port} ist nicht verdrahtet`,
+    })),
+    ...editor.loops.map((members) => ({
+      key: `l-${members.join('-')}`,
+      node: members[0],
+      text: `Schleife ohne Zustandsknoten: ${members.join(', ')}`,
+    })),
+    ...editor.broken.map((target) => ({
+      key: `b-${target}`,
+      node: parseRef(target)?.node ?? '',
+      text: `Leitung zu ${target} passt nicht mehr`,
+    })),
+  ]);
+</script>
+
+<section class="inspector" aria-label="Inspektor" data-testid="inspector">
+  {#if wire && wireSource}
+    <h2>Leitung</h2>
+    <p>
+      <code>{wireSource}</code> → <code>{editor.selectedWire}</code>
+    </p>
+    {#if !editor.readOnly}
+      <button type="button" onclick={() => editor.removeSelection()}>Leitung löschen</button>
+    {/if}
+  {:else if id && node}
+    <h2>{type?.label ?? node.type} <code>{id}</code></h2>
+    {#if type?.help}<p class="muted">{type.help}</p>{/if}
+    {#if !type}
+      <p class="error" role="alert">Der Dienst kennt den Knotentyp „{node.type}“ nicht.</p>
+    {/if}
+    {#if error?.kind === 'node' && error.node === id}
+      <p class="error" role="alert">{error.message}</p>
+    {/if}
+    {#if stateText}<p class="muted" data-testid="node-state">Zustand: <code>{stateText}</code></p>{/if}
+
+    {#if specs.length}
+      <div class="params">
+        {#each specs as spec (spec.path)}
+          <Field
+            {spec}
+            path={`graphs.${editor.graphId}.nodes.${id}.${spec.path}`}
+            value={paramValue(type!, node.params, spec.path)}
+            stored={stored?.nodes[id]?.params[spec.path] ?? undefined}
+            error={errorFor(spec.path)}
+            disabled={editor.readOnly}
+            {controls}
+            onchange={(value) => editor.setParam(id, spec.path, value)}
+            onreset={() => editor.setParam(id, spec.path, undefined)}
+          />
+        {/each}
+      </div>
+    {/if}
+
+    {#if store && !editor.readOnly && node.type === 'input.control'}
+      <div class="learn">
+        <button type="button" disabled={learning} onclick={() => void store.startLearn('key')}>
+          Taste lernen
+        </button>
+        <button type="button" disabled={learning} onclick={() => void store.startLearn('encoder')}>
+          Encoder lernen
+        </button>
+        <LearnStatusBar {store} tab="mapping" onAssign={assignDetected} />
+      </div>
+    {/if}
+
+    {#if inputs.length}
+      <h3>Eingänge</h3>
+      <ul class="ports">
+        {#each inputs as port (port.name)}
+          {@const key = refOf(id, port.name)}
+          {@const current = editor.model?.wires[key] ?? ''}
+          {@const choices = editor.choicesFor({ node: id, port: port.name })}
+          {@const message = wireError(port.name)}
+          <li>
+            <label>
+              <span class="port-name">
+                <code>{port.name}</code>
+                <span class="muted">
+                  {SIGNAL_STYLES[port.type].label}{port.required ? ' · Pflicht' : ''}
+                </span>
+              </span>
+              <select
+                disabled={editor.readOnly}
+                aria-invalid={message !== null || (port.required && current === '')}
+                onchange={(event) => chooseSource(port.name, event.currentTarget.value)}
+              >
+                <option value="" selected={current === ''}>nicht verbunden</option>
+                {#if current !== '' && !choices.some((choice) => refOf(choice.source.node, choice.source.port) === current)}
+                  <option value={current} selected>{current} (passt nicht)</option>
+                {/if}
+                {#each choices as choice (refOf(choice.source.node, choice.source.port))}
+                  {@const value = refOf(choice.source.node, choice.source.port)}
+                  <option
+                    {value}
+                    selected={value === current}
+                    disabled={choice.blocked !== null}
+                    title={choice.blocked ?? undefined}
+                  >
+                    {choice.label}{choice.blocked ? ' (Schleife)' : ''}
+                  </option>
+                {/each}
+              </select>
+            </label>
+            {#if message}<p class="error" role="alert">{message}</p>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    {#if outputs.length}
+      <h3>Ausgänge</h3>
+      <ul class="ports">
+        {#each outputs as port (port.name)}
+          {@const targets = targetsOf(id, port.name)}
+          <li>
+            <span class="port-name">
+              <code>{port.name}</code>
+              <span class="muted">{SIGNAL_STYLES[port.type].label}</span>
+            </span>
+            {#if targets.length}
+              <ul class="targets">
+                {#each targets as target (target)}
+                  <li>
+                    → <code>{target}</code>
+                    {#if !editor.readOnly}
+                      <button
+                        type="button"
+                        class="link"
+                        aria-label={`Leitung zu ${target} trennen`}
+                        onclick={() => {
+                          const ref = parseRef(target);
+                          if (ref) editor.disconnect(ref);
+                        }}>Trennen</button
+                      >
+                    {/if}
+                  </li>
+                {/each}
+              </ul>
+            {:else}
+              <span class="muted">keine Leitung</span>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    {#if !editor.readOnly}
+      <div class="node-actions">
+        <button type="button" onclick={() => editor.duplicateSelection()}>Duplizieren</button>
+        <button type="button" class="danger" onclick={() => editor.removeSelection()}>
+          Knoten löschen
+        </button>
+      </div>
+    {/if}
+  {:else if editor.selection.length > 1}
+    <h2>{editor.selection.length} Knoten ausgewählt</h2>
+    {#if !editor.readOnly}
+      <div class="node-actions">
+        <button type="button" onclick={() => editor.copy()}>Kopieren</button>
+        <button type="button" onclick={() => editor.duplicateSelection()}>Duplizieren</button>
+        <button type="button" class="danger" onclick={() => editor.removeSelection()}>
+          Auswahl löschen
+        </button>
+      </div>
+    {/if}
+  {:else}
+    <h2>Graph</h2>
+    <p class="muted">
+      {Object.keys(editor.model?.nodes ?? {}).length} Knoten,
+      {Object.keys(editor.model?.wires ?? {}).length} Leitungen.
+      {editor.readOnly ? '' : 'Wähle einen Knoten, um seine Parameter und Eingänge zu bearbeiten.'}
+    </p>
+    {#if problems.length}
+      <h3>Offene Punkte</h3>
+      <ul class="problems" data-testid="problems">
+        {#each problems as problem (problem.key)}
+          <li>
+            <button type="button" class="link" onclick={() => editor.select([problem.node])}>
+              {problem.text}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {:else if editor.placed.length}
+      <p class="ok" data-testid="no-problems">Keine offenen Punkte.</p>
+    {/if}
+    {#if error?.kind === 'graph'}
+      <p class="error" role="alert">{error.message}</p>
+    {/if}
+  {/if}
+</section>
+
+<style>
+  .inspector {
+    display: grid;
+    gap: 0.6rem;
+    align-content: start;
+    min-width: 0;
+    font-size: 0.9rem;
+  }
+
+  h2,
+  h3 {
+    margin: 0;
+  }
+
+  h2 {
+    font-size: 1.05rem;
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+
+  h3 {
+    font-size: 0.75rem;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 0.4rem;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .params {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .ports label {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .port-name {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+
+  select {
+    width: 100%;
+    min-height: 2.2rem;
+  }
+
+  .targets {
+    margin-left: 0.75rem;
+    gap: 0.15rem;
+  }
+
+  .link {
+    background: transparent;
+    border: none;
+    padding: 0.1rem 0;
+    text-align: left;
+    text-decoration: underline;
+    color: var(--accent);
+  }
+
+  .learn,
+  .node-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .error {
+    color: var(--danger);
+  }
+
+  .ok {
+    color: var(--success);
+  }
+
+  .danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+</style>

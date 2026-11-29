@@ -87,6 +87,20 @@ export function validateValue(
     }
     case 'note-list':
       return checkNoteList(value);
+    case 'page-ref':
+      return value === 'current' || (isNumber(value) && Number.isInteger(value) && value >= 1)
+        ? null
+        : 'muss eine Page-Nummer ab 1 oder „current“ sein';
+    case 'number-list': {
+      if (!Array.isArray(value) || value.length === 0) return 'muss eine nicht leere Liste von Zahlen sein';
+      const bad = value.findIndex((item) => !isNumber(item));
+      if (bad >= 0) return `„${String(value[bad])}“ ist keine Zahl`;
+      const outside = value.find(
+        (item: number) =>
+          (spec.min !== undefined && item < spec.min) || (spec.max !== undefined && item > spec.max),
+      );
+      return outside === undefined ? null : (rangeText(spec) ?? 'außerhalb des erlaubten Bereichs');
+    }
     case 'text':
     case 'path':
       return typeof value === 'string' ? null : 'muss ein Text sein';

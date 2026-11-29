@@ -236,7 +236,8 @@ dem Speichern erklären, dass die bisherigen Felder dadurch nicht mehr wirken.
 ### Requirement: Bausteine und Vorlagen
 
 Die Oberfläche SHALL Vorlagen als Einfügehilfe anbieten (etwa
-„Zweitbelegung per Ebenen-Taste“, „Modus mit LED“, „Halten für Modus“). Eine
+„Zweitbelegung per Ebenen-Taste“, „Modus mit LED“, „Halten für Modus“,
+„Bank per Modifier + Taste“). Eine
 Vorlage MUST sich in gewöhnliche Knoten und Leitungen auflösen, ohne Verweis
 auf die Vorlage und ohne versteckte Logik, und MUST danach vollständig bearbeitbar
 sein.
@@ -245,6 +246,11 @@ sein.
 
 - **WHEN** der Benutzer „Zweitbelegung per Ebenen-Taste“ einfügt
 - **THEN** entstehen gewöhnliche Knoten und Leitungen, die einzeln änderbar und löschbar sind
+
+#### Scenario: Bank per Modifier + Taste
+
+- **WHEN** der Benutzer „Bank per Modifier + Taste“ einfügt und Modifier, Taste, Gerät und Bank wählt
+- **THEN** entstehen Control-Eingänge, Weiche, Standard-Belegung, Flanke und „Bank wählen“ wie im Standard-Szenario `mapping.bank_select`, einzeln änderbar
 
 ### Requirement: Offline und Lesbarkeit
 

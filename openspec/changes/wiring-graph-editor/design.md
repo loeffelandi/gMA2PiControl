@@ -33,19 +33,41 @@ Siehe `proposal.md`. Voraussetzung ist `signal-graph-runtime` (Teil A):
 
 ## Decisions
 
-### 1. Zeichenfläche: Bibliothek nach Spike
+### 1. Zeichenfläche: eigene SVG-Fläche
 
-Vorschlag: `@xyflow/svelte` (Svelte Flow, MIT, aktuell 2.x mit Peer
-`svelte ^5.25`) für Fläche, Zoom, Pan, Auswahl und Leitungen; Knoteninhalte,
-Palette und Inspektor sind eigene Komponenten.
+Entschieden nach dem Spike (Task 1.1): **eigene SVG-Fläche**, keine
+Bibliothek. Der Spike band `@xyflow/svelte` 2.0.3 mit 100 Knoten, Typ-Handles und
+Zoom in eine Wegwerf-Kopie von `web/` ein (`svelte` auf `^5.25` angehoben):
 
-Task 1.1 ist ein Spike mit Messung: Bundle-Zuwachs, `npm run check`,
-`npm run test`, `npm run check:offline`, Bedienung per Touch, Verhalten mit
-100 Knoten. Fällt er negativ aus, ersetzt eine schlanke eigene SVG-Fläche die
-Bibliothek; die Spec nennt keine Bibliothek und bleibt unverändert.
+| Messung | ohne | mit `@xyflow/svelte` |
+| --- | --- | --- |
+| JS | 216,8 kB (72,9 kB gzip) | 410,4 kB (135,4 kB gzip) |
+| CSS | 27,1 kB (5,7 kB gzip) | 43,2 kB (8,4 kB gzip) |
+| `npm run check` | 0 Fehler | 0 Fehler |
+| `npm run check:offline` | sauber | sauber |
+| Vitest | grün | Mount scheitert in jsdom (`ResizeObserver` fehlt) |
 
-**Alternative:** eigene SVG-Fläche (~1000 Zeilen für Zoom, Pan, Auswahl,
-Routing, Hit-Tests): keine Abhängigkeit, mehr Eigenentwicklung.
+Gründe gegen die Bibliothek:
+
+- **Gewicht:** rund +190 kB JS (+62 kB gzip) und eine Anhebung von `svelte`
+  für eine Oberfläche, die auf einem Pi im LAN läuft.
+- **Prüfbarkeit:** Knoten und Leitungen entstehen dort erst nach gemessenen
+  Größen (`ResizeObserver`); in jsdom lassen sich Leitungen, Ports und
+  Ziehen deshalb nicht prüfen. Eine eigene Fläche rechnet die Knotengröße aus
+  der Portzahl und ist deterministisch testbar.
+- **Eigenes Verhalten:** Port-Formen nach Signaltyp, Typprüfung beim Ziehen,
+  Ersetzen-Nachfrage, tastaturbedienbare Verdrahtung und die Listenansicht
+  müssten ohnehin um die Bibliothek herum gebaut werden; übrig bliebe vor
+  allem Zoom, Verschieben und Leitungsform.
+
+Nicht gemessen wurden Touch-Bedienung und Bildrate mit 100 Knoten der
+Bibliothek: Die Entscheidung stützt sich auf Gewicht und Prüfbarkeit. Die
+eigene Fläche zeichnet nur sichtbare Knoten und nutzt Pointer-Events für Maus
+und Touch; ihre Bedienung wird in der Abnahme (4.3) auf Desktop und Tablet
+geprüft. Die Spec nennt keine Bibliothek und bleibt unverändert.
+
+**Alternative (verworfen):** `@xyflow/svelte` für Fläche, Zoom, Pan und
+Leitungen.
 
 ### 2. Entwurf als Graph-Modell, Speichern als Patch
 
@@ -54,6 +76,12 @@ im `ConfigStore`-Entwurf. Beim Speichern entsteht ein RFC-7386-Patch nur aus
 geänderten Knoten, Parametern und Leitungen; eine gelöschte Leitung ist `null`
 unter `wires`. Rückgängig/Wiederholen ist eine Liste von Modelländerungen im
 Entwurf; sie verfällt beim Speichern oder Verwerfen.
+
+Der Entwurf merkt sich den gespeicherten Graphen, von dem er ausging. Ändert
+ein anderer Client den Graphen, werden die eigenen Änderungen auf den neuen
+Stand gelegt (Rebase, ohne Rückgängig-Schritte), statt dessen Werte beim
+Speichern zurückzuschreiben. Wurde der Graph anderswo gelöscht, legt der
+Entwurf ihn ganz neu an.
 
 ### 3. Typprüfung im Client, Wahrheit im Backend
 
@@ -81,8 +109,10 @@ erzeugen dieselben Modelländerungen wie das Ziehen.
 Beim Öffnen eines Graphen: `GET /api/graph/state`, dann Watch-Lease alle 5 s
 erneuern und `graph_signals` vom vorhandenen Event-Stream anwenden. Pegel als
 an/aus, Impulse als kurzes Aufleuchten (Animation ohne Layout-Arbeit), Zahlen
-mit Wert, `delta` mit Richtung. Tabwechsel beendet die Erneuerung; Abbruch des
-Event-Streams markiert die Werte als veraltet.
+mit Wert, `delta` mit Richtung. Impulse und Encoder-Schritte stehen nicht in
+`nodes` (sie sind nach der Auswertung wieder weg), sondern in `events` der
+Meldung; dieses Feld ist der Nachtrag in Teil A (Task 1.2). Tabwechsel beendet
+die Erneuerung; Abbruch des Event-Streams markiert die Werte als veraltet.
 
 ### 7. Learn im Inspektor
 

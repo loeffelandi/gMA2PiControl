@@ -1,0 +1,1841 @@
+{
+  "signals": [
+    "bool",
+    "pulse",
+    "delta",
+    "number"
+  ],
+  "types": [
+    {
+      "id": "input.control",
+      "category": "Eingänge",
+      "kind": "source",
+      "label": "Control",
+      "help": "Ereignisse eines Controls: Taste (held, pressed, released), relativer Encoder (delta) oder absolutes Control (value).",
+      "params": [
+        {
+          "path": "control",
+          "group": "graph",
+          "scope": "graph",
+          "type": "control-ref",
+          "default": null,
+          "label": "Control",
+          "help": "Logischer Name des Controls",
+          "ref_kind": "control"
+        },
+        {
+          "path": "device",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": "",
+          "label": "Gerät",
+          "help": "Nur Ereignisse dieses Geräts; leer = jedes Gerät"
+        },
+        {
+          "path": "bank",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 0,
+          "label": "Bank",
+          "help": "Nur Ereignisse dieser Bank; 0 = jede Bank",
+          "min": 0,
+          "max": 64
+        },
+        {
+          "path": "consume",
+          "group": "graph",
+          "scope": "graph",
+          "type": "boolean",
+          "default": false,
+          "label": "Übernehmen",
+          "help": "Das Control gehört dem Graphen; Playback-Router und Mapping sehen es nicht mehr"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "held",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "pressed",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "released",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "delta",
+          "direction": "out",
+          "type": "delta",
+          "required": false
+        },
+        {
+          "name": "value",
+          "direction": "out",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "held",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "pressed",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "released",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "delta",
+          "direction": "out",
+          "type": "delta",
+          "required": false
+        },
+        {
+          "name": "value",
+          "direction": "out",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "input.hardkey",
+      "category": "Eingänge",
+      "kind": "source",
+      "label": "Hardkey-Auslöser",
+      "help": "Folgt jedem Control, dessen Mapping den gewählten Hardkey sendet (wie die Automatik für MA und NIPPLE).",
+      "params": [
+        {
+          "path": "hardkey",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": "MA",
+          "label": "Hardkey",
+          "help": "Name oder Alias des Hardkeys, zum Beispiel MA oder NIPPLE"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "held",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "pressed",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "released",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "held",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "pressed",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "released",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "input.executor",
+      "category": "Eingänge",
+      "kind": "source",
+      "label": "Executor-Zustand",
+      "help": "Zustand eines Executors der onPC: läuft, Faderstellung, Farbe und ob der Wert gültig ist.",
+      "params": [
+        {
+          "path": "page",
+          "group": "graph",
+          "scope": "graph",
+          "type": "page-ref",
+          "default": "current",
+          "label": "Page",
+          "help": "Zahl oder \"current\" für die aktuelle Master-Page"
+        },
+        {
+          "path": "executor",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": null,
+          "label": "Executor",
+          "help": "Executor-Nummer",
+          "min": 1,
+          "max": 999
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "running",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "fader",
+          "direction": "out",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "color",
+          "direction": "out",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "valid",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "running",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "fader",
+          "direction": "out",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "color",
+          "direction": "out",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "valid",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "input.constant",
+      "category": "Eingänge",
+      "kind": "source",
+      "label": "Konstante",
+      "help": "Ein fester Wahrheitswert oder eine feste Zahl.",
+      "params": [
+        {
+          "path": "kind",
+          "group": "graph",
+          "scope": "graph",
+          "type": "enum",
+          "default": "bool",
+          "label": "Typ",
+          "help": "Signaltyp des Ausgangs",
+          "enum": [
+            "bool",
+            "number"
+          ]
+        },
+        {
+          "path": "flag",
+          "group": "graph",
+          "scope": "graph",
+          "type": "boolean",
+          "default": true,
+          "label": "Wahrheitswert",
+          "help": "Wert bei Typ bool",
+          "visible_when": {
+            "key": "kind",
+            "equals": "bool"
+          }
+        },
+        {
+          "path": "number",
+          "group": "graph",
+          "scope": "graph",
+          "type": "number",
+          "default": 0.0,
+          "label": "Zahl",
+          "help": "Wert bei Typ number",
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "visible_when": {
+            "key": "kind",
+            "equals": "number"
+          }
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "$kind",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "input.timer",
+      "category": "Eingänge",
+      "kind": "source",
+      "label": "Takt",
+      "help": "Liefert im Intervall einen Impuls (tick) und einen wechselnden Pegel (phase); mit enable nur solange dieser wahr ist.",
+      "params": [
+        {
+          "path": "interval_ms",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 500,
+          "label": "Intervall",
+          "help": "Zeit zwischen zwei Takten",
+          "min": 50,
+          "max": 3600000,
+          "unit": "ms"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "enable",
+          "direction": "in",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "tick",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "phase",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "enable",
+          "direction": "in",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "tick",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "phase",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "logic.not",
+      "category": "Logik",
+      "kind": "logic",
+      "label": "Nicht",
+      "help": "Kehrt einen Pegel um.",
+      "params": [],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "logic.and",
+      "category": "Logik",
+      "kind": "logic",
+      "label": "Und",
+      "help": "Wahr, wenn alle Eingänge wahr sind.",
+      "params": [
+        {
+          "path": "inputs",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 2,
+          "label": "Eingänge",
+          "help": "Anzahl, 2 bis 8",
+          "min": 2,
+          "max": 8
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in{n}",
+          "direction": "in",
+          "type": "bool",
+          "required": true,
+          "count": "$inputs",
+          "start": 1
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "in1",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "in2",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "logic.or",
+      "category": "Logik",
+      "kind": "logic",
+      "label": "Oder",
+      "help": "Wahr (bool) oder ein Impuls (pulse), wenn mindestens ein Eingang wahr ist.",
+      "params": [
+        {
+          "path": "inputs",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 2,
+          "label": "Eingänge",
+          "help": "Anzahl, 2 bis 8",
+          "min": 2,
+          "max": 8
+        },
+        {
+          "path": "signal",
+          "group": "graph",
+          "scope": "graph",
+          "type": "enum",
+          "default": "bool",
+          "label": "Signaltyp",
+          "help": "Pegel (bool) oder Impuls (pulse)",
+          "enum": [
+            "bool",
+            "pulse"
+          ]
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in{n}",
+          "direction": "in",
+          "type": "$signal",
+          "required": true,
+          "count": "$inputs",
+          "start": 1
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "$signal",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "in1",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "in2",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "logic.compare",
+      "category": "Logik",
+      "kind": "logic",
+      "label": "Vergleich",
+      "help": "Vergleicht eine Zahl mit einem Schwellwert.",
+      "params": [
+        {
+          "path": "op",
+          "group": "graph",
+          "scope": "graph",
+          "type": "enum",
+          "default": "eq",
+          "label": "Vergleich",
+          "help": "gleich, ungleich, kleiner, größer",
+          "enum": [
+            "eq",
+            "ne",
+            "lt",
+            "gt"
+          ]
+        },
+        {
+          "path": "threshold",
+          "group": "graph",
+          "scope": "graph",
+          "type": "number",
+          "default": 0.0,
+          "label": "Schwellwert",
+          "help": "Vergleichswert",
+          "min": -1000000000.0,
+          "max": 1000000000.0
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "logic.edge",
+      "category": "Logik",
+      "kind": "logic",
+      "label": "Flanke",
+      "help": "Bildet aus einem Pegel Impulse beim Wechsel auf wahr und auf falsch.",
+      "params": [],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "rising",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "falling",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "rising",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "falling",
+          "direction": "out",
+          "type": "pulse",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "route.select",
+      "category": "Weichen",
+      "kind": "logic",
+      "label": "Auswahl",
+      "help": "Reicht anhand des Selektors einen von mehreren Eingängen durch.",
+      "params": [
+        {
+          "path": "signal",
+          "group": "graph",
+          "scope": "graph",
+          "type": "enum",
+          "default": "number",
+          "label": "Signaltyp",
+          "help": "Typ der Eingänge",
+          "enum": [
+            "bool",
+            "number"
+          ]
+        },
+        {
+          "path": "selector",
+          "group": "graph",
+          "scope": "graph",
+          "type": "enum",
+          "default": "bool",
+          "label": "Selektor",
+          "help": "bool bei zwei Eingängen, number bei mehr",
+          "enum": [
+            "bool",
+            "number"
+          ]
+        },
+        {
+          "path": "inputs",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 2,
+          "label": "Eingänge",
+          "help": "Anzahl, 2 bis 8",
+          "min": 2,
+          "max": 8
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in{n}",
+          "direction": "in",
+          "type": "$signal",
+          "required": false,
+          "count": "$inputs",
+          "start": 1
+        },
+        {
+          "name": "select",
+          "direction": "in",
+          "type": "$selector",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "$signal",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "in1",
+          "direction": "in",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "in2",
+          "direction": "in",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "select",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "route.table",
+      "category": "Weichen",
+      "kind": "logic",
+      "label": "Wertetabelle",
+      "help": "Übersetzt einen Index in einen Zahlenwert; außerhalb der Tabelle bleibt der letzte Wert.",
+      "params": [
+        {
+          "path": "values",
+          "group": "graph",
+          "scope": "graph",
+          "type": "number-list",
+          "default": [
+            0.0,
+            1.0
+          ],
+          "label": "Werte",
+          "help": "Wert je Index, beginnend bei 0",
+          "min": -1000000000.0,
+          "max": 1000000000.0
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "index",
+          "direction": "in",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "index",
+          "direction": "in",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "route.scale",
+      "category": "Weichen",
+      "kind": "logic",
+      "label": "Skalieren",
+      "help": "Multipliziert Encoder-Schritte mit einem Faktor (Parameter oder Eingang).",
+      "params": [
+        {
+          "path": "factor",
+          "group": "graph",
+          "scope": "graph",
+          "type": "number",
+          "default": 1.0,
+          "label": "Faktor",
+          "help": "Faktor, endlich und ungleich null",
+          "min": -1000000.0,
+          "max": 1000000.0
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "delta",
+          "required": true
+        },
+        {
+          "name": "factor",
+          "direction": "in",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "delta",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "delta",
+          "required": true
+        },
+        {
+          "name": "factor",
+          "direction": "in",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "delta",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "state.toggle",
+      "category": "Zustand",
+      "kind": "state",
+      "label": "Umschalter",
+      "help": "Hält einen Pegel, der bei jedem toggle-Impuls wechselt; reset hat Vorrang vor set.",
+      "params": [
+        {
+          "path": "initial",
+          "group": "graph",
+          "scope": "graph",
+          "type": "boolean",
+          "default": false,
+          "label": "Anfangswert",
+          "help": "Zustand beim Start und nach geänderten Parametern"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "toggle",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "set",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "reset",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "toggle",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "set",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "reset",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "state.cycle",
+      "category": "Zustand",
+      "kind": "state",
+      "label": "Zyklus",
+      "help": "Zählt einen Index zwischen 0 und Anzahl-1 weiter oder zurück.",
+      "params": [
+        {
+          "path": "count",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 3,
+          "label": "Anzahl",
+          "help": "Anzahl der Stufen",
+          "min": 2,
+          "max": 16
+        },
+        {
+          "path": "start",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 0,
+          "label": "Start",
+          "help": "Index beim Start und bei reset",
+          "min": 0,
+          "max": 15
+        },
+        {
+          "path": "wrap",
+          "group": "graph",
+          "scope": "graph",
+          "type": "boolean",
+          "default": true,
+          "label": "Überlauf",
+          "help": "Am Ende zum anderen Ende springen"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "next",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "prev",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "reset",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "index",
+          "direction": "out",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "next",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "prev",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "reset",
+          "direction": "in",
+          "type": "pulse",
+          "required": false
+        },
+        {
+          "name": "index",
+          "direction": "out",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "state.delay",
+      "category": "Zustand",
+      "kind": "state",
+      "label": "Verzögerung",
+      "help": "Verzögert einen Pegel um eine Einschalt- und Ausschaltzeit (nur Einschaltzeit = Langdruck).",
+      "params": [
+        {
+          "path": "on_ms",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 0,
+          "label": "Einschaltzeit",
+          "help": "Verzögerung beim Wechsel auf wahr",
+          "min": 0,
+          "max": 3600000,
+          "unit": "ms"
+        },
+        {
+          "path": "off_ms",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 0,
+          "label": "Ausschaltzeit",
+          "help": "Verzögerung beim Wechsel auf falsch",
+          "min": 0,
+          "max": 3600000,
+          "unit": "ms"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "out",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "route.switch",
+      "category": "Weichen",
+      "kind": "logic",
+      "label": "Weiche",
+      "help": "Leitet ein Signal anhand des Selektors an einen Ausgang. Pegel bleiben vom Drücken bis zum Loslassen am gewählten Ausgang.",
+      "params": [
+        {
+          "path": "signal",
+          "group": "graph",
+          "scope": "graph",
+          "type": "enum",
+          "default": "bool",
+          "label": "Signaltyp",
+          "help": "Typ von Eingang und Ausgängen",
+          "enum": [
+            "bool",
+            "pulse",
+            "delta",
+            "number"
+          ]
+        },
+        {
+          "path": "outputs",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 2,
+          "label": "Ausgänge",
+          "help": "Anzahl der Ausgänge",
+          "min": 2,
+          "max": 8
+        },
+        {
+          "path": "selector",
+          "group": "graph",
+          "scope": "graph",
+          "type": "enum",
+          "default": "bool",
+          "label": "Selektor",
+          "help": "bool bei zwei Ausgängen, number bei mehr",
+          "enum": [
+            "bool",
+            "number"
+          ]
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "$signal",
+          "required": true
+        },
+        {
+          "name": "select",
+          "direction": "in",
+          "type": "$selector",
+          "required": true
+        },
+        {
+          "name": "out{n}",
+          "direction": "out",
+          "type": "$signal",
+          "required": false,
+          "count": "$outputs",
+          "start": 0
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "select",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "out0",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "out1",
+          "direction": "out",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "ma.hardkey",
+      "category": "Ausgänge",
+      "kind": "effect",
+      "label": "MA-Taste",
+      "help": "Sendet Press und Release eines Hardkeys, solange der Eingang wahr ist.",
+      "params": [
+        {
+          "path": "hardkey",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": null,
+          "label": "Hardkey",
+          "help": "Name oder Alias des Hardkeys"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "ma.command",
+      "category": "Ausgänge",
+      "kind": "effect",
+      "label": "MA-Befehl",
+      "help": "Sendet bei einem Impuls eine Befehlszeile.",
+      "params": [
+        {
+          "path": "text",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": null,
+          "label": "Befehl",
+          "help": "Befehlszeile der MA"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "pulse",
+          "required": true
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "pulse",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "ma.screen_shortcut",
+      "category": "Ausgänge",
+      "kind": "effect",
+      "label": "Screen-Taste",
+      "help": "Löst bei einem Impuls einen Screen-Shortcut aus.",
+      "params": [
+        {
+          "path": "screen",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": null,
+          "label": "Screen",
+          "help": "Screen 1 bis 6",
+          "min": 1,
+          "max": 6
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "pulse",
+          "required": true
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "pulse",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "encoder.target",
+      "category": "Ausgänge",
+      "kind": "effect",
+      "label": "Encoder-Ziel",
+      "help": "Leitet Encoder-Schritte an einen Attribut-Slot oder ein festes Attribut.",
+      "params": [
+        {
+          "path": "slot",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 0,
+          "label": "Slot",
+          "help": "Encoder-Slot der onPC",
+          "min": 0,
+          "max": 8
+        },
+        {
+          "path": "attribute",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": "",
+          "label": "Attribut",
+          "help": "Festes Attribut statt Slot (Dim, Pan, ...)"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "delta",
+          "required": true
+        },
+        {
+          "name": "screen",
+          "direction": "in",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "resolution",
+          "direction": "in",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "delta",
+          "required": true
+        },
+        {
+          "name": "screen",
+          "direction": "in",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "resolution",
+          "direction": "in",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "encoder.press",
+      "category": "Ausgänge",
+      "kind": "effect",
+      "label": "Encoder-Klick",
+      "help": "Sendet den Klick eines Slot-Encoders; das Ziel wird beim Drücken festgehalten.",
+      "params": [
+        {
+          "path": "slot",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 1,
+          "label": "Slot",
+          "help": "Encoder-Slot der onPC",
+          "min": 1,
+          "max": 8
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "screen",
+          "direction": "in",
+          "type": "bool",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "screen",
+          "direction": "in",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "encoder.cycle_resolution",
+      "category": "Ausgänge",
+      "kind": "effect",
+      "label": "Auflösung weiterschalten",
+      "help": "Schaltet bei einem Impuls die onPC-Auflösung des Attributs hinter dem Slot weiter (nicht für Screen-Ziele).",
+      "params": [
+        {
+          "path": "slot",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 1,
+          "label": "Slot",
+          "help": "Encoder-Slot der onPC",
+          "min": 1,
+          "max": 8
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "pulse",
+          "required": true
+        },
+        {
+          "name": "screen",
+          "direction": "in",
+          "type": "bool",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "pulse",
+          "required": true
+        },
+        {
+          "name": "screen",
+          "direction": "in",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "playback.button",
+      "category": "Ausgänge",
+      "kind": "effect",
+      "label": "Playback-Taste",
+      "help": "Drückt und löst eine Executor-Taste, solange der Eingang wahr ist.",
+      "params": [
+        {
+          "path": "page",
+          "group": "graph",
+          "scope": "graph",
+          "type": "page-ref",
+          "default": "current",
+          "label": "Page",
+          "help": "Zahl oder \"current\" für die aktuelle Master-Page"
+        },
+        {
+          "path": "executor",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": null,
+          "label": "Executor",
+          "help": "Executor-Nummer",
+          "min": 1,
+          "max": 999
+        },
+        {
+          "path": "button",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 1,
+          "label": "Taste",
+          "help": "Taste 1 bis 3 des Executors",
+          "min": 1,
+          "max": 3
+        },
+        {
+          "path": "transport",
+          "group": "graph",
+          "scope": "graph",
+          "type": "enum",
+          "default": "auto",
+          "label": "Transport",
+          "help": "auto wählt wie ein Mapping-Ziel",
+          "enum": [
+            "auto",
+            "web",
+            "midi"
+          ]
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "playback.fader",
+      "category": "Ausgänge",
+      "kind": "effect",
+      "label": "Playback-Fader",
+      "help": "Setzt einen Executor-Fader auf den Wert 0 bis 1.",
+      "params": [
+        {
+          "path": "page",
+          "group": "graph",
+          "scope": "graph",
+          "type": "page-ref",
+          "default": "current",
+          "label": "Page",
+          "help": "Zahl oder \"current\" für die aktuelle Master-Page"
+        },
+        {
+          "path": "executor",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": null,
+          "label": "Executor",
+          "help": "Executor-Nummer",
+          "min": 1,
+          "max": 999
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "number",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "mapping.default",
+      "category": "Ausgänge",
+      "kind": "effect",
+      "label": "Standard-Belegung",
+      "help": "Führt die Eingabe eines übernommenen Controls aus, als hätte der Graph sie nicht übernommen (Playback-Router und Mapping).",
+      "params": [
+        {
+          "path": "signal",
+          "group": "graph",
+          "scope": "graph",
+          "type": "enum",
+          "default": "bool",
+          "label": "Signaltyp",
+          "help": "Taste (bool), Encoder (delta) oder absolutes Control (number)",
+          "enum": [
+            "bool",
+            "delta",
+            "number"
+          ]
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "$signal",
+          "required": true
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "led.set",
+      "category": "Anzeige",
+      "kind": "display",
+      "label": "LED",
+      "help": "Steuert eine LED eines Geräts über dessen LED-Protokoll; on wählt den Zustand.",
+      "params": [
+        {
+          "path": "device",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": null,
+          "label": "Gerät",
+          "help": "Gerät mit LED-Protokoll"
+        },
+        {
+          "path": "note",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": null,
+          "label": "Note",
+          "help": "MIDI-Note der LED",
+          "min": 1,
+          "max": 127
+        },
+        {
+          "path": "color_on",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 127,
+          "label": "Farbe an",
+          "help": "Farbindex im Zustand an",
+          "min": 0,
+          "max": 127
+        },
+        {
+          "path": "color_off",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 0,
+          "label": "Farbe aus",
+          "help": "Farbindex im Zustand aus",
+          "min": 0,
+          "max": 127
+        },
+        {
+          "path": "level_on",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 127,
+          "label": "Helligkeit an",
+          "help": "Helligkeit im Zustand an",
+          "min": 0,
+          "max": 127
+        },
+        {
+          "path": "level_off",
+          "group": "graph",
+          "scope": "graph",
+          "type": "integer",
+          "default": 0,
+          "label": "Helligkeit aus",
+          "help": "Helligkeit im Zustand aus",
+          "min": 0,
+          "max": 127
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "on",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "color",
+          "direction": "in",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "brightness",
+          "direction": "in",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "ports": [
+        {
+          "name": "on",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "color",
+          "direction": "in",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "brightness",
+          "direction": "in",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "status.signal",
+      "category": "Anzeige",
+      "kind": "display",
+      "label": "Status-Signal",
+      "help": "Veröffentlicht einen benannten Wert im Status.",
+      "params": [
+        {
+          "path": "name",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": null,
+          "label": "Name",
+          "help": "Eindeutiger Name des Signals"
+        },
+        {
+          "path": "signal",
+          "group": "graph",
+          "scope": "graph",
+          "type": "enum",
+          "default": "bool",
+          "label": "Signaltyp",
+          "help": "Typ des Eingangs",
+          "enum": [
+            "bool",
+            "number"
+          ]
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "$signal",
+          "required": true
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "debug.log",
+      "category": "Anzeige",
+      "kind": "display",
+      "label": "Log",
+      "help": "Schreibt jede Wertänderung des Eingangs in das Terminal-Log.",
+      "params": [
+        {
+          "path": "signal",
+          "group": "graph",
+          "scope": "graph",
+          "type": "enum",
+          "default": "bool",
+          "label": "Signaltyp",
+          "help": "Typ des Eingangs",
+          "enum": [
+            "bool",
+            "pulse",
+            "delta",
+            "number"
+          ]
+        },
+        {
+          "path": "label",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": "",
+          "label": "Name",
+          "help": "Bezeichnung im Log"
+        }
+      ],
+      "port_rules": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "$signal",
+          "required": true
+        }
+      ],
+      "ports": [
+        {
+          "name": "in",
+          "direction": "in",
+          "type": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "meta.note",
+      "category": "Notiz",
+      "kind": "display",
+      "label": "Notiz",
+      "help": "Text für Leser; ohne Ports und ohne Wirkung.",
+      "params": [
+        {
+          "path": "text",
+          "group": "graph",
+          "scope": "graph",
+          "type": "text",
+          "default": "",
+          "label": "Text",
+          "help": "Notiz"
+        }
+      ],
+      "port_rules": [],
+      "ports": []
+    }
+  ],
+  "limits": {
+    "id_max_length": 48,
+    "standard_id": "standard",
+    "step_factor": 10
+  }
+}

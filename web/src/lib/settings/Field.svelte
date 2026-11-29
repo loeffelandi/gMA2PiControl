@@ -6,6 +6,8 @@
   import NoteField from './fields/NoteField.svelte';
   import NoteListField from './fields/NoteListField.svelte';
   import NumberField from './fields/NumberField.svelte';
+  import NumberListField from './fields/NumberListField.svelte';
+  import PageRefField from './fields/PageRefField.svelte';
   import PathField from './fields/PathField.svelte';
   import ReadonlyField from './fields/ReadonlyField.svelte';
   import SelectField from './fields/SelectField.svelte';
@@ -138,6 +140,10 @@
       <ControlRefField {...shared} {controls} {resolved} />
     {:else if spec.type === 'note'}
       <NoteField {...shared} conflict={noteConflict} />
+    {:else if spec.type === 'page-ref'}
+      <PageRefField {...shared} />
+    {:else if spec.type === 'number-list'}
+      <NumberListField {...shared} />
     {:else if spec.type === 'note-list'}
       <NoteListField {...shared} available={availableNotes} conflicts={noteConflicts} />
     {:else}

@@ -722,9 +722,14 @@ und `X-Ma2pi-Request: 1`.
 { "type": "graph_signals", "data": {
   "graph": "layers",
   "nodes": { "switch": { "out0": false, "out1": true } },
-  "signals": { "lit": true }
+  "signals": { "lit": true },
+  "events": { "key": { "pressed": true } }
 } }
 ```
+
+`events` (nur wenn etwas war) nennt die Impulse und Encoder-Schritte seit der
+letzten Meldung. Sie sind nach jeder Auswertung wieder weg und stehen deshalb
+nicht in `nodes`: ein Impuls als `true`, `delta`-Schritte summiert.
 
 ### `GET /api/graph/state`
 

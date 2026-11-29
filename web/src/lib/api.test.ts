@@ -261,4 +261,25 @@ describe('ApiClient', () => {
 
     await expect(client.configSchema()).rejects.toMatchObject({ code: 'network_error' });
   });
+
+  it('calls the graph endpoints with the graph as query or body', async () => {
+    const fetchImpl = vi.fn().mockImplementation(async () => response({ ok: true }));
+    const client = new ApiClient({ fetchImpl });
+
+    await client.graphNodes();
+    await client.graphStandard();
+    await client.graphState();
+    await client.graphState('my graph');
+    await client.graphWatch('layers');
+
+    const calls = fetchImpl.mock.calls as [string, RequestInit][];
+    expect(calls.map(([url, init]) => `${init.method} ${url}`)).toEqual([
+      'GET /api/graph/nodes',
+      'GET /api/graph/standard',
+      'GET /api/graph/state',
+      'GET /api/graph/state?graph=my%20graph',
+      'POST /api/graph/watch',
+    ]);
+    expect(JSON.parse(calls[4][1].body as string)).toEqual({ graph: 'layers' });
+  });
 });

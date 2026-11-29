@@ -6,6 +6,7 @@
 import { vi } from 'vitest';
 
 import { ApiError, type ApiClient, type DeviceEntry } from './api';
+import { catalog as graphCatalog } from './graph/fixtures';
 import { schema as catalog } from './settings/fixtures';
 import { ConfigStore } from './configStore.svelte';
 import { StatusStore as StatusStoreImpl, type StatusStore, type WebSocketLike } from './status';
@@ -38,6 +39,9 @@ export interface FakeDaemon {
   setDevices: (devices: DeviceEntry[]) => void;
   /** State `GET /api/device-learn` reports (events are pushed separately). */
   setDeviceLearn: (status: Json) => void;
+  /** What `GET /api/graph/standard` and `GET /api/graph/state` answer. */
+  setStandard: (standard: Json) => void;
+  setGraphState: (state: Json) => void;
 }
 
 export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
@@ -45,12 +49,15 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
   let generation = 1;
   let deviceList = devices;
   let deviceLearn: Json = { active: false };
+  let standard: Json = { active: true, graph: { nodes: {}, wires: {} }, notes: [] };
+  let graphState: Json = { signals: {}, graphs: {} };
   const received: Json[] = [];
   const api = {
     configSnapshot: vi.fn(async () => ({ config: structuredClone(config), generation })),
     config: vi.fn(async () => structuredClone(config)),
     configSchema: vi.fn(async () => structuredClone(catalog)),
     devices: vi.fn(async () => structuredClone(deviceList)),
+    graphNodes: vi.fn(async () => structuredClone(graphCatalog)),
     updateConfig: vi.fn(async (patch: Json, options: { generation?: number | null } = {}) => {
       if (
         options.generation !== undefined &&
@@ -64,6 +71,9 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
       generation += 1;
       return { generation, config: structuredClone(config) };
     }),
+    graphStandard: vi.fn(async () => structuredClone(standard)),
+    graphState: vi.fn(async () => structuredClone(graphState)),
+    graphWatch: vi.fn(async (graph: string) => ({ graph, expires_in: 10 })),
     deviceLearnStatus: vi.fn(async () => structuredClone(deviceLearn)),
     startDeviceLearn: vi.fn(async () => ({ active: true })),
     skipDeviceLearn: vi.fn(async () => ({ active: true })),
@@ -96,6 +106,12 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
     },
     setDeviceLearn: (status) => {
       deviceLearn = status;
+    },
+    setStandard: (next) => {
+      standard = next;
+    },
+    setGraphState: (next) => {
+      graphState = next;
     },
   };
 }

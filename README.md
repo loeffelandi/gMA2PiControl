@@ -21,6 +21,7 @@ OSC or Showcockpit path to onPC, and no parameter unlock.
 - [Installation](#installation)
 - [Configuration reference](#configuration-reference)
 - [Wiring with TOML (signal graphs)](#wiring-with-toml-signal-graphs)
+- [Wiring in the editor](#wiring-in-the-editor)
 - [Web interface](#web-interface)
 - [JSON-API](docs/api.md)
 - [Command line](#command-line)
@@ -1150,6 +1151,41 @@ hardkey = "SET"
 graph to copy under a new id, which makes them freely rewirable. While the
 switch is `"on"`, the built-in implementation does the same work and the copy
 is refused (duplicate LED notes and status signal names).
+
+## Wiring in the editor
+
+The **Wiring** page (*Verdrahtung*) builds the same graphs without writing TOML.
+It reads and writes `[graphs.*]` through the normal configuration save, so a
+graph made in the editor and one written by hand are the same thing. Saving
+does not restart the service.
+
+To build the second-assignment example above:
+
+1. Open **Wiring**, type a title and press **New graph** (*Neuer Graph*). The
+   new graph opens at once; it exists in the configuration only after step 4.
+2. Open **Templates** (*Vorlagen*) in the palette on the left and choose
+   **Zweitbelegung per Ebenen-Taste**. Fill in the slots: *Ebenen-Taste*
+   `asl_click_2`, *Taste* `asl_click_1`, *Hardkey ohne Ebene* `FIX`, *Hardkey mit
+   Ebene* `SET`. **Einfügen** places ordinary nodes and wires on the canvas; the
+   template is only a shortcut and leaves nothing behind.
+3. Check the wires. A wire is drawn from an output marker to an input marker of
+   the same signal type; matching targets light up while you drag. Without a
+   pointer, select a node and pick the source of each input in the inspector
+   (*Eingänge*), which only lists outputs of the right type.
+4. **Speichern** writes the graph. The inspector lists open points (an empty
+   input, a loop without a state node) and the button stays disabled while a
+   field is invalid. **Verwerfen** drops the unsaved changes, **Rückgängig** and
+   **Wiederholen** step through them.
+5. While the daemon runs, a saved graph shows its live values: active wires and
+   markers are filled, pulses flash once per event, numbers are written at their
+   output. A status line says when the values are stale.
+
+**Liste** switches from the canvas to a list of nodes with the same editing
+options (narrow windows and screen readers). The graph list also shows
+*Standard-Szenarien*, the built-in screen mode and LEDs as a read-only graph;
+**Zum Bearbeiten übernehmen** copies them into a graph of your own and sets
+`standard_scenarios = "off"` in the same save. Afterwards the "replaced by
+graph" note in the Mapping and Devices tabs links to that graph.
 
 ## Web interface
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Field from './Field.svelte';
+  import WiringLink from './WiringLink.svelte';
   import { instancesOf, isDetail, OPTIONAL_TABLES, type Instance, type Section } from './layout';
   import type { SettingsForm } from './form.svelte';
 
@@ -100,7 +101,12 @@
         </button>
       </div>
     {/if}
-    {#if gate}<p class="condition" role="note" data-testid={`gate-${section.group}`}>{gate.note}</p>{/if}
+    {#if gate}
+      <p class="condition" role="note" data-testid={`gate-${section.group}`}>
+        {gate.note}
+        {#if gate.field === 'graph.standard_scenarios'}<WiringLink config={form.store.config} />{/if}
+      </p>
+    {/if}
 
     {#if basic.length > 0}
       <div class="fields">

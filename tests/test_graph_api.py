@@ -249,3 +249,39 @@ def test_the_readme_example_wires_what_it_says(make_config):
         ("key_press", "graph:layers.second", "SET"),
         ("key_release", "graph:layers.second", "SET"),
     ]
+
+
+def test_watch_reports_pulses_and_steps_that_a_sample_would_miss(make_config):
+    """A pulse is gone when the evaluation ends; the watcher gets it as an event."""
+
+    config = _config(make_config)
+    runtime = _runtime(config)
+    messages: list[dict] = []
+    watch = GraphWatch(runtime, messages.append, Clock())
+    runtime.on_event(key("fix", 1), 0.0)  # nobody watches yet: nothing is collected
+    watch.lease("g")
+    watch.pump()
+    messages.clear()
+    runtime.on_event(key("fix", 0), 0.0)
+    runtime.on_event(key("fix", 1), 0.0)
+    watch.pump()
+    data = messages[-1]["data"]
+    assert data["events"]["k"] == {"pressed": True, "released": True}
+    assert watch.pump() == 0  # collected once, then forgotten
+
+
+def test_frontend_node_fixture_is_the_real_catalog():
+    """The editor's tests draw the real node catalog; the fixture must not drift."""
+
+    import os
+
+    from ma2pi.web.routes.graph import nodes_payload
+
+    path = Path(__file__).resolve().parents[1] / "web" / "src" / "lib" / "graph" / "nodes.fixture.json"
+    expected = json.dumps(nodes_payload(), indent=2, ensure_ascii=False) + "\n"
+    if os.environ.get("UPDATE_GOLDEN"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(expected, encoding="utf-8")
+    assert path.read_text(encoding="utf-8") == expected, (
+        "nodes.fixture.json veraltet: mit UPDATE_GOLDEN=1 pytest tests/test_graph_api.py neu erzeugen"
+    )

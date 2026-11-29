@@ -36,6 +36,7 @@ describe('StatusStore', () => {
       backup: null,
       backupRestored: null,
       lastError: null,
+      graphSignals: null,
     });
   });
 
@@ -105,6 +106,25 @@ describe('StatusStore', () => {
     expect(store.state.activity.entries.at(-1)?.seq).toBe(LOG_RING + 10);
 
     unsubscribe();
+  });
+
+  it('hands every graph_signals event to the subscribers, pulses included', () => {
+    const store = new StatusStore({ factory: (url) => new FakeSocket(url) });
+    const seen: unknown[] = [];
+    store.subscribe(() => seen.push(store.state.graphSignals));
+
+    for (const events of [{ key: { pressed: true } }, { enc: { delta: 2 } }]) {
+      store.receive(
+        JSON.stringify({
+          type: 'graph_signals',
+          data: { graph: 'g', nodes: {}, signals: {}, events },
+        }),
+      );
+    }
+    expect(seen.map((event) => (event as { events: unknown }).events)).toEqual([
+      { key: { pressed: true } },
+      { enc: { delta: 2 } },
+    ]);
   });
 
   it('handles config, device_learn, backup and backup_restored events', () => {
@@ -211,6 +231,7 @@ describe('StatusStore', () => {
       backup: null,
       backupRestored: null,
       lastError: null,
+      graphSignals: null,
     });
   });
 
