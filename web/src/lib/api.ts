@@ -556,12 +556,24 @@ export interface GraphLive {
   >;
 }
 
+/** One output change from `graph_signals.changes`, in evaluation order. */
+export interface GraphSignalChange {
+  ts: number;
+  node: string;
+  port: string;
+  value: boolean | number;
+}
+
 /** `graph_signals` event: changed outputs, pulses and steps since the last one, named signals. */
 export interface GraphSignalsEvent {
   graph: string;
   nodes: Record<string, Record<string, boolean | number>>;
   signals: Record<string, boolean | number>;
   events?: Record<string, Record<string, boolean | number>>;
+  /** Unix seconds of this message (newer daemons). */
+  ts?: number;
+  /** Every output change since the last message, in evaluation order (newer daemons). */
+  changes?: GraphSignalChange[];
 }
 
 export interface ConfigSchema {

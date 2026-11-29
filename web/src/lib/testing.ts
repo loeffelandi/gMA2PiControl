@@ -187,7 +187,11 @@ export async function loadedStore(
 }
 
 /** A `StatusStore` on a fake socket; `push` delivers a WebSocket event. */
-export function fakeStatus(): { status: StatusStore; push: (type: string, data: unknown) => void } {
+export function fakeStatus(): {
+  status: StatusStore;
+  push: (type: string, data: unknown) => void;
+  open: () => void;
+} {
   let socket: WebSocketLike | null = null;
   const status = new StatusStoreImpl({
     factory: () => {
@@ -199,5 +203,8 @@ export function fakeStatus(): { status: StatusStore; push: (type: string, data: 
   return {
     status,
     push: (type, data) => socket?.onmessage?.({ data: JSON.stringify({ type, data }) }),
+    open: () => {
+      socket?.onopen?.();
+    },
   };
 }

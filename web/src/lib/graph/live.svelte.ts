@@ -9,23 +9,27 @@
  * a counter per output, so the drawing can flash once per event.  When the
  * event stream or a renewal fails the values are marked stale instead of
  * being shown as if they were current.
+ *
+ * The signal log (`log`) is a list of the last events, newest first; pausing
+ * it leaves the canvas live.  `activity` counts firings per node so the
+ * drawing can highlight a node once per event.
  */
 
 import type { ApiClient, GraphSignalsEvent } from '../api';
 import type { StatusStore } from '../status';
+import { appendEntries, groupsFromEvent, type Flash, type SignalValue, type TraceEntry } from './signalTrace';
 
-export type SignalValue = boolean | number;
+export type { Flash, SignalValue } from './signalTrace';
 
-export interface Flash {
-  /** Counts events; a changed count restarts the flash. */
+export interface NodeActivity {
   count: number;
-  /** Last value: `true` for a pulse, the (signed) step for a delta. */
-  value: SignalValue;
 }
 
 export interface LiveOptions {
   /** Lease renewal in milliseconds. */
   renewMs?: number;
+  /** Clock for log timestamps when the daemon sent none, in unix seconds. */
+  now?: () => number;
 }
 
 export class GraphLive {
@@ -33,8 +37,15 @@ export class GraphLive {
   values = $state.raw<Readonly<Record<string, SignalValue>>>({});
   /** Pulses and steps by `node.port`. */
   flashes = $state.raw<Readonly<Record<string, Flash>>>({});
+  /** Last value change per output, with a count so a repeat restarts the label. */
+  changed = $state.raw<Readonly<Record<string, Flash>>>({});
   /** Internal state of state nodes by node id. */
   states = $state.raw<Readonly<Record<string, Record<string, unknown>>>>({});
+  /** Firings per node id; a changed count restarts the highlight. */
+  activity = $state.raw<Readonly<Record<string, NodeActivity>>>({});
+  /** Newest first; at most `TRACE_LIMIT` entries. */
+  log = $state.raw<readonly TraceEntry[]>([]);
+  paused = $state(false);
   /** True while the values may be out of date. */
   stale = $state(true);
   running = $state(false);
@@ -46,12 +57,17 @@ export class GraphLive {
   private seen: GraphSignalsEvent | null = null;
   private wasOpen = false;
   private run = 0;
+  private seq = 0;
 
   constructor(
     private readonly api: ApiClient,
     private readonly status: StatusStore,
     private readonly options: LiveOptions = {},
   ) {}
+
+  private now(): number {
+    return this.options.now?.() ?? Date.now() / 1000;
+  }
 
   /** Start following `graph`; a running session on another graph ends first. */
   async start(graph: string): Promise<void> {
@@ -78,9 +94,26 @@ export class GraphLive {
     this.unsubscribe = null;
     this.values = {};
     this.flashes = {};
+    this.changed = {};
     this.states = {};
+    this.activity = {};
+    this.log = [];
+    this.paused = false;
+    this.seq = 0;
     this.stale = true;
     this.error = null;
+  }
+
+  pause(): void {
+    this.paused = true;
+  }
+
+  resume(): void {
+    this.paused = false;
+  }
+
+  clearLog(): void {
+    this.log = [];
   }
 
   /** Read the state and take the lease; the order matters: lease first, so nothing slips between. */
@@ -143,8 +176,15 @@ export class GraphLive {
 
   private apply(event: GraphSignalsEvent): void {
     const values = { ...this.values };
+    const changed = { ...this.changed };
     for (const [node, ports] of Object.entries(event.nodes)) {
-      for (const [port, value] of Object.entries(ports)) values[`${node}.${port}`] = value;
+      for (const [port, value] of Object.entries(ports)) {
+        const key = `${node}.${port}`;
+        if (values[key] !== value) {
+          values[key] = value;
+          changed[key] = { count: (changed[key]?.count ?? 0) + 1, value };
+        }
+      }
     }
     this.values = values;
     if (event.events) {
@@ -153,9 +193,21 @@ export class GraphLive {
         for (const [port, value] of Object.entries(ports)) {
           const key = `${node}.${port}`;
           flashes[key] = { count: (flashes[key]?.count ?? 0) + 1, value };
+          changed[key] = { count: (changed[key]?.count ?? 0) + 1, value };
         }
       }
       this.flashes = flashes;
+    }
+    this.changed = changed;
+    const activity = { ...this.activity };
+    const ids: Record<string, true> = Object.fromEntries(Object.keys(event.nodes).map((id) => [id, true]));
+    if (event.events) for (const node of Object.keys(event.events)) ids[node] = true;
+    if (event.changes) for (const change of event.changes) ids[change.node] = true;
+    for (const id of Object.keys(ids)) activity[id] = { count: (activity[id]?.count ?? 0) + 1 };
+    this.activity = activity;
+    if (!this.paused) {
+      const groups = groupsFromEvent(event, this.now());
+      if (groups.length) this.log = appendEntries(this.log, groups, () => ++this.seq);
     }
     if (this.status.state.connection === 'open' && this.error === null) this.stale = false;
   }

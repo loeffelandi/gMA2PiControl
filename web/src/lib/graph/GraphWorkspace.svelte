@@ -30,6 +30,7 @@
   import { GraphLive } from './live.svelte';
   import { setTitle } from './model';
   import NodeList from './NodeList.svelte';
+  import SignalTrace from './SignalTrace.svelte';
   import ViewFilter from './ViewFilter.svelte';
   import Palette from './Palette.svelte';
   import { fillViewport } from './viewport';
@@ -374,10 +375,15 @@
         </aside>
       {/if}
       <div class="main">
-        {#if mode === 'canvas'}
-          <GraphCanvas {editor} live={isNew ? null : live} />
-        {:else}
-          <NodeList {editor} />
+        <div class="stage">
+          {#if mode === 'canvas'}
+            <GraphCanvas {editor} live={isNew ? null : live} />
+          {:else}
+            <NodeList {editor} />
+          {/if}
+        </div>
+        {#if !isNew}
+          <SignalTrace {live} {editor} />
         {/if}
       </div>
       {#if showInspector}
@@ -483,6 +489,16 @@
   .main {
     min-width: 0;
     height: var(--canvas-height, 34rem);
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0.35rem;
+  }
+
+  .stage {
+    min-height: 0;
+    min-width: 0;
+    height: 100%;
+    overflow: auto;
   }
 
   .side {
@@ -492,8 +508,7 @@
   }
 
   .blocked,
-  .notice,
-  .live {
+  .notice {
     margin: 0;
     font-size: 0.85rem;
   }
@@ -503,7 +518,13 @@
   }
 
   .live {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.3;
     color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .replace {
