@@ -131,7 +131,7 @@ MUTATIONS: dict[str, Mutation] = {
     "layouts.unknown_control": lambda d: d["layouts"]["midicraft-enc"]["rows"][0]["cells"][
         0
     ].__setitem__("control", "ghost"),
-    "layouts.unknown_key": lambda d: d["layouts"]["cherry"].__setitem__("nope", 1),
+    "layouts.unknown_key": lambda d: d["layouts"]["cherry-g86"].__setitem__("nope", 1),
     # Several faults at once: the section checked first is the one reported.
     "order.ma2_before_profiles": lambda d: (
         d["ma2"].__setitem__("port", 0),

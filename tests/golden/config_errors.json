@@ -28,8 +28,8 @@
     "path": "layouts.midicraft-enc.rows[0].cells[0].control"
   },
   "layouts.unknown_key": {
-    "message": "layouts.cherry: unbekannte Schlüssel: nope (erlaubt: columns, profile, rows)",
-    "path": "layouts.cherry"
+    "message": "layouts.cherry-g86: unbekannte Schlüssel: nope (erlaubt: columns, profile, rows)",
+    "path": "layouts.cherry-g86"
   },
   "led.color": {
     "message": "led.attribute_color: unbekannte Farbe 'chartreuse' (erlaubt: green, red, white)",

@@ -160,7 +160,7 @@ def test_device_summary_includes_layout_banks_and_inventory(make_config):
 
 
 def test_device_summary_without_layout_reports_null(make_config):
-    config = make_config(lambda data: data["layouts"].pop("cherry"))
+    config = make_config(lambda data: data["layouts"].pop("cherry-g86"))
     entry = {item["name"]: item for item in device_summary(config, [])}["cherry-g86"]
     assert entry["layout"] is None
 

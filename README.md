@@ -707,11 +707,11 @@ sections.
 A schematic surface for a profile. Cells reference controls from the profile:
 
 ```toml
-[layouts.cherry]
+[layouts.cherry-g86]
 profile = "cherry-g86"
 columns = 18
 
-[[layouts.cherry.rows]]
+[[layouts.cherry-g86.rows]]
 cells = [
   { label = "Ch Pg+", control = "ch_pg_plus", color = "blue", row_span = 2 },
   { label = "Pause", control = "pause_big", color = "green", col_span = 4, row_span = 2 },
@@ -742,7 +742,7 @@ Every `*.toml` in that directory defines **one profile**, named after the file
 `config.toml`) and optionally `[layout]` (what is `[layouts.<name>]`, without the
 `profile` key). A profile name must be defined exactly once; mixing profiles in
 `config.toml` and in files is fine. A layout keyed differently from its profile
-(`[layouts.cherry]` for `cherry-g86`) stays in `config.toml`.
+(`[layouts.front]` for `cherry-g86`) stays in `config.toml`.
 
 Errors name the file and the path inside it, for example
 `profiles.d/midicraft-push.toml:profile.controls[0].kind: …`; errors in

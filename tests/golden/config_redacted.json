@@ -518,7 +518,7 @@
     }
   },
   "layouts": {
-    "asl": {
+    "asl-mk2-e4b3": {
       "columns": 4,
       "profile": "asl-mk2-e4b3",
       "rows": [
@@ -591,7 +591,7 @@
         }
       ]
     },
-    "cherry": {
+    "cherry-g86": {
       "columns": 18,
       "profile": "cherry-g86",
       "rows": [

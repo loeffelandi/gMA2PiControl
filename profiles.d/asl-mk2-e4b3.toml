@@ -42,3 +42,29 @@ direction = 1
 #bright_level = 127
 #dark_level = 25
 #colors = { green = 8 }
+
+[layout]
+columns = 4
+
+[[layout.rows]]
+cells = [
+  { label = "Enc 1", control = "encoder.1", color = "blue" },
+  { label = "Enc 2", control = "encoder.2", color = "blue" },
+  { label = "Enc 3", control = "encoder.3", color = "blue" },
+  { label = "Enc 4", control = "encoder.4", color = "blue" },
+]
+
+[[layout.rows]]
+cells = [
+  { label = "Click 1", control = "asl_click_1", color = "green" },
+  { label = "Click 2", control = "asl_click_2", color = "green" },
+  { label = "Click 3", control = "asl_click_3", color = "green" },
+  { label = "Click 4", control = "asl_click_4", color = "green" },
+]
+
+[[layout.rows]]
+cells = [
+  { label = "Bank", control = "asl_bank", color = "grey" },
+  { label = "Fine", control = "asl_button_2", color = "grey" },
+  { label = "Nipple", control = "asl_button_3", color = "grey" },
+]

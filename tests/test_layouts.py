@@ -125,7 +125,7 @@ def test_overlapping_absolute_cells_are_rejected(make_config):
     from ma2pi.config import ConfigError
 
     def mutate(data):
-        data["layouts"]["asl"]["rows"] = [
+        data["layouts"]["asl-mk2-e4b3"]["rows"] = [
             {"cells": [{"label": "A", "row": 1, "col": 1, "row_span": 2}]},
             {"cells": [{"label": "B", "row": 2, "col": 1}]},
         ]
@@ -138,8 +138,8 @@ def test_auto_row_wider_than_columns_is_rejected(make_config):
     from ma2pi.config import ConfigError
 
     def mutate(data):
-        data["layouts"]["asl"]["columns"] = 2
-        data["layouts"]["asl"]["rows"] = [
+        data["layouts"]["asl-mk2-e4b3"]["columns"] = 2
+        data["layouts"]["asl-mk2-e4b3"]["rows"] = [
             {"cells": [{"label": "A"}, {"label": "B"}, {"label": "C"}]}
         ]
 

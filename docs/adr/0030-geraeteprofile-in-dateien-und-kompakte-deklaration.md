@@ -7,7 +7,7 @@
 
 ## Status
 
-Proposed
+Accepted (2026-11-29)
 
 Ergänzt [6. Konfigurationsschema in TOML](0006-konfigurationsschema-in-toml.md)
 
@@ -92,14 +92,17 @@ das Paket `ma2pi/config_store/` (ADR-0028: Fassade `ma2pi.config_store` bleibt),
   nicht erreichen; sie müssen von Hand übernommen werden.
 * Schlecht, weil die kompakte Syntax eine zusätzliche kleine Sprache ist.
 * Schlecht, weil ein Layout, dessen Schlüssel vom Profilnamen abweicht
-  (`[layouts.cherry]`), in `config.toml` bleibt.
+  (zum Beispiel `[layouts.front]` für `cherry-g86`), in `config.toml` bleibt.
 
 ### Bestätigung
 
-Proposed. Wird nach dem Hardware-Smoke auf dem Pi (`--split-config`,
-`--check-config`, Neustart, Bank lernen: nur die Profildatei ändert sich, Backup-Liste,
-Restore eines Satzes) auf Accepted gesetzt. Bis dahin sichern Äquivalenztest,
-Golden-Tests auf `redacted_config()` und die Dateisatz-Tests die Umsetzung ab.
+Accepted. Der Hardware-Smoke vom 2026-11-29 auf dem Pi (`--split-config`,
+`--check-config`, Neustart, Bank lernen: nur die Profildatei ändert sich,
+Backup-Liste, Restore eines Satzes) ist protokolliert in
+`docs/hardware-smoke-2026-11-29b.log`. Äquivalenztest, Golden-Tests auf
+`redacted_config()` und die Dateisatz-Tests sichern die Umsetzung zusätzlich ab.
+Die mitgelieferten Layouts tragen den Profilnamen als Schlüssel
+(`[layout]` in `cherry-g86.toml` und `asl-mk2-e4b3.toml`).
 
 ## Vor- und Nachteile der Optionen
 
