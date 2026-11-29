@@ -251,12 +251,14 @@
   }
 
   .ports {
+    grid-column: 1;
     grid-row: 1 / span 2;
     align-self: center;
   }
 
   .type .name {
     grid-column: 2;
+    grid-row: 1;
     min-width: 0;
     overflow-wrap: anywhere;
     line-height: 1.25;
@@ -264,6 +266,7 @@
 
   .type .id {
     grid-column: 2;
+    grid-row: 2;
     min-width: 0;
     color: var(--text-muted);
     font-family: var(--font-mono);
