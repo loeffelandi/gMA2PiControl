@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import DevicesPage from './DevicesPage.svelte';
 import { ApiError, type ApiClient, type DeviceEntry } from './api';
+import { StatusStore, type WebSocketLike } from './status';
 
 const device: DeviceEntry = {
   name: 'banktest',
@@ -79,6 +80,70 @@ function fakeApi(devices: DeviceEntry[], cfg: Record<string, unknown> = config) 
 function sentPatch(api: ApiClient): unknown {
   const calls = vi.mocked(api.updateConfig).mock.calls;
   return calls[calls.length - 1]?.[0];
+}
+
+class FakeSocket implements WebSocketLike {
+  static last: FakeSocket | null = null;
+
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+
+  constructor(public readonly url: string) {
+    FakeSocket.last = this;
+  }
+
+  close(): void {}
+
+  emitOpen(): void {
+    this.onopen?.();
+  }
+
+  emitMessage(payload: unknown): void {
+    this.onmessage?.({ data: JSON.stringify(payload) });
+  }
+}
+
+const liveStatus = {
+  connected: true,
+  authenticated: true,
+  session: 7,
+  queue_depth: 0,
+  rate: 0,
+  screen_mode: false,
+  frames_sent: 0,
+  last_frame_types: [],
+  reconnects: 0,
+  last_error: null,
+  generation: 1,
+  busy: false,
+  activity: {
+    devices: { banktest: { rx: 1, tx: 0, last_rx: 1700000000, last_tx: null } },
+    log: [],
+  },
+};
+
+function activityDelta(rx: number, tx: number) {
+  return {
+    type: 'activity',
+    data: {
+      devices: { banktest: { rx, tx, last_rx: 1700000001, last_tx: null } },
+      entries: [],
+    },
+  };
+}
+
+function connectedStatusStore(): { store: StatusStore; socket: FakeSocket } {
+  const store = new StatusStore({
+    factory: (url) => new FakeSocket(url),
+    reconnectBaseMs: 10,
+  });
+  store.connect();
+  const socket = FakeSocket.last!;
+  socket.emitOpen();
+  socket.emitMessage({ type: 'status', data: liveStatus });
+  return { store, socket };
 }
 
 describe('DevicesPage', () => {
@@ -724,6 +789,65 @@ describe('DevicesPage learn highlight', () => {
         playbacks: { bt_button: null },
         modifiers: { bt_button: null },
       },
+    });
+  });
+  describe('activity LEDs', () => {
+    const rxLed = (container: HTMLElement) =>
+      container.querySelector('.device-list .activity-led.rx');
+    const txLed = (container: HTMLElement) =>
+      container.querySelector('.device-list .activity-led.tx');
+
+    it('shows an RX and a TX LED per listed device, without counter text', async () => {
+      const api = fakeApi([device]);
+      const { container } = render(DevicesPage, { props: { api } });
+
+      await waitFor(() => expect(screen.getByTestId('device-surface')).toBeTruthy());
+      const leds = container.querySelectorAll('.device-list .activity-leds');
+      expect(leds.length).toBe(1);
+      expect(leds[0].getAttribute('data-device')).toBe('banktest');
+      expect(rxLed(container)).toBeTruthy();
+      expect(txLed(container)).toBeTruthy();
+      expect(container.querySelector('.device-list')?.textContent).not.toMatch(/\d+\s*rx|\d+\s*tx/i);
+    });
+
+    it('pulses the matching LED when its counter rises on the status stream', async () => {
+      const api = fakeApi([device]);
+      const { store, socket } = connectedStatusStore();
+      const { container } = render(DevicesPage, { props: { api, store } });
+      await waitFor(() => expect(screen.getByTestId('device-surface')).toBeTruthy());
+
+      expect(rxLed(container)?.className).not.toContain('pulse');
+
+      socket.emitMessage(activityDelta(2, 0));
+      await waitFor(() => expect(rxLed(container)?.className).toContain('pulse'));
+      expect(txLed(container)?.className).not.toContain('pulse');
+
+      socket.emitMessage(activityDelta(2, 1));
+      await waitFor(() => expect(txLed(container)?.className).toContain('pulse'));
+
+      // The pulse is short: it fades without further events.
+      await waitFor(() => expect(rxLed(container)?.className).not.toContain('pulse'), {
+        timeout: 2000,
+      });
+    });
+
+    it('keeps the LEDs dark without a status store', async () => {
+      const api = fakeApi([device]);
+      const { container } = render(DevicesPage, { props: { api } });
+      await waitFor(() => expect(screen.getByTestId('device-surface')).toBeTruthy());
+
+      expect(rxLed(container)?.className).not.toContain('pulse');
+      expect(txLed(container)?.className).not.toContain('pulse');
+    });
+
+    it('does not pulse for the counters present when the page opens', async () => {
+      const api = fakeApi([device]);
+      const { store } = connectedStatusStore();
+      const { container } = render(DevicesPage, { props: { api, store } });
+      await waitFor(() => expect(screen.getByTestId('device-surface')).toBeTruthy());
+
+      expect(rxLed(container)?.className).not.toContain('pulse');
+      expect(txLed(container)?.className).not.toContain('pulse');
     });
   });
 });

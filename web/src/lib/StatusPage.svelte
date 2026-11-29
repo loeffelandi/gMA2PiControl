@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
 
+  import ActivityLeds from './ActivityLeds.svelte';
   import type {
     ActivityDevice,
     ActivityEntry,
@@ -35,12 +36,8 @@
     }),
   );
   let devicesError = $state<string | null>(null);
-  let pulses = $state<Record<string, boolean>>({});
   let power = $derived(snapshot.status?.power ?? null);
 
-  let previousCounts: Record<string, number> = Object.create(null);
-  let pulseTimers: Record<string, ReturnType<typeof setTimeout>> =
-    Object.create(null);
   let seenActivityDevices: Record<string, true> = Object.create(null);
   let lostSeqByDevice: Record<string, number> = Object.create(null);
 
@@ -164,32 +161,9 @@
       });
   }
 
-  function updatePulses(activityDevices: Record<string, ActivityDevice>): void {
-    for (const [name, counts] of Object.entries(activityDevices)) {
-      for (const direction of ['rx', 'tx'] as const) {
-        const key = `${name}:${direction}`;
-        const value = counts[direction];
-        const before = previousCounts[key];
-        if (before !== undefined && value > before) {
-          pulses[key] = true;
-          const running = pulseTimers[key];
-          if (running !== undefined) clearTimeout(running);
-          pulseTimers[key] = setTimeout(() => {
-            pulses[key] = false;
-          }, 400);
-        }
-        previousCounts[key] = value;
-      }
-    }
-  }
-
   function handleStoreUpdate(next: StatusState, initial = false): void {
     snapshot = { ...next };
     if (initial) {
-      for (const [name, counts] of Object.entries(next.activity.devices)) {
-        previousCounts[`${name}:rx`] = counts.rx;
-        previousCounts[`${name}:tx`] = counts.tx;
-      }
       lastConfigGeneration = next.configGeneration;
       lastDeviceLostSeq = maxLostSeq(next.activity.entries);
       for (const item of lostDeviceEntries(next.activity.entries, -1)) {
@@ -203,8 +177,6 @@
       }
       return;
     }
-
-    updatePulses(next.activity.devices);
 
     let shouldReload = false;
 
@@ -229,7 +201,6 @@
       lastDeviceLostSeq = -1;
       lostSeqByDevice = Object.create(null);
       seenActivityDevices = Object.create(null);
-      previousCounts = Object.create(null);
     }
 
     for (const name of collectActivityDevices(next)) {
@@ -282,7 +253,6 @@
 
   onDestroy(() => {
     destroyed = true;
-    for (const timer of Object.values(pulseTimers)) clearTimeout(timer);
   });
 
   const connectionLabel = $derived(
@@ -508,24 +478,7 @@
         {@const presence = snapshot.status?.presence?.[device.name]}
         {@const connected = presence ? presence.connected : device.detected !== null}
         <div class="device-row">
-          <span class="activity-leds" aria-hidden="true">
-            {#key counts.rx}
-              <i
-                class={[
-                  'activity-led rx',
-                  { pulse: pulses[`${device.name}:rx`] },
-                ]}
-              ></i>
-            {/key}
-            {#key counts.tx}
-              <i
-                class={[
-                  'activity-led tx',
-                  { pulse: pulses[`${device.name}:tx`] },
-                ]}
-              ></i>
-            {/key}
-          </span>
+          <ActivityLeds name={device.name} rx={counts.rx} tx={counts.tx} />
           <span class="device-id">{device.name}</span>
           <span class="device-meta">
             {device.backend} · {device.vendor_product} · {device.profile}

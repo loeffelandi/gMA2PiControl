@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onDestroy, onMount, untrack } from 'svelte';
 
-  import type { ApiClient } from './api';
+  import ActivityLeds from './ActivityLeds.svelte';
+  import type { ActivityDevice, ApiClient } from './api';
   import AssignmentBadges from './AssignmentBadges.svelte';
   import AssignmentDialog from './AssignmentDialog.svelte';
   import BankSettings from './BankSettings.svelte';
@@ -22,6 +23,10 @@
   }
 
   let { api, store, configStore }: Props = $props();
+
+  // Live RX/TX counters for the activity LEDs. Without a status store (tab used
+  // on its own, tests) the map stays empty and the LEDs stay dark.
+  let activity = $state.raw<Record<string, ActivityDevice>>({});
 
   const cfg = untrack(() => configStore ?? new ConfigStore(api, store));
   const ownsStore = untrack(() => configStore === undefined);
@@ -59,6 +64,13 @@
 
   onMount(() => {
     void cfg.load();
+    if (!store) return undefined;
+    const live = store;
+    const readActivity = () => {
+      activity = { ...live.state.activity.devices };
+    };
+    readActivity();
+    return live.subscribe(readActivity);
   });
 
   onDestroy(() => {
@@ -127,6 +139,11 @@
               onclick={() => selectDevice(entry.name)}
             >
               <strong>{entry.name}</strong>
+              <ActivityLeds
+                name={entry.name}
+                rx={activity[entry.name]?.rx}
+                tx={activity[entry.name]?.tx}
+              />
               <span>{entry.vendor_product}</span>
               <span class={{ missing: entry.detected === null }}>
                 {entry.detected ? 'verbunden' : 'verbindung verloren'}
@@ -303,11 +320,12 @@
   }
 
   .device-list button {
+    position: relative;
     display: grid;
     width: auto;
     min-width: 11rem;
     gap: 0.15rem;
-    padding: 0.5rem;
+    padding: 0.5rem 1.6rem 0.5rem 0.5rem;
     text-align: left;
   }
 
@@ -325,6 +343,16 @@
   .device-list button.active span {
     color: var(--on-accent);
     opacity: 0.72;
+  }
+
+  .device-list :global(.activity-leds) {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.5rem;
+  }
+
+  .device-list button.active :global(.activity-leds) {
+    opacity: 1;
   }
 
   .device-list span {
