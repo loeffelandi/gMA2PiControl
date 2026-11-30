@@ -120,7 +120,7 @@ describe('App navigation', () => {
   it('has no mapping tab in the navigation', async () => {
     stubDaemon();
     render(App);
-    await screen.findByRole('button', { name: /Geräte/ });
+    await screen.findByRole('button', { name: /^Geräte( |$)/ });
     expect(screen.queryByRole('button', { name: /Mapping/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Verdrahtung/ })).toBeTruthy();
   });
@@ -147,7 +147,7 @@ describe('App navigation', () => {
     try {
       render(App);
       expect(await screen.findByText('Keine Geräte konfiguriert.')).toBeTruthy();
-      expect(screen.getByRole('button', { name: /Geräte/ }).classList.contains('active')).toBe(true);
+      expect(screen.getByRole('button', { name: /^Geräte( |$)/ }).classList.contains('active')).toBe(true);
       expect(window.location.hash).toBe('#/devices');
     } finally {
       window.location.hash = '';
@@ -173,8 +173,8 @@ describe('App navigation', () => {
     vi.stubGlobal('WebSocket', QuietSocket);
 
     render(App);
-    await screen.findByRole('button', { name: /Geräte/ });
-    await fireEvent.click(screen.getByRole('button', { name: /Geräte/ }));
+    await screen.findByRole('button', { name: /^Geräte( |$)/ });
+    await fireEvent.click(screen.getByRole('button', { name: /^Geräte( |$)/ }));
     // "Einstellungen" is also a tab: the device's button sits in the head of the surface.
     const head = (await screen.findByRole('heading', { name: 'asl' })).closest('header') as HTMLElement;
     await fireEvent.click(within(head).getByRole('button', { name: 'Einstellungen' }));
@@ -182,7 +182,7 @@ describe('App navigation', () => {
     await fireEvent.click(document.getElementById('field-led-enabled') as HTMLInputElement);
 
     await fireEvent.click(screen.getByText('Netzwerk'));
-    const devices = screen.getByRole('button', { name: /Geräte/ });
+    const devices = screen.getByRole('button', { name: /^Geräte( |$)/ });
     expect(devices.querySelector('.unsaved')).not.toBeNull();
     expect(screen.getByRole('button', { name: /Netzwerk/ }).querySelector('.unsaved')).toBeNull();
 
@@ -190,7 +190,9 @@ describe('App navigation', () => {
     await fireEvent.click(devices);
     expect(await screen.findByTestId('unsaved-devices')).toBeTruthy();
     await fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Geräte/ }).querySelector('.unsaved')).toBeNull());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Geräte( |$)/ }).querySelector('.unsaved')).toBeNull(),
+    );
   });
 
   describe('standard graph in the wiring tab', () => {
@@ -385,7 +387,7 @@ describe('App navigation', () => {
       { hash: '#/status', name: /^Status/ },
       { hash: '#/ma2', name: /^MA2/ },
       { hash: '#/network', name: /^Netzwerk/ },
-      { hash: '#/devices', name: /^Geräte/ },
+      { hash: '#/devices', name: /^Geräte( |$)/ },
       { hash: '#/wiring', name: /^Verdrahtung/ },
       { hash: '#/advanced', name: /^Einstellungen/ },
       { hash: '#/backups', name: /^Backups/ },
