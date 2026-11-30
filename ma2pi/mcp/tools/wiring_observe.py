@@ -12,6 +12,7 @@ from ...graph.evaluate import GraphRt, NodeRt
 from ...graph.runtime import GraphRuntime
 from ..context import ToolContext
 from ..protocol import Tool, ToolError
+from .common import with_scenario
 
 _MAX_EVENTS = 200
 _DEFAULT_SECONDS = 3
@@ -205,12 +206,15 @@ def _payload(
     events: list[dict[str, Any]],
     truncated: bool,
 ) -> dict[str, Any]:
-    return {
-        "graph": gid,
-        "window_seconds": seconds,
-        "generation": ctx.generation,
-        "state": {node.id: dict(node.out) for node in graph.order},
-        "signals": dict(runtime.signals),
-        "events": events,
-        "truncated": truncated,
-    }
+    return with_scenario(
+        ctx,
+        {
+            "graph": gid,
+            "window_seconds": seconds,
+            "generation": ctx.generation,
+            "state": {node.id: dict(node.out) for node in graph.order},
+            "signals": dict(runtime.signals),
+            "events": events,
+            "truncated": truncated,
+        },
+    )
