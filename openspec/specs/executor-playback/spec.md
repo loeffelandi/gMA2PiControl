@@ -394,3 +394,59 @@ addieren, mit dem bestehenden Multiplikator oder 1:1.
 - **WHEN** ein Fader oder ein Potentiometer nach einem Bankwechsel den Rohwert
   0.8 sendet und die vorige Bank einen anderen Wert hatte
 - **THEN** ist der gesendete Wert 0.8
+
+### Requirement: Begrenzter Fader-Warte-Puffer
+
+Der Playback-Router MUST wartende Encoder-Bewegungen je Ziel begrenzen (Deckel
+oder Timeout) und bei Verbindungsverlust verwerfen. Meldet die Konsole einen
+Executor nie, MUST NOT eine unbegrenzte Warteliste wachsen oder eine
+Endlosschleife aus Anfragen entstehen.
+
+#### Scenario: Verbindungsverlust leert Wartende
+
+- **WHEN** die MA2-Session abbricht, während Encoder-Bewegungen auf einen
+  unbekannten Fader warten
+- **THEN** verwirft der Router die wartenden Bewegungen und fordert nach dem
+  Reconnect frisch an
+
+#### Scenario: Nie gemeldeter Executor
+
+- **WHEN** die Konsole einen Executor dauerhaft nicht meldet und der Bediener
+  weiter dreht
+- **THEN** bleibt die Warteliste begrenzt (älteste Bewegungen fallen heraus oder
+  veralten), und es entsteht keine unbegrenzte Anfrage-Schleife
+
+#### Scenario: Begrenztes Replay
+
+- **WHEN** der Fader-Wert nach begrenztem Warten eintrifft
+- **THEN** replayt der Router höchstens die behaltenen Bewegungen und emittiert
+  den Endwert
+
+### Requirement: Abgelaufener Fader-Wait sendet nichts
+
+Läuft die Warte auf einen noch nicht gemeldeten Executor-Fader ab, MUST der
+Router diese Bewegung verwerfen. Weitere Bewegungen desselben Ziels MUST NOT
+einen Fader-Frame aus der Knopfposition senden und MUST NOT eine neue
+Anfrage-Schleife starten, bis ein Faderwert eintrifft oder das Ziel neu
+übernommen wird.
+
+#### Scenario: Weiterdrehen nach Ablauf
+
+- **WHEN** ein absoluter Encoder auf einen Executor wartet, die Konsole keinen
+  Faderwert liefert, die Warte abläuft und der Encoder auf derselben Bank
+  weiterbewegt wird
+- **THEN** sendet `ma2pi` keinen Fader-Frame und startet keine neue Folge von
+  Fader-Anfragen
+
+#### Scenario: Später Wert wird zur Basis
+
+- **WHEN** der Faderwert erst nach Ablauf der Warte eintrifft und der Encoder
+  danach um einen Schritt steigt
+- **THEN** geht der gesendete Wert vom gemeldeten Konsolenwert aus und nicht
+  von der Knopfposition der abgelaufenen Warte
+
+#### Scenario: Wert kommt vor Ablauf
+
+- **WHEN** die Konsole den Faderwert liefert, bevor die Warte abläuft
+- **THEN** übernimmt der Router den gemeldeten Wert und die noch behaltenen
+  Bewegungen, und die abgelaufene Warte wird nicht nachträglich gesendet

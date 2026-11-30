@@ -12,7 +12,7 @@
   npm run check:offline`), dirty-tree-sicher (Worktree falls nötig). Prüfen:
   `git diff web/dist` zeigt nur die erwartete Build-Änderung; das Bundle enthält
   die aktuellen Einstellungen.
-- [ ] 2.2 Dist committen (AGENTS.md-Regel „dist with source"). Prüfen:
+- [x] 2.2 Dist committen (AGENTS.md-Regel „dist with source"). Prüfen:
   `git status` sauber, `HEAD:web/dist/index.html` existiert (push.sh-Guard).
 
 ## 3. Integration
