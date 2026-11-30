@@ -81,6 +81,15 @@ describe('graph list', () => {
     expect(daemon.patches()).toEqual([]);
   });
 
+  it('selects a graph from the empty part of its card, not from its buttons', async () => {
+    const { selected } = await mount({ layers });
+    await fireEvent.click(within(screen.getByTestId('graph-layers')).getByRole('button', { name: 'Ebenen öffnen' }));
+    expect(selected.at(-1)).toBe('layers');
+    const before = selected.length;
+    await fireEvent.click(screen.getByTestId('activate-layers'));
+    expect(selected.length).toBe(before);
+  });
+
   it('leaves the title of the standard graph alone on open', async () => {
     const { view } = await mount();
     await view.rerender({ selected: 'standard' });
