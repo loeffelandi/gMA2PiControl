@@ -65,7 +65,15 @@ ssh_pi "${PI_HOST}" "chmod 755 ${PI_BARE}/hooks/post-receive"
 
 expected="$(git rev-parse HEAD)"
 echo "Pushe $(git rev-parse --short HEAD) nach pi main."
-git push pi HEAD:main
+# The password stays in this process and the remote receive-pack environment.
+# It is not written to a file, the repo, or the Pi checkout.
+push_args=(pi HEAD:main)
+if [[ -n "${MA2PI_SUDO_PASSWORD:-}" ]]; then
+    quoted="$(printf '%q' "${MA2PI_SUDO_PASSWORD}")"
+    push_args=(--receive-pack="env MA2PI_SUDO_PASSWORD=${quoted} git-receive-pack" pi HEAD:main)
+fi
+git push "${push_args[@]}"
+unset MA2PI_SUDO_PASSWORD
 # post-receive cannot reject the push. The stamp is written only after health passes.
 installed="$(ssh_pi "${PI_HOST}" "cat ${PI_WORK}/.deployed-rev")"
 if [[ "${installed}" != "${expected}" ]]; then

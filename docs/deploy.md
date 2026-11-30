@@ -38,6 +38,12 @@ lacks `web/dist/index.html`. It creates the bare repo on first use, moves a
 pre-git `~/gMA2PiControl` aside (name ends in `.pre-git-<time>`), copies
 `deploy/post-receive` into the bare repo, and pushes `HEAD:main`.
 
+If `sudo` on the Pi asks for a password, set `MA2PI_SUDO_PASSWORD` in the
+environment of that one run. The hook feeds it to `sudo` on standard input and
+drops it afterwards. The script does not write the password into the repo, the
+Pi checkout, or a config file. Passwordless `sudo` keeps working without the
+variable.
+
 The hook then:
 
 1. Checks out `main` into `~/gMA2PiControl`.
