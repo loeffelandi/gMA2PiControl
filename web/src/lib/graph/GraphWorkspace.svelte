@@ -233,9 +233,9 @@
 
   let root: HTMLElement | null = null;
 
-  /** Ein neuer (noch nicht gespeicherter) Graph öffnet mit dem Cursor im Titelfeld. */
-  const focusWhenNew: Attachment<HTMLInputElement> = (element) => {
-    if (!untrack(() => store.wiring.isNew(graphId))) return;
+  /** Nur direkt nach „Neuer Graph“ oder „Duplizieren“, nicht beim Öffnen der Seite. */
+  const focusTitle: Attachment<HTMLInputElement> = (element) => {
+    if (!untrack(() => store.wiring.takeTitleFocus(graphId))) return;
     element.focus();
     element.select();
   };
@@ -279,7 +279,7 @@
         placeholder={graphId}
         title={`Titel des Graphen (Kennung: ${graphId})`}
         autocomplete="off"
-        {@attach focusWhenNew}
+        {@attach focusTitle}
         onchange={(event) => commitTitle(event.currentTarget.value)}
       />
     </label>

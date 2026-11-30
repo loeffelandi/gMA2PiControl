@@ -81,6 +81,13 @@ describe('graph list', () => {
     expect(daemon.patches()).toEqual([]);
   });
 
+  it('leaves the title of the standard graph alone on open', async () => {
+    const { view } = await mount();
+    await view.rerender({ selected: 'standard' });
+    const field = await screen.findByRole('textbox', { name: 'Titel des Graphen' });
+    expect(document.activeElement).not.toBe(field);
+  });
+
   it('puts the cursor in the title field of a new graph', async () => {
     const { configStore, view } = await mount({ layers }, { selected: 'layers' });
     const id = configStore.wiring.create('Neuer Graph');
