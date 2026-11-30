@@ -19,6 +19,12 @@ Via = Literal["msc", "command"]
 MSC_PROTOCOLS = frozenset({"qlab", "cue"})
 #: ``cue`` sends the cue alone.  ``exec_page`` reads ``exec.page`` from the address.
 MSC_MODES = frozenset({"cue", "exec_page"})
+#: Which Device-ID byte ``[osc.msc]`` writes.  ``all`` is 0x7F.
+MSC_SENDS = frozenset({"all", "device", "group"})
+MSC_DEVICE_MIN = 0
+MSC_DEVICE_MAX = 111
+MSC_GROUP_MIN = 1
+MSC_GROUP_MAX = 15
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +35,7 @@ class OscMscSettings:
     ``mode`` ``cue`` sends the cue alone.  ``mode`` ``exec_page`` reads
     ``exec.page`` from the address.  ``page`` and ``exec`` are kept for older
     files and are not stamped onto protocol packets.
+    ``send`` picks the Device ID: ``all`` (0x7F), ``device`` or ``group``.
     """
 
     host: str | None = None
@@ -38,6 +45,9 @@ class OscMscSettings:
     protocols: tuple[str, ...] = ()
     mode: str = "cue"
     enabled: bool = False
+    send: str = "all"
+    device: int = 0
+    group: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +99,8 @@ class OscOutSettings:
     protocols: tuple[str, ...] = ()
     targets: tuple[OscOutTarget, ...] = ()
     messages: tuple[OscOutMessage, ...] = ()
+    device: int = 0
+    group: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,7 +152,9 @@ def _parse_msc(raw: Any) -> OscMscSettings:
     path = "osc.msc"
     data = table(raw, path)
     reject_unknown(
-        data, {"host", "port", "page", "exec", "protocols", "mode", "enabled"}, path
+        data,
+        {"host", "port", "page", "exec", "protocols", "mode", "enabled", "send", "device", "group"},
+        path,
     )
     host = None
     if "host" in data and data["host"] is not None:
@@ -164,6 +178,19 @@ def _parse_msc(raw: Any) -> OscMscSettings:
         protocols=protocols,
         mode=mode,
         enabled=enabled,
+        send=choice(data.get("send", "all"), f"{path}.send", set(MSC_SENDS)),
+        device=_bounded(
+            data.get("device", 0),
+            f"{path}.device",
+            MSC_DEVICE_MIN,
+            MSC_DEVICE_MAX,
+        ),
+        group=_bounded(
+            data.get("group", 1),
+            f"{path}.group",
+            MSC_GROUP_MIN,
+            MSC_GROUP_MAX,
+        ),
     )
 
 
@@ -172,7 +199,7 @@ def _parse_out(raw: Any) -> OscOutSettings:
     data = table(raw, path)
     reject_unknown(
         data,
-        {"enabled", "port", "mode", "protocols", "targets", "messages"},
+        {"enabled", "port", "mode", "protocols", "targets", "messages", "device", "group"},
         path,
     )
     port = int_(data.get("port", lim.OSC_OUT_PORT_DEFAULT), f"{path}.port")
@@ -188,6 +215,12 @@ def _parse_out(raw: Any) -> OscOutSettings:
         protocols=_parse_protocols(data.get("protocols", []), f"{path}.protocols"),
         targets=_parse_targets(data.get("targets", [])),
         messages=_parse_messages(data.get("messages", [])),
+        device=_bounded(
+            data.get("device", 0), f"{path}.device", MSC_DEVICE_MIN, MSC_DEVICE_MAX
+        ),
+        group=_bounded(
+            data.get("group", 1), f"{path}.group", MSC_GROUP_MIN, MSC_GROUP_MAX
+        ),
     )
 
 
@@ -248,6 +281,13 @@ def _executor(value: Any, path: str) -> tuple[str, str]:
     if int(page) < 1 or int(exec_) < 1:
         raise ConfigError(path, "muss Seite.Executor sein, zum Beispiel 11.2")
     return str(int(page)), str(int(exec_))
+
+
+def _bounded(value: Any, path: str, low: int, high: int) -> int:
+    number = int_(value, path)
+    if not low <= number <= high:
+        raise ConfigError(path, f"muss zwischen {low} und {high} liegen")
+    return number
 
 
 def _whole_number(value: Any, path: str) -> str:

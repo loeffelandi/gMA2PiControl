@@ -78,6 +78,28 @@ def test_unknown_protocol_is_rejected(make_config):
         )
 
 
+def test_msc_address_defaults_when_keys_are_missing(make_config):
+    config = make_config(lambda data: data.__setitem__("osc", {"msc": {"enabled": True}}))
+    assert config.osc.msc.send == "all"
+    assert config.osc.msc.device == 0
+    assert config.osc.msc.group == 1
+    assert config.osc.out.device == 0
+    assert config.osc.out.group == 1
+
+
+def test_msc_address_rejects_device_group_and_send(make_config):
+    with pytest.raises(ConfigError, match="osc.msc.device"):
+        make_config(lambda data: data.__setitem__("osc", {"msc": {"device": 112}}))
+    with pytest.raises(ConfigError, match="osc.msc.group"):
+        make_config(lambda data: data.__setitem__("osc", {"msc": {"group": 0}}))
+    with pytest.raises(ConfigError, match="osc.msc.send"):
+        make_config(lambda data: data.__setitem__("osc", {"msc": {"send": "broadcast"}}))
+    with pytest.raises(ConfigError, match="osc.out.device"):
+        make_config(lambda data: data.__setitem__("osc", {"out": {"device": 112}}))
+    with pytest.raises(ConfigError, match="osc.out.group"):
+        make_config(lambda data: data.__setitem__("osc", {"out": {"group": 0}}))
+
+
 def test_osc_out_defaults_when_section_is_missing(make_config):
     config = make_config()
     out = config.osc.out
@@ -87,6 +109,8 @@ def test_osc_out_defaults_when_section_is_missing(make_config):
     assert out.protocols == ()
     assert out.targets == ()
     assert out.messages == ()
+    assert out.device == 0
+    assert out.group == 1
 
 
 def test_osc_out_rejects_listen_port_outside_msc_range(make_config):
@@ -148,6 +172,16 @@ def test_osc_out_rejects_address_without_slash(make_config):
 def test_osc_out_rejects_unknown_key(make_config):
     with pytest.raises(ConfigError, match="osc.out"):
         make_config(lambda data: data.__setitem__("osc", {"out": {"broadcast": True}}))
+
+
+def test_configuration_doc_lists_msc_address_keys():
+    text = Path("docs/configuration.md").read_text(encoding="utf-8")
+    inbound = text[text.index("### `[osc]`") : text.index("### `[osc.out]`")]
+    for key in ("msc.send", "msc.device", "msc.group", "7F", "00", "6F", "70", "7E"):
+        assert key in inbound
+    outbound = text[text.index("### `[osc.out]`") : text.index("### `[reconnect]`")]
+    for key in ("device", "group", "7F", "00", "6F", "70", "7E"):
+        assert key in outbound
 
 
 def test_configuration_doc_lists_osc_out_keys():

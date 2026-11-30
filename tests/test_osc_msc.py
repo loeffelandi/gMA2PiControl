@@ -50,11 +50,20 @@ def test_packet_for_go_route_fields():
     assert packet_for("go", cue="35") == GO_CUE_35
 
 
+def test_packet_for_writes_device_or_group_id():
+    device = packet_for("go", cue="35", send="device", device=5)
+    assert device[14] == 0x05
+    assert device[16] == 0x7F
+    assert packet_for("go", cue="35", send="group", group=1)[14] == 0x70
+    assert packet_for("go", cue="35", send="group", group=15)[14] == 0x7E
+
+
 def test_parse_go_and_off_gold_bytes():
     go = parse_ethernet(GO_CUE_35)
     assert go is not None
     assert go.command == "go"
     assert go.cue == "35.000"
+    assert go.device == 0x7F
     assert go.exec is None
     assert go.page is None
     off = parse_ethernet(go_off_packet(cue="12", exec=5, page=1))

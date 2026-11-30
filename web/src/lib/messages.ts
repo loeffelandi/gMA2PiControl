@@ -821,6 +821,11 @@ export const english: Record<string, string> = {
   'QLab liest /cue/12/start, /stop, /pause, /resume und /panic.':
     'QLab reads /cue/12/start, /stop, /pause, /resume and /panic.',
   'MSC-Art': 'MSC kind',
+  'Senden an': 'Send to',
+  Device: 'Device',
+  Group: 'Group',
+  'All wird angenommen. Eine fremde Device-ID wird verworfen.':
+    'All is accepted. A foreign device ID is dropped.',
   'Nur Cue': 'Cue only',
   'Exec.Page aus der Nachricht': 'Exec.Page from the message',
   'In QLab schickst du /exec/5.1/cue/12/start. 5.1 ist Executor.Seite und wird so ins MSC-Paket geschrieben. Die Konsole steht auf Exec.Page.':

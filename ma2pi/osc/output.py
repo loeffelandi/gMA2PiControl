@@ -10,7 +10,7 @@ from collections.abc import Callable
 from ..config import AppConfig
 from ..config.osc import OscOutTarget
 from .emit import osc_addresses
-from .msc import parse_ethernet
+from .msc import accepts_device, parse_ethernet
 from .parse import encode_message
 from .receiver import BIND_RETRY_S, BURST_LIMIT, is_broadcast_host
 
@@ -141,6 +141,9 @@ class OscOutput:
             LOGGER.debug("MSC-Paket verworfen", exc_info=True)
             return
         if event is None:
+            return
+        settings = self._config.osc.out
+        if not accepts_device(event.device, device=settings.device, group=settings.group):
             return
         try:
             addresses = osc_addresses(event, self._config.osc.out)

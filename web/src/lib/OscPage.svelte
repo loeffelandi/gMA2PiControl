@@ -42,6 +42,9 @@
   let mscPort = $state(6004);
   let mscEnabled = $state(false);
   let mscMode = $state<'cue' | 'exec_page'>('cue');
+  let mscSend = $state<'all' | 'device' | 'group'>('all');
+  let mscDevice = $state(0);
+  let mscGroup = $state(1);
   let dialect = $state<'qlab' | 'cue' | 'both'>('qlab');
   let commands = $state<CommandDraft[]>([]);
   /** MSC rows that are not a known protocol. Saved back unchanged. */
@@ -49,6 +52,8 @@
   let outEnabled = $state(false);
   let outPort = $state(6005);
   let outMode = $state<'cue' | 'exec_page'>('cue');
+  let outDevice = $state(0);
+  let outGroup = $state(1);
   let outDialect = $state<'qlab' | 'cue' | 'both'>('qlab');
   let targets = $state<TargetDraft[]>([]);
   let messages = $state<MessageDraft[]>([]);
@@ -88,6 +93,9 @@
         enabled: mscEnabled,
         mode: mscMode,
         protocols: protocolsFor(dialect),
+        send: mscSend,
+        device: Number(mscDevice),
+        group: Number(mscGroup),
       },
       routes: [
         ...commands.map((row) => ({
@@ -110,6 +118,8 @@
           executor: row.executor.trim(),
           address: row.address.trim(),
         })),
+        device: Number(outDevice),
+        group: Number(outGroup),
       },
     };
   }
@@ -127,6 +137,9 @@
     mscPort = Number(msc.port ?? 6004);
     mscEnabled = typeof msc.enabled === 'boolean' ? msc.enabled : classified.protocols.length > 0;
     mscMode = msc.mode === 'exec_page' ? 'exec_page' : 'cue';
+    mscSend = msc.send === 'device' || msc.send === 'group' ? msc.send : 'all';
+    mscDevice = Number(msc.device ?? 0);
+    mscGroup = Number(msc.group ?? 1);
     dialect = dialectFor(classified.protocols);
     commands = classified.commands.map((route) => ({
       key: nextKey++,
@@ -143,6 +156,8 @@
     outEnabled = Boolean(out.enabled);
     outPort = Number(out.port ?? 6005);
     outMode = out.mode === 'exec_page' ? 'exec_page' : 'cue';
+    outDevice = Number(out.device ?? 0);
+    outGroup = Number(out.group ?? 1);
     outDialect = dialectFor(protocols);
     targets = (Array.isArray(out.targets) ? out.targets : []).map((item) => {
       const row = item as Record<string, unknown>;
@@ -303,6 +318,24 @@
         max="6100"
       />
 
+      <label id="osc-msc-send-label" for="osc-msc-send">{t('Senden an')}</label>
+      <ChoiceMenu
+        id="osc-msc-send"
+        labelledby="osc-msc-send-label"
+        bind:value={mscSend}
+        options={[
+          { value: 'all', label: t('Alle') },
+          { value: 'device', label: t('Device') },
+          { value: 'group', label: t('Group') },
+        ]}
+      />
+
+      <label for="osc-msc-device">{t('Device')}</label>
+      <input id="osc-msc-device" bind:value={mscDevice} type="number" min="0" max="111" />
+
+      <label for="osc-msc-group">{t('Group')}</label>
+      <input id="osc-msc-group" bind:value={mscGroup} type="number" min="1" max="15" />
+
       <span class="label-with-help">
         <label id="osc-dialect-label" for="osc-dialect">{t('OSC-Befehle')}</label>
         {@render helpTip(
@@ -410,6 +443,18 @@
           )}
         </span>
         <input id="osc-out-port" bind:value={outPort} type="number" min="6000" max="6100" />
+
+        <span class="label-with-help">
+          <label for="osc-out-device">{t('Device')}</label>
+          {@render helpTip(
+            t('Device'),
+            t('All wird angenommen. Eine fremde Device-ID wird verworfen.'),
+          )}
+        </span>
+        <input id="osc-out-device" bind:value={outDevice} type="number" min="0" max="111" />
+
+        <label for="osc-out-group">{t('Group')}</label>
+        <input id="osc-out-group" bind:value={outGroup} type="number" min="1" max="15" />
         {#if portsCollide}
           <p class="hint osc-warn osc-wide" role="status">
             {t(

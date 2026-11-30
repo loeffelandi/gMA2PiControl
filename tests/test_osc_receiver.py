@@ -113,6 +113,37 @@ def test_exec_page_mode_reads_the_target_from_the_address(make_config):
     assert sent == [(go_packet("35", exec=5, page=1), config.ma2.host, 6004)]
 
 
+def test_set_config_uses_the_new_device_without_binding(make_config):
+    routes = [
+        {
+            "match": "/cue/{cue}/start",
+            "via": "msc",
+            "command": "go",
+            "cue": "{cue}",
+            "page": "1",
+            "exec": "5",
+        }
+    ]
+    receiver, sent, _activity = _receiver(make_config, routes=routes)
+    receiver.handle_datagram(encode_message("/cue/35/start"))
+    addressed = make_config(
+        lambda data: data.__setitem__(
+            "osc",
+            {
+                "enabled": True,
+                "msc": {"enabled": True, "port": 6004, "send": "device", "device": 5},
+                "routes": [dict(row) for row in routes],
+            },
+        )
+    )
+    receiver.set_config(addressed)
+    receiver.handle_datagram(encode_message("/cue/35/start"))
+    assert sent[0][0][14] == 0x7F
+    assert sent[1][0][14] == 0x05
+    assert receiver._transport is None
+    assert receiver._bind_key is None
+
+
 def test_msc_switch_off_keeps_command_routes(make_config):
     routes = [
         {"match": "/cue/{cue}/start", "via": "msc", "command": "go", "cue": "{cue}"},

@@ -237,7 +237,14 @@ class OscReceiver:
             for key in ("cue", "page", "exec", "time", "fader", "value", "macro")
         }
         try:
-            packet = packet_for(route.command, **fields)
+            msc = self._config.osc.msc
+            packet = packet_for(
+                route.command,
+                **fields,
+                send=msc.send,
+                device=msc.device,
+                group=msc.group,
+            )
         except (ValueError, TypeError) as exc:
             LOGGER.warning("OSC MSC %s: %s", message.address, exc)
             return

@@ -430,6 +430,9 @@ def _serialize_osc(config: AppConfig) -> dict[str, Any]:
         "protocols": list(osc.msc.protocols),
         "mode": osc.msc.mode,
         "enabled": osc.msc.enabled,
+        "send": osc.msc.send,
+        "device": osc.msc.device,
+        "group": osc.msc.group,
     }
     if osc.msc.host is not None:
         msc["host"] = osc.msc.host
@@ -450,6 +453,8 @@ def _serialize_osc(config: AppConfig) -> dict[str, Any]:
                 {"executor": f"{item.page}.{item.exec}", "address": item.address}
                 for item in osc.out.messages
             ],
+            "device": osc.out.device,
+            "group": osc.out.group,
         },
     }
 

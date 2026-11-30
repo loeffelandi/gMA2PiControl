@@ -118,8 +118,44 @@ describe('OscPage', () => {
       'MSC wird in OSC gewandelt',
       'Ziel hinzufügen',
       'Speichert Eingang und Ausgang.',
+      'Senden an',
+      'Alle',
+      'Device',
+      'Group',
+      'All wird angenommen. Eine fremde Device-ID wird verworfen.',
     ]) {
       expect(english[key as keyof typeof english]).toBeTruthy();
     }
+  });
+
+  it('saves the MSC address for the console and for the Pi', async () => {
+    const api = fakeApi();
+    render(OscPage, { props: { api } });
+    await waitFor(() => screen.getByRole('button', { name: 'Speichern' }));
+
+    expect(screen.getByRole('button', { name: 'Hilfe zu Device' }).dataset.tip).toMatch(
+      /All wird angenommen/,
+    );
+    expect(screen.getByRole('button', { name: 'Hilfe zu Device' }).dataset.tip).toMatch(
+      /fremde Device-ID wird verworfen/,
+    );
+
+    await fireEvent.click(screen.getByLabelText('Senden an'));
+    await fireEvent.click(screen.getByRole('option', { name: 'Device' }));
+    await fireEvent.input(document.getElementById('osc-msc-device')!, { target: { value: '5' } });
+    await fireEvent.input(document.getElementById('osc-msc-group')!, { target: { value: '2' } });
+    await fireEvent.input(document.getElementById('osc-out-device')!, { target: { value: '2' } });
+    await fireEvent.input(document.getElementById('osc-out-group')!, { target: { value: '3' } });
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(api.updateConfig).toHaveBeenCalled());
+    const payload = vi.mocked(api.updateConfig).mock.calls[0][0] as {
+      osc: {
+        msc: { send: string; device: number; group: number };
+        out: { device: number; group: number };
+      };
+    };
+    expect(payload.osc.msc).toMatchObject({ send: 'device', device: 5, group: 2 });
+    expect(payload.osc.out).toMatchObject({ device: 2, group: 3 });
   });
 });

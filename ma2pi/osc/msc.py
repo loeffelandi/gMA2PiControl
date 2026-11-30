@@ -64,8 +64,28 @@ def exec_page_bytes(*, exec: str | int, page: str | int) -> bytes:
     return f"{int(exec)}.{int(page)}".encode("ascii")
 
 
-def build_sysex(command: str, *, data: bytes = b"") -> bytes:
-    """Raw MSC SysEx ``F0 7F 7F 02 7F <cmd> <data> F7``."""
+def device_byte(send: str = "all", device: int = 0, group: int = 1) -> int:
+    """Device ID for ``send``: All ``7F``, device ``n``, or group ``0x6F + n``."""
+
+    if send == "device":
+        return device
+    if send == "group":
+        return 0x6F + group
+    return DEVICE_ALL
+
+
+def accepts_device(actual: int, *, device: int, group: int) -> bool:
+    """True for All, this device, or this group.  Same bytes as :func:`device_byte`."""
+
+    return actual in {
+        DEVICE_ALL,
+        device_byte("device", device, group),
+        device_byte("group", device, group),
+    }
+
+
+def build_sysex(command: str, *, data: bytes = b"", device: int = DEVICE_ALL) -> bytes:
+    """Raw MSC SysEx ``F0 7F <device> 02 7F <cmd> <data> F7``."""
 
     if command not in _COMMAND_BYTES:
         raise ValueError(f"unbekanntes MSC-Kommando {command!r}")
@@ -73,7 +93,7 @@ def build_sysex(command: str, *, data: bytes = b"") -> bytes:
         (
             0xF0,
             0x7F,
-            DEVICE_ALL,
+            device & 0xFF,
             0x02,
             FORMAT_ALL,
             _COMMAND_BYTES[command],
@@ -88,8 +108,8 @@ def wrap_ethernet(sysex: bytes) -> bytes:
     return HEADER + struct.pack("<I", total) + sysex
 
 
-def build_packet(command: str, *, data: bytes = b"") -> bytes:
-    return wrap_ethernet(build_sysex(command, data=data))
+def build_packet(command: str, *, data: bytes = b"", device: int = DEVICE_ALL) -> bytes:
+    return wrap_ethernet(build_sysex(command, data=data, device=device))
 
 
 def go_packet(
@@ -97,11 +117,12 @@ def go_packet(
     *,
     exec: str | int | None = None,
     page: str | int | None = None,
+    device: int = DEVICE_ALL,
 ) -> bytes:
     data = cue_bytes(cue)
     if exec is not None and page is not None:
         data = data + b"\x00" + exec_page_bytes(exec=exec, page=page)
-    return build_packet("go", data=data)
+    return build_packet("go", data=data, device=device)
 
 
 def stop_packet(
@@ -109,11 +130,12 @@ def stop_packet(
     exec: str | int | None = None,
     page: str | int | None = None,
     cue: str | float | int = "0",
+    device: int = DEVICE_ALL,
 ) -> bytes:
     if exec is None or page is None:
-        return build_packet("stop")
+        return build_packet("stop", device=device)
     data = cue_bytes(cue) + b"\x00" + exec_page_bytes(exec=exec, page=page)
-    return build_packet("stop", data=data)
+    return build_packet("stop", data=data, device=device)
 
 
 def resume_packet(
@@ -121,11 +143,12 @@ def resume_packet(
     exec: str | int | None = None,
     page: str | int | None = None,
     cue: str | float | int = "0",
+    device: int = DEVICE_ALL,
 ) -> bytes:
     if exec is None or page is None:
-        return build_packet("resume")
+        return build_packet("resume", device=device)
     data = cue_bytes(cue) + b"\x00" + exec_page_bytes(exec=exec, page=page)
-    return build_packet("resume", data=data)
+    return build_packet("resume", data=data, device=device)
 
 
 def timed_go_packet(
@@ -138,12 +161,13 @@ def timed_go_packet(
     fraction: int = 0,
     exec: str | int | None = None,
     page: str | int | None = None,
+    device: int = DEVICE_ALL,
 ) -> bytes:
     time = bytes((hours & 0xFF, minutes & 0xFF, seconds & 0xFF, frames & 0xFF, fraction & 0xFF))
     data = time + cue_bytes(cue)
     if exec is not None and page is not None:
         data = data + b"\x00" + exec_page_bytes(exec=exec, page=page)
-    return build_packet("timed_go", data=data)
+    return build_packet("timed_go", data=data, device=device)
 
 
 def set_packet(
@@ -157,6 +181,7 @@ def set_packet(
     frames: int = 0,
     fraction: int = 0,
     with_time: bool = False,
+    device: int = DEVICE_ALL,
 ) -> bytes:
     """Fader position 0..100 percent → fine/coarse as in the MA manual."""
 
@@ -170,11 +195,11 @@ def set_packet(
         data = data + bytes(
             (hours & 0xFF, minutes & 0xFF, seconds & 0xFF, frames & 0xFF, fraction & 0xFF)
         )
-    return build_packet("set", data=data)
+    return build_packet("set", data=data, device=device)
 
 
-def fire_packet(macro: int) -> bytes:
-    return build_packet("fire", data=bytes((macro & 0xFF,)))
+def fire_packet(macro: int, *, device: int = DEVICE_ALL) -> bytes:
+    return build_packet("fire", data=bytes((macro & 0xFF,)), device=device)
 
 
 def go_off_packet(
@@ -182,11 +207,12 @@ def go_off_packet(
     exec: str | int | None = None,
     page: str | int | None = None,
     cue: str | float | int = "0",
+    device: int = DEVICE_ALL,
 ) -> bytes:
     data = cue_bytes(cue)
     if exec is not None and page is not None:
         data = data + b"\x00" + exec_page_bytes(exec=exec, page=page)
-    return build_packet("go_off", data=data)
+    return build_packet("go_off", data=data, device=device)
 
 
 def packet_for(
@@ -199,6 +225,9 @@ def packet_for(
     fader: str = "",
     value: str = "",
     macro: str = "",
+    send: str = "all",
+    device: int = 0,
+    group: int = 1,
 ) -> bytes:
     """Build from resolved route field strings.
 
@@ -207,25 +236,29 @@ def packet_for(
     """
 
     exec_i, page_i = _resolve_exec_page(exec, page)
+    target = device_byte(send, device, group)
     if command == "go":
-        return go_packet(cue or "0", exec=exec_i, page=page_i)
+        return go_packet(cue or "0", exec=exec_i, page=page_i, device=target)
     if command == "stop":
-        return stop_packet(exec=exec_i, page=page_i, cue=cue or "0")
+        return stop_packet(exec=exec_i, page=page_i, cue=cue or "0", device=target)
     if command == "resume":
-        return resume_packet(exec=exec_i, page=page_i, cue=cue or "0")
+        return resume_packet(exec=exec_i, page=page_i, cue=cue or "0", device=target)
     if command == "timed_go":
         h, m, s = _parse_time(time)
-        return timed_go_packet(cue or "0", hours=h, minutes=m, seconds=s, exec=exec_i, page=page_i)
+        return timed_go_packet(
+            cue or "0", hours=h, minutes=m, seconds=s, exec=exec_i, page=page_i, device=target
+        )
     if command == "set":
         return set_packet(
             fader=int(fader or "1"),
             page=page_i or 1,
             value=float(value or "0"),
+            device=target,
         )
     if command == "fire":
-        return fire_packet(int(macro or "1"))
+        return fire_packet(int(macro or "1"), device=target)
     if command == "go_off":
-        return go_off_packet(exec=exec_i, page=page_i, cue=cue or "0")
+        return go_off_packet(exec=exec_i, page=page_i, cue=cue or "0", device=target)
     raise ValueError(f"unbekanntes MSC-Kommando {command!r}")
 
 
@@ -249,6 +282,7 @@ class MscEvent:
     cue: str
     exec: str | None = None
     page: str | None = None
+    device: int = DEVICE_ALL
 
 
 _COMMAND_NAMES = {value: name for name, value in _COMMAND_BYTES.items()}
@@ -272,7 +306,7 @@ def parse_ethernet(packet: bytes) -> MscEvent | None:
         cue, exec_, page = _cue_and_exec(sysex[6:-1])
     except UnicodeDecodeError:
         return None
-    return MscEvent(command=command, cue=cue, exec=exec_, page=page)
+    return MscEvent(command=command, cue=cue, exec=exec_, page=page, device=sysex[2])
 
 
 def _sysex(packet: bytes) -> bytes | None:

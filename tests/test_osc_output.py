@@ -98,11 +98,34 @@ def test_empty_target_list_sends_nothing(make_config):
     assert _summaries(activity) == []
 
 
+def test_device_and_group_are_translated(make_config):
+    output, sent, _activity = _output(_config(make_config, device=5, group=2))
+    output.handle_datagram(go_packet(12))
+    output.handle_datagram(go_packet(12, device=5))
+    output.handle_datagram(go_packet(12, device=0x71))
+    assert len(sent) == 3
+
+
+def test_foreign_device_is_dropped(make_config):
+    output, sent, activity = _output(_config(make_config))
+    output.handle_datagram(go_packet(12, device=5))
+    assert sent == []
+    assert _summaries(activity) == []
+
+
 def test_damaged_and_set_datagrams_are_dropped(make_config):
     output, sent, _activity = _output(_config(make_config))
     output.handle_datagram(b"hello")
     output.handle_datagram(set_packet(fader=1, page=1, value=40))
     assert sent == []
+
+
+def test_set_config_drops_a_device_it_used_to_accept(make_config):
+    output, sent, _activity = _output(_config(make_config, device=5))
+    output.handle_datagram(go_packet(12, device=5))
+    output.set_config(_config(make_config, device=6))
+    output.handle_datagram(go_packet(12, device=5))
+    assert len(sent) == 1
 
 
 def test_next_packet_uses_the_new_target_list(make_config):

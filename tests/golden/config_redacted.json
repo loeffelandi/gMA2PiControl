@@ -3305,16 +3305,21 @@
     "bind": "0.0.0.0",
     "enabled": false,
     "msc": {
+      "device": 0,
       "enabled": false,
       "exec": "1",
+      "group": 1,
       "mode": "cue",
       "page": "1",
       "port": 6004,
-      "protocols": []
+      "protocols": [],
+      "send": "all"
     },
     "port": 8000,
     "out": {
+      "device": 0,
       "enabled": false,
+      "group": 1,
       "messages": [],
       "mode": "cue",
       "port": 6005,

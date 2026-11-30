@@ -45,6 +45,9 @@ enabled = true
 port = 6004               # 6000–6100 only
 protocols = ["qlab"]      # qlab, cue
 mode = "exec_page"        # cue | exec_page
+send = "all"              # all | device | group
+device = 0                # 0–111, used when send = "device"
+group = 1                 # 1–15, used when send = "group"
 
 [[osc.routes]]
 match = "/cmd"
@@ -63,6 +66,9 @@ text = "$1"
 | `msc.port` | int | `6004` | Must be 6000–6100. |
 | `msc.mode` | string | `cue` | `cue` sends the cue alone. `exec_page` reads one address segment `exec.page`, as in `/exec/5.1/cue/12/start`. |
 | `msc.protocols` | list | `[]` | `qlab` and/or `cue`. The cue number comes from the OSC message. |
+| `msc.send` | string | `all` | Device ID written into MSC toward the console: `all`, `device` or `group`. |
+| `msc.device` | int | `0` | Device 0–111. `send = "device"` writes that number, bytes `00`–`6F`. |
+| `msc.group` | int | `1` | Group 1–15. `send = "group"` writes `70` for group 1 through `7E` for group 15. |
 | `routes` | list | `[]` | Explicit rows, used after the protocols. `{name}` captures a path segment; `*` matches one segment; `$1`… are OSC arguments. |
 
 `via = "msc"` uses `command` ∈ `go`, `stop`, `resume`, `timed_go`, `set`,
@@ -71,6 +77,11 @@ little-endian total length + SysEx). Cue numbers are sent with three decimals
 (`21.5` → `21.500`). `mode = "cue"` sends the cue alone. `mode = "exec_page"`
 appends the `exec.page` segment from the address. An explicit `via = "msc"`
 row can still set `page` and `exec` on its own.
+
+`send = "all"` writes Device ID `7F`. `send = "device"` writes the device
+number (`00`–`6F`). `send = "group"` writes `70`–`7E`. Command Format stays
+`7F`. Set the console MSC In Device, Group and **Send to** to the same
+choice. The UDP packet stays unicast to `msc.host`.
 
 On the onPC: Setup → Console → MIDI Show Control → MSC In → Mode **Ethernet**,
 same port, Command **All**. Exec **Default Only** matches `mode = "cue"`.
@@ -97,9 +108,13 @@ sends) and emits OSC 1.0 to every target. The listen port is not the OSC
 input port and not the MSC port used toward the console. A broadcast host is
 allowed here. MSC toward the console stays unicast.
 
+The listener accepts Device ID `7F` (All), the configured device (`00`–`6F`)
+and the configured group (`70` for group 1 through `7E` for group 15). Any
+other Device ID is dropped before OSC is sent.
+
 On the console: Setup → Console → MIDI Show Control → MSC Out → Mode
-**Ethernet**, the listen port below, Exec **Exec.Page**. The Pi does not
-change that.
+**Ethernet**, the listen port below, Exec **Exec.Page**, and **Send to**
+matching this device or group. The Pi does not change that.
 
 ```toml
 [osc.out]
@@ -107,6 +122,8 @@ enabled = true
 port = 6005            # 6000–6100, default 6005
 mode = "cue"           # cue | exec_page
 protocols = ["qlab"]   # qlab, cue
+device = 0             # 0–111, this Pi
+group = 1              # 1–15, this Pi
 
 [[osc.out.targets]]
 host = "255.255.255.255"  # unicast or broadcast
@@ -125,6 +142,8 @@ address = "/panic"
 | `protocols` | list | `[]` | `qlab` and/or `cue`. Both selected means both messages. |
 | `targets` | list | `[]` | `{host, port}`. Port 1–65535. Empty sends nothing. Broadcast hosts are sent. |
 | `messages` | list | `[]` | `{executor, address}`. `executor` is `page.executor` (`11.2`). Address starts with `/`. One row per executor. |
+| `device` | int | `0` | Device 0–111 this Pi answers as. Bytes `00`–`6F`. |
+| `group` | int | `1` | Group 1–15 this Pi answers as. Group 1 is `70`, group 15 is `7E`. |
 
 QLab Go/Stop/Resume become `/cue/{cue}/start`, `/stop` and `/resume`. The cue
 dialect becomes `/go`, `/stop` and `/off`. Resume is QLab only. Off is the cue
