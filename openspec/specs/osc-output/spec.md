@@ -132,11 +132,11 @@ senden. Der MSC-Versand zur Konsole MUST Unicast bleiben.
 
 ### Requirement: Executor-Sonderfall
 
-Go, Stop und Off SHALL in den Dialekt übersetzt werden. Eine Zeile aus
-`executor` (`Seite.Executor`, Konsole `Executor 11.2`) und `address` MUST
-bei Go auf genau diesem Executor nur diese Adresse ohne Argumente senden.
-Stop und Off auf demselben Executor MUST beim Dialekt bleiben. Ohne
-Executor im Paket MUST die Liste unbenutzt bleiben.
+In `cue` und `exec_page` SHALL Go, Stop und Off in den Dialekt übersetzt
+werden. Eine Zeile aus `executor` (`Seite.Executor`, Konsole `Executor 11.2`)
+und `address` MUST bei Go auf genau diesem Executor nur diese Adresse ohne
+Argumente senden. Stop und Off auf demselben Executor MUST beim Dialekt
+bleiben. Ohne Executor im Paket MUST die Liste unbenutzt bleiben.
 
 #### Scenario: Go auf einem gemappten Executor
 
