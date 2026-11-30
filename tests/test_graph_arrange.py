@@ -1,4 +1,4 @@
-"""Editor arrange, and wiring_save_graph placing nodes that have no coordinates."""
+"""Editor arrange, and wiring_save_graph applying it to every node."""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ async def setup(tmp_path):
     await client.close()
 
 
-async def test_save_keeps_given_coordinates_and_arranges_the_new_node(setup):
+async def test_save_arranges_every_node_including_ones_with_coordinates(setup):
     store, tools = setup
     draft = {
         "title": "Angeordnet",
@@ -85,8 +85,8 @@ async def test_save_keeps_given_coordinates_and_arranges_the_new_node(setup):
     )
     assert draft == snapshot
     graph = store.config.graphs["chain"]
-    assert (graph.nodes["key"].x, graph.nodes["key"].y) == (10, 20)
     expected = arrange(snapshot["nodes"], snapshot["wires"])
-    assert (graph.nodes["key"].x, graph.nodes["key"].y) != expected["key"]
+    assert (graph.nodes["key"].x, graph.nodes["key"].y) == expected["key"]
     assert (graph.nodes["gate"].x, graph.nodes["gate"].y) == expected["gate"]
     assert graph.nodes["gate"].x > graph.nodes["key"].x
+    assert (graph.nodes["key"].x, graph.nodes["key"].y) != (10, 20)

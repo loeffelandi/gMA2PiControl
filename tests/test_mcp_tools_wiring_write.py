@@ -7,6 +7,7 @@ import logging
 
 import pytest
 
+from ma2pi.graph.arrange import arrange
 from ma2pi.mcp.protocol import ToolError
 from ma2pi.mcp.tools.wiring_write import wiring_validate_tools, wiring_write_tools
 from ma2pi.web.keys import BUS_KEY
@@ -105,7 +106,11 @@ async def test_validate_rejects_standard_and_bad_arguments(setup):
 
 async def test_validate_reports_an_unchanged_graph(setup):
     _, store, tools = setup
-    await store.apply({"graphs": {"hold": HOLD}})
+    arranged = copy.deepcopy(HOLD)
+    for node_id, (x, y) in arrange(HOLD["nodes"], HOLD["wires"]).items():
+        arranged["nodes"][node_id]["x"] = x
+        arranged["nodes"][node_id]["y"] = y
+    await store.apply({"graphs": {"hold": arranged}})
     result = await tools["wiring_validate"].handler({"graph": "hold", "draft": HOLD})
     assert result["changed"] is False and result["is_new"] is False and "patch" not in result
 
@@ -140,7 +145,8 @@ async def test_save_creates_a_graph_switched_off_with_a_backup_and_an_event(setu
     assert "wiring_activate" in result["next_step"]
     graph = store.config.graphs["hold"]
     assert store.config.graph.active != "hold"
-    assert (graph.nodes["key"].x, graph.nodes["key"].y) == (10, 20)
+    expected = arrange(HOLD["nodes"], HOLD["wires"])
+    assert (graph.nodes["key"].x, graph.nodes["key"].y) == expected["key"]
     assert len(store.backups()) == before_backups + 1
     assert events.get_nowait() == {"type": "config", "data": {"generation": store.generation}}
 
@@ -168,8 +174,9 @@ async def test_save_keeps_active_and_positions_of_an_existing_graph(setup):
     graph = store.config.graphs["hold"]
     assert result["created"] is False and result["active"] is True and store.config.graph.active == "hold"
     assert graph.nodes["go"].params["hardkey"] == "PAUSE"
-    assert (graph.nodes["go"].x, graph.nodes["go"].y) == (300, 20)
-    assert (graph.nodes["key"].x, graph.nodes["key"].y) == (10, 20)
+    expected = arrange(HOLD["nodes"], HOLD["wires"])
+    assert (graph.nodes["go"].x, graph.nodes["go"].y) == expected["go"]
+    assert (graph.nodes["key"].x, graph.nodes["key"].y) == expected["key"]
     assert result["summary"]["nodes_changed"] == ["go"]
 
 

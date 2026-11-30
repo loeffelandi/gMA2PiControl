@@ -17,7 +17,7 @@ from typing import Any
 
 from ...config import ConfigError
 from ...config.limits import GRAPH_STANDARD_ID
-from ...graph.arrange import arrange, has_position
+from ...graph.arrange import arrange
 from ...web.serialize import serialize_graph
 from ..boundary import new_commands
 from ..context import ToolContext
@@ -41,8 +41,9 @@ _DRAFT = {
         "Der gewünschte Endzustand des Graphen: title, nodes (Kennung → Knoten mit type und "
         "Parametern, optional x/y) und wires (Ziel-Port → Quell-Port, z. B. "
         '"base.in": "key.pressed"). Fehlende Knoten und Leitungen werden gelöscht. '
-        "Ein Knoten mit x und y behält diese Position; ohne beide Koordinaten setzt das "
-        "Speichern sie wie Anordnen (Spalten nach Tiefe, Raster 20). "
+        "Beim Speichern setzt der Server x und y neu, wie die Schaltfläche Anordnen: "
+        "Spalten nach der Tiefe der Leitungen, Knoten an ihren Quellen, Raster 20. "
+        "Ein y im Entwurf ordnet nur die erste Spalte. "
         "enabled im Entwurf wird ignoriert."
     ),
 }
@@ -195,12 +196,11 @@ def _failure(exc: ConfigError | ValueError) -> ToolError:
 
 
 def _layout(stored: Mapping[str, Any] | None, draft: Mapping[str, Any]) -> dict[str, Any]:
-    """Draft with a position on every node, without moving coordinates the caller set.
+    """Draft whose every node sits where the editor's Anordnen would put it.
 
-    Stored ``x``/``y`` fill a coordinate the draft omits, so a layout already saved
-    stays put.  ``arrange`` then runs on the whole graph.  Nodes that have both
-    coordinates (from the draft or from that fill) keep them; the others take the
-    arranged position.  The caller's draft is not changed.
+    A ``y`` the draft omits is filled from the stored node first, so the first
+    column keeps that vertical order.  ``arrange`` then sets ``x`` and ``y`` on
+    every node.  The caller's draft is not changed.
     """
 
     prepared: dict[str, Any] = copy.deepcopy(dict(draft))
@@ -213,8 +213,6 @@ def _layout(stored: Mapping[str, Any] | None, draft: Mapping[str, Any]) -> dict[
     usable = {node_id: node for node_id, node in nodes.items() if isinstance(node, dict)}
     positions = arrange(usable, wires if isinstance(wires, dict) else {})
     for node_id, node in usable.items():
-        if has_position(node):
-            continue
         node["x"], node["y"] = positions[node_id]
     return prepared
 

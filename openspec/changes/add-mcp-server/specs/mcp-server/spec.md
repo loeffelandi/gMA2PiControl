@@ -525,19 +525,19 @@ wird ein Graph nur mit `wiring_activate`.
 Alle Schreibwerkzeuge MUST `expected_generation` verlangen und bei veraltetem
 Stand ablehnen. Vor dem Schreiben MUST ein Backup wie bei jedem Apply
 entstehen. Nach Erfolg MUST ein `config`-Ereignis über den Event-Bus gehen.
-Positionen bestehender Graph-Knoten MUST erhalten bleiben, wenn der Entwurf
-keine neuen angibt. Knoten, die danach noch keine Position haben, MUST nach
-Requirement „Positionen beim Speichern anordnen“ gesetzt werden.
+Jeder Knoten MUST dabei `x` und `y` nach Requirement „Positionen beim
+Speichern anordnen“ erhalten. Ein weggelassenes `y` übernimmt den bisher
+gespeicherten Wert, damit die erste Spalte ihre Reihenfolge behält.
 
 #### Scenario: Veraltete Generation
 
 - **WHEN** `expected_generation` bei einem Schreibwerkzeug nicht der aktuellen Generation entspricht
 - **THEN** lehnt das Werkzeug ab, nennt die aktuelle Generation und ändert nichts
 
-#### Scenario: Positionen bleiben
+#### Scenario: Erneutes Speichern ordnet neu
 
 - **WHEN** ein vorhandener Knoten ohne neue Position gespeichert wird
-- **THEN** behält er seine gespeicherten `x`- und `y`-Werte
+- **THEN** erhält er `x` und `y` aus dem Anordnen; sein bisheriges `y` bestimmt nur die Reihenfolge in der ersten Spalte
 
 #### Scenario: Oberfläche lädt neu
 
@@ -546,17 +546,17 @@ Requirement „Positionen beim Speichern anordnen“ gesetzt werden.
 
 ### Requirement: Positionen beim Speichern anordnen
 
-`wiring_save_graph` MUST jeden Knoten mit `x` und `y` speichern. Ein Knoten,
-der im Entwurf beide Koordinaten `x` und `y` enthält, MUST diese Werte
-behalten. Ein Knoten ohne `x` und ohne `y`, für den keine gespeicherte
-Position übernommen wird, MUST mit dem Anordnen-Algorithmus des Editors
-gesetzt werden: Spalten nach der Tiefe der Leitungen, Knoten an ihren Quellen
-ausgerichtet, Raster 20.
+`wiring_save_graph` MUST jeden Knoten mit `x` und `y` speichern, und diese
+Koordinaten MUST vom Anordnen-Algorithmus des Editors kommen, auch wenn der
+Entwurf eigene `x` und `y` mitgibt. Der Algorithmus legt Spalten nach der Tiefe
+der Leitungen, richtet jeden Knoten an den Knoten aus, die ihn speisen, und
+setzt `y` auf das Raster 20. Die `y`-Werte des Entwurfs ordnen nur die Knoten
+der ersten Spalte.
 
-#### Scenario: Mitgegebene Koordinaten bleiben
+#### Scenario: Mitgegebene Koordinaten werden angeordnet
 
-- **WHEN** `wiring_save_graph` einen Knoten speichert, dessen Entwurf `x` und `y` enthält
-- **THEN** stehen genau diese Koordinaten am gespeicherten Knoten
+- **WHEN** `wiring_save_graph` einen Graphen speichert, dessen Entwurf `x` und `y` enthält
+- **THEN** steht an jedem Knoten die Position aus dem Anordnen, nicht die mitgegebene
 
 #### Scenario: Knoten ohne Position wird angeordnet
 
