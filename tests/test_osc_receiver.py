@@ -374,6 +374,30 @@ def test_directed_broadcast_is_refused(monkeypatch):
         _udp_sendto(b"\x00", "255.255.255.255", 6004)
 
 
+def test_missing_interface_list_still_sends_unicast(monkeypatch):
+    monkeypatch.setattr(
+        "ma2pi.osc.receiver.socket.if_nameindex",
+        lambda: (_ for _ in ()).throw(OSError(97, "Address family not supported")),
+    )
+    sent: dict[str, object] = {}
+
+    class _Sock:
+        def setsockopt(self, *_args):
+            return None
+
+        def sendto(self, packet, addr):
+            sent["packet"] = packet
+            sent["addr"] = addr
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr("ma2pi.osc.receiver.socket.socket", lambda *_args: _Sock())
+    assert local_broadcast_addresses() == set()
+    _udp_sendto(b"go", "192.168.178.72", 6004)
+    assert sent == {"packet": b"go", "addr": ("192.168.178.72", 6004)}
+
+
 def test_local_interface_broadcasts_are_refused():
     for host in local_broadcast_addresses():
         ipaddress.IPv4Address(host)

@@ -155,7 +155,7 @@ Oberfläche.
 `tools/list` SHALL immer dieselben Werkzeuge in gleichbleibender Reihenfolge
 liefern, unabhängig von den Schaltern. Die Namen tragen ihren Bereich als
 Präfix: `ma2pi_` für Gemeinsames, `wiring_` für die Verdrahtung, `mapping_`
-für die Belegung. Schreibwerkzeuge bleiben in der Liste sichtbar und lehnen
+für die Belegung, `osc_` für den OSC-Empfänger. Schreibwerkzeuge bleiben in der Liste sichtbar und lehnen
 Aufrufe bei ausgeschaltetem Schreiben ab.
 
 #### Scenario: Liste bei write aus
@@ -477,12 +477,12 @@ erlaubt. Prüfwerkzeuge MUST den Fall melden, ohne abzulehnen.
 
 ### Requirement: Schreibgrenze
 
-Schreibwerkzeuge SHALL ausschließlich `graphs.<id>`, `graph.active` und die
-Belegung von Controls ändern (`keys`, `playbacks`, `modifiers`, `encoders` und
-`screen_encoders` unter `mapping`, global und je Bank). Alles andere,
-insbesondere das Speichern des Graphen `standard`, `[mcp]`, Bank-Einstellungen, Geräte,
-Profile und Zugangsdaten, MUST über MCP unerreichbar sein. Die Grenze ersetzt
-nicht die PIN als Schutz der übrigen API.
+Schreibwerkzeuge SHALL ausschließlich `graphs.<id>`, `graph.active`, die
+Belegung von Controls (`keys`, `playbacks`, `modifiers`, `encoders` und
+`screen_encoders` unter `mapping`) und den OSC-Empfänger (`osc.enabled`,
+`bind`, `port`, `osc.msc` ohne Befehlszeilen) ändern. Alles andere,
+insbesondere Graph `standard`, `[mcp]`, Bank-Einstellungen, Geräte, Profile,
+Zugangsdaten und OSC-Befehlszeilen, MUST über MCP unerreichbar sein.
 
 #### Scenario: Standard nicht speicherbar
 
@@ -498,6 +498,11 @@ nicht die PIN als Schutz der übrigen API.
 
 - **WHEN** ein Graph gespeichert oder eine Belegung gesetzt oder entfernt wird
 - **THEN** berührt der Patch nur den betreffenden Graphen bzw. die Belegungseinträge des betreffenden Controls
+
+#### Scenario: OSC einrichten
+
+- **WHEN** `osc_setup` mit `mode` `exec_page` und Protokoll `cue` speichert
+- **THEN** lauscht der Empfänger und MSC übernimmt Executor.Seite aus der Adresse, ohne Befehlszeilen zu ändern
 
 #### Scenario: Bank-Einstellungen unerreichbar
 

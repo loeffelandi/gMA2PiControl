@@ -334,7 +334,11 @@ def local_broadcast_addresses() -> set[str]:
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     found: set[str] = set()
     try:
-        for _index, name in socket.if_nameindex():
+        try:
+            names = socket.if_nameindex()
+        except OSError:
+            return set()
+        for _index, name in names:
             address = _interface_broadcast(sock, name)
             if address and address != "0.0.0.0":
                 found.add(address)

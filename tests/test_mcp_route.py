@@ -114,6 +114,8 @@ async def test_registry_lists_the_tools_in_order_and_one_runs_over_http(client):
         "mapping_validate",
         "mapping_assign",
         "mapping_clear",
+        "osc_get",
+        "osc_setup",
         "wiring_overview",
         "wiring_node_types",
         "wiring_examples",
@@ -127,6 +129,7 @@ async def test_registry_lists_the_tools_in_order_and_one_runs_over_http(client):
     writers = {
         "mapping_assign",
         "mapping_clear",
+        "osc_setup",
         "wiring_save_graph",
         "wiring_activate",
         "wiring_delete_graph",
@@ -154,6 +157,6 @@ async def test_tools_list_is_the_same_whatever_the_switches_say(tmp_path):
         again = await listed()
     finally:
         await client.close()
-    assert len(off) == 16
+    assert len(off) == 18
     assert [tool["name"] for tool in off] == [tool["name"] for tool in on] == [tool["name"] for tool in again]
     assert off == on

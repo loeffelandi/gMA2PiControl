@@ -20,9 +20,11 @@ Runtime config stays on the Pi. `install.sh` never overwrites
 
 SSH user `svt`, host `192.168.178.21`, key `~/.ssh/ma2pi_pi_ed25519`.
 Override with `MA2PI_HOST`, `MA2PI_SSH_KEY`, `MA2PI_BARE`, `MA2PI_WORKTREE`.
-The hook runs `sudo --non-interactive`. On this Pi that is passwordless. If
-sudo asks for a password, set `MA2PI_SUDO_PASSWORD` for that one run; the
-section below says how. Passwordless sudo does not need the variable.
+The hook runs `sudo --non-interactive`, then `sudo --stdin` when a password
+is available. `./deploy/push.sh` loads that password from the macOS login
+keychain (service `gMA2PiControl-deploy`, account `sudo`) into
+`MA2PI_SUDO_PASSWORD` for the one process, then unsets it. A value already
+set in the environment wins. Passwordless sudo does not need the item.
 
 ## Update from the dev machine
 
@@ -46,11 +48,12 @@ lacks `web/dist/index.html`. It creates the bare repo on first use, moves a
 pre-git `~/gMA2PiControl` aside (name ends in `.pre-git-<time>`), copies
 `deploy/post-receive` into the bare repo, and pushes `HEAD:main`.
 
-If `sudo` on the Pi asks for a password, set `MA2PI_SUDO_PASSWORD` in the
-environment of that one run. The hook feeds it to `sudo` on standard input and
-drops it afterwards. The script does not write the password into the repo, the
-Pi checkout, or a config file. Passwordless `sudo` keeps working without the
-variable.
+If `sudo` on the Pi asks for a password, the hook reads
+`MA2PI_SUDO_PASSWORD` from the environment of that one run, feeds it to
+`sudo` on standard input, and drops it afterwards. `./deploy/push.sh` fills
+the variable from the login keychain when it is empty. The password is not
+written into the repo, the Pi checkout, or a config file. Passwordless
+`sudo` keeps working without the keychain item.
 
 The hook then:
 

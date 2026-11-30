@@ -12,6 +12,9 @@ from ..web.serialize import redacted_config
 #: Control assignments below ``mapping``, global and per bank.
 _MAPPING_KEYS = frozenset({"keys", "playbacks", "modifiers", "encoders", "screen_encoders", "device_banks"})
 _LAYER_KEYS = frozenset({"keys", "playbacks", "encoders"})
+#: OSC listener and MSC translation.  Command rows and ``allow_commands`` stay out.
+_OSC_KEYS = frozenset({"enabled", "bind", "port", "msc"})
+_MSC_KEYS = frozenset({"enabled", "host", "port", "mode", "protocols"})
 COMMAND_NODE = "ma.command"
 
 
@@ -26,9 +29,25 @@ def violations(patch: Mapping[str, Any]) -> list[str]:
             _check_mapping(value, found)
         elif top == "graph":
             _check_graph_settings(value, found)
+        elif top == "osc":
+            _check_osc(value, found)
         else:
             found.append(top)
     return found
+
+
+def _check_osc(value: Any, found: list[str]) -> None:
+    if not isinstance(value, Mapping):
+        found.append("osc")
+        return
+    for key, item in value.items():
+        if key not in _OSC_KEYS:
+            found.append(f"osc.{key}")
+        elif key == "msc":
+            if not isinstance(item, Mapping):
+                found.append("osc.msc")
+            else:
+                found.extend(f"osc.msc.{name}" for name in item if name not in _MSC_KEYS)
 
 
 def _check_graph_settings(value: Any, found: list[str]) -> None:

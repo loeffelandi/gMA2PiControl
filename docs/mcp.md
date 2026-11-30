@@ -68,12 +68,13 @@ Zugriffsschutz:
 
 ### Schreibgrenze
 
-Schreibwerkzeuge ändern ausschließlich `graphs.<id>`, `graph.active` und die
+Schreibwerkzeuge ändern ausschließlich `graphs.<id>`, `graph.active`, die
 Belegung von Controls (`keys`, `playbacks`, `modifiers`, `encoders`,
-`screen_encoders` unter `mapping`, global und je Bank). Das Speichern des
-Graphen `standard`, `[mcp]`, Bank-Einstellungen, Geräte, Profile und
-Zugangsdaten sind über MCP nicht erreichbar. Die Grenze gilt nur für MCP; die
-übrige API schützt die PIN.
+`screen_encoders` unter `mapping`, global und je Bank) und den OSC-Empfänger
+(`osc.enabled`, `bind`, `port` und `osc.msc` ohne Befehlszeilen). Das
+Speichern des Graphen `standard`, `[mcp]`, Bank-Einstellungen, Geräte,
+Profile, Zugangsdaten und OSC-Befehlszeilen sind über MCP nicht erreichbar.
+Die Grenze gilt nur für MCP; die übrige API schützt die PIN.
 
 Jedes Speichern nutzt denselben Pfad wie `PUT /api/config`: Prüfung, Backup,
 `expected_generation`, `config`-Ereignis an verbundene Oberflächen. Jeder Schreibvorgang
@@ -81,7 +82,7 @@ steht im Journal (`ma2pi.mcp`), freie Befehle samt Text; nie das Token.
 
 ## Werkzeuge
 
-`tools/list` liefert immer dieselben 16 Werkzeuge in derselben Reihenfolge, unabhängig
+`tools/list` liefert immer dieselben 18 Werkzeuge in derselben Reihenfolge, unabhängig
 von den Schaltern. Schreibwerkzeuge bleiben sichtbar und lehnen bei `mcp.write = false` ab.
 
 ### Gemeinsames (`ma2pi_`)
@@ -114,6 +115,13 @@ Argumente von `mapping_assign` und `mapping_validate`: `device`, `control`, `sco
 | `executor` | `page` (ab 1 oder `"current"`), `executor`, `target` (`button`/`fader`), `button`, `accelerated`, `transport` |
 | `encoder` | `slot` oder `attribute`, `screen_encoder` |
 | `modifier` | `hardkey` oder `local`; nur global |
+
+### OSC (`osc_`)
+
+| Werkzeug | Zweck |
+|---|---|
+| `osc_get` | Lausch-Port und MSC-Übersetzung (an/aus, Host, Port, Art, Protokolle) plus Generation. |
+| `osc_setup` | Empfänger und MSC setzen. `mode` `cue` oder `exec_page`, `protocols` `qlab` und/oder `cue`. Schreibt. Befehlszeilen bleiben außen vor. |
 
 Der Executor wird so gespeichert, wie angegeben; der Bank-Offset gilt nur für geerbte
 globale Ziele. `replace_override_in` (nur global) ersetzt zugleich den eigenen Eintrag

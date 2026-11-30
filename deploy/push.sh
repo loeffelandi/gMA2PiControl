@@ -28,6 +28,25 @@ if ! git cat-file -e HEAD:web/dist/index.html; then
     exit 1
 fi
 
+# Login keychain item. The password is not stored in the repo.
+KEYCHAIN_SERVICE="gMA2PiControl-deploy"
+KEYCHAIN_ACCOUNT="sudo"
+
+load_sudo_password() {
+    if [[ -n "${MA2PI_SUDO_PASSWORD:-}" ]]; then
+        return
+    fi
+    local stored
+    stored="$(security find-generic-password -a "${KEYCHAIN_ACCOUNT}" -s "${KEYCHAIN_SERVICE}" -w 2>/dev/null || true)"
+    if [[ -n "${stored}" ]]; then
+        MA2PI_SUDO_PASSWORD="${stored}"
+        export MA2PI_SUDO_PASSWORD
+    fi
+}
+
+load_sudo_password
+unset -f load_sudo_password
+
 export GIT_SSH_COMMAND="ssh -i ${PI_KEY} -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o ServerAliveInterval=15"
 
 if ! git remote get-url pi >/dev/null 2>&1; then

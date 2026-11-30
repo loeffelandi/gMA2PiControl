@@ -177,6 +177,12 @@ def test_violations_accepts_assignments_and_graphs():
     assert violations(patch) == []
 
 
+def test_violations_allow_osc_setup_and_refuse_command_rows():
+    assert violations({"osc": {"enabled": True, "msc": {"mode": "exec_page", "protocols": ["cue"]}}}) == []
+    refused = violations({"osc": {"routes": [], "allow_commands": True, "msc": {"page": "2"}}})
+    assert refused == ["osc.routes", "osc.allow_commands", "osc.msc.page"]
+
+
 async def test_commands_of_finds_keys_banks_and_graph_nodes(setup):
     client, store = setup
     await _enable(store, allow_commands=True)
