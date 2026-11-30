@@ -9,7 +9,7 @@ from typing import Any
 
 from ...config.errors import ConfigError
 from ...config.limits import GRAPH_STANDARD_ID
-from ...graph.standard import compile_standard
+from ...graph.standard import BANKS_ID, compile_standard
 from ...graph.validate import compile_graph
 from ...web.routes.graph import nodes_payload, standard_payload
 from ...web.serialize import serialize_graph
@@ -24,7 +24,7 @@ _NO_ARGS: dict[str, Any] = {
 _OVERVIEW_RULES = [
     "Graphen sind Signalnetze: Leitungen verbinden Knoten.port mit Knoten.port.",
     "Signaltypen müssen passen (bool, pulse, delta, number); Pflichteingänge müssen verdrahtet sein.",
-    "Der Graph standard ist eingebaut und nicht speicherbar; Kopien davon sind normale Graphen.",
+    "Der Graph standard ist eingebaut; über MCP lässt er sich nicht speichern (das geht in der Verdrahtung), Kopien davon sind normale Graphen.",
     "consume = true nimmt ein Control dem Mapping weg, sobald der Graph aktiv ist.",
     "Genau ein Graph ist aktiv (graph.active). Speichern über MCP ändert den aktiven Graphen nicht.",
     "Aktivieren mit wiring_activate. Schreiben braucht mcp.write und die aktuelle expected_generation.",
@@ -158,7 +158,7 @@ def _graph_entries(ctx: ToolContext) -> list[dict[str, Any]]:
             }
         )
     for gid, status in live.items():
-        if gid not in seen:
+        if gid not in seen and gid != BANKS_ID:  # Teil der Standard-Logik, kein eigener Graph
             entries.append({**status, "active": gid == active_id})
     return entries
 
