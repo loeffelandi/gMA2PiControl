@@ -71,9 +71,10 @@ def wiring_write_tools(ctx: ToolContext) -> list[Tool]:
             title="Verdrahtung: Graph speichern",
             description=(
                 "Speichert einen Graph-Entwurf (braucht mcp.write). Positionen vorhandener Knoten "
-                "bleiben; ein neuer Graph wird inaktiv angelegt und mit wiring_activate aktiviert. "
-                "Erst wiring_validate aufrufen und expected_generation aus wiring_overview übergeben. "
-                "Der Graph standard ist nicht speicherbar."
+                "bleiben; ein neuer Graph wird inaktiv angelegt. Den Standard nicht überschreiben: "
+                "den Entwurf als Kopie unter neuer Kennung speichern. wiring_activate erst aufrufen, "
+                "nachdem der Benutzer gefragt wurde und zugestimmt hat. "
+                "Erst wiring_validate aufrufen und expected_generation aus wiring_overview übergeben."
             ),
             input_schema=_schema(
                 {"graph": _GRAPH, "draft": _DRAFT, "expected_generation": _GENERATION},
@@ -86,8 +87,9 @@ def wiring_write_tools(ctx: ToolContext) -> list[Tool]:
             title="Verdrahtung: Graph aktivieren",
             description=(
                 "Macht einen gespeicherten Graphen oder den Standard-Graphen zum einzigen aktiven "
-                "Graphen (braucht mcp.write). Der bisherige Graph gibt gehaltene Ausgänge frei; "
-                "ein Graph lässt sich nicht ausschalten, nur ein anderer aktivieren."
+                "Graphen (braucht mcp.write). Vor dem Aufruf den Benutzer fragen, ob dieser Graph "
+                "aktiv werden soll, und nur bei Zustimmung aufrufen. Der bisherige Graph gibt "
+                "gehaltene Ausgänge frei; ein Graph lässt sich nicht ausschalten, nur ein anderer aktivieren."
             ),
             input_schema=_schema(
                 {
@@ -135,7 +137,8 @@ def _graph_id(arguments: Mapping[str, Any]) -> str:
     if gid == GRAPH_STANDARD_ID:
         raise ToolError(
             "graph: Der Graph standard ist eingebaut und nicht änderbar. "
-            "Für eigene Anpassungen eine Kopie unter anderer Kennung speichern."
+            "Den Entwurf als Kopie unter einer anderen Kennung speichern und erst nach "
+            "Zustimmung des Benutzers aktivieren."
         )
     return gid
 
@@ -288,8 +291,8 @@ def _save(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, An
         }
         if created:
             response["next_step"] = (
-                f"Der Graph ist inaktiv. Mit wiring_activate (graph={gid!r}) "
-                "aktivieren, wenn er wirken soll."
+                f"Der Graph ist inaktiv. Den Benutzer fragen, ob er aktiv werden soll. "
+                f"Nur bei Zustimmung wiring_activate (graph={gid!r}) aufrufen."
             )
         return response
 

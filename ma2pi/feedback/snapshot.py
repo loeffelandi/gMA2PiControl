@@ -25,6 +25,8 @@ class PlaybackSnapshot:
     empty_executors: frozenset[int] = field(default_factory=frozenset)
     #: Leading executor -> width, for every ``combinedItems > 1`` in the answer.
     combined: Mapping[int, int] = field(default_factory=dict)
+    #: Executor number -> fader position ``executorBlocks[].fader.v`` in 0..1.
+    faders: dict[int, float] = field(default_factory=dict)
 
     def lead_of(self, executor: int) -> int | None:
         """Return the leading executor that covers ``executor``, if any.
@@ -73,6 +75,30 @@ def _is_empty_item(item: dict[str, Any]) -> bool:
     return title == "" and "bottomButtons" not in item
 
 
+def _fader_levels(item: dict[str, Any], exec_num: int) -> dict[int, float]:
+    """Map each ``executorBlocks`` entry to the executor slot it belongs to.
+
+    A wide executor has one block per covered slot. Block 0 is the lead
+    (``iExec``); block ``i`` is executor ``exec_num + i``.
+    """
+
+    blocks = item.get("executorBlocks")
+    if not isinstance(blocks, list):
+        return {}
+    levels: dict[int, float] = {}
+    for offset, block in enumerate(blocks):
+        if not isinstance(block, dict):
+            continue
+        fader = block.get("fader")
+        if not isinstance(fader, dict):
+            continue
+        raw = fader.get("v")
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            continue
+        levels[exec_num + offset] = max(0.0, min(1.0, float(raw)))
+    return levels
+
+
 def parse_playbacks(payload: dict[str, Any]) -> PlaybackSnapshot | None:
     """Turn one Web Remote ``playbacks`` response into executor states."""
 
@@ -83,6 +109,7 @@ def parse_playbacks(payload: dict[str, Any]) -> PlaybackSnapshot | None:
     seen_executors: set[int] = set()
     empty_executors: set[int] = set()
     combined: dict[int, int] = {}
+    faders: dict[int, float] = {}
     items_type = 0
     for group in payload.get("itemGroups") or []:
         if not isinstance(group, dict):
@@ -100,6 +127,7 @@ def parse_playbacks(payload: dict[str, Any]) -> PlaybackSnapshot | None:
             width = item.get("combinedItems")
             if isinstance(width, int) and not isinstance(width, bool) and width > 1:
                 combined[exec_num] = width
+            faders.update(_fader_levels(item, exec_num))
             if _is_empty_item(item):
                 empty_executors.add(exec_num)
                 continue
@@ -123,4 +151,5 @@ def parse_playbacks(payload: dict[str, Any]) -> PlaybackSnapshot | None:
         frozenset(seen_executors),
         frozenset(empty_executors),
         combined,
+        faders,
     )

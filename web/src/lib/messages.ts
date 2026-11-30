@@ -825,6 +825,14 @@ export const english: Record<string, string> = {
   ' (Offset +{n})': ' (offset +{n})',
   'Die Oberfläche hört nach dem Neustart nur noch auf „{address}“. Ist das nicht die Adresse, über die du gerade zugreifst, ist sie dann nicht mehr erreichbar; zurück geht es nur direkt am Pi.':
     'After a restart the interface listens only on “{address}”. If that is not the address you are using now, it will be unreachable; the only way back is on the Pi itself.',
+  'Knotentyp suchen': 'Search node types',
+  'Funktion suchen': 'Search functions',
+  'Vorlage suchen': 'Search templates',
+  '1 Treffer': '1 match',
+  '{count} Treffer': '{count} matches',
+  Treffer: 'Matches',
+  'Standard öffnen': 'Open standard',
+  '{title} öffnen': 'Open {title}',
 };
 
 /** German wording, one entry per English key, so the two catalogs stay aligned. */

@@ -861,11 +861,13 @@ Rate-based acceleration for absolute encoders on fader playback targets:
 
 Only controls with `accelerated = true` on their fader playback target use this
 section; everything else is unaffected. The router keeps a virtual value per
-control: the first event adopts the raw value, later events add the raw change
-multiplied by the rate factor and clamp to `0.0`–`1.0`. Slow turns therefore
-stay fine, while a fast turn covers the full executor range. Because the value
-is virtual, the knob position and the executor can diverge after a fast turn;
-without PickUp the next movement may jump after a restart or page change.
+control and bank. The first event of a bank adopts the raw value; later events
+add the raw change multiplied by the rate factor and clamp to `0.0`–`1.0`.
+A bank change adopts that executor's `fader.v` from the Web Remote and sends
+nothing. The next turn adds only the movement since the change, with the same
+curve, window and multiplier. Slow turns stay fine, while a fast turn covers
+more of the executor range. The knob and the executor can still diverge after
+a fast turn.
 
 ### `[mapping.encoder_resolution.attribute]`
 

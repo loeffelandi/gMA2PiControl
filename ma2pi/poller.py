@@ -99,6 +99,7 @@ class PlaybackPoller:
         *,
         on_answer: Callable[[PlaybackSnapshot, RequestBlock], None] | None = None,
         on_graph_answer: Callable[[PlaybackSnapshot, RequestBlock], None] | None = None,
+        on_faders: Callable[[PlaybackSnapshot], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
         timeout: float | None = None,
     ) -> None:
@@ -107,7 +108,9 @@ class PlaybackPoller:
         self._topology = topology
         self._on_answer = on_answer
         self._on_graph_answer = on_graph_answer
+        self._on_faders = on_faders
         self._graph_blocks: dict[BlockKey, RequestBlock] = {}
+        self._fader_blocks: dict[BlockKey, RequestBlock] = {}
         self._clock = clock
         self._timeout_override = timeout
         self._feedback_blocks: dict[BlockKey, RequestBlock] = {}
@@ -161,6 +164,7 @@ class PlaybackPoller:
 
         self._topology.invalidate()
         self._pending.clear()
+        self._fader_blocks.clear()
         self._topology_due = 0.0
         self.drain()
 
@@ -231,6 +235,17 @@ class PlaybackPoller:
             self._topology_due = now + self.config.mapping.topology_interval_ms / 1000.0
             for key, block in self._target_blocks.items():
                 await self._request_block(("topology", *key), key, block)
+        for key, block in list(self._fader_blocks.items()):
+            await self._request_block(("fader", *key), key, block)
+
+    def want_fader(self, page: int | str, executor: int) -> None:
+        """Ask for the fader block that contains ``executor`` on the next cycle."""
+
+        start = ((executor - 1) // 5) * 5
+        items_type = 3 if executor >= 101 else 2
+        self._fader_blocks[(page, start)] = RequestBlock(
+            page, start, 5, items_type, items_type
+        )
 
     async def _request_block(
         self, request: RequestKey, key: BlockKey, block: RequestBlock
@@ -277,6 +292,16 @@ class PlaybackPoller:
     def _distribute(
         self, kind: str, key: BlockKey, block: RequestBlock, snapshot: PlaybackSnapshot
     ) -> None:
+        if kind == "fader":
+            # Drop the block before the callback. A still-missing fader queues
+            # it again; leaving it in place would let the callback's requeue
+            # be deleted on the way out.
+            self._fader_blocks.pop(key, None)
+            if self._on_faders is not None:
+                self._on_faders(snapshot)
+            return
+        if self._on_faders is not None and snapshot.faders:
+            self._on_faders(snapshot)
         if kind == "topology":
             self._topology.update(
                 block.page,

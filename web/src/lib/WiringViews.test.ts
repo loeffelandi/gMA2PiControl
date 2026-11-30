@@ -97,13 +97,13 @@ describe('live view', () => {
     expect(screen.getByTestId('live-state').textContent).toContain('veraltet');
     expect(screen.getByTestId('wire-log.in').classList.contains('stale')).toBe(true);
     expect(screen.getByTestId('wire-log.in').classList.contains('on')).toBe(false);
-    expect(port('key.held').querySelector('[data-shape="circle"]')!.getAttribute('fill')).toBe('var(--surface-inset)');
+    expect(port('key.held').querySelector('[data-on]')).toBeNull();
     expect(port('key.pressed').querySelector('.pulse')).toBeNull();
 
     status.open();
     await waitFor(() => expect(screen.getByTestId('live-state').textContent).toContain('aktiv'));
     await waitFor(() => expect(screen.getByTestId('wire-log.in').classList.contains('on')).toBe(true));
-    expect(port('key.held').querySelector('[data-shape="circle"]')!.getAttribute('fill')).toBe('#6cbb89');
+    expect(port('key.held').querySelector('[data-on]')!.getAttribute('fill')).toBe('#6cbb89');
 
     status.push('graph_signals', { graph: 'w', nodes: {}, signals: {}, events: { key: { pressed: true } } });
     await waitFor(() => expect(port('key.pressed').querySelector('.pulse')).not.toBeNull());
@@ -367,8 +367,13 @@ describe('standard graph', () => {
 });
 
 describe('templates', () => {
+  async function openTemplates(): Promise<void> {
+    await fireEvent.click(await screen.findByRole('button', { name: 'Vorlagen' }));
+  }
+
   it('inserts a template as ordinary nodes with new ids and its wires', async () => {
     const { configStore } = await mount();
+    await openTemplates();
     await fireEvent.click(await screen.findByTestId('template-layer-key'));
     await fireEvent.click(within(screen.getByTestId('template-form-layer-key')).getByRole('button', { name: 'Einfügen' }));
     const model = configStore.wiring.model('w')!;
@@ -384,6 +389,7 @@ describe('templates', () => {
 
   it('takes the slot values and refuses an empty one', async () => {
     const { configStore } = await mount();
+    await openTemplates();
     await fireEvent.click(await screen.findByTestId('template-mode-led'));
     const note = screen.getByLabelText('LED-Note');
     await fireEvent.input(note, { target: { value: '' } });
@@ -400,13 +406,23 @@ describe('templates', () => {
 
   it('offers the controls of the connected devices for control slots', async () => {
     await mount();
+    await openTemplates();
     await fireEvent.click(await screen.findByTestId('template-layer-key'));
     const options = [...document.querySelectorAll('datalist#controls-layer-key option')].map((o) => (o as HTMLOptionElement).value);
     expect(options).toContain('mc_click_1');
   });
 
+  it('narrows the template list to titles that match the search', async () => {
+    await mount();
+    await openTemplates();
+    await fireEvent.input(screen.getByLabelText('Vorlage suchen'), { target: { value: 'LED' } });
+    expect(screen.getByTestId('template-mode-led')).toBeTruthy();
+    expect(screen.queryByTestId('template-layer-key')).toBeNull();
+  });
+
   it('shows a template whose node type the daemon lacks as not available', async () => {
     await mount({ without: ['bank.select'] });
+    await openTemplates();
     const bank = await screen.findByTestId('template-bank-modifier');
     expect((bank as HTMLButtonElement).disabled).toBe(true);
     expect(bank.closest('li')!.textContent).toContain('bank.select');

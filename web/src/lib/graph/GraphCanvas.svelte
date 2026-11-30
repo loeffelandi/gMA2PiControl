@@ -3,7 +3,7 @@
 
   import { t, tFill } from '../locale.svelte';
   import { wireReason } from './check';
-  import { SIGNAL_STYLES, portText, signalLabel, type SignalType } from './catalog';
+  import { SIGNAL_STYLES, leadSignal, portText, signalLabel, type SignalType } from './catalog';
   import type { GraphEditor } from './editor.svelte';
   import {
     NODE_WIDTH,
@@ -21,6 +21,7 @@
   import type { DeviceTag } from './devices';
   import { refOf, type PortRef } from './model';
   import { clip, nodeDetail } from './nodeDetail';
+  import { iconForNode, iconForSignal } from './nodeIcons';
   import PortMarker from './PortMarker.svelte';
   import { formatNumber, wireLiveView } from './signalTrace';
 
@@ -487,6 +488,8 @@
           {@const sink = kind(node) === 'effect' || kind(node) === 'display'}
           {@const hit = disconnected ? 0 : Math.max(activityCount(node.id), incomingCount(node))}
           {@const holding = !disconnected && sink && inputHeld(node)}
+          {@const Icon = iconForNode(node.type)}
+          {@const tone = SIGNAL_STYLES[leadSignal(editor.types.get(node.type))].color}
           <g
             class={{
               node: true,
@@ -526,6 +529,16 @@
               {/key}
             {/if}
             <path class="head" d={headPath} />
+            <title>{label(node)} · {node.id}</title>
+            <foreignObject class="node-icon" x="8" y="8" width="16" height="16">
+              <Icon size={16} color={tone} />
+            </foreignObject>
+            <foreignObject class="caption" x="28" y="4" width={NODE_WIDTH - 36} height={HEADER_HEIGHT - 8}>
+              <div class="cap" xmlns="http://www.w3.org/1999/xhtml">
+                <span class="name">{label(node)}</span>
+                <span class="ident">{node.id}</span>
+              </div>
+            </foreignObject>
             {#if info.tag}
               <rect
                 class="device-band"
@@ -535,8 +548,6 @@
                 style:fill={info.tag.color}
               />
             {/if}
-            <text class="title" x="10" y="19">{clip(label(node), 18)}</text>
-            <text class="id" x={NODE_WIDTH - 10} y="19" text-anchor="end">{clip(node.id, 16)}</text>
             {#if info.tag}
               <circle class="device-dot" cx="14" cy={HEADER_HEIGHT + DETAIL_HEIGHT / 2 + 1} r="4" style:fill={info.tag.color} />
             {/if}
@@ -643,6 +654,16 @@
     </g>
   </svg>
 
+  <ul class="legend" aria-label={t('Signaltypen')} data-testid="signal-legend">
+    {#each Object.entries(SIGNAL_STYLES) as [type, style] (type)}
+      {@const Icon = iconForSignal(type as SignalType)}
+      <li style:color={style.color}>
+        <span class="badge"><Icon size={12} /></span>
+        {signalLabel(type as SignalType)}
+      </li>
+    {/each}
+  </ul>
+
   {#if editor.filteredPlaced.length === 0}
     <p class="empty">
       {editor.filterActive
@@ -669,6 +690,42 @@
   .surface:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
+  }
+
+  .legend {
+    position: absolute;
+    right: 0.55rem;
+    bottom: 0.55rem;
+    z-index: 2;
+    display: flex;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.28rem 0.5rem;
+    list-style: none;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    pointer-events: none;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.28rem;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 50%;
+    background: var(--surface-inset);
+    border: 1.5px solid currentColor;
+    flex: none;
   }
 
   svg {
@@ -847,8 +904,49 @@
     pointer-events: none;
   }
 
-  .node .title {
+  .caption {
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .cap {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 100%;
+    min-width: 0;
+    color: var(--text);
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .name {
+    flex: 1 1 auto;
+    min-width: 0;
     font-weight: 600;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  .ident {
+    flex: 0 1 42%;
+    min-width: 0;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 14px;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .node-icon {
+    overflow: visible;
+    pointer-events: none;
   }
 
   .node .detail.device {

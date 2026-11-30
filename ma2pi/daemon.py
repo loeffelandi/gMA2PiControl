@@ -190,7 +190,15 @@ def build_services(config: AppConfig, dry_run: bool) -> Services:
     midi.set_send_hook(
         lambda device, data: activity.record_tx(device, "midi", describe_midi(data))
     )
-    feedback = ExecutorFeedback(config, client, midi, dry_run=dry_run, topology=topology)
+    feedback = ExecutorFeedback(
+        config,
+        client,
+        midi,
+        dry_run=dry_run,
+        topology=topology,
+        on_faders=playback.note_snapshot,
+    )
+    playback.bind_fader_request(feedback.request_fader_block)
     led_holder: dict = {}
     banks = BankState(config)
     bridge = GraphBridge(engine, playback, feedback, led_holder, banks)

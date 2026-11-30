@@ -81,6 +81,22 @@ describe('graph list', () => {
     expect(daemon.patches()).toEqual([]);
   });
 
+  it('selects a graph from the empty part of its card, not from its buttons', async () => {
+    const { selected } = await mount({ layers });
+    await fireEvent.click(within(screen.getByTestId('graph-layers')).getByRole('button', { name: 'Ebenen öffnen' }));
+    expect(selected.at(-1)).toBe('layers');
+    const before = selected.length;
+    await fireEvent.click(screen.getByTestId('activate-layers'));
+    expect(selected.length).toBe(before);
+  });
+
+  it('leaves the title of the standard graph alone on open', async () => {
+    const { view } = await mount();
+    await view.rerender({ selected: 'standard' });
+    const field = await screen.findByRole('textbox', { name: 'Titel des Graphen' });
+    expect(document.activeElement).not.toBe(field);
+  });
+
   it('puts the cursor in the title field of a new graph', async () => {
     const { configStore, view } = await mount({ layers }, { selected: 'layers' });
     const id = configStore.wiring.create('Neuer Graph');
@@ -194,12 +210,13 @@ describe('canvas', () => {
   it('draws the nodes with typed ports, the wires, and a legend for the shapes', async () => {
     await mount({ layers }, { selected: 'layers' });
     await waitFor(() => expect(node('switch')).toBeTruthy());
-    expect(port('key.held').querySelector('[data-shape="circle"]')).toBeTruthy();
-    expect(port('key.pressed').querySelector('[data-shape="diamond"]')).toBeTruthy();
-    expect(port('key.delta').querySelector('[data-shape="arrow"]')).toBeTruthy();
-    expect(port('key.value').querySelector('[data-shape="square"]')).toBeTruthy();
+    expect(port('key.held').querySelector('[data-signal="bool"]')).toBeTruthy();
+    expect(port('key.pressed').querySelector('[data-signal="pulse"]')).toBeTruthy();
+    expect(port('key.delta').querySelector('[data-signal="delta"]')).toBeTruthy();
+    expect(port('key.value').querySelector('[data-signal="number"]')).toBeTruthy();
     expect(screen.getByTestId('wire-switch.in').getAttribute('data-source')).toBe('key.held');
-    expect(screen.getByTestId('palette').textContent).toContain('Signaltypen');
+    expect(screen.getByTestId('palette').textContent).not.toContain('Signaltypen');
+    expect(screen.getByTestId('signal-legend').textContent).toContain('Ein/Aus');
   });
 
   it('shows the type id under the label in the palette', async () => {
@@ -246,7 +263,7 @@ describe('canvas', () => {
     await waitFor(() => expect(screen.getByTestId('add-x.fresh')).toBeTruthy());
     await fireEvent.click(screen.getByTestId('add-x.fresh'));
     await waitFor(() => expect(screen.getByTestId('node-fresh')).toBeTruthy());
-    expect(port('fresh.out').querySelector('[data-shape="diamond"]')).toBeTruthy();
+    expect(port('fresh.out').querySelector('[data-signal="pulse"]')).toBeTruthy();
   });
 
   it('adds a node at a free spot, selects it and saves it as one patch', async () => {
@@ -267,9 +284,23 @@ describe('canvas', () => {
     await mount({ layers }, { selected: 'layers' });
     await screen.findByTestId('node-first');
     await fireEvent.input(screen.getByLabelText('Knoten im Graphen suchen'), { target: { value: 'SET' } });
-    await fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
-    expect(screen.getByText('1 gefunden')).toBeTruthy();
+    expect(screen.getByText('1 Treffer')).toBeTruthy();
     expect(node('second').getAttribute('aria-pressed')).toBe('true');
     expect(node('first').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('moves through the search hits with the arrow keys', async () => {
+    await mount({ layers }, { selected: 'layers' });
+    await screen.findByTestId('node-first');
+    const field = screen.getByLabelText('Knoten im Graphen suchen');
+    await fireEvent.input(field, { target: { value: 'hardkey' } });
+    expect(node('first').getAttribute('aria-pressed')).toBe('true');
+    await fireEvent.keyDown(field, { key: 'ArrowDown' });
+    expect(node('second').getAttribute('aria-pressed')).toBe('true');
+    expect(node('first').getAttribute('aria-pressed')).toBe('false');
+    await fireEvent.keyDown(field, { key: 'ArrowDown' });
+    expect(node('second').getAttribute('aria-pressed')).toBe('true');
+    await fireEvent.keyDown(field, { key: 'ArrowUp' });
+    expect(node('first').getAttribute('aria-pressed')).toBe('true');
   });
 });

@@ -30,6 +30,8 @@ export class WiringDrafts {
   /** The stored graph each draft started from, to carry the draft over when it changes. */
   private readonly bases = new Map<string, RawGraph | undefined>();
   private readonly histories = new Map<string, History<GraphModel | null>>();
+  /** Graph whose title field should take the cursor once, set by `create`. */
+  private titleFocusId: string | null = null;
 
   constructor(private readonly stored: () => Record<string, RawGraph> | undefined) {}
 
@@ -101,7 +103,15 @@ export class WiringDrafts {
     const id = uniqueId(this.ids.concat('standard'), title || 'graph');
     this.history(id).clear();
     this.setDraft(id, { ...model, title });
+    this.titleFocusId = id;
     return id;
+  }
+
+  /** True once, for the graph just created with the „Neuer Graph“ button. */
+  takeTitleFocus(id: string): boolean {
+    if (this.titleFocusId !== id) return false;
+    this.titleFocusId = null;
+    return true;
   }
 
   /** Mark a graph for deletion; a graph that was never saved is simply dropped. */

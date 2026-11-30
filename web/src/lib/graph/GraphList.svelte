@@ -141,13 +141,15 @@
     <li class={{ card: true, current: selected === STANDARD_ID }} data-testid="graph-standard">
       <button
         type="button"
-        class="name"
+        class="hit"
+        aria-label={t('Standard öffnen')}
         aria-current={selected === STANDARD_ID ? 'true' : undefined}
         onclick={() => onSelect(STANDARD_ID)}
-      >
+      ></button>
+      <div class="name">
         <Workflow size={16} aria-hidden="true" />
         <span class="title">{t('Standard')}</span>
-      </button>
+      </div>
       <div class="meta">
         {#if active === STANDARD_ID}
           <span class="chip on">{t('aktiv')}</span>
@@ -202,13 +204,15 @@
       <li class={{ card: true, current: selected === id, faulty: fault !== null }} data-testid={`graph-${id}`}>
         <button
           type="button"
-          class="name"
+          class="hit"
+          aria-label={tFill('{title} öffnen', { title: titleOf(id) })}
           aria-current={selected === id ? 'true' : undefined}
           onclick={() => onSelect(id)}
-        >
+        ></button>
+        <div class="name">
           <Workflow size={16} aria-hidden="true" />
           <span class="title">{titleOf(id)}</span>
-        </button>
+        </div>
         <div class="meta">
           {#if fresh}
             <span class="chip">{t('neu')}</span>
@@ -340,6 +344,36 @@
     transition: border-color 0.15s;
     min-width: 0;
     overflow: hidden;
+    position: relative;
+    cursor: pointer;
+  }
+
+  /* Liegt unter dem Inhalt und fängt jeden Klick, der keinen eigenen Knopf trifft. */
+  .hit {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: inherit;
+  }
+
+  .card:has(.hit:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .card > :not(.hit) {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .card button:not(.hit),
+  .card .confirm {
+    pointer-events: auto;
   }
 
   .card:hover {
@@ -369,11 +403,6 @@
     border: none;
     font-weight: 600;
     color: var(--text);
-  }
-
-  .name:hover {
-    color: var(--accent);
-    transform: none;
   }
 
   .title {

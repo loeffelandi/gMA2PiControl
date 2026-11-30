@@ -1,71 +1,27 @@
 <script lang="ts">
   import { t, tFill } from '../locale.svelte';
-  import type { ControlOption } from '../settings/types';
-  import { SIGNAL_STYLES, paletteOf, signalLabel } from './catalog';
+  import { SIGNAL_STYLES, leadSignal, paletteOf } from './catalog';
   import type { GraphEditor } from './editor.svelte';
-  import PortMarker from './PortMarker.svelte';
-  import {
-    TEMPLATES,
-    defaultValues,
-    missingTypes,
-    slotError,
-    type Template,
-  } from './templates';
+  import { iconForGroup, iconForNode } from './nodeIcons';
 
   interface Props {
     editor: GraphEditor;
-    /** Controls of the visible devices, offered when a template asks for one. */
-    controls?: readonly ControlOption[];
   }
 
-  let { editor, controls = [] }: Props = $props();
+  let { editor }: Props = $props();
 
   let filter = $state('');
-  let open = $state<string | null>(null);
-  let values = $state<Record<string, string | number>>({});
 
   const groups = $derived(editor.catalog ? paletteOf(editor.catalog, filter) : []);
   const needle = $derived(filter.trim().toLowerCase());
-  const templates = $derived(
-    TEMPLATES.filter(
-      (template) =>
-        !needle ||
-        `${t(template.title)} ${t(template.description)}`.toLowerCase().includes(needle),
-    ),
-  );
-
-  function openTemplate(template: Template): void {
-    if (open === template.id) {
-      open = null;
-      return;
-    }
-    open = template.id;
-    values = defaultValues(template);
-  }
-
-  function errorsOf(template: Template): string[] {
-    return template.slots
-      .map((slot) => slotError(slot, values[slot.id]))
-      .filter((message): message is string => message !== null);
-  }
-
-  function insert(template: Template): void {
-    if (errorsOf(template).length) return;
-    editor.insert(template.build(values));
-    open = null;
-  }
-
-  function setValue(id: string, kind: string, raw: string): void {
-    values = { ...values, [id]: kind === 'integer' ? (raw.trim() === '' ? NaN : Number(raw)) : raw };
-  }
 </script>
 
 <section class="palette" aria-label={t('Palette')} data-testid="palette">
   <label class="search">
-    <span class="visually-hidden">{t('Knoten und Vorlagen suchen')}</span>
+    <span class="visually-hidden">{t('Knotentyp suchen')}</span>
     <input
       type="search"
-      placeholder={t('Knotentyp oder Vorlage suchen')}
+      placeholder={t('Knotentyp suchen')}
       bind:value={filter}
       autocomplete="off"
     />
@@ -76,10 +32,13 @@
   {/if}
 
   {#each groups as group (group.category)}
+    {@const GroupIcon = iconForGroup(group.category)}
     <details open={needle !== '' || group.category === groups[0]?.category}>
-      <summary>{group.category}</summary>
+      <summary><GroupIcon size={14} />{group.category}</summary>
       <ul>
         {#each group.types as type (type.id)}
+          {@const Icon = iconForNode(type.id)}
+          {@const tone = SIGNAL_STYLES[leadSignal(type)].color}
           <li>
             <button
               type="button"
@@ -90,16 +49,7 @@
               onclick={() => editor.addNode(type.id)}
             >
               <span class="ports" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 14 14">
-                  <PortMarker
-                    type={type.ports.find((port) => port.direction === 'out')?.type ??
-                      type.ports[0]?.type ??
-                      'bool'}
-                    x={7}
-                    y={7}
-                    radius={4}
-                  />
-                </svg>
+                <Icon size={16} color={tone} />
               </span>
               <span class="name">{type.label}</span>
               <span class="id">{type.id}</span>
@@ -113,80 +63,6 @@
       <p class="muted">{tFill('Kein Knotentyp passt zu „{filter}“.', { filter })}</p>
     {/if}
   {/each}
-
-  {#if templates.length}
-    <details open={needle !== ''}>
-      <summary>{t('Vorlagen')}</summary>
-      <ul>
-        {#each templates as template (template.id)}
-          {@const missing = missingTypes(template, editor.catalog)}
-          <li>
-            <button
-              type="button"
-              class="type template"
-              disabled={editor.readOnly || missing.length > 0}
-              aria-expanded={open === template.id}
-              data-testid={`template-${template.id}`}
-              onclick={() => openTemplate(template)}
-            >
-              <span class="name">{t(template.title)}</span>
-            </button>
-            {#if missing.length}
-              <p class="muted small">{tFill('Nicht verfügbar: Knotentyp {types} fehlt im Dienst.', { types: missing.join(', ') })}</p>
-            {/if}
-            {#if open === template.id}
-              <form
-                class="template-form"
-                data-testid={`template-form-${template.id}`}
-                onsubmit={(event) => {
-                  event.preventDefault();
-                  insert(template);
-                }}
-              >
-                <p class="small">{t(template.description)}</p>
-                {#each template.slots as slot (slot.id)}
-                  <label>
-                    <span>{t(slot.label)}</span>
-                    <input
-                      type={slot.kind === 'integer' ? 'number' : 'text'}
-                      list={slot.kind === 'control' ? `controls-${template.id}` : undefined}
-                      value={values[slot.id] ?? ''}
-                      autocomplete="off"
-                      spellcheck="false"
-                      oninput={(event) => setValue(slot.id, slot.kind, event.currentTarget.value)}
-                    />
-                  </label>
-                {/each}
-                <datalist id={`controls-${template.id}`}>
-                  {#each controls as option (option.id)}
-                    <option value={option.id}>{option.label}</option>
-                  {/each}
-                </datalist>
-                {#each errorsOf(template) as message (message)}
-                  <p class="error small" role="alert">{message}</p>
-                {/each}
-                <button type="submit" disabled={errorsOf(template).length > 0}>{t('Einfügen')}</button>
-              </form>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-    </details>
-  {/if}
-
-  <details class="legend">
-    <summary>{t('Signaltypen')}</summary>
-    <ul>
-      {#each Object.entries(SIGNAL_STYLES) as [type, style] (type)}
-        <li>
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <PortMarker type={type as keyof typeof SIGNAL_STYLES} x={8} y={8} radius={5} />
-          </svg>
-          {signalLabel(type as keyof typeof SIGNAL_STYLES)}
-        </li>
-      {/each}
-    </ul>
-  </details>
 </section>
 
 <style>
@@ -216,6 +92,9 @@
   }
 
   details > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
     cursor: pointer;
     letter-spacing: var(--tracking-label);
     text-transform: uppercase;
@@ -251,11 +130,10 @@
     min-height: 2.2rem;
   }
 
-  .type.template {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .ports {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     grid-column: 1;
     grid-row: 1 / span 2;
     align-self: center;
@@ -280,46 +158,8 @@
     overflow-wrap: anywhere;
   }
 
-  .template-form {
-    display: grid;
-    gap: 0.4rem;
-    padding: 0.5rem;
-    border: 1px solid var(--border);
-    margin-top: 0.25rem;
-    min-width: 0;
-  }
-
-  .template-form label {
-    display: grid;
-    gap: 0.15rem;
-    min-width: 0;
-  }
-
-  .template-form input {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .small {
-    font-size: 0.8rem;
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .error {
-    color: var(--danger);
-    overflow-wrap: anywhere;
-  }
-
   .muted {
     overflow-wrap: anywhere;
-  }
-
-  .legend li {
-    display: flex;
-    gap: 0.4rem;
-    align-items: center;
-    min-width: 0;
   }
 
   .visually-hidden {

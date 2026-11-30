@@ -11,7 +11,6 @@
   import Redo2 from '@lucide/svelte/icons/redo-2';
   import Save from '@lucide/svelte/icons/save';
   import Scan from '@lucide/svelte/icons/scan';
-  import Search from '@lucide/svelte/icons/search';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Undo2 from '@lucide/svelte/icons/undo-2';
   import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
@@ -37,6 +36,7 @@
   import NodeList from './NodeList.svelte';
   import SignalTrace from './SignalTrace.svelte';
   import ViewFilter from './ViewFilter.svelte';
+  import NodeSearch from './NodeSearch.svelte';
   import Palette from './Palette.svelte';
   import { fillViewport } from './viewport';
   import { loadUiState, patchUiState, wiringModeFallback } from '../uiState';
@@ -99,8 +99,6 @@
   let showPalette = $state(savedWiring?.showPalette ?? true);
   let showInspector = $state(savedWiring?.showInspector ?? true);
   let uiHydrated = $state(false);
-  let search = $state('');
-  let found = $state<number | null>(null);
   let saving = $state(false);
   let saved = $state(false);
 
@@ -237,10 +235,6 @@
     store.wiring.edit(graphId, (current) => setTitle(current, value));
   }
 
-  function runSearch(): void {
-    found = editor.showMatches(search);
-  }
-
   function noticeText(notice: string): string {
     const copied = /^(\d+) Knoten kopiert$/.exec(notice);
     if (copied) return tFill('{count} Knoten kopiert', { count: copied[1] });
@@ -250,12 +244,11 @@
     }
     return wireReason(notice);
   }
-
   let root: HTMLElement | null = null;
 
-  /** Ein neuer (noch nicht gespeicherter) Graph öffnet mit dem Cursor im Titelfeld. */
-  const focusWhenNew: Attachment<HTMLInputElement> = (element) => {
-    if (!untrack(() => store.wiring.isNew(graphId))) return;
+  /** Nur direkt nach „Neuer Graph“ oder „Duplizieren“, nicht beim Öffnen der Seite. */
+  const focusTitle: Attachment<HTMLInputElement> = (element) => {
+    if (!untrack(() => store.wiring.takeTitleFocus(graphId))) return;
     element.focus();
     element.select();
   };
@@ -304,7 +297,7 @@
         placeholder={graphId}
         title={tFill('Titel des Graphen (Kennung: {id})', { id: graphId })}
         autocomplete="off"
-        {@attach focusWhenNew}
+        {@attach focusTitle}
         onchange={(event) => commitTitle(event.currentTarget.value)}
       />
     </label>
@@ -386,28 +379,7 @@
     </div>
 
 
-    <form
-      class="search"
-      role="search"
-      onsubmit={(event) => {
-        event.preventDefault();
-        runSearch();
-      }}
-    >
-      <input
-        type="search"
-        placeholder={t('Knoten suchen')}
-        aria-label={t('Knoten im Graphen suchen')}
-        bind:value={search}
-        autocomplete="off"
-      />
-      <button type="submit" class="icon only" aria-label={t('Suchen')} data-tip={t('Suchen')}>
-        <Search size={16} aria-hidden="true" />
-      </button>
-      {#if found !== null}
-        <span class="muted" role="status">{found === 0 ? t('Nichts gefunden') : tFill('{count} gefunden', { count: found })}</span>
-      {/if}
-    </form>
+    <NodeSearch {editor} />
 
     <div class="group save" role="group" aria-label={t('Speichern')}>
       {#if dirty}<span class="badge">{t('Ungespeichert')}</span>{:else if saved}<span class="muted" role="status">{t('Gespeichert')}</span>{/if}
@@ -431,6 +403,8 @@
     onToggleFunction={(id) => editor.toggleFunctionFilter(id)}
     onToggleGroup={(title) => editor.toggleFunctionGroup(title)}
     onClearFunctions={() => editor.clearFunctionFilters()}
+    {editor}
+    {controls}
   />
 
   {#if blocked.length}
@@ -491,7 +465,7 @@
     >
       {#if showPalette}
         <aside class="side">
-          <Palette {editor} {controls} />
+          <Palette {editor} />
         </aside>
       {/if}
       <div class="main">
@@ -629,20 +603,6 @@
       margin-left: 0;
       justify-content: flex-end;
     }
-  }
-
-  .search {
-    display: flex;
-    gap: 0.6rem;
-    align-items: center;
-    flex: 1 1 10rem;
-    min-width: 0;
-    max-width: 18rem;
-  }
-
-  .search input {
-    min-width: 0;
-    width: 100%;
   }
 
   .badge {

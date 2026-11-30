@@ -138,6 +138,40 @@ def test_accelerator_resynchronises_at_lower_stop():
     assert value == pytest.approx(0.0)
 
 
+def test_reanchor_keeps_value_and_shifts_the_baseline():
+    accelerator = ValueAccelerator(ValueAccelerationSettings())
+    accelerator.apply("encoder", 0.2, 0.0)
+    held = accelerator.apply("encoder", 0.4, 0.5)
+    accelerator.reanchor("encoder", 0.9)
+    assert accelerator.apply("encoder", 0.9, 1.0, accelerate=False) == pytest.approx(held)
+    stepped = accelerator.apply("encoder", 0.9 + 1 / 127, 1.5, accelerate=False)
+    assert stepped == pytest.approx(held + 1 / 127)
+
+
+def test_reanchor_without_state_leaves_the_first_event_raw():
+    accelerator = ValueAccelerator(ValueAccelerationSettings())
+    accelerator.reanchor("encoder", 0.9)
+    assert accelerator.apply("encoder", 0.2, 0.0) == pytest.approx(0.2)
+
+
+def test_unaccelerated_step_is_one_to_one_and_raw_zero_does_not_snap():
+    accelerator = ValueAccelerator(ValueAccelerationSettings(max_multiplier=8))
+    accelerator.apply("encoder", 0.0, 0.0)
+    now = 0.0
+    value = 0.0
+    for step in range(1, 11):
+        now += 0.001
+        value = accelerator.apply("encoder", step / 127, now)
+    assert value > 10 / 127
+    accelerator.reanchor("encoder", 0.2)
+    assert accelerator.apply("encoder", 0.2, 1.0, accelerate=False) == pytest.approx(value)
+    stepped = accelerator.apply("encoder", 0.2 - 1 / 127, 1.5, accelerate=False)
+    assert stepped == pytest.approx(value - 1 / 127)
+    at_zero = accelerator.apply("encoder", 0.0, 2.0, accelerate=False)
+    assert at_zero == pytest.approx(value - 0.2)
+    assert at_zero > 0.0
+
+
 def test_accelerator_smooth_return_avoids_large_final_snap():
     accelerator = ValueAccelerator(ValueAccelerationSettings(max_multiplier=8))
     accelerator.apply("encoder", 0.0, 0.0)

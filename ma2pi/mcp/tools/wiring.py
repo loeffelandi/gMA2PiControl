@@ -24,7 +24,7 @@ _NO_ARGS: dict[str, Any] = {
 _OVERVIEW_RULES = [
     "Graphen sind Signalnetze: Leitungen verbinden Knoten.port mit Knoten.port.",
     "Signaltypen müssen passen (bool, pulse, delta, number); Pflichteingänge müssen verdrahtet sein.",
-    "Der Graph standard ist eingebaut; über MCP lässt er sich nicht speichern (das geht in der Verdrahtung), Kopien davon sind normale Graphen.",
+    "Der Graph standard ist eingebaut und über MCP nicht speicherbar. Eine Änderung daran ist eine Kopie unter neuer Kennung. Die Kopie bleibt inaktiv, bis der Benutzer dem Aktivieren zugestimmt hat.",
     "consume = true nimmt ein Control dem Mapping weg, sobald der Graph aktiv ist.",
     "Genau ein Graph ist aktiv (graph.active). Speichern über MCP ändert den aktiven Graphen nicht.",
     "Aktivieren mit wiring_activate. Schreiben braucht mcp.write und die aktuelle expected_generation.",

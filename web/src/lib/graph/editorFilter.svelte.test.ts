@@ -150,6 +150,33 @@ describe('filtered view', () => {
     expect(editor.find('logic.not')).toContain('not');
   });
 
+  it('frames the first match and zooms a far view in, without pulling a close view back', () => {
+    const { editor } = harness();
+    const queued: FrameRequestCallback[] = [];
+    const real = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = (callback) => {
+      queued.push(callback);
+      return queued.length;
+    };
+    const finish = () => queued.at(-1)?.(performance.now() + 1000);
+    try {
+      editor.view = { x: 0, y: 0, zoom: 0.25 };
+      const found = editor.showMatches('logic.not');
+      expect(found[0]).toBe('not');
+      expect(editor.selection).toEqual(['not']);
+      finish();
+      expect(editor.view.zoom).toBeCloseTo(1);
+
+      editor.view = { ...editor.view, zoom: 1.5 };
+      editor.focusMatch('lonely');
+      finish();
+      expect(editor.selection).toEqual(['lonely']);
+      expect(editor.view.zoom).toBeCloseTo(1.5);
+    } finally {
+      globalThis.requestAnimationFrame = real;
+    }
+  });
+
   it('nothing visible: the view stays, and the filter says so', () => {
     const { editor } = harness();
     editor.toggleDeviceFilter('gone');

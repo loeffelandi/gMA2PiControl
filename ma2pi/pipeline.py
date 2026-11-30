@@ -30,15 +30,23 @@ async def process_input(
             engine.handle(event)
 
     def dispatch(event: InputEvent) -> None:
-        # Software banks: every layer below sees the active bank, not the
-        # bank of the channel the device sent on.
-        if banks is not None:
-            event = banks.retag(event)
-        # The graph reads every event first; a control it took (``consume``)
-        # does not reach playback router and mapping.
-        if graph is not None and graph.on_event(event):
-            return
-        rest(event)
+        # The span from retag to handle is one input. A bank change inside it
+        # means the current value event switched the bank and is an anchor.
+        if playback is not None and hasattr(playback, "begin_input"):
+            playback.begin_input()
+        try:
+            # Software banks: every layer below sees the active bank, not the
+            # bank of the channel the device sent on.
+            if banks is not None:
+                event = banks.retag(event)
+            # The graph reads every event first; a control it took (``consume``)
+            # does not reach playback router and mapping.
+            if graph is not None and graph.on_event(event):
+                return
+            rest(event)
+        finally:
+            if playback is not None and hasattr(playback, "end_input"):
+                playback.end_input()
 
     if graph is not None and hasattr(graph.sinks, "rest"):
         graph.sinks.rest = rest

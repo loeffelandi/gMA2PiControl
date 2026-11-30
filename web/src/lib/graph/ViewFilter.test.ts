@@ -183,6 +183,14 @@ describe('ViewFilter function picker', () => {
     expect(screen.queryByRole('button', { name: /Funktionen/ })).toBeNull();
   });
 
+  it('narrows the list to functions whose name matches the search', async () => {
+    render(ViewFilter, { props: makeProps() });
+    const panel = await openFunctionPanel();
+    await fireEvent.input(within(panel).getByLabelText('Funktion suchen'), { target: { value: 'solo' } });
+    expect(within(panel).queryByRole('checkbox', { name: 'Bank wählen (3)' })).toBeNull();
+    expect(within(panel).getByRole('checkbox', { name: 'Solo' })).toBeTruthy();
+  });
+
   it('shows the function picker for a single function once it is selected', () => {
     render(ViewFilter, {
       props: makeProps({

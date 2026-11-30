@@ -11,8 +11,9 @@ import type { GraphCatalog, GraphPort } from './catalog';
 import { parseRef } from './model';
 import type { GraphModel, PortRef } from './model';
 
-export const NODE_WIDTH = 210;
-export const HEADER_HEIGHT = 30;
+export const NODE_WIDTH = 246;
+/** Two text lines: the type name may wrap, the id sits beside it and must not collide. */
+export const HEADER_HEIGHT = 42;
 /** Line under the header: device and the key parameters. */
 export const DETAIL_HEIGHT = 22;
 /** First port row starts here. */

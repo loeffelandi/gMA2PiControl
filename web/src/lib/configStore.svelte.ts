@@ -359,44 +359,53 @@ export class ConfigStore {
 /** Load the field catalog once; a failure is reported, never thrown. */
   async loadSchema(): Promise<void> {
     if (this.schema) return;
-    await this.fetchSchema(this.nextCatalogEpoch());
+    await this.fetchSchema(this.nextSchemaEpoch());
   }
 
   /** Load the node catalog once; a failure is reported, never thrown. */
   async loadGraphCatalog(): Promise<void> {
     if (this.graphCatalog) return;
-    await this.fetchGraphCatalog(this.nextCatalogEpoch());
+    await this.fetchGraphCatalog(this.nextGraphEpoch());
   }
 
   /**
    * Re-read catalogs that are already on screen. A language change before the
    * first load does not ask the daemon (the PIN gate is not logged in yet).
    * Draft values stay; only the wording of labels and help is replaced.
+   * The two catalogs have their own generation, so loading one does not drop
+   * the other when both requests are in flight.
    */
   async reloadCatalogs(): Promise<void> {
     if (!this.schema && !this.graphCatalog) return;
-    const epoch = this.nextCatalogEpoch();
+    const schemaEpoch = this.schema ? this.nextSchemaEpoch() : 0;
+    const graphEpoch = this.graphCatalog ? this.nextGraphEpoch() : 0;
     await Promise.all([
-      this.schema ? this.fetchSchema(epoch) : Promise.resolve(),
-      this.graphCatalog ? this.fetchGraphCatalog(epoch) : Promise.resolve(),
+      this.schema ? this.fetchSchema(schemaEpoch) : Promise.resolve(),
+      this.graphCatalog ? this.fetchGraphCatalog(graphEpoch) : Promise.resolve(),
     ]);
   }
 
-  private catalogEpoch = 0;
+  private schemaEpoch = 0;
+  private graphEpoch = 0;
 
-  private nextCatalogEpoch(): number {
-    this.catalogEpoch += 1;
-    return this.catalogEpoch;
+  private nextSchemaEpoch(): number {
+    this.schemaEpoch += 1;
+    return this.schemaEpoch;
+  }
+
+  private nextGraphEpoch(): number {
+    this.graphEpoch += 1;
+    return this.graphEpoch;
   }
 
   private async fetchSchema(epoch: number): Promise<void> {
     try {
       const schema = await this.api.configSchema();
-      if (epoch !== this.catalogEpoch) return;
+      if (epoch !== this.schemaEpoch) return;
       this.schema = schema;
       this.schemaError = null;
     } catch (cause) {
-      if (epoch !== this.catalogEpoch) return;
+      if (epoch !== this.schemaEpoch) return;
       if (cause instanceof ApiError && cause.status === 401) {
         this.schema = null;
         this.schemaError = null;
@@ -414,11 +423,11 @@ export class ConfigStore {
   private async fetchGraphCatalog(epoch: number): Promise<void> {
     try {
       const catalog = await this.api.graphNodes();
-      if (epoch !== this.catalogEpoch) return;
+      if (epoch !== this.graphEpoch) return;
       this.graphCatalog = catalog;
       this.graphCatalogError = null;
     } catch (cause) {
-      if (epoch !== this.catalogEpoch) return;
+      if (epoch !== this.graphEpoch) return;
       if (cause instanceof ApiError && cause.status === 401) {
         this.graphCatalog = null;
         this.graphCatalogError = null;
