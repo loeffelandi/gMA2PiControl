@@ -519,7 +519,6 @@
         <div class="device-row">
           <ActivityLeds name={device.name} rx={counts.rx} tx={counts.tx} />
           <span class="device-id">{device.name}</span>
-          <BankBadge bank={snapshot.banks[device.name]} />
           <span class="device-meta">
             {device.backend} · {device.vendor_product} · {device.profile}
             <span class="device-counts">{counts.rx} rx / {counts.tx} tx</span>
@@ -529,6 +528,11 @@
           >
             {connected ? 'verbunden' : 'verbindung verloren'}
           </span>
+          {#if snapshot.banks[device.name]}
+            <span class="device-bank">
+              <BankBadge bank={snapshot.banks[device.name]} />
+            </span>
+          {/if}
         </div>
       {/each}
     {:else}
