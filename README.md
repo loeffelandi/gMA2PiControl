@@ -8,8 +8,6 @@ make Store/Assign work like console keys.
 
 ![Status page](docs/screenshots/ui-status.png)
 
-![Wiring editor](docs/screenshots/ui-wiring.png)
-
 ## How it works
 
 ```
@@ -21,6 +19,51 @@ MIDICRAFT┴ MIDI ─┘                 (+ graphs)      (queue, rate limit)
 ```
 
 No OSC / Showcockpit path. Python 3.13 asyncio; package name `ma2pi`.
+
+## Wiring engine
+
+A direct assignment stays on the Devices page: one control, one hardkey or
+executor. The wiring engine is the layer for everything else. It is a signal
+graph of typed nodes and wires. The graph on the Wiring page is the graph that
+runs. Exactly one graph is active. The others stay in the file until you
+activate them.
+
+The engine sits in front of the mapping and reads the same events. A control
+node can consume a control, so the mapping no longer sees it, or a
+default-assignment node can hand that event back. Effects leave through the
+same guarded paths as a normal assignment: hardkeys, playback, encoders, LEDs.
+Keys do not stick, and each output is rate-limited.
+
+Signals are on/off, pulse, encoder steps, and number. A wire only connects two
+ports of the same type. A loop is allowed only through a state node, which
+reads the value from the previous pass.
+
+From those pieces you build, without changing Python:
+
+* a second hardkey on a button while a layer key is held
+* a mode that toggles, lights an LED, and publishes a named signal for the rest of the graph
+* an executor's running state mirrored to a controller LED
+* a bank change from a modifier plus a key, while the key keeps its normal assignment the rest of the time
+* timers, compares, scales, value tables, command lines, and encoder targets
+
+The editor has a canvas and a list with the same edits. The palette is the node
+catalog. Templates insert a finished fragment (layer key, mode with LED,
+executor LED, bank via modifier) as ordinary nodes and wires. The inspector
+edits parameters and lists open points. Undo and redo stay local until Save,
+and saving does not restart the service. On the graph that is running, live
+values fill active wires and flash each pulse.
+
+The built-in standard graph already wires screen mode, the ASL mode, fine and
+nipple LEDs, and bank selection. Changing a value in the inspector writes the
+matching setting. Changing nodes or wires saves the graph as `standard`, and
+that stored graph replaces the built-in logic. Resetting it brings the built-in
+graph back.
+
+![Wiring editor, standard graph filtered to screen mode](docs/screenshots/ui-wiring.png)
+
+The TOML for a layer key is in [Configuration](#configuration). Node types,
+ports, and limits: [docs/configuration.md](docs/configuration.md#wiring-with-toml-signal-graphs)
+and `GET /api/graph/nodes`.
 
 ## Hardware
 
@@ -73,7 +116,7 @@ Idempotent. Installs to `/opt/ma2pi`, enables `ma2pi.service`, never overwrites
 4. Start: `sudo systemctl restart ma2pi.service` · `journalctl -u ma2pi -f`
 5. Open `http://<pi>:8080/`
 
-Shutdown cleanly via **Erweitert → Pi herunterfahren** or the Cherry chord
+Shutdown cleanly via **Settings → Shut down Pi** or the Cherry chord
 (MA + Off held, Please twice). Do not yank power while writing.
 
 ## Configuration
@@ -112,7 +155,7 @@ columns = 5
 cells = [{ control = "mc2_encoder_{n}", label = "E{n}", color = "blue", count = 5 }]
 ```
 
-Layered second assignment via signal graph (also editable under **Verdrahtung**):
+Layered second assignment via signal graph (also editable under **Wiring**):
 
 <!-- check-config: graph -->
 ```toml
@@ -153,17 +196,19 @@ hardkey = "SET"
 
 ## Web UI
 
-German UI at `http://<pi>:8080/` (PIN optional, `[web]`). Same-origin, offline
-build, no CDN.
+English or German at `http://<pi>:8080/` (language menu, top right). PIN
+optional (`[web]`). Same-origin, offline build, no CDN.
+
+![Devices page, Cherry G86 surface](docs/screenshots/ui-devices.png)
 
 | Page | Role |
 | --- | --- |
 | Status | Connection, devices, activity |
 | MA2 | Host / credentials |
-| Netzwerk | Wired IPv4 + recovery WiFi hotspot |
-| Geräte | Surface/list, assign controls, learn, device settings |
-| Verdrahtung | Signal-graph editor, standard graph (screen mode, LEDs) |
-| Einstellungen / Backups | Advanced settings, restore |
+| Network | Wired IPv4 + recovery WiFi hotspot |
+| Devices | Surface/list, assign controls, learn, device settings |
+| Wiring | Signal-graph editor, standard graph (screen mode, LEDs, banks) |
+| Settings / Backups | Advanced settings, restore |
 
 Config writes apply without restart (bind/port need one). Details:
 [docs/configuration.md](docs/configuration.md#web-interface), API:
