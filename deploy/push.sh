@@ -48,6 +48,9 @@ if [[ ! -d "${bare}" ]]; then
     git init --bare --initial-branch=main "${bare}"
     echo "Bare-Repo angelegt: ${bare}"
 fi
+# main is checked out in the work tree, so a normal bare-repo push would be refused.
+git --git-dir="${bare}" config receive.denyCurrentBranch ignore
+git --git-dir="${bare}" config core.bare true
 if [[ -d "${work}" ]] && ! git -C "${work}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     stamp="$(date +%Y%m%d-%H%M%S)"
     echo "Kein Git-Checkout, verschiebe ${work} nach ${work}.pre-git-${stamp}"

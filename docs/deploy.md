@@ -13,7 +13,7 @@ Runtime config stays on the Pi. `install.sh` never overwrites
 
 | Path | Role |
 | --- | --- |
-| `/home/svt/gMA2PiControl.git` | Bare repo. The only Git remote the Pi needs. |
+| `/home/svt/gMA2PiControl.git` | Bare repo. `receive.denyCurrentBranch=ignore`, because `main` stays checked out in the work tree; the hook resets that tree after the push. |
 | `/home/svt/gMA2PiControl` | Work tree of that repo, created by the hook. Do not edit it on the Pi; the next deploy runs `git reset --hard`. |
 | `/opt/ma2pi/app` | What `ma2pi.service` runs. `install.sh` copies the work tree here. |
 | `/var/lib/ma2pi` | Config, password, learned profiles, backups. Not part of the deploy. |
