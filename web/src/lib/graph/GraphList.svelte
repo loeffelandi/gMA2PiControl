@@ -303,6 +303,8 @@
     gap: 0.75rem;
     align-content: start;
     min-width: 0;
+    /* Platz für den Fokusrahmen, den die Seitenleiste sonst abschneidet */
+    padding: 0.2rem;
   }
 
   h2 {
