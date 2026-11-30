@@ -42,6 +42,7 @@ from .profiles import (
     MidiValueProfile,
     ProfileConfig,
 )
+from .osc import OscMscSettings, OscRoute, OscSettings
 from .services import (
     FeedbackSettings,
     LedSettings,
@@ -81,6 +82,9 @@ __all__ = [
     "MidiRemoteSettings",
     "MidiValueProfile",
     "ModifierMapping",
+    "OscMscSettings",
+    "OscRoute",
+    "OscSettings",
     "PALETTE",
     "PlaybackMapping",
     "PlaybackOverride",

@@ -24,6 +24,7 @@ from .layouts import parse_layouts
 from .mapping.parse import parse_mapping
 from .profiles.files import ProfileFileReader, check_profiles_dir, fs_reader, locate_error, merge_profile_files
 from .profiles.parse import parse_profiles
+from .osc import parse_osc
 from .services import LedSettings, parse_feedback, parse_led, parse_logging, parse_mcp, parse_midi_remote, parse_power, parse_screen_helper, parse_web
 
 
@@ -53,6 +54,7 @@ _TOP_LEVEL_KEYS = {
     "midi_remote",
     "power",
     "mcp",
+    "osc",
     "graph",
     "graphs",
     "profiles_dir",
@@ -159,6 +161,7 @@ def _parse_merged(
         midi_remote=parse_midi_remote(data.get("midi_remote", {})),
         power=parse_power(data.get("power", {})),
         mcp=parse_mcp(data.get("mcp", {})),
+        osc=parse_osc(data.get("osc", {})),
         graph=parse_graph_settings(data.get("graph", {})),
         graphs=parse_graphs(data.get("graphs", {})),
         source_path=source_path,

@@ -1,0 +1,117 @@
+{
+  "qlab": [
+    {
+      "match": "/cue/{cue}/start",
+      "via": "msc",
+      "command": "go",
+      "cue": "{cue}",
+      "page": "1",
+      "exec": "1"
+    },
+    {
+      "match": "/workspace/*/cue/{cue}/start",
+      "via": "msc",
+      "command": "go",
+      "cue": "{cue}",
+      "page": "1",
+      "exec": "1"
+    },
+    {
+      "match": "/cue/{cue}/stop",
+      "via": "msc",
+      "command": "stop",
+      "cue": "0",
+      "page": "1",
+      "exec": "1"
+    },
+    {
+      "match": "/workspace/*/cue/{cue}/stop",
+      "via": "msc",
+      "command": "stop",
+      "cue": "0",
+      "page": "1",
+      "exec": "1"
+    },
+    {
+      "match": "/cue/{cue}/pause",
+      "via": "msc",
+      "command": "stop",
+      "cue": "0",
+      "page": "1",
+      "exec": "1"
+    },
+    {
+      "match": "/workspace/*/cue/{cue}/pause",
+      "via": "msc",
+      "command": "stop",
+      "cue": "0",
+      "page": "1",
+      "exec": "1"
+    },
+    {
+      "match": "/cue/{cue}/resume",
+      "via": "msc",
+      "command": "resume",
+      "cue": "{cue}",
+      "page": "1",
+      "exec": "1"
+    },
+    {
+      "match": "/workspace/*/cue/{cue}/resume",
+      "via": "msc",
+      "command": "resume",
+      "cue": "{cue}",
+      "page": "1",
+      "exec": "1"
+    },
+    {
+      "match": "/panic",
+      "via": "msc",
+      "command": "go_off",
+      "cue": "0",
+      "page": "1",
+      "exec": "1"
+    },
+    {
+      "match": "/workspace/*/panic",
+      "via": "msc",
+      "command": "go_off",
+      "cue": "0",
+      "page": "1",
+      "exec": "1"
+    }
+  ],
+  "cue": [
+    {
+      "match": "/cue/{cue}/go",
+      "via": "msc",
+      "command": "go",
+      "cue": "{cue}",
+      "page": "1",
+      "exec": "1"
+    },
+    {
+      "match": "/cue/{cue}/stop",
+      "via": "msc",
+      "command": "stop",
+      "cue": "0",
+      "page": "1",
+      "exec": "1"
+    },
+    {
+      "match": "/cue/{cue}/off",
+      "via": "msc",
+      "command": "go_off",
+      "cue": "0",
+      "page": "1",
+      "exec": "1"
+    }
+  ],
+  "command": [
+    {
+      "match": "/cmd",
+      "via": "command",
+      "text": "$1"
+    }
+  ]
+}

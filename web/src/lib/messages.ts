@@ -770,6 +770,72 @@ export const english: Record<string, string> = {
   '{user} (Session {session})': '{user} (session {session})',
   'Verbindung fehlgeschlagen': 'Connection failed',
   'Zugangsdaten gespeichert.': 'Credentials saved.',
+  'OSC-Empfänger': 'OSC receiver',
+  'OSC aktiv': 'OSC enabled',
+  'OSC-Port (UDP)': 'OSC port (UDP)',
+  'Auf diesem Port hört der Pi auf OSC-Nachrichten, zum Beispiel von QLab.':
+    'The Pi listens for OSC messages on this port, for example from QLab.',
+  'MSC-Host': 'MSC host',
+  'Host der MA2': 'MA2 host',
+  'Leer lassen, um den Host der MA2-Verbindung zu verwenden.':
+    'Leave empty to use the host of the MA2 connection.',
+  'MSC-Port': 'MSC port',
+  'MSC geht an die Konsole auf diesem Port. grandMA2 nimmt 6000 bis 6100.':
+    'MSC goes to the console on this port. grandMA2 accepts 6000 to 6100.',
+  'OSC-Adresse': 'OSC address',
+  'Konsolenbefehl': 'Console command',
+  'Links steht die OSC-Adresse, die ankommt. Rechts steht der Befehl, den die Konsole ausführt. {name} stammt aus der Adresse, $1 ist das erste OSC-Argument. Ohne den Schalter werden die Zeilen abgelehnt.':
+    'On the left is the OSC address that arrives. On the right is the command the console runs. {name} comes from the address, $1 is the first OSC argument. Without the switch the rows are rejected.',
+  'Speichert Empfänger, MSC und Befehlszeilen.': 'Saves the receiver, MSC and command lines.',
+  'MSC aktiv': 'MSC on',
+  'OSC-Befehle': 'OSC commands',
+  'QLab und Cue-Nummer': 'QLab and cue number',
+  'Cue-Nummer liest /exec/5.1/cue/12/go, /stop und /off.':
+    'Cue number reads /exec/5.1/cue/12/go, /stop and /off.',
+  'Cue-Nummer liest /cue/12/go, /stop und /off.':
+    'Cue number reads /cue/12/go, /stop and /off.',
+  'QLab liest /start, /stop, /pause, /resume und /panic. Cue-Nummer liest /go, /stop und /off.':
+    'QLab reads /start, /stop, /pause, /resume and /panic. Cue number reads /go, /stop and /off.',
+  'QLab liest /exec/5.1/cue/12/start, /stop, /pause, /resume und /panic.':
+    'QLab reads /exec/5.1/cue/12/start, /stop, /pause, /resume and /panic.',
+  'QLab liest /cue/12/start, /stop, /pause, /resume und /panic.':
+    'QLab reads /cue/12/start, /stop, /pause, /resume and /panic.',
+  'MSC-Art': 'MSC kind',
+  'Nur Cue': 'Cue only',
+  'Exec.Page aus der Nachricht': 'Exec.Page from the message',
+  'In QLab schickst du /exec/5.1/cue/12/start. 5.1 ist Executor.Seite und wird so ins MSC-Paket geschrieben. Die Konsole steht auf Exec.Page.':
+    'In QLab you send /exec/5.1/cue/12/start. 5.1 is executor.page and is written into the MSC packet that way. The console is set to Exec.Page.',
+  'In QLab schickst du /cue/12/start, ohne Executor. Dafür steht die Konsole auf MSC In, Exec, Default Only.':
+    'In QLab you send /cue/12/start, without an executor. The console is set to MSC In, Exec, Default Only.',
+  'Start wird Go, Stop und Pause werden Stop, Resume bleibt Resume, Panic ist Go Off. Die Adresse ist /exec/5.1/cue/12/start, auch unter /workspace/….':
+    'Start becomes Go, stop and pause become Stop, resume stays Resume, panic is Go Off. The address is /exec/5.1/cue/12/start, also under /workspace/….',
+  'Die Adresse ist /exec/5.1/cue/12/go, /stop oder /off.':
+    'The address is /exec/5.1/cue/12/go, /stop or /off.',
+  'QLab: /cue/12/start wird MSC Go für Cue 12. Stop und Pause werden Stop, Resume bleibt Resume, Panic ist Go Off. Dieselben Befehle unter /workspace/… gelten auch.':
+    'QLab: /cue/12/start becomes MSC Go for cue 12. Stop and pause become Stop, resume stays Resume, panic is Go Off. The same commands under /workspace/… count too.',
+  'Cue-Nummer: /cue/12/go startet Cue 12, /cue/12/stop hält an, /cue/12/off ist Go Off.':
+    'Cue number: /cue/12/go starts cue 12, /cue/12/stop holds, /cue/12/off is Go Off.',
+  'Befehlszeilen erlauben': 'Allow command lines',
+  'Jede Zeile schickt einen Befehl an die Konsole. {name} kommt aus der Adresse, $1 ist das erste OSC-Argument. Ohne den Schalter werden die Zeilen abgelehnt.':
+    'Each row sends a command to the console. {name} comes from the address, $1 is the first OSC argument. Without the switch the rows are rejected.',
+  'Mindestens eine Befehlszeile ist eingetragen, aber „Befehlszeilen erlauben“ ist aus.':
+    'At least one command line is filled in, but “Allow command lines” is off.',
+  'Keine Befehlszeilen.': 'No command lines.',
+  'Zusätzliche MSC-Zeilen aus der Konfiguration bleiben beim Speichern erhalten.':
+    'Extra MSC rows from the configuration are kept when you save.',
+  'Befehl hinzufügen': 'Add command',
+  Vorlage: 'Template',
+  QLab: 'QLab',
+  'Cue-Nummer': 'Cue number',
+  Befehlszeile: 'Command line',
+  Seite: 'Page',
+  Executor: 'Executor',
+  Adresse: 'Address',
+  MSC: 'MSC',
+  Fader: 'Fader',
+  Befehl: 'Command',
+  'OSC speichern': 'Save OSC',
+  'OSC-Einstellungen gespeichert.': 'OSC settings saved.',
   'Noch nicht belegt': 'Not assigned yet',
   'Attribut-Encoder': 'Attribute encoder',
   'Screen-Modus umschalten': 'Toggle screen mode',

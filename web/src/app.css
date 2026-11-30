@@ -745,11 +745,14 @@ h2 {
 }
 
 .form input[type='checkbox'] {
-  width: auto;
+  width: 1.05rem;
+  height: 1.05rem;
+  min-height: 0;
+  padding: 0;
   justify-self: start;
 }
 
-.form input,
+.form input:not([type='checkbox']),
 .form select {
   font: inherit;
   color: inherit;

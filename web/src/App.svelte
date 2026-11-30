@@ -5,6 +5,7 @@
   import LogOut from '@lucide/svelte/icons/log-out';
   import Network from '@lucide/svelte/icons/network';
   import Plug from '@lucide/svelte/icons/plug';
+  import Radio from '@lucide/svelte/icons/radio';
   import Settings from '@lucide/svelte/icons/settings';
   import Workflow from '@lucide/svelte/icons/workflow';
   import { onMount } from 'svelte';
@@ -19,6 +20,7 @@
   import DevicesPage from './lib/DevicesPage.svelte';
   import Ma2Page from './lib/Ma2Page.svelte';
   import NetworkPage from './lib/NetworkPage.svelte';
+  import OscPage from './lib/OscPage.svelte';
   import PinGate from './lib/PinGate.svelte';
   import StatusPage from './lib/StatusPage.svelte';
   import WiringPage from './lib/WiringPage.svelte';
@@ -33,6 +35,7 @@
   type Page =
     | 'status'
     | 'ma2'
+    | 'osc'
     | 'network'
     | 'devices'
     | 'wiring'
@@ -42,6 +45,7 @@
   const pages: { id: Page; label: string; icon: typeof Activity }[] = [
     { id: 'status', label: 'Status', icon: Activity },
     { id: 'ma2', label: 'MA2', icon: Plug },
+    { id: 'osc', label: 'OSC', icon: Radio },
     { id: 'network', label: 'Netzwerk', icon: Network },
     { id: 'devices', label: 'Geräte', icon: Keyboard },
     { id: 'wiring', label: 'Verdrahtung', icon: Workflow },
@@ -184,7 +188,7 @@
   const WIRING_HASH = /^#\/wiring(?:\/([a-z0-9_-]+))?$/;
   /** The retired mapping tab; old bookmarks land on the devices tab. */
   const RETIRED_MAPPING_HASH = /^#\/mapping\/?$/;
-  const TAB_HASH = /^#\/(status|ma2|network|devices|advanced|backups)$/;
+  const TAB_HASH = /^#\/(status|ma2|osc|network|devices|advanced|backups)$/;
 
   function hashFor(next: Page, graph: string | null): string {
     if (next === 'wiring') return `#/wiring${graph ? `/${graph}` : ''}`;
@@ -374,6 +378,8 @@
       />
     {:else if page === 'ma2'}
       <Ma2Page {api} />
+    {:else if page === 'osc'}
+      <OscPage {api} />
     {:else if page === 'network'}
       <NetworkPage {api} store={statusStore} />
     {:else if page === 'wiring'}

@@ -25,6 +25,70 @@ JSON API: [api.md](api.md). See [Device profile files](#device-profile-files-pro
 
 The password and its MD5 hash are never logged.
 
+### `[osc]`: OSC receiver to MSC or Web Remote commands
+
+Off by default. When enabled, the daemon listens for OSC 1.0 (including
+bundles) on UDP and maps addresses to either grandMA2 Ethernet MSC (UDP
+unicast) or a Web Remote command line. Configure it on the OSC tab of the UI;
+it is not part of the settings field catalog.
+
+```toml
+[osc]
+enabled = true
+bind = "0.0.0.0"
+port = 8000
+allow_commands = false
+
+[osc.msc]
+enabled = true
+# host = "192.168.178.72"  # default: [ma2].host
+port = 6004               # 6000–6100 only
+protocols = ["qlab"]      # qlab, cue
+mode = "exec_page"        # cue | exec_page
+
+[[osc.routes]]
+match = "/cmd"
+via = "command"
+text = "$1"
+```
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `enabled` | bool | `false` | Opens the UDP listener. |
+| `bind` | string | `"0.0.0.0"` | Listen address. |
+| `port` | int | `8000` | Listen port. |
+| `allow_commands` | bool | `false` | Allows `via = "command"` routes to call `Ma2Client.command`. MSC routes ignore this switch. |
+| `msc.enabled` | bool | `false` | Sends MSC at all. Off keeps command rows and drops every MSC packet. |
+| `msc.host` | string | `[ma2].host` | Unicast destination for Ethernet MSC (never broadcast). |
+| `msc.port` | int | `6004` | Must be 6000–6100. |
+| `msc.mode` | string | `cue` | `cue` sends the cue alone. `exec_page` reads one address segment `exec.page`, as in `/exec/5.1/cue/12/start`. |
+| `msc.protocols` | list | `[]` | `qlab` and/or `cue`. The cue number comes from the OSC message. |
+| `routes` | list | `[]` | Explicit rows, used after the protocols. `{name}` captures a path segment; `*` matches one segment; `$1`… are OSC arguments. |
+
+`via = "msc"` uses `command` ∈ `go`, `stop`, `resume`, `timed_go`, `set`,
+`fire`, `go_off` and builds the grandMA2 Ethernet packet (`GMA\0MSC\0` +
+little-endian total length + SysEx). Cue numbers are sent with three decimals
+(`21.5` → `21.500`). `mode = "cue"` sends the cue alone. `mode = "exec_page"`
+appends the `exec.page` segment from the address. An explicit `via = "msc"`
+row can still set `page` and `exec` on its own.
+
+On the onPC: Setup → Console → MIDI Show Control → MSC In → Mode **Ethernet**,
+same port, Command **All**. Exec **Default Only** matches `mode = "cue"`.
+Exec **Exec.Page** matches `mode = "exec_page"`. The station that owns the
+session can forward MSC to the connected console; set `msc.host` if that
+station is not `[ma2].host`.
+
+The OSC tab selects the protocols and one MSC kind. QLab maps
+`start|stop|pause|resume` and `panic`; Cue-Nummer maps `go|stop|off`.
+Pause is MSC Stop. With `mode = "cue"` the address is `/cue/12/start` and
+the packet has no executor; set the console to MSC In → Exec → **Default Only**.
+With `mode = "exec_page"` the address is `/exec/5.1/cue/12/start` (`5.1` is
+executor.page, the same token the console expects) and the console is set to
+**Exec.Page**. QLab's own OSC dictionary does not include an executor; you
+write that address in QLab. The same paths also work under `/workspace/…`.
+Command rows stay explicit. There are no built-in Pixera, disguise or
+Resolume dictionaries.
+
 ### `[reconnect]`
 
 | Key | Type | Default | Meaning |

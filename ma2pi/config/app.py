@@ -13,6 +13,7 @@ from .hardkey_codes import HardkeyCode
 from .layouts import DeviceLayout
 from .mapping.model import MappingSettings
 from .profiles.model import ProfileConfig
+from .osc import OscSettings
 from .services import FeedbackSettings, LedSettings, LoggingSettings, McpSettings, MidiRemoteSettings, PowerSettings, ScreenHelperSettings, WebSettings
 
 
@@ -35,6 +36,7 @@ class AppConfig:
     midi_remote: MidiRemoteSettings = field(default_factory=MidiRemoteSettings)
     power: PowerSettings = field(default_factory=PowerSettings)
     mcp: McpSettings = field(default_factory=McpSettings)
+    osc: OscSettings = field(default_factory=OscSettings)
     graph: GraphSettings = field(default_factory=GraphSettings)
     graphs: Mapping[str, GraphConfig] = field(default_factory=dict)
     source_path: str = ""

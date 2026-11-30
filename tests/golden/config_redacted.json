@@ -3300,6 +3300,21 @@
     "sync": "auto",
     "telnet_port": 30000
   },
+  "osc": {
+    "allow_commands": false,
+    "bind": "0.0.0.0",
+    "enabled": false,
+    "msc": {
+      "enabled": false,
+      "exec": "1",
+      "mode": "cue",
+      "page": "1",
+      "port": 6004,
+      "protocols": []
+    },
+    "port": 8000,
+    "routes": []
+  },
   "power": {
     "combo": true,
     "confirm_control": "please_big",

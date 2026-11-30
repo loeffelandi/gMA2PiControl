@@ -14,6 +14,7 @@ from ..config import (
     PlaybackOverride,
     ProfileConfig,
 )
+from ..config.osc import route_as_dict
 
 
 def _serialize_key(entry: KeyMapping) -> dict[str, Any]:
@@ -412,10 +413,33 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
             "allow_commands": config.mcp.allow_commands,
             "token_set": bool(config.mcp.token),
         },
+        "osc": _serialize_osc(config),
         "graph": {"active": config.graph.active},
         "graphs": {
             gid: serialize_graph(graph) for gid, graph in config.graphs.items()
         },
+    }
+
+
+def _serialize_osc(config: AppConfig) -> dict[str, Any]:
+    osc = config.osc
+    msc: dict[str, Any] = {
+        "port": osc.msc.port,
+        "page": osc.msc.page,
+        "exec": osc.msc.exec,
+        "protocols": list(osc.msc.protocols),
+        "mode": osc.msc.mode,
+        "enabled": osc.msc.enabled,
+    }
+    if osc.msc.host is not None:
+        msc["host"] = osc.msc.host
+    return {
+        "enabled": osc.enabled,
+        "bind": osc.bind,
+        "port": osc.port,
+        "allow_commands": osc.allow_commands,
+        "msc": msc,
+        "routes": [route_as_dict(route) for route in osc.routes],
     }
 
 

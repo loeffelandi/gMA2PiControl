@@ -34,6 +34,8 @@ from .ma2_client import Ma2Client
 from .mapping import MappingEngine
 from .midi_input import MidiManager
 from .midi_remote_service import MidiRemoteService
+from .osc.receiver import SOURCE as OSC_SOURCE
+from .osc.receiver import OscReceiver
 from .pipeline import device_learn_loop, learn_loop, process_input
 from .playback import PlaybackRouter
 from .power import PowerService
@@ -68,6 +70,7 @@ class Services:
     graph: GraphRuntime
     bridge: GraphBridge
     banks: BankState
+    osc: OscReceiver
     web: WebService | None = None
 
 
@@ -83,6 +86,7 @@ class Tasks:
     learn: "asyncio.Task[None]"
     device_learn: "asyncio.Task[None]"
     feedback: "asyncio.Task[None]"
+    osc: "asyncio.Task[None]"
 
     def watched(self) -> tuple["asyncio.Task[None]", ...]:
         return (
@@ -94,6 +98,7 @@ class Tasks:
             self.device_learn,
             self.led,
             self.feedback,
+            self.osc,
         )
 
 
@@ -130,6 +135,7 @@ def _wire_connection(sv: Services) -> None:
 def _register_activate_hooks(sv: Services) -> None:
     store = sv.store
     store.add_activate_hook(sv.midi_remote.set_config)
+    store.add_activate_hook(sv.osc.set_config)
     store.add_activate_hook(sv.power.set_config)
     store.add_activate_hook(sv.hid.set_config)
     store.add_activate_hook(sv.midi.set_config)
@@ -174,6 +180,14 @@ def build_services(config: AppConfig, dry_run: bool) -> Services:
     device_learn = DeviceLearnManager(config)
     topology = ExecutorTopology()
     midi_remote = MidiRemoteService(config, dry_run=dry_run)
+    osc = OscReceiver(
+        config,
+        client,
+        dry_run=dry_run,
+        on_activity=lambda address, detail: activity.record_rx(
+            OSC_SOURCE, "osc", f"{address} · {detail}"
+        ),
+    )
     playback = PlaybackRouter(engine, client, topology=topology, midi=midi_remote)
     store.set_playback(playback)
     hid = HidManager(config)
@@ -242,6 +256,7 @@ def build_services(config: AppConfig, dry_run: bool) -> Services:
         graph=graph,
         bridge=bridge,
         banks=banks,
+        osc=osc,
     )
     graph.load_config(config)
     feedback.set_graph_listener(graph.executor_update)
@@ -347,6 +362,7 @@ async def _start_remaining(sv: Services, led_task: "asyncio.Task[None]") -> Task
             device_learn_loop(sv.device_learn, bus), name="ma2pi-device-learn"
         ),
         feedback=asyncio.create_task(sv.feedback.run(), name="ma2pi-feedback"),
+        osc=asyncio.create_task(sv.osc.run(), name="ma2pi-osc"),
     )
 
 
@@ -375,6 +391,7 @@ async def shutdown(sv: Services, tasks: Tasks) -> None:
     sv.engine.stop()
     tasks.encoder.cancel()
     tasks.feedback.cancel()
+    tasks.osc.cancel()
     await _cancel(
         tasks.feedback,
         tasks.input,
@@ -383,6 +400,7 @@ async def shutdown(sv: Services, tasks: Tasks) -> None:
         tasks.device_learn,
         tasks.led,
         tasks.encoder,
+        tasks.osc,
     )
     # Send ASL LED DISABLE before cancelling the midi task (whose finally closes handles).
     led = sv.led_holder.get("led")
@@ -391,6 +409,7 @@ async def shutdown(sv: Services, tasks: Tasks) -> None:
         client.set_led(None)
     tasks.midi.cancel()
     await _cancel(tasks.midi)
+    await sv.osc.close()
     sv.graph.release_all(send=client.authenticated)
     if hasattr(sv.playback, "cleanup"):
         sv.playback.cleanup(send=client.authenticated)
@@ -399,6 +418,7 @@ async def shutdown(sv: Services, tasks: Tasks) -> None:
     await asyncio.sleep(0.05)
     await sv.midi_remote.close()
     await sv.power.close()
+    # OSC already closed above; MSC/command must not outlive the client.
     await client.shutdown()
     if sv.web is not None:
         await sv.web.stop()
@@ -411,6 +431,7 @@ async def _abort_start(sv: Services) -> None:
 
     if sv.web is not None:
         await sv.web.stop()
+    await sv.osc.close()
     await sv.midi_remote.close()
     await sv.hid.close()
     await sv.midi.close()

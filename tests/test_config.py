@@ -91,6 +91,78 @@ def test_mcp_rejects_unknown_keys_and_wrong_types(make_config):
         make_config(lambda data: data.__setitem__("mcp", {"token": 16}))
 
 
+def test_osc_defaults_when_section_is_missing(make_config):
+    config = make_config()
+    assert config.osc.enabled is False
+    assert config.osc.bind == "0.0.0.0"
+    assert config.osc.port == 8000
+    assert config.osc.allow_commands is False
+    assert config.osc.msc.host is None
+    assert config.osc.msc.port == 6004
+    assert config.osc.msc.enabled is False
+    assert config.osc.routes == ()
+
+
+def test_osc_enabled_with_empty_routes(make_config):
+    config = make_config(
+        lambda data: data.__setitem__("osc", {"enabled": True, "routes": []})
+    )
+    assert config.osc.enabled is True
+    assert config.osc.routes == ()
+
+
+def test_osc_rejects_invalid_msc_port(make_config):
+    with pytest.raises(ConfigError, match="osc.msc.port"):
+        make_config(lambda data: data.__setitem__("osc", {"msc": {"port": 5999}}))
+
+
+def test_osc_rejects_unknown_msc_command(make_config):
+    with pytest.raises(ConfigError, match="osc.routes\\[0\\].command"):
+        make_config(
+            lambda data: data.__setitem__(
+                "osc",
+                {
+                    "routes": [
+                        {"match": "/cue/1/go", "via": "msc", "command": "all_off"}
+                    ]
+                },
+            )
+        )
+
+
+def test_osc_rejects_unknown_keys(make_config):
+    with pytest.raises(ConfigError, match="osc"):
+        make_config(lambda data: data.__setitem__("osc", {"broadcast": True}))
+
+
+def test_osc_accepts_msc_route(make_config):
+    config = make_config(
+        lambda data: data.__setitem__(
+            "osc",
+            {
+                "enabled": True,
+                "routes": [
+                    {
+                        "match": "/cue/{cue}/start",
+                        "via": "msc",
+                        "command": "go",
+                        "cue": "{cue}",
+                        "page": "1",
+                        "exec": "5",
+                    }
+                ],
+            },
+        )
+    )
+    route = config.osc.routes[0]
+    assert route.match == "/cue/{cue}/start"
+    assert route.via == "msc"
+    assert route.command == "go"
+    assert route.cue == "{cue}"
+    assert route.page == "1"
+    assert route.exec == "5"
+
+
 def test_schema_version(make_config):
     with pytest.raises(ConfigError, match="Version 1 oder 2"):
         make_config(lambda data: data.__setitem__("schema_version", 3))

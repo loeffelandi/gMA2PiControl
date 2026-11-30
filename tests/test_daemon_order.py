@@ -107,6 +107,9 @@ async def test_run_daemon_start_and_shutdown_order(monkeypatch, make_config) -> 
     _record(monkeypatch, events, PlaybackRouter, "cleanup", "playback.cleanup")
     _record(monkeypatch, events, MappingEngine, "cleanup", "engine.cleanup")
     _record(monkeypatch, events, MappingEngine, "stop", "engine.stop")
+    from ma2pi.osc.receiver import OscReceiver
+
+    _record(monkeypatch, events, OscReceiver, "close", "osc.close")
 
     real_sleep = asyncio.sleep
 
@@ -139,6 +142,7 @@ async def test_run_daemon_start_and_shutdown_order(monkeypatch, make_config) -> 
         "engine.stop",
         "hid.close",
         "midi.close",
+        "osc.close",
         "playback.cleanup",
         "engine.cleanup",
         "sleep(0.05)",

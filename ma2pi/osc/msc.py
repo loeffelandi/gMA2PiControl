@@ -1,0 +1,257 @@
+"""grandMA2 Ethernet MSC packet builder (UDP Unicast payload)."""
+
+from __future__ import annotations
+
+import struct
+from dataclasses import dataclass
+
+HEADER = b"GMA\x00MSC\x00"
+DEVICE_ALL = 0x7F
+FORMAT_ALL = 0x7F
+
+COMMAND_GO = 0x01
+COMMAND_STOP = 0x02
+COMMAND_RESUME = 0x03
+COMMAND_TIMED_GO = 0x04
+COMMAND_SET = 0x06
+COMMAND_FIRE = 0x07
+COMMAND_GO_OFF = 0x0B
+
+_COMMAND_BYTES = {
+    "go": COMMAND_GO,
+    "stop": COMMAND_STOP,
+    "resume": COMMAND_RESUME,
+    "timed_go": COMMAND_TIMED_GO,
+    "set": COMMAND_SET,
+    "fire": COMMAND_FIRE,
+    "go_off": COMMAND_GO_OFF,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class MscTarget:
+    """Optional executor/page for Exec.Page mode."""
+
+    cue: str = ""
+    page: str | None = None
+    exec: str | None = None
+
+
+def format_cue(cue: str | float | int) -> str:
+    """Cue number with three decimal places (``21.5`` → ``21.500``)."""
+
+    text = str(cue).strip()
+    if not text:
+        text = "0"
+    try:
+        value = float(text)
+    except ValueError:
+        return text
+    return f"{value:.3f}"
+
+
+def cue_bytes(cue: str | float | int) -> bytes:
+    text = format_cue(cue)
+    try:
+        return text.encode("ascii")
+    except UnicodeEncodeError as exc:
+        raise ValueError(f"Cue enthält kein ASCII: {cue!r}") from exc
+
+
+def exec_page_bytes(*, exec: str | int, page: str | int) -> bytes:
+    """``<exec>.<page>`` as ASCII (period separator, hex 2E)."""
+
+    return f"{int(exec)}.{int(page)}".encode("ascii")
+
+
+def build_sysex(command: str, *, data: bytes = b"") -> bytes:
+    """Raw MSC SysEx ``F0 7F 7F 02 7F <cmd> <data> F7``."""
+
+    if command not in _COMMAND_BYTES:
+        raise ValueError(f"unbekanntes MSC-Kommando {command!r}")
+    return bytes(
+        (
+            0xF0,
+            0x7F,
+            DEVICE_ALL,
+            0x02,
+            FORMAT_ALL,
+            _COMMAND_BYTES[command],
+        )
+    ) + data + bytes((0xF7,))
+
+
+def wrap_ethernet(sysex: bytes) -> bytes:
+    """``GMA\\0MSC\\0`` + little-endian total length + SysEx."""
+
+    total = 12 + len(sysex)
+    return HEADER + struct.pack("<I", total) + sysex
+
+
+def build_packet(command: str, *, data: bytes = b"") -> bytes:
+    return wrap_ethernet(build_sysex(command, data=data))
+
+
+def go_packet(
+    cue: str | float | int,
+    *,
+    exec: str | int | None = None,
+    page: str | int | None = None,
+) -> bytes:
+    data = cue_bytes(cue)
+    if exec is not None and page is not None:
+        data = data + b"\x00" + exec_page_bytes(exec=exec, page=page)
+    return build_packet("go", data=data)
+
+
+def stop_packet(
+    *,
+    exec: str | int | None = None,
+    page: str | int | None = None,
+    cue: str | float | int = "0",
+) -> bytes:
+    if exec is None or page is None:
+        return build_packet("stop")
+    data = cue_bytes(cue) + b"\x00" + exec_page_bytes(exec=exec, page=page)
+    return build_packet("stop", data=data)
+
+
+def resume_packet(
+    *,
+    exec: str | int | None = None,
+    page: str | int | None = None,
+    cue: str | float | int = "0",
+) -> bytes:
+    if exec is None or page is None:
+        return build_packet("resume")
+    data = cue_bytes(cue) + b"\x00" + exec_page_bytes(exec=exec, page=page)
+    return build_packet("resume", data=data)
+
+
+def timed_go_packet(
+    cue: str | float | int,
+    *,
+    hours: int = 0,
+    minutes: int = 0,
+    seconds: int = 0,
+    frames: int = 0,
+    fraction: int = 0,
+    exec: str | int | None = None,
+    page: str | int | None = None,
+) -> bytes:
+    time = bytes((hours & 0xFF, minutes & 0xFF, seconds & 0xFF, frames & 0xFF, fraction & 0xFF))
+    data = time + cue_bytes(cue)
+    if exec is not None and page is not None:
+        data = data + b"\x00" + exec_page_bytes(exec=exec, page=page)
+    return build_packet("timed_go", data=data)
+
+
+def set_packet(
+    *,
+    fader: int,
+    page: int,
+    value: float,
+    hours: int = 0,
+    minutes: int = 0,
+    seconds: int = 0,
+    frames: int = 0,
+    fraction: int = 0,
+    with_time: bool = False,
+) -> bytes:
+    """Fader position 0..100 percent → fine/coarse as in the MA manual."""
+
+    scaled = max(0.0, min(100.0, float(value))) * 1.28
+    coarse = int(scaled)
+    fine = int(round((scaled - coarse) * 128))
+    fine = max(0, min(127, fine))
+    coarse = max(0, min(127, coarse))
+    data = bytes((max(0, fader - 1) & 0x7F, page & 0x7F, fine, coarse))
+    if with_time:
+        data = data + bytes(
+            (hours & 0xFF, minutes & 0xFF, seconds & 0xFF, frames & 0xFF, fraction & 0xFF)
+        )
+    return build_packet("set", data=data)
+
+
+def fire_packet(macro: int) -> bytes:
+    return build_packet("fire", data=bytes((macro & 0xFF,)))
+
+
+def go_off_packet(
+    *,
+    exec: str | int | None = None,
+    page: str | int | None = None,
+    cue: str | float | int = "0",
+) -> bytes:
+    data = cue_bytes(cue)
+    if exec is not None and page is not None:
+        data = data + b"\x00" + exec_page_bytes(exec=exec, page=page)
+    return build_packet("go_off", data=data)
+
+
+def packet_for(
+    command: str,
+    *,
+    cue: str = "",
+    page: str = "",
+    exec: str = "",
+    time: str = "",
+    fader: str = "",
+    value: str = "",
+    macro: str = "",
+) -> bytes:
+    """Build from resolved route field strings.
+
+    ``exec`` may be ``5.1`` when the address carried Exec.Page as one segment
+    and ``page`` is empty.  That becomes executor 5, page 1.
+    """
+
+    exec_i, page_i = _resolve_exec_page(exec, page)
+    if command == "go":
+        return go_packet(cue or "0", exec=exec_i, page=page_i)
+    if command == "stop":
+        return stop_packet(exec=exec_i, page=page_i, cue=cue or "0")
+    if command == "resume":
+        return resume_packet(exec=exec_i, page=page_i, cue=cue or "0")
+    if command == "timed_go":
+        h, m, s = _parse_time(time)
+        return timed_go_packet(cue or "0", hours=h, minutes=m, seconds=s, exec=exec_i, page=page_i)
+    if command == "set":
+        return set_packet(
+            fader=int(fader or "1"),
+            page=page_i or 1,
+            value=float(value or "0"),
+        )
+    if command == "fire":
+        return fire_packet(int(macro or "1"))
+    if command == "go_off":
+        return go_off_packet(exec=exec_i, page=page_i, cue=cue or "0")
+    raise ValueError(f"unbekanntes MSC-Kommando {command!r}")
+
+
+def _resolve_exec_page(exec: str, page: str) -> tuple[int | None, int | None]:
+    exec = exec.strip()
+    page = page.strip()
+    if not page and exec.count(".") == 1:
+        exec, page = (part.strip() for part in exec.split(".", 1))
+    if not exec and not page:
+        return None, None
+    if not exec or not page:
+        raise ValueError("Exec.Page braucht Executor und Seite")
+    return int(exec), int(page)
+
+
+def _parse_time(text: str) -> tuple[int, int, int]:
+    """Accept ``SS``, ``MM:SS`` or ``HH:MM:SS``; empty is zero."""
+
+    text = text.strip()
+    if not text:
+        return 0, 0, 0
+    parts = [int(p) for p in text.split(":")]
+    if len(parts) == 1:
+        return 0, 0, parts[0]
+    if len(parts) == 2:
+        return 0, parts[0], parts[1]
+    if len(parts) == 3:
+        return parts[0], parts[1], parts[2]
+    raise ValueError(f"ungültige Zeit {text!r}")

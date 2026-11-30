@@ -245,6 +245,7 @@ _MANAGED_TOP = {"led", "feedback", "web", "mcp", "mapping", "profiles"}
 #: must be listed here or in the catalog; the test fails otherwise.
 UNMANAGED_SECTIONS = {
     "ma2": "Verbindungsseite (Ma2Page) mit Verbindungstest; Passwortquelle ist geheim",
+    "osc": "OSC-Tab: Empfänger, MSC-Ziel und Zuordnungsliste (kein Feldkatalog)",
     "reconnect": "Expertenwerte der Verbindung, nur in der Rohkonfiguration",
     "rate_limit": "Expertenwerte der Ratenbegrenzung, nur in der Rohkonfiguration",
     "logging": "Erweitert-Seite mit Log-Level",

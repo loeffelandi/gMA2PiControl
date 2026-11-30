@@ -386,6 +386,7 @@ describe('App navigation', () => {
     const tabs: { hash: string; name: RegExp }[] = [
       { hash: '#/status', name: /^Status/ },
       { hash: '#/ma2', name: /^MA2/ },
+      { hash: '#/osc', name: /^OSC/ },
       { hash: '#/network', name: /^Netzwerk/ },
       { hash: '#/devices', name: /^Geräte( |$)/ },
       { hash: '#/wiring', name: /^Verdrahtung/ },
