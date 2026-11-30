@@ -154,27 +154,18 @@ def _seconds(arguments: dict[str, Any]) -> int | float:
 
 
 def _active_runtime_graph(ctx: ToolContext, gid: str) -> tuple[GraphRuntime, GraphRt]:
-    if gid == GRAPH_STANDARD_ID:
-        if ctx.config.graph.standard_scenarios == "on":
-            raise ToolError(
-                "Der Standard-Graph läuft im Mapping und nur mit den Bank-Knoten als "
-                "Graph, daher ist er nicht beobachtbar."
-            )
-        raise ToolError(
-            "Der Standard-Graph ist ausgeschaltet (standard_scenarios = off) und "
-            "liefert keine Signale."
-        )
     stored = ctx.config.graphs.get(gid)
+    known = stored is not None or gid == GRAPH_STANDARD_ID
     watch = ctx.graph_watch
     runtime_graph = watch.runtime.graphs.get(gid) if watch is not None else None
-    if stored is None and runtime_graph is None:
+    if not known and runtime_graph is None:
         raise ToolError(
             f"Graph {gid!r} ist unbekannt. wiring_overview listet die geladenen Graphen."
         )
-    if stored is not None and not stored.enabled:
+    if known and gid != ctx.config.graph.active and runtime_graph is None:
         raise ToolError(
-            f"Graph {gid!r} ist ausgeschaltet (enabled = false): er liefert keine "
-            "Signale. Mit wiring_set_enabled einschalten."
+            f"Graph {gid!r} ist nicht aktiv und liefert keine Signale. "
+            "Mit wiring_set_enabled den Graphen aktivieren."
         )
     if watch is None:
         raise ToolError("Kein Graph-Laufzeitsystem aktiv.")
@@ -187,11 +178,6 @@ def _active_runtime_graph(ctx: ToolContext, gid: str) -> tuple[GraphRuntime, Gra
     if graph.fault is not None:
         raise ToolError(
             f"Graph {gid!r} ist fehlerhaft und liefert keine Signale: {graph.fault}"
-        )
-    if not graph.enabled:
-        raise ToolError(
-            f"Graph {gid!r} ist ausgeschaltet (enabled = false): er liefert keine "
-            "Signale. Mit wiring_set_enabled einschalten."
         )
     return runtime, graph
 

@@ -267,12 +267,11 @@ def _save(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, An
             expected_generation=generation,
         )
         created = stored is None
-        saved = ctx.config.graphs.get(gid)
         response: dict[str, Any] = {
             "saved": True,
             "graph": gid,
             "created": created,
-            "enabled": bool(saved.enabled) if saved is not None else False,
+            "enabled": ctx.config.graph.active == gid,
             "generation": result["generation"],
             "summary": _summary(stored, patch),
         }
@@ -294,8 +293,9 @@ def _set_enabled(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[
         enabled = arguments.get("enabled")
         if not isinstance(enabled, bool):
             raise ToolError("enabled: true oder false erwartet.")
-        stored = _existing(ctx, gid)
-        if bool(stored["enabled"]) == enabled:
+        _existing(ctx, gid)
+        is_active = ctx.config.graph.active == gid
+        if is_active == enabled:
             check_generation(ctx, generation)
             state = "eingeschaltet" if enabled else "ausgeschaltet"
             return {
@@ -305,11 +305,16 @@ def _set_enabled(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[
                 "generation": ctx.generation,
                 "note": f"Graph {gid!r} ist schon {state}: nichts geändert.",
             }
+        patch = (
+            {"graph": {"active": gid}}
+            if enabled
+            else {"graph": {"active": GRAPH_STANDARD_ID}}
+        )
         result = await commit(
             ctx,
             tool="wiring_set_enabled",
-            target=f"graphs.{gid} enabled={str(enabled).lower()}",
-            patch={"graphs": {gid: {"enabled": enabled}}},
+            target=f"graph.active={gid if enabled else GRAPH_STANDARD_ID}",
+            patch=patch,
             expected_generation=generation,
         )
         return {

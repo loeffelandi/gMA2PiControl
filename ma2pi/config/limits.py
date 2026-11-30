@@ -57,9 +57,12 @@ SCREEN_ENCODER_MAX = 10
 ACCELERATION_MULTIPLIER_MIN = 1.0
 VALUE_SLOW_RATE_MIN = 1
 
+# ``schema_version``
+SCHEMA_VERSIONS = frozenset({1, 2})
+
 # ``[graphs.*]`` (signal graph)
 GRAPH_ID_MAX_LENGTH = 48
-#: Id of the implicit graph that holds the standard scenarios; no user graph may use it.
+#: Reserved id of the standard graph.  Without ``[graphs.standard]`` the built-in graph runs.
 GRAPH_STANDARD_ID = "standard"
 CLOCK_INTERVAL_MS_MIN = 50
 CLOCK_INTERVAL_MS_MAX = 3_600_000

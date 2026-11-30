@@ -260,7 +260,7 @@ def _install_modifier_hooks(sv: Services) -> None:
 
     def control_led(control: str, _pressed: bool) -> None:
         led = sv.led_holder.get("led")
-        if led is None or sv.engine.config.graph.standard_scenarios != "on":
+        if led is None or not sv.engine.config.uses_builtin_standard:
             return
         engine = sv.engine
         controls = bound(engine.config)

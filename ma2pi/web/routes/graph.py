@@ -1,7 +1,7 @@
-"""``/api/graph``: node catalog, the standard graph, live values.
+"""``/api/graph``: node catalog, the standard graph, live values, reset.
 
-Only the daemon's own signal graph is read here; nothing writes through these
-routes (graphs are saved with ``PUT /api/config`` like any other section).
+Graphs are saved with ``PUT /api/config`` like any other section.  Resetting
+the stored standard graph is the exception: ``POST /api/graph/standard/reset``.
 """
 
 from __future__ import annotations
@@ -13,10 +13,11 @@ from ...graph.nodes import NODE_TYPES
 from ...graph.standard import compile_standard, settings_for_nodes, standard_notes
 from ...graph.types import SIGNALS
 from ...graph.watch import GraphWatch
-from ..deps import current_config, json_body, require
-from ..errors import json_error
-from ..keys import GRAPH_WATCH_KEY
-from ..serialize import serialize_graph
+from ...runtime import ApplyBusy, StaleConfig
+from ..deps import current_config, json_body, require, require_store
+from ..errors import apply_error, json_error
+from ..keys import BUS_KEY, GRAPH_WATCH_KEY
+from ..serialize import redacted_config, serialize_graph
 
 
 def nodes_payload() -> dict:
@@ -42,7 +43,7 @@ def standard_payload(config) -> dict:
 
     graph = compile_standard(config)
     return {
-        "active": config.graph.standard_scenarios == "on",
+        "active": config.graph.active == lim.GRAPH_STANDARD_ID,
         "graph": serialize_graph(graph),
         "notes": standard_notes(config),
         "settings": settings_for_nodes(graph.nodes),
@@ -57,6 +58,16 @@ def _watch(request: web.Request) -> GraphWatch:
     return require(request, GRAPH_WATCH_KEY, "graph_unavailable", "Kein Graph-Laufzeitsystem aktiv")
 
 
+def _unknown_graph(request: web.Request, graph: str) -> web.Response:
+    """404 when ``graph`` is not the loaded active graph."""
+
+    config = current_config(request.app)
+    known = graph == lim.GRAPH_STANDARD_ID or graph in config.graphs
+    if known:
+        return json_error(404, "unknown_graph", f"Graph {graph!r} ist nicht aktiv")
+    return json_error(404, "unknown_graph", f"Graph {graph!r} ist unbekannt")
+
+
 async def post_watch(request: web.Request) -> web.Response:
     watch = _watch(request)
     body = await json_body(request)
@@ -66,7 +77,7 @@ async def post_watch(request: web.Request) -> web.Response:
     if not isinstance(graph, str):
         return json_error(422, "invalid_graph", "graph: Kennung des Graphen erwartet")
     if graph not in watch.runtime.graphs:
-        return json_error(404, "unknown_graph", f"Graph {graph!r} ist nicht geladen")
+        return _unknown_graph(request, graph)
     return web.json_response({"graph": graph, "expires_in": watch.lease(graph)})
 
 
@@ -75,7 +86,7 @@ async def get_state(request: web.Request) -> web.Response:
     runtime = watch.runtime
     wanted = request.query.get("graph")
     if wanted is not None and wanted not in runtime.graphs:
-        return json_error(404, "unknown_graph", f"Graph {wanted!r} ist nicht geladen")
+        return _unknown_graph(request, wanted)
     status = runtime.status()
     nodes = runtime.snapshot()
     ids = [wanted] if wanted is not None else sorted(runtime.graphs)
@@ -94,8 +105,51 @@ async def get_state(request: web.Request) -> web.Response:
     )
 
 
+async def post_standard_reset(request: web.Request) -> web.Response:
+    """Remove stored ``graphs.standard`` so the built-in graph applies again."""
+
+    store = require_store(request)
+    if lim.GRAPH_STANDARD_ID not in store.config.graphs:
+        return web.json_response(
+            {
+                "reset": False,
+                "generation": store.generation,
+                "detail": "Es gilt bereits die Vorgabe",
+            }
+        )
+    try:
+        config = await store.apply(
+            {"graphs": {lim.GRAPH_STANDARD_ID: None}},
+            allow_remove_standard=True,
+        )
+    except ApplyBusy as exc:
+        return json_error(409, "apply_busy", str(exc))
+    except StaleConfig as exc:
+        return web.json_response(
+            {
+                "error": "stale_config",
+                "detail": str(exc),
+                "generation": exc.current,
+            },
+            status=412,
+        )
+    except Exception as exc:
+        return apply_error(exc)
+    bus = request.app.get(BUS_KEY)
+    if bus is not None:
+        bus.publish({"type": "config", "data": {"generation": store.generation}})
+    return web.json_response(
+        {
+            "reset": True,
+            "generation": store.generation,
+            "config": redacted_config(config),
+        }
+    )
+
+
 def register(app: web.Application) -> None:
     app.router.add_get("/api/graph/nodes", get_nodes)
     app.router.add_get("/api/graph/standard", get_standard)
+    app.router.add_post("/api/graph/standard/reset", post_standard_reset)
     app.router.add_post("/api/graph/watch", post_watch)
     app.router.add_get("/api/graph/state", get_state)

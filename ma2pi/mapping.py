@@ -573,7 +573,7 @@ class MappingEngine:
     def _standard_scenarios(self) -> bool:
         """The built-in screen mode, resolution and LED functions are active."""
 
-        return self.config.graph.standard_scenarios == "on"
+        return self.config.uses_builtin_standard
 
     def _screen_encoder_requested(self) -> bool:
         """True while the momentary screen modifier is held (default MA).

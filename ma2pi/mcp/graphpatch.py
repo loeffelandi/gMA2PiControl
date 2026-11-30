@@ -100,22 +100,19 @@ def draft_patch(
     """Merge-Patch für ``graphs.<id>`` vom gespeicherten Graphen zum Entwurf.
 
     ``stored`` ist ``serialize_graph(...)`` oder ``None``, wenn der Graph neu
-    ist.  ``draft`` wird nicht verändert.  ``enabled`` kommt bei bestehenden
-    Graphen aus ``stored`` (und taucht dann nicht im Patch auf); bei neuen
-    Graphen ist es immer ``False``.  Rückgabe ``None``, wenn nichts zu
-    ändern ist.  Ein neuer Graph liefert immer einen Patch.
+    ist.  ``draft`` wird nicht verändert.  ``enabled`` wird ignoriert (der
+    aktive Graph steht in ``graph.active``).  Rückgabe ``None``, wenn nichts
+    zu ändern ist.  Ein neuer Graph liefert immer einen Patch.
     """
 
     prepared: dict[str, Any] = copy.deepcopy(dict(draft))
-    if stored is None:
-        prepared["enabled"] = False
-    else:
-        if "enabled" in stored:
-            prepared["enabled"] = stored["enabled"]
-        else:
-            prepared.pop("enabled", None)
+    prepared.pop("enabled", None)
+    before: dict[str, Any] | None = None
+    if stored is not None:
+        before = copy.deepcopy(dict(stored))
+        before.pop("enabled", None)
         _positions_kept(stored, prepared)
-    patch = diff_tree(stored, prepared)
+    patch = diff_tree(before, prepared)
     if patch is UNCHANGED:
         return None
     return patch

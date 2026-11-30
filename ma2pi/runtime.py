@@ -320,6 +320,7 @@ class ConfigStore:
         *,
         password: str | None = None,
         expected_generation: int | None = None,
+        allow_remove_standard: bool = False,
     ) -> AppConfig:
         """Validate, test, persist and activate ``patch`` as a new generation.
 
@@ -335,6 +336,7 @@ class ConfigStore:
                 self._clean_patch(patch, password),
                 owner=self._owner,
                 validate=self._validate,
+                allow_remove_standard=allow_remove_standard,
             )
             return await self._activate(prepared, test=True, password=password)
 

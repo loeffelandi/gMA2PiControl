@@ -174,20 +174,54 @@ def compile_graph(config: "AppConfig", graph: GraphConfig, graph_path: str) -> C
     return CompiledGraph(graph, nodes, wires, plan)
 
 
-def compile_active(config: "AppConfig") -> dict[str, CompiledGraph]:
-    """Validate every graph; the implicit standard graph (id ``standard``) comes first."""
+def compile_stored(config: "AppConfig") -> dict[str, CompiledGraph]:
+    """Compile every stored graph for structure (node types, wires, loops)."""
+
+    return {
+        gid: compile_graph(config, graph, f"graphs.{gid}")
+        for gid, graph in config.graphs.items()
+    }
+
+
+def compile_running(
+    config: "AppConfig",
+) -> tuple[dict[str, CompiledGraph], dict[str, CompiledGraph]]:
+    """The graphs that run: ``(executed, shadow)`` according to ``graph.active``.
+
+    * ``active = standard``, no stored ``standard``: built-in graph as shadow,
+      ``standard_banks`` executed.
+    * ``active = standard`` with ``[graphs.standard]``: that graph executed,
+      no banks, no shadow.
+    * ``active`` is another id: only that graph.
+    """
 
     from .standard import BANKS_ID, compile_bank_select, compile_standard
 
-    result: dict[str, CompiledGraph] = {}
-    if config.graph.standard_scenarios == "on":
-        result[STANDARD_ID] = compile_graph(config, compile_standard(config), "graph.standard")
-        banks = compile_bank_select(config)
-        if banks is not None:
-            result[BANKS_ID] = compile_graph(config, banks, "graph.standard")
-    for gid, graph in config.graphs.items():
-        result[gid] = compile_graph(config, graph, f"graphs.{gid}")
-    return result
+    executed: dict[str, CompiledGraph] = {}
+    shadow: dict[str, CompiledGraph] = {}
+    active = config.graph.active
+    if active == STANDARD_ID:
+        if STANDARD_ID in config.graphs:
+            executed[STANDARD_ID] = compile_graph(
+                config, config.graphs[STANDARD_ID], f"graphs.{STANDARD_ID}"
+            )
+        else:
+            shadow[STANDARD_ID] = compile_graph(
+                config, compile_standard(config), "graph.standard"
+            )
+            banks = compile_bank_select(config)
+            if banks is not None:
+                executed[BANKS_ID] = compile_graph(config, banks, "graph.standard")
+    else:
+        executed[active] = compile_graph(config, config.graphs[active], f"graphs.{active}")
+    return executed, shadow
+
+
+def compile_active(config: "AppConfig") -> dict[str, CompiledGraph]:
+    """The graphs the runtime loads: executed graphs plus the watchable shadow."""
+
+    executed, shadow = compile_running(config)
+    return {**executed, **shadow}
 
 
 def _node_path(gid: str, nid: str) -> str:
@@ -197,8 +231,6 @@ def _node_path(gid: str, nid: str) -> str:
 def _check_status_names(config: "AppConfig", compiled: Mapping[str, CompiledGraph]) -> None:
     seen: dict[str, str] = {}
     for gid, graph in compiled.items():
-        if not graph.config.enabled:
-            continue
         for nid, node in graph.nodes.items():
             if node.type.id != "status.signal":
                 continue
@@ -212,12 +244,10 @@ def _check_status_names(config: "AppConfig", compiled: Mapping[str, CompiledGrap
 
 
 def led_claims(config: "AppConfig", compiled: Mapping[str, CompiledGraph]) -> list[tuple[str, int, str]]:
-    """``(device, note, owner)`` of every LED node of an enabled graph, in graph order."""
+    """``(device, note, owner)`` of every LED node of the given graphs, in graph order."""
 
     claims: list[tuple[str, int, str]] = []
     for gid, graph in compiled.items():
-        if not graph.config.enabled:
-            continue
         for nid, node in graph.nodes.items():
             if node.type.id == "led.set":
                 where = f"graph.standard.nodes.{nid}" if gid == STANDARD_ID else f"graphs.{gid}.nodes.{nid}"
@@ -232,7 +262,7 @@ def _check_led_notes(config: "AppConfig", compiled: Mapping[str, CompiledGraph])
     targets, _ = build_feedback_targets(config)
     for target in targets:
         owners.setdefault((target.device, target.note), f"mapping.playbacks.{target.control}")
-    if config.graph.standard_scenarios == "on" and config.led.enabled:
+    if config.uses_builtin_standard and config.led.enabled:
         led = config.led
         device = led.device
         if device is None:
@@ -257,16 +287,16 @@ def validate_config_shadow(
 ) -> tuple[dict[str, CompiledGraph], dict[str, CompiledGraph]]:
     """``validate_config`` plus the graph that is only watched: ``(executed, shadow)``.
 
-    While the standard scenarios are "on" the built-in implementation does the
-    work of the standard graph; the runtime still evaluates it, without any
-    effect, so the editor can show what a key press does.
+    While the built-in standard graph is active the implementation does the
+    work; the runtime still evaluates it, without any effect, so the editor
+    can show what a key press does.
     """
 
-    compiled = compile_active(config)
-    _check_status_names(config, compiled)
-    _check_led_notes(config, compiled)
-    executed = {gid: graph for gid, graph in compiled.items() if gid != STANDARD_ID}
-    shadow = {gid: graph for gid, graph in compiled.items() if gid == STANDARD_ID}
+    compile_stored(config)
+    executed, shadow = compile_running(config)
+    running = {**executed, **shadow}
+    _check_status_names(config, running)
+    _check_led_notes(config, running)
     return executed, shadow
 
 
@@ -274,9 +304,9 @@ def validate_config(config: "AppConfig") -> dict[str, CompiledGraph]:
     """The cross check used by ``parse_config``; returns the graphs the runtime executes.
 
     The standard graph is checked with the others (names, LED notes) but not
-    returned: while it is "on" the built-in implementation does its work.  The
-    bank switching has no built-in implementation: its part of the standard
-    graph (``standard_banks``) is executed as a graph of its own.
+    returned while the built-in implementation does its work.  The bank
+    switching has no built-in implementation: its part of the standard graph
+    (``standard_banks``) is executed as a graph of its own.
     """
 
     return validate_config_shadow(config)[0]

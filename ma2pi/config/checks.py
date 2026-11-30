@@ -55,10 +55,13 @@ def check_midi_address_space(config: AppConfig) -> None:
 
 
 def check_graphs(config: AppConfig) -> None:
-    """Validate every graph (node types, parameters, wires, loops, LED notes)."""
+    """Validate every stored graph; names and LED notes only of the active one."""
 
-    if not config.graphs and config.graph.standard_scenarios == "off":
-        return
+    from . import limits as lim
+
+    active = config.graph.active
+    if active != lim.GRAPH_STANDARD_ID and active not in config.graphs:
+        raise ConfigError("graph.active", f"unbekannter Graph {active!r}")
     from ..graph.validate import validate_config
 
     validate_config(config)

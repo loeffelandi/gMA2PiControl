@@ -102,15 +102,24 @@ class GraphRuntime:
         moment = self._clock() if now is None else now
         self.release_all()
         old = self.graphs
+        old_executed = {gid for gid, graph in old.items() if not graph.shadow}
+        new_executed = set(compiled)
+        if old_executed != new_executed:
+            self.register.clear()
         self.graphs = {}
         self.signals = {}
         for gid, item in compiled.items():
-            graph = self._build(gid, item, old.get(gid))
-            self.graphs[gid] = graph
+            previous = old.get(gid)
+            if previous is not None and previous.shadow:
+                previous = None
+            self.graphs[gid] = self._build(gid, item, previous)
         for gid, item in (shadow or {}).items():
             if gid in self.graphs:
                 continue
-            graph = self._build(gid, item, old.get(gid))
+            previous = old.get(gid)
+            if previous is not None and not previous.shadow:
+                previous = None
+            graph = self._build(gid, item, previous)
             graph.shadow = True
             self.graphs[gid] = graph
         self._index(config)
@@ -125,7 +134,7 @@ class GraphRuntime:
         self.load(config, executed, now, shadow)
 
     def _build(self, gid: str, item: "CompiledGraph", old: GraphRt | None) -> GraphRt:
-        graph = GraphRt(gid, item.config.title, item.config.enabled)
+        graph = GraphRt(gid, item.config.title, True)
         by_id = graph.by_id
         position = {nid: index for index, nid in enumerate(item.plan.order)}
         for nid in item.plan.order:

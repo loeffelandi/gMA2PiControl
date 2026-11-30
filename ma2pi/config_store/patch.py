@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from ..config import ConfigError, parse_config
+from ..config.graphs import check_graph_deletions
 from ..config.profiles.files import fs_reader, locate_error, merge_profile_files
 from .backups import backup_before_write, load_backup
 from .banks import compact_banks, drop_deprecated_profile_keys
@@ -149,6 +150,7 @@ def prepare_patch(
     *,
     owner: str | None = "ma2pi",
     validate: Callable[[dict[str, Any]], Any] | None = None,
+    allow_remove_standard: bool = False,
 ) -> PreparedConfig:
     """Merge and validate ``patch`` without touching any file."""
 
@@ -161,6 +163,7 @@ def prepare_patch(
     )
     patch = drop_deprecated_profile_keys(compact_banks(patch, merged))
     candidate = merge_patch(copy.deepcopy(merged), patch)
+    check_graph_deletions(merged, candidate, allow_remove_standard=allow_remove_standard)
     result = _validated(validate, candidate, current.profiles_dir, _after(sources, patch))
 
     main_patch, file_patches = route_patch(patch, sources)
@@ -283,10 +286,17 @@ def apply_patch(
     *,
     owner: str | None = "ma2pi",
     validate: Callable[[dict[str, Any]], Any] | None = None,
+    allow_remove_standard: bool = False,
 ) -> Any:
     """Merge ``patch`` into the active config and write it atomically."""
 
-    prepared = prepare_patch(paths, patch, owner=owner, validate=validate)
+    prepared = prepare_patch(
+        paths,
+        patch,
+        owner=owner,
+        validate=validate,
+        allow_remove_standard=allow_remove_standard,
+    )
     commit_prepared(paths, prepared, owner=owner)
     return prepared.candidate
 

@@ -10,10 +10,10 @@ implementation does for the encoder mode and the ASL LEDs:
 * the status signals ``screen_mode``, ``screen_modifier_held`` and
   ``screen_encoder_active``.
 
-With ``[graph] standard_scenarios = "on"`` the built-in implementation does
-this and the graph below is only checked (names, LED notes) and shown.  With
-``"off"`` the built-in parts stand still and a copy of this graph (taken over
-into ``[graphs.<id>]``) does the same, after which it can be rewired freely.
+While ``[graph] active = "standard"`` and no ``[graphs.standard]`` exists, the
+built-in implementation does this and the graph below is only checked (names,
+LED notes) and shown as a shadow.  A stored ``[graphs.standard]`` replaces it
+and the built-in parts stand still.
 
 Resolution by click and the executor buttons stay in the mapping: they read the
 effective mode from the ``screen_encoder_active`` signal while the standard
@@ -221,7 +221,7 @@ def compile_bank_select(config: "AppConfig") -> GraphConfig | None:
     add_bank_select(b, config)
     if not b.nodes:
         return None
-    return GraphConfig(BANKS_ID, "Bank-Umschaltung", True, b.nodes, b.wires)
+    return GraphConfig(BANKS_ID, "Bank-Umschaltung", b.nodes, b.wires)
 
 
 def compile_standard(config: "AppConfig") -> GraphConfig:
@@ -270,4 +270,4 @@ def compile_standard(config: "AppConfig") -> GraphConfig:
              led.nipple_idle_color, led.nipple_pressed_brightness, led.nipple_idle_brightness,
              resolved_controls(config, NIPPLE))
     add_bank_select(b, config)
-    return GraphConfig("standard", STANDARD_TITLE, True, b.nodes, b.wires)
+    return GraphConfig("standard", STANDARD_TITLE, b.nodes, b.wires)
