@@ -39,7 +39,7 @@
 
 ## 7. Dokumentation
 
-- [ ] 7.1 `docs/configuration.md` (Schlüssel, Dateiform, Umwandlung, Wiederherstellen), `docs/api.md` (Endpunkte), `docs/mcp.md` (Werkzeuge), README; ADR (Entscheidungen 1 bis 4 und 7, Status Proposed). Verifizieren: dokumentierte Defaults und Regeln stimmen mit dem Spec überein.
+- [x] 7.1 `docs/configuration.md` (Schlüssel, Dateiform, Umwandlung, Wiederherstellen), `docs/api.md` (Endpunkte), `docs/mcp.md` (Werkzeuge), README; ADR (Entscheidungen 1 bis 4 und 7, Status Proposed). Verifizieren: dokumentierte Defaults und Regeln stimmen mit dem Spec überein.
 
 ## 8. Integration und Abnahme
 
