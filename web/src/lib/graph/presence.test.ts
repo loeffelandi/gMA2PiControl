@@ -1,13 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  createPresenceQueue,
-  foreignSessions,
-  presenceId,
-  presenceMarks,
-  presenceName,
-  setPresenceName,
-} from './presence';
+import * as presence from './presence';
+import { createPresenceQueue, presenceId, presenceMarks, rosterSessions } from './presence';
 
 const ada = {
   id: 'tab-a',
@@ -41,14 +35,30 @@ describe('wiring presence', () => {
     }
   });
 
-  it('keeps a name and shows only other sessions of this graph', () => {
-    setPresenceName('Ada');
-    expect(presenceName()).toBe('Ada');
+  it('does not keep a display name in this browser', () => {
+    localStorage.setItem('ma2pi.presence.name', 'Ada');
+    expect('presenceName' in presence).toBe(false);
+    expect('setPresenceName' in presence).toBe(false);
     const id = presenceId();
     expect(presenceId()).toBe(id);
-    expect(foreignSessions([ada, { ...ada, id }, other], 'show', id).map((session) => session.id)).toEqual([
-      'tab-a',
+  });
+
+  it('lists a graph only when someone else is on it', () => {
+    const id = presenceId();
+    const self = { id, name: 'User 1', color: '#e4572e', graph: 'show', touch: null };
+    const second = { id: 'tab-a', name: 'User 2', color: '#17bebb', graph: 'show', touch: null };
+    expect(rosterSessions([self], 'show', id)).toEqual([]);
+    expect(rosterSessions([second], 'show', id).map((session) => session.name)).toEqual(['User 2']);
+    expect(rosterSessions([self, second, other], 'show', id).map((session) => session.name)).toEqual([
+      'User 1',
+      'User 2',
     ]);
+  });
+
+  it('does not mark the node this tab is touching', () => {
+    const marks = presenceMarks([ada, hidden], 'show', ada.id, () => true);
+    expect(marks.nodes.go).toBeUndefined();
+    expect(marks.nodes.led?.name).toBe('Bea');
   });
 
   it('sends a graph change in order and keeps going after a failed heartbeat', async () => {
@@ -57,7 +67,7 @@ describe('wiring presence', () => {
       sent.push(body.graph);
       if (body.graph === 'fail') throw new Error('offline');
     });
-    const body = (graph: string) => ({ id: 'tab-a', name: 'Ada', graph, touch: null, written: [] });
+    const body = (graph: string) => ({ id: 'tab-a', graph, touch: null, written: [] });
     post(body('show'));
     post(body(''));
     post(body('other'));

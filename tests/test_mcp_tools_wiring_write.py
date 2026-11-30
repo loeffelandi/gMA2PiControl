@@ -171,7 +171,7 @@ async def test_save_announces_mcp_and_the_session_expires(setup):
     event = events.get_nowait()
     session = event["data"]["sessions"][0]
     assert event["type"] == "presence"
-    assert session["name"] == "MCP · wiring_save_graph"
+    assert session["name"] == "MCP1"
     assert session["graph"] == "hold"
     assert session["touch"] == {"kind": "node", "id": "go"}
     assert session["written"] == [
@@ -185,19 +185,21 @@ async def test_save_announces_mcp_and_the_session_expires(setup):
     assert events.get_nowait()["data"]["sessions"] == []
 
 
-async def test_activate_and_delete_announce_their_tool_name(setup):
+async def test_activate_and_delete_announce_mcp1(setup):
     client, store, tools = setup
     await _with_graph(store)
     await _enable(store)
     await tools["wiring_activate"].handler({"graph": "hold", "expected_generation": store.generation})
-    assert client.app[PRESENCE_KEY].snapshot()[0]["name"] == "MCP · wiring_activate"
+    assert client.app[PRESENCE_KEY].snapshot()[0]["name"] == "MCP1"
     await tools["wiring_activate"].handler(
         {"graph": "standard", "expected_generation": store.generation}
     )
     await tools["wiring_delete_graph"].handler(
         {"graph": "hold", "expected_generation": store.generation}
     )
-    assert client.app[PRESENCE_KEY].snapshot()[0]["name"] == "MCP · wiring_delete_graph"
+    recorded = client.app[PRESENCE_KEY].snapshot()[0]
+    assert recorded["name"] == "MCP1"
+    assert recorded["graph"] == "hold"
 
 
 async def test_save_leaves_everything_outside_graphs_alone(setup):

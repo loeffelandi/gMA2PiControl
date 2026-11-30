@@ -27,9 +27,12 @@ def test_two_sessions_get_different_colours_and_keep_them() -> None:
     first = presence.beat(session_id="tab-a", name="Ada", graph="show", touch=None)
     second = presence.beat(session_id="tab-b", name="Bea", graph="show", touch=Touch("node", "go"))
     assert first is not None and second is not None
+    assert first["name"] == "User 1"
+    assert second["name"] == "User 2"
     assert first["color"] != second["color"]
     again = presence.beat(session_id="tab-a", name="Ada", graph="show", touch=None)
     assert again is not None and again["color"] == first["color"]
+    assert again["name"] == "User 1"
     assert second["touch"] == {"kind": "node", "id": "go"}
 
 
@@ -43,6 +46,17 @@ def test_a_silent_session_drops_and_its_colour_can_be_reused() -> None:
     reused = presence.beat(session_id="tab-c", name="Cleo", graph="show", touch=None)
     assert reused is not None and first is not None
     assert reused["color"] == first["color"]
+
+
+def test_a_freed_number_goes_to_the_next_browser_and_the_other_keeps_its_name() -> None:
+    presence = WiringPresence(clock=Clock())
+    presence.beat(session_id="tab-a", name="Ada", graph="show", touch=None)
+    presence.beat(session_id="tab-b", name="Bea", graph="show", touch=None)
+    presence.beat(session_id="tab-a", name="Ada", graph="", touch=None)
+    fresh = presence.beat(session_id="tab-c", name="Cleo", graph="show", touch=None)
+    assert fresh is not None and fresh["name"] == "User 1"
+    staying = next(session for session in presence.snapshot() if session["id"] == "tab-b")
+    assert staying["name"] == "User 2"
 
 
 def test_leaving_drops_the_session() -> None:
@@ -73,12 +87,13 @@ def test_publish_coalesces_to_one_event_per_second() -> None:
     assert TOKEN not in json.dumps(sent)
 
 
-def test_mcp_session_names_the_tool() -> None:
+def test_mcp_session_is_numbered_without_the_tool_name() -> None:
     presence = WiringPresence(clock=Clock())
     recorded = presence.announce_mcp(
         "wiring_save_graph", "show", Touch("node", "go"), (Touch("node", "key"), Touch("node", "go"))
     )
-    assert recorded["name"] == "MCP · wiring_save_graph"
+    assert recorded["name"] == "MCP1"
+    assert "wiring_save_graph" not in recorded["name"]
     assert recorded["touch"] == {"kind": "node", "id": "go"}
     assert recorded["written"] == [
         {"kind": "node", "id": "key"},
@@ -115,6 +130,8 @@ async def test_heartbeat_is_a_write_and_fans_out(config, tmp_path) -> None:
         assert TOKEN not in json.dumps({"body": body, "event": event})
         assert event["type"] == "presence"
         assert event["data"]["sessions"][0]["id"] == "tab-a"
+        assert event["data"]["sessions"][0]["name"] == "User 1"
+        assert body["session"]["name"] == "User 1"
     finally:
         await http.close()
 

@@ -1,0 +1,11 @@
+# Tasks
+
+## 1. Namen vergibt der Daemon
+
+- [x] 1.1 `WiringPresence` vergibt je Art die kleinste freie Nummer und speichert sie an der lebenden Kennung. Browser heißen `User 1`, `User 2`, MCP `MCP1`. `beat` verwirft den mitgeschickten Namen, `announce_mcp` setzt den Namen nicht mehr aus dem Werkzeug. `written` und `touch` bleiben. Prüfung: `tests/test_wiring_presence.py` — zwei Browser sind `User 1` und `User 2` mit verschiedenen Farben, ein erneuter Herzschlag behält Nummer und Farbe, ein Herzschlag mit Namen `Ada` wird `User 1`, nach dem Abgang von `User 1` heißt ein neuer Browser `User 1` und `User 2` bleibt, `announce_mcp` liefert `MCP1` ohne Werkzeugnamen und führt die geschriebenen Stücke mit. `tests/test_mcp_tools_wiring_write.py` erwartet `MCP1` statt `MCP · <Werkzeug>`.
+- [x] 1.2 `docs/api.md` zeigt im Presence-Beispiel den Namen `User 1`. `docs/mcp.md` sagt an `wiring_save_graph`, `wiring_activate` und `wiring_delete_graph`, dass die Fläche danach die Sitzung `MCP1` sieht. Prüfung: die drei Werkzeugzeilen und das JSON-Beispiel enthalten diese Namen und nicht mehr `MCP ·`.
+
+## 2. Fläche ohne Namensfeld
+
+- [x] 2.1 Der Tab speichert keinen Namen mehr (`presenceName`, `setPresenceName`, `ma2pi.presence.name` entfallen). Der Herzschlag schickt die Kennung ohne einen gespeicherten Namen. Eine Funktion liefert die Sitzungen eines Graphen nur, wenn mindestens zwei denselben Graphen offen haben, die eigene eingeschlossen; sonst eine leere Liste. Sitzungen anderer Graphen fehlen. Die Markierung auf Knoten bleibt auf fremde Sitzungen beschränkt. Prüfung: `web/src/lib/graph/presence.test.ts` — kein gespeicherter Name, die Liste ist leer bei einer Sitzung, zeigt `User 1` und `User 2` bei zweien, lässt einen anderen Graphen weg, und ein eigener angefasster Knoten bekommt keine fremde Markierung.
+- [x] 2.2 `GraphWorkspace` entfernt das Feld „Dein Name“, `rename` und das zugehörige CSS. Der Schlüssel in `web/src/lib/messages.ts` entfällt. Die Leiste rendert die Liste aus 2.1. Prüfung: `web/src/lib/WiringEditor.test.ts` öffnet die Fläche — kein Textfeld „Dein Name“, `wiring-presence` fehlt, solange nur dieser Tab den Graphen hat; nach einem Presence-Ereignis mit der eigenen Kennung und einer zweiten Sitzung desselben Graphen stehen beide Namen in `wiring-presence`; eine Sitzung eines anderen Graphen erscheint dort nicht.

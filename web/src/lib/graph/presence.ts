@@ -1,7 +1,6 @@
-/** Who has a wiring graph open: one id per browser tab, one name on this browser. */
+/** Who has a wiring graph open: one id per browser tab. The daemon names the session. */
 
 const ID_KEY = 'ma2pi.presence.id';
-const NAME_KEY = 'ma2pi.presence.name';
 
 export interface PresenceTouch {
   kind: 'node' | 'wire';
@@ -20,7 +19,6 @@ export interface WiringSession {
 
 export interface PresenceBody {
   id: string;
-  name: string;
   graph: string;
   touch?: PresenceTouch | null;
   written?: PresenceTouch[];
@@ -78,14 +76,18 @@ export function readPresenceId(): string | null {
   }
 }
 
-export function presenceName(): string {
-  const stored = localStorage.getItem(NAME_KEY)?.trim();
-  return stored || 'Browser';
-}
-
-export function setPresenceName(name: string): void {
-  const cleaned = name.trim().slice(0, 40);
-  localStorage.setItem(NAME_KEY, cleaned || 'Browser');
+/**
+ * Sessions on this graph once someone else is here too, this tab included when
+ * it is already in the list. A snapshot that only carries the other person
+ * still shows them. Alone, or only on another graph, yields nothing.
+ */
+export function rosterSessions(
+  sessions: readonly WiringSession[],
+  graphId: string,
+  selfId: string,
+): WiringSession[] {
+  const here = sessions.filter((session) => session.graph === graphId);
+  return here.some((session) => session.id !== selfId) ? here : [];
 }
 
 export function foreignSessions(

@@ -772,7 +772,6 @@ export class ApiClient {
   /** Tell the daemon which graph this tab has open. An empty graph leaves. */
   wiringPresence(body: {
     id: string;
-    name: string;
     graph: string;
     touch?: { kind: 'node' | 'wire'; id: string } | null;
     written?: { kind: 'node' | 'wire'; id: string }[];

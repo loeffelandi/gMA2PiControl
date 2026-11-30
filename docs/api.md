@@ -193,7 +193,7 @@ Beispiel:
 ```json
 { "type": "presence", "data": {
   "sessions": [
-    { "id": "tab-a", "name": "Ada", "color": "#e4572e", "graph": "show",
+    { "id": "tab-a", "name": "User 1", "color": "#e4572e", "graph": "show",
       "touch": { "kind": "node", "id": "go" },
       "written": [{ "kind": "node", "id": "go" }] }
   ]
@@ -203,9 +203,11 @@ Beispiel:
 `touch` ist der zuletzt angefasste Knoten (`kind: node`) oder die Leitung
 (`kind: wire`), sonst `null`. `written` sind die Stücke des letzten
 Schreibvorgangs; ein Browser setzt die Liste auf das gerade angefasste Stück.
-Die Liste enthält weder MCP-Token noch PIN noch MA-Passwort. Ein Browser
-meldet sich mit `POST /api/wiring/presence` (`id`, `name`, `graph`, optional
-`touch` und `written`); ein leeres `graph` meldet ihn ab.
+Die Liste enthält weder MCP-Token noch PIN noch MA-Passwort. Der Daemon
+vergibt den Namen: ein Browser heißt `User 1`, `User 2`, ein MCP-Schreibvorgang
+`MCP1`. Ein mitgeschickter `name` wird verworfen. Ein Browser meldet sich mit
+`POST /api/wiring/presence` (`id`, `graph`, optional `name`, `touch` und
+`written`); ein leeres `graph` meldet ihn ab.
 Dieselbe Schreibgrenze wie bei den anderen POST-Pfaden gilt (`Content-Type`
 und `X-Ma2pi-Request`).
 

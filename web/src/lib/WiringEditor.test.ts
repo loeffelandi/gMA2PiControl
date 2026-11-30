@@ -5,6 +5,7 @@ import WiringPage from './WiringPage.svelte';
 import { ConfigStore } from './configStore.svelte';
 import { ApiError, type DeviceEntry } from './api';
 import { PORTS_TOP } from './graph/layout';
+import { presenceId } from './graph/presence';
 import { setLanguage } from './locale.svelte';
 import { signalLabel } from './graph/catalog';
 import { baseConfig, fakeDaemon, fakeStatus, midicraft } from './testing';
@@ -50,6 +51,33 @@ async function select(id: string) {
 }
 
 describe('canvas', () => {
+  it('shows numbered sessions only when someone else is on this graph', async () => {
+    const { push } = await open();
+    expect(screen.queryByRole('textbox', { name: 'Dein Name' })).toBeNull();
+    expect(screen.queryByTestId('wiring-presence')).toBeNull();
+    const mine = {
+      id: presenceId(),
+      name: 'User 1',
+      color: '#e4572e',
+      graph: 'w',
+      touch: null,
+      written: [],
+    };
+    const elsewhere = { ...mine, id: 'tab-c', name: 'User 3', graph: 'other' };
+    const other = { ...mine, id: 'tab-b', name: 'User 2', color: '#17bebb' };
+    push('presence', { sessions: [mine, elsewhere] });
+    expect(screen.queryByTestId('wiring-presence')).toBeNull();
+    push('presence', { sessions: [other, elsewhere] });
+    const foreignOnly = await screen.findByTestId('wiring-presence');
+    expect(foreignOnly.textContent).toContain('User 2');
+    expect(foreignOnly.textContent).not.toContain('User 3');
+    push('presence', { sessions: [mine, other, elsewhere] });
+    const list = await screen.findByTestId('wiring-presence');
+    expect(list.textContent).toContain('User 1');
+    expect(list.textContent).toContain('User 2');
+    expect(list.textContent).not.toContain('User 3');
+  });
+
   it('names the device of a node and colours it, nodes without one stay plain', async () => {
     const { configStore } = await open();
     const device = configStore.devices[0].name;

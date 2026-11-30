@@ -421,7 +421,6 @@ export const english: Record<string, string> = {
   Vergrößern: 'Zoom in',
   Einpassen: 'Fit',
   'Fläche neu laden': 'Reload canvas',
-  'Dein Name': 'Your name',
   Anordnen: 'Arrange',
   'Alle Knoten neu anordnen, ohne Überlappung': 'Arrange all nodes again, without overlap',
   'Titel des Graphen': 'Graph title',

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack, type Snippet } from 'svelte';
+  import { onDestroy, onMount, untrack, type Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
 
   import ClipboardPaste from '@lucide/svelte/icons/clipboard-paste';
@@ -32,12 +32,11 @@
   import { GraphEditor } from './editor.svelte';
   import {
     createPresenceQueue,
-    foreignSessions,
     presenceId,
     presenceMarks,
-    presenceName,
-    setPresenceName,
+    rosterSessions,
     type PresenceBody,
+    type WiringSession,
   } from './presence';
   import GraphCanvas from './GraphCanvas.svelte';
   import Inspector from './Inspector.svelte';
@@ -121,10 +120,18 @@
     dirty && blocked.length === 0 && !saving && !store.conflict && !store.canvasQuestion?.[graphId],
   );
   const selfId = presenceId();
-  let myName = $state(presenceName());
-  const others = $derived(foreignSessions(status.state.wiringSessions, graphId, selfId));
+  // Status is plain data. Follow it so the roster updates when a session joins.
+  let sessions = $state.raw<WiringSession[]>([]);
+  onMount(() => {
+    const current = status;
+    sessions = current.state.wiringSessions;
+    return current.subscribe(() => {
+      sessions = current.state.wiringSessions;
+    });
+  });
+  const roster = $derived(rosterSessions(sessions, graphId, selfId));
   const marks = $derived(
-    presenceMarks(status.state.wiringSessions, graphId, selfId, (id) => editor.passesFilter(id)),
+    presenceMarks(sessions, graphId, selfId, (id) => editor.passesFilter(id)),
   );
   let seenFrame = 0;
   let seenGeneration: number | null = null;
@@ -211,19 +218,18 @@
     untrack(() => postPresence(currentBody(id)));
     return () => {
       clearInterval(timer);
-      postPresence({ id: selfId, name: presenceName(), graph: '', touch: null, written: [] });
+      postPresence({ id: selfId, graph: '', touch: null, written: [] });
     };
   });
 
   $effect(() => {
-    const name = myName;
     const id = graphId;
     const touch = editor.focused
       ? { kind: 'node' as const, id: editor.focused }
       : editor.selectedWire
         ? { kind: 'wire' as const, id: editor.selectedWire }
         : null;
-    untrack(() => postPresence({ id: selfId, name, graph: id, touch, written: touch ? [touch] : [] }));
+    untrack(() => postPresence({ id: selfId, graph: id, touch, written: touch ? [touch] : [] }));
   });
 
   $effect(() => {
@@ -240,9 +246,9 @@
 
   $effect(() => {
     const generation = store.generation;
-    const asking = Boolean(store.canvasQuestion?.[graphId]);
+    const askingNow = Boolean(store.canvasQuestion?.[graphId]);
     const dirtyNow = store.wiring.dirty(graphId);
-    if (generation === null || asking || dirtyNow) return;
+    if (generation === null || askingNow || dirtyNow) return;
     untrack(() => {
       if (seenGeneration === null) {
         seenGeneration = generation;
@@ -261,12 +267,7 @@
       : editor.selectedWire
         ? { kind: 'wire' as const, id: editor.selectedWire }
         : null;
-    return { id: selfId, name: myName, graph: id, touch, written: touch ? [touch] : [] };
-  }
-
-  function rename(value: string): void {
-    setPresenceName(value);
-    myName = presenceName();
+    return { id: selfId, graph: id, touch, written: touch ? [touch] : [] };
   }
 
   onDestroy(() => live.stop());
@@ -479,13 +480,9 @@
 
     <NodeSearch {editor} />
 
-    <label class="presence-name">
-      <span class="muted">{t('Dein Name')}</span>
-      <input value={myName} aria-label={t('Dein Name')} onchange={(event) => rename(event.currentTarget.value)} />
-    </label>
-    {#if others.length}
+    {#if roster.length}
       <ul class="presence" data-testid="wiring-presence">
-        {#each others as session (session.id)}
+        {#each roster as session (session.id)}
           <li style:color={session.color}>{session.name}</li>
         {/each}
       </ul>
@@ -646,18 +643,6 @@
     flex-wrap: wrap;
     gap: 0.3rem;
     align-items: center;
-    min-width: 0;
-  }
-
-  .presence-name {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-width: 0;
-  }
-
-  .presence-name input {
-    width: 8rem;
     min-width: 0;
   }
 

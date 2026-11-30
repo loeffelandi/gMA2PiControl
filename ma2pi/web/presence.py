@@ -1,8 +1,10 @@
 """Sessions of browsers and MCP writers on a wiring graph.
 
-A session is a display name, a colour and the graph it has open. It lives in
-memory and drops when it stops checking in. The snapshot published on the
-event bus never carries a token, a PIN or a password.
+A session is a daemon-assigned label, a colour and the graph it has open.
+Browsers are ``User 1``, ``User 2``; an MCP write is ``MCP1``. A name sent by
+the client is discarded. The session lives in memory and drops when it stops
+checking in. The snapshot published on the event bus never carries a token,
+a PIN or a password.
 """
 
 from __future__ import annotations
@@ -52,12 +54,19 @@ class Touch:
 @dataclass
 class Session:
     id: str
-    name: str
     graph: str
     color: str
     touch: Touch | None
     written: tuple[Touch, ...]
     seen: float
+    slot: int
+    mcp: bool
+
+    @property
+    def name(self) -> str:
+        if self.mcp:
+            return f"MCP{self.slot}"
+        return f"User {self.slot}"
 
 
 def _public(session: Session) -> dict[str, Any]:
@@ -89,8 +98,13 @@ class WiringPresence:
         touch: Touch | None,
         written: tuple[Touch, ...] | None = None,
     ) -> dict[str, Any] | None:
-        """Refresh one session. An empty ``graph`` removes it. Returns its public view."""
+        """Refresh one session. An empty ``graph`` removes it. Returns its public view.
 
+        ``name`` is discarded. The label is ``User N`` or ``MCPN``, the lowest
+        free number of that kind, kept for as long as the session lives.
+        """
+
+        del name
         self._check_id(session_id)
         now = self._clock()
         self._drop_expired(now)
@@ -100,15 +114,18 @@ class WiringPresence:
             return None
         self._check_graph(graph)
         current = self._sessions.get(session_id)
+        mcp = current.mcp if current is not None else session_id.startswith("mcp")
+        slot = current.slot if current is not None else self._claim_slot(mcp)
         pieces = written if written is not None else ((touch,) if touch is not None else ())
         self._sessions[session_id] = Session(
             id=session_id,
-            name=name,
             graph=graph,
             color=current.color if current is not None else self._next_color(),
             touch=touch,
             written=pieces,
             seen=now,
+            slot=slot,
+            mcp=mcp,
         )
         self._dirty = True
         return _public(self._sessions[session_id])
@@ -120,11 +137,12 @@ class WiringPresence:
         touch: Touch | None,
         written: tuple[Touch, ...] = (),
     ) -> dict[str, Any]:
-        """One short session named ``MCP · <tool>`` for a write that just landed."""
+        """One short session for a write that just landed. ``tool`` is not the label."""
 
+        del tool
         recorded = self.beat(
             session_id=MCP_ID,
-            name=f"MCP · {tool}",
+            name="",
             graph=graph,
             touch=touch,
             written=written,
@@ -157,6 +175,13 @@ class WiringPresence:
         for key in stale:
             del self._sessions[key]
         return bool(stale)
+
+    def _claim_slot(self, mcp: bool) -> int:
+        used = {session.slot for session in self._sessions.values() if session.mcp is mcp}
+        slot = 1
+        while slot in used:
+            slot += 1
+        return slot
 
     def _next_color(self) -> str:
         used = {session.color for session in self._sessions.values()}
