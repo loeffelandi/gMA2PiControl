@@ -18,6 +18,8 @@ export class ApiError extends Error {
   readonly detail: string;
   readonly field?: string;
   readonly retryAfter?: number;
+  /** `GET /api/config` when the failure happened on a request this client sent. */
+  readonly request: string | null;
 
   constructor(
     status: number,
@@ -25,6 +27,7 @@ export class ApiError extends Error {
     detail = '',
     field?: string,
     retryAfter?: number,
+    request?: string,
   ) {
     super(detail ? `${code}: ${detail}` : code);
     this.name = 'ApiError';
@@ -33,6 +36,7 @@ export class ApiError extends Error {
     this.detail = detail;
     this.field = field;
     this.retryAfter = retryAfter;
+    this.request = request ?? null;
   }
 }
 
@@ -641,6 +645,7 @@ export class ApiClient {
     }
 
     let response: Response;
+    const request = `${method} ${path}`;
     try {
       response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method,
@@ -648,11 +653,9 @@ export class ApiClient {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch (error) {
-      throw new ApiError(
-        0,
-        'network_error',
-        error instanceof Error ? error.message : 'Netzwerkfehler',
-      );
+      const detail = error instanceof Error ? error.message : 'Netzwerkfehler';
+      console.warn(`[ma2pi] ${request}: ${detail}`);
+      throw new ApiError(0, 'network_error', detail, undefined, undefined, request);
     }
 
     const text = await response.text();

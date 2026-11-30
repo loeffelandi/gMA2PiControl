@@ -9,7 +9,7 @@
   import Workflow from '@lucide/svelte/icons/workflow';
   import { onMount } from 'svelte';
 
-  import { ApiClient, ApiError, type AuthStatus } from './lib/api';
+  import { ApiClient, type AuthStatus } from './lib/api';
   import { BRAND_PREFIX, BRAND_SUFFIX } from './lib/brand';
   import LanguageSelect from './lib/LanguageSelect.svelte';
   import { onLanguageChange, t } from './lib/locale.svelte';
@@ -25,7 +25,7 @@
   import { StatusStore } from './lib/status';
   import NotifyBell from './lib/NotifyBell.svelte';
   import Toasts from './lib/Toasts.svelte';
-  import { notify } from './lib/notify.svelte';
+  import { errorMessage, notify } from './lib/notify.svelte';
   import { provideOpenDevices, type DevicesTarget } from './lib/settings/devicesLink';
   import { provideOpenWiring } from './lib/settings/wiringLink';
   import { provideDevices } from './lib/settings/leds';
@@ -80,9 +80,7 @@
   let handlingUnauthorized = false;
 
   function formatError(error: unknown, fallback: string): string {
-    if (error instanceof ApiError) return error.detail || error.message;
-    if (error instanceof Error) return error.message;
-    return fallback;
+    return errorMessage(error, fallback);
   }
 
   function runVersionCheck(): void {

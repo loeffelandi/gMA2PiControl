@@ -278,9 +278,16 @@ describe('ApiClient', () => {
   });
 
   it('reports a network failure while loading the schema', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const client = new ApiClient({ fetchImpl: vi.fn().mockRejectedValue(new Error('offline')) });
 
-    await expect(client.configSchema()).rejects.toMatchObject({ code: 'network_error' });
+    await expect(client.configSchema()).rejects.toMatchObject({
+      code: 'network_error',
+      detail: 'offline',
+      request: 'GET /api/config/schema',
+    });
+    expect(warn).toHaveBeenCalledWith('[ma2pi] GET /api/config/schema: offline');
+    warn.mockRestore();
   });
 
   it('calls the graph endpoints with the graph as query or body', async () => {

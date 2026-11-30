@@ -5,12 +5,28 @@ import { NotifyStore, SUCCESS_MS, fingerprintOf, nodeJump, notify } from './noti
 describe('NotifyStore', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     notify.reset();
   });
 
   afterEach(() => {
     notify.reset();
     vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('writes an error to the console once, and again when the text changes', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    notify.error({ key: 'config-load', title: 'Laden fehlgeschlagen', text: 'Failed to fetch' });
+    notify.error({ key: 'config-load', title: 'Laden fehlgeschlagen', text: 'Failed to fetch' });
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(
+      '[ma2pi] Laden fehlgeschlagen (config-load): Failed to fetch',
+    );
+    notify.error({ key: 'config-load', title: 'Laden fehlgeschlagen', text: 'GET /api/config: Failed to fetch' });
+    expect(spy).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
   });
 
   it('dedupes an unchanged keyed message so polls do not stack', () => {

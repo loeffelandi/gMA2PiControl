@@ -44,7 +44,7 @@ import {
 import { buildBankSelectPatch, type BankSelectInput } from './bankSelect';
 import { controlRef, controlsOf, type ControlInfo } from './deviceControls';
 import { mapFieldError, type ErrorTarget } from './graph/errors';
-import { notify } from './notify.svelte';
+import { errorMessage, notify } from './notify.svelte';
 import { WiringDrafts } from './graph/wiring.svelte';
 import { SettingsDrafts } from './settings/drafts.svelte';
 import type { StatusStore } from './status';
@@ -88,9 +88,7 @@ export function sourceText(resolved: ResolvedAssignment): string {
 }
 
 function errorText(cause: unknown, fallback: string): string {
-  if (cause instanceof ApiError) return cause.detail || fallback;
-  if (cause instanceof Error) return cause.message || fallback;
-  return fallback;
+  return errorMessage(cause, fallback);
 }
 
 /** One reload tries this many times when the browser could not reach the daemon. */

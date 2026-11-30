@@ -49,9 +49,23 @@ export const HISTORY_MAX = 50;
 const STORAGE_KEY = 'ma2pi.notices';
 
 export function errorMessage(cause: unknown, fallback: string): string {
-  if (cause instanceof ApiError) return cause.detail || fallback;
+  if (cause instanceof ApiError) {
+    const detail = cause.detail || fallback;
+    return cause.request ? `${cause.request}: ${detail}` : detail;
+  }
   if (cause instanceof Error) return cause.message || fallback;
   return fallback;
+}
+
+/** One line for the browser console, so a toast that has already closed can still be found. */
+function consoleLine(notice: Pick<Notice, 'title' | 'text' | 'key'>): string {
+  const where = notice.key ? ` (${notice.key})` : '';
+  return `[ma2pi] ${notice.title}${where}: ${notice.text}`;
+}
+
+function writeConsole(level: NotifyLevel, line: string): void {
+  if (level === 'error') console.error(line);
+  else if (level === 'warning') console.warn(line);
 }
 
 export function fingerprintOf(title: string, text: string): string {
@@ -147,6 +161,7 @@ export class NotifyStore {
           updatedAt: now,
           count: 1,
         });
+        writeConsole(level, consoleLine({ title, text, key: input.key }));
         return this.byId(existing.id);
       }
       if (this.dismissed.get(input.key) === mark) return null;
@@ -157,6 +172,7 @@ export class NotifyStore {
       if (existing) {
         this.patch(existing.id, { count: existing.count + 1, updatedAt: now, actions, field });
         this.bumpTimer(existing.id);
+        writeConsole(level, consoleLine({ title, text, key: input.key }));
         return this.byId(existing.id);
       }
     }
@@ -181,6 +197,7 @@ export class NotifyStore {
     this.trim();
     this.scheduleAutoDismiss(notice.id);
     this.persist();
+    writeConsole(level, consoleLine(notice));
     return notice;
   }
 

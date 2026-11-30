@@ -17,6 +17,7 @@
 
 import type { ApiClient, GraphSignalsEvent } from '../api';
 import { t } from '../locale.svelte';
+import { errorMessage } from '../notify.svelte';
 import type { StatusStore } from '../status';
 import { appendEntries, groupsFromEvent, type Flash, type SignalValue, type TraceEntry } from './signalTrace';
 
@@ -139,7 +140,7 @@ export class GraphLive {
     } catch (cause) {
       if (run !== this.run) return;
       this.stale = true;
-      this.error = cause instanceof Error ? cause.message : t('Live-Werte nicht verfügbar');
+      this.error = errorMessage(cause, t('Live-Werte nicht verfügbar'));
     }
   }
 
@@ -154,7 +155,7 @@ export class GraphLive {
     } catch (cause) {
       if (run !== this.run) return;
       this.stale = true;
-      this.error = cause instanceof Error ? cause.message : t('Live-Werte nicht verfügbar');
+      this.error = errorMessage(cause, t('Live-Werte nicht verfügbar'));
     }
   }
 

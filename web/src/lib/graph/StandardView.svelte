@@ -2,9 +2,9 @@
   import { onDestroy, onMount, untrack } from 'svelte';
 
   import { t, tFill } from '../locale.svelte';
-  import { ApiError, type ApiClient, type GraphStandard } from '../api';
+  import type { ApiClient, GraphStandard } from '../api';
   import type { ConfigStore } from '../configStore.svelte';
-  import { notify } from '../notify.svelte';
+  import { errorMessage, notify } from '../notify.svelte';
   import type { StatusStore } from '../status';
   import { SettingsForm } from '../settings/form.svelte';
   import type { ControlOption } from '../settings/types';
@@ -102,7 +102,7 @@
       if (mine === requests) standard = next;
     } catch (cause) {
       if (mine === requests) {
-        loadError = cause instanceof ApiError ? cause.detail || cause.message : t('Laden fehlgeschlagen');
+        loadError = errorMessage(cause, t('Laden fehlgeschlagen'));
         notify.error({ key: 'standard-load', title: t('Standard-Graph'), text: loadError });
       }
     }
