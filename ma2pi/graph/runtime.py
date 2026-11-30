@@ -92,16 +92,24 @@ class GraphRuntime:
         compiled: Mapping[str, "CompiledGraph"],
         now: float | None = None,
         shadow: Mapping[str, "CompiledGraph"] | None = None,
+        *,
+        carry: bool = True,
     ) -> None:
-        """Replace the loaded graphs; carry state nodes over, settle displays.
+        """Replace the loaded graphs; optionally carry state nodes over, settle displays.
 
         ``shadow`` graphs are only evaluated: they see the input but take no
-        control, act on nothing and set no status signal.
+        control, act on nothing and set no status signal.  ``carry=False``
+        drops held controls and does not copy state across the swap (a
+        scenario change must not inherit the previous scenario's graph state,
+        even when graph ids match).
         """
 
         moment = self._clock() if now is None else now
         self.release_all()
-        old = self.graphs
+        old = self.graphs if carry else {}
+        if not carry:
+            self.register.clear()
+            self._pending_banks.clear()
         self.graphs = {}
         self.signals = {}
         for gid, item in compiled.items():
@@ -116,13 +124,15 @@ class GraphRuntime:
         self._index(config)
         self._settle(moment)
 
-    def load_config(self, config: "AppConfig", now: float | None = None) -> None:
+    def load_config(
+        self, config: "AppConfig", now: float | None = None, *, carry: bool = True
+    ) -> None:
         """Validate and load the graphs of ``config`` (the apply path)."""
 
         from .validate import validate_config_shadow
 
         executed, shadow = validate_config_shadow(config)
-        self.load(config, executed, now, shadow)
+        self.load(config, executed, now, shadow, carry=carry)
 
     def _build(self, gid: str, item: "CompiledGraph", old: GraphRt | None) -> GraphRt:
         graph = GraphRt(gid, item.config.title, item.config.enabled)

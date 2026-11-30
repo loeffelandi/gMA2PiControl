@@ -289,13 +289,16 @@ class ConfigStore:
                 self._playback.cleanup(send=send_releases)
             self._engine.cleanup(send=send_releases)
             await self._drain_releases()
+            # Graph node state may only travel with the same scenario; a
+            # matching graph id in another scenario is a different occupancy.
+            carry_graph = self._config.scenario.active == candidate.scenario.active
             self._engine.swap_config(candidate)
             self._config = candidate
             self._generation += 1
             if self._banks is not None:
                 self._banks.set_config(candidate)
             if self._graph is not None:
-                self._graph.load_config(candidate)
+                self._graph.load_config(candidate, carry=carry_graph)
             for hook in self._activate_hooks:
                 hook(candidate)
             if self._client is not None:
