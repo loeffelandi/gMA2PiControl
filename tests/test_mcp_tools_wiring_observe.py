@@ -192,31 +192,26 @@ async def test_disabled_graph_is_rejected(make_config):
     await _raises(
         tool,
         {"graph": "quiet"},
-        "enabled = false",
+        "nicht aktiv",
         "wiring_set_enabled",
     )
 
 
-async def test_standard_on_explains_mapping_and_bank_nodes(make_config):
+async def test_standard_is_observable_when_it_is_active(make_config):
     config, runtime = _live(make_config, standard="on")
+    runtime.load_config(config, 0.0)
     tool, _, _ = _tools(config, runtime)
-    await _raises(
-        tool,
-        {"graph": "standard"},
-        "Mapping",
-        "Bank-Knoten",
-        "nicht beobachtbar",
-    )
+    payload = await tool.handler({"graph": "standard", "seconds": 0})
+    assert payload["graph"] == "standard"
 
 
-async def test_standard_off_explains_it_is_switched_off(make_config):
+async def test_standard_off_explains_it_is_inactive(make_config):
     config, runtime = _live(make_config, standard="off")
     tool, _, _ = _tools(config, runtime)
     await _raises(
         tool,
         {"graph": "standard"},
-        "ausgeschaltet",
-        "standard_scenarios = off",
+        "nicht aktiv",
     )
 
 
@@ -289,10 +284,11 @@ async def test_default_window_is_three_seconds(make_config):
 async def test_built_in_bank_graph_can_be_observed(make_config):
     """``standard_banks`` is run by the runtime but is not a stored graph."""
 
-    config = _layers(make_config, standard="on")
-    compiled = validate_config(config)
+    from .test_software_banks import software
+
+    config = make_config(software("midicraft-enc"))
     runtime = GraphRuntime()
-    runtime.load(config, {"standard_banks": compiled["layers"]}, 0.0)
+    runtime.load_config(config, 0.0)
     assert "standard_banks" in runtime.graphs
     assert "standard_banks" not in config.graphs
     tool, _, _ = _tools(config, runtime)

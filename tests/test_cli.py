@@ -20,7 +20,7 @@ def test_check_config_exit_zero(config, capsys):
 
 def test_check_config_error(tmp_path, capsys):
     path = tmp_path / "bad.toml"
-    path.write_text("schema_version = 2\n", encoding="utf-8")
+    path.write_text("schema_version = 3\n", encoding="utf-8")
     assert main(["--config", str(path), "--check-config"]) == 2
     assert "Konfigurationsfehler" in capsys.readouterr().err
 

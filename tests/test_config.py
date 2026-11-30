@@ -92,8 +92,8 @@ def test_mcp_rejects_unknown_keys_and_wrong_types(make_config):
 
 
 def test_schema_version(make_config):
-    with pytest.raises(ConfigError, match="Version 1"):
-        make_config(lambda data: data.__setitem__("schema_version", 2))
+    with pytest.raises(ConfigError, match="Version 1 oder 2"):
+        make_config(lambda data: data.__setitem__("schema_version", 3))
 
 
 def test_two_password_sources(make_config):

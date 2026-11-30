@@ -41,7 +41,7 @@ def test_example_loads(tmp_path, kind, name, body):
         text = config.read_text(encoding="utf-8")
         config.write_text(text.rstrip() + "\n\n" + body, encoding="utf-8")
         loaded = load_config(config)
-        assert loaded.graph.standard_scenarios == "on"
+        assert loaded.graph.active == "standard"
         assert set(loaded.graphs["layers"].nodes) == {"key", "layer", "switch", "first", "second"}
         return
     if kind == "main":

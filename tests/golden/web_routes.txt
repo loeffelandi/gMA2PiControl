@@ -48,6 +48,7 @@ POST /api/device-learn/cancel
 POST /api/device-learn/finish
 POST /api/device-learn/skip
 POST /api/device-learn/start
+POST /api/graph/standard/reset
 POST /api/graph/watch
 POST /api/learn/cancel
 POST /api/learn/start

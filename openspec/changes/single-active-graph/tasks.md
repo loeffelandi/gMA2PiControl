@@ -9,16 +9,16 @@
 
 ## 2. Konfiguration und Migration
 
-- [ ] 2.1 Schlüssel `[graph] active` (Standard `"standard"`) in Parser, Katalog und `GET /api/config`; `graphs.<id>.enabled` und `graph.standard_scenarios` aus Parser und Katalog entfernen (nur Migration liest sie); `standard` als reservierte ID. Test: unbekannte Kennung → Feldfehler `graph.active`; Graph mit ID `standard` zulässig; Golden-Konfigurationstests angepasst.
-- [ ] 2.2 Schemamigration beim Laden nach der Tabelle in design.md (Entscheidung 5), mit Backup davor und Protokollzeilen für die Randfälle. Test: je Zeile der Tabelle eine Konfiguration; zweite Migration ändert nichts; Konfiguration der neuen Form wird nicht umgeschrieben.
-- [ ] 2.3 Validierung nur für den aktiven Graphen (Status-Signal-Namen, LED-Noten); Löschen des aktiven Graphen abgelehnt. Test: gleiche LED-Note in zwei Graphen, einer aktiv → gültig; aktiven Graphen entfernen → Feldfehler.
+- [x] 2.1 Schlüssel `[graph] active` (Standard `"standard"`) in Parser, Katalog und `GET /api/config`; `graphs.<id>.enabled` und `graph.standard_scenarios` aus Parser und Katalog entfernen (nur Migration liest sie); `standard` als reservierte ID. Test: unbekannte Kennung → Feldfehler `graph.active`; Graph mit ID `standard` zulässig; Golden-Konfigurationstests angepasst.
+- [x] 2.2 Schemamigration beim Laden nach der Tabelle in design.md (Entscheidung 5), mit Backup davor und Protokollzeilen für die Randfälle. Test: je Zeile der Tabelle eine Konfiguration; zweite Migration ändert nichts; Konfiguration der neuen Form wird nicht umgeschrieben.
+- [x] 2.3 Validierung nur für den aktiven Graphen (Status-Signal-Namen, LED-Noten); Löschen des aktiven Graphen abgelehnt. Test: gleiche LED-Note in zwei Graphen, einer aktiv → gültig; aktiven Graphen entfernen → Feldfehler.
 
 ## 3. Laufzeit
 
-- [ ] 3.1 Laufzeit lädt genau den aktiven Graphen nach design.md Entscheidung 3: implizit mit eingebauter Logik und `standard_banks` und Schattengraph, gespeichert `standard` als echter Graph, oder ein anderer Graph. Test: je Fall, welche Graphen geladen sind und wer Tasten übernimmt; kein Replay beim Tausch.
-- [ ] 3.2 Wechsel von `graph.active` über `PUT /api/config`: gehaltene Eingänge und Ausgänge des alten Graphen frei, Zustände neu (`carry_state` nur für gleichen Graphen), Bänke unverändert, Fehlschlag lässt den alten aktiv, `config`-Ereignis. Test: gehaltene Taste mit Executor-Taster beim Wechsel freigegeben; Zustandsknoten beginnen neu; ungültiger Zielgraph; zwei Änderungen mit derselben Generation, eine abgelehnt.
-- [ ] 3.3 Ein gespeicherter Graph `standard` ersetzt den impliziten ohne Doppelbelegung; `POST /api/graph/standard/reset` entfernt ihn (Backup, atomar, `config`-Ereignis); „schon Vorgabe“ ohne Änderung. Test: Übernahme ohne Verhaltensänderung (bestehender Äquivalenztest mit `graphs.standard`); Zurücksetzen mit und ohne aktiven Standard; anderer Graph bleibt aktiv.
-- [ ] 3.4 `GET /api/graph/standard` unverändert nutzbar; `GET /api/graph/state` und Beobachten für den aktiven Graphen; für nicht aktive Graphen `404 unknown_graph` mit klarem Text. Test: Beobachten des aktiven Graphen, des inaktiven.
+- [x] 3.1 Laufzeit lädt genau den aktiven Graphen nach design.md Entscheidung 3: implizit mit eingebauter Logik und `standard_banks` und Schattengraph, gespeichert `standard` als echter Graph, oder ein anderer Graph. Test: je Fall, welche Graphen geladen sind und wer Tasten übernimmt; kein Replay beim Tausch.
+- [x] 3.2 Wechsel von `graph.active` über `PUT /api/config`: gehaltene Eingänge und Ausgänge des alten Graphen frei, Zustände neu (`carry_state` nur für gleichen Graphen), Bänke unverändert, Fehlschlag lässt den alten aktiv, `config`-Ereignis. Test: gehaltene Taste mit Executor-Taster beim Wechsel freigegeben; Zustandsknoten beginnen neu; ungültiger Zielgraph; zwei Änderungen mit derselben Generation, eine abgelehnt.
+- [x] 3.3 Ein gespeicherter Graph `standard` ersetzt den impliziten ohne Doppelbelegung; `POST /api/graph/standard/reset` entfernt ihn (Backup, atomar, `config`-Ereignis); „schon Vorgabe“ ohne Änderung. Test: Übernahme ohne Verhaltensänderung (bestehender Äquivalenztest mit `graphs.standard`); Zurücksetzen mit und ohne aktiven Standard; anderer Graph bleibt aktiv.
+- [x] 3.4 `GET /api/graph/standard` unverändert nutzbar; `GET /api/graph/state` und Beobachten für den aktiven Graphen; für nicht aktive Graphen `404 unknown_graph` mit klarem Text. Test: Beobachten des aktiven Graphen, des inaktiven.
 
 ## 4. MCP
 

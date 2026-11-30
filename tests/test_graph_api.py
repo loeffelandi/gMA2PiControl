@@ -258,26 +258,19 @@ async def test_taking_over_the_standard_graph_through_the_config_api(tmp_path):
         standard = (await (await client.get("/api/graph/standard")).json())["graph"]
         before = paths.config.read_bytes()
 
-        # Without switching the built-in off the copy collides with it: first by status signal.
-        refused = await client.put("/api/config", json={"graphs": {"mein_standard": standard}}, headers=HEADERS)
+        refused = await client.put(
+            "/api/config", json={"graphs": {"ghost": None}, "graph": {"active": "ghost"}}, headers=HEADERS
+        )
         assert refused.status == 422
-        detail = (await refused.json())["detail"]
-        assert "graphs.mein_standard.nodes." in detail and "schon von graph.standard" in detail
+        assert (await refused.json())["field"] == "graph.active"
         assert paths.config.read_bytes() == before
 
-        # With the status signals renamed the LED notes collide as well.
-        renamed = json.loads(json.dumps(standard))
-        for nid, node in renamed["nodes"].items():
-            if node["type"] == "status.signal":
-                node["name"] = "kopie_" + node["name"]
-        refused = await client.put("/api/config", json={"graphs": {"mein_standard": renamed}}, headers=HEADERS)
-        assert refused.status == 422 and "Note" in (await refused.json())["detail"]
-
-        # Switching the built-in off hands the scenarios to the copy.
-        patch = {"graph": {"standard_scenarios": "off"}, "graphs": {"mein_standard": standard}}
-        accepted = await client.put("/api/config", json=patch, headers=HEADERS)
+        accepted = await client.put(
+            "/api/config", json={"graphs": {"standard": standard}}, headers=HEADERS
+        )
         assert accepted.status == 200, await accepted.text()
-        assert store.config.graph.standard_scenarios == "off"
+        assert store.config.graph.active == "standard"
+        assert "standard" in store.config.graphs
         assert runtime.signals["screen_encoder_active"] is False
         runtime.on_event(key("ma", 1), 0.0)
         assert runtime.signals["screen_encoder_active"] is True

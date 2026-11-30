@@ -15,7 +15,9 @@ ASL = "asl-mk2-e4b3"
 def _config(make_config, standard: str = "on"):
     def apply(data):
         data["led"].update(enabled=True, device=ASL)
-        data["graph"] = {"standard_scenarios": standard}
+        data["graph"] = {"active": "standard" if standard == "on" else "g"}
+        if standard != "on":
+            data["graphs"] = {"g": {"title": "leer", "nodes": {}, "wires": {}}}
 
     return make_config(apply)
 

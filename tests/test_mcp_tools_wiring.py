@@ -135,7 +135,7 @@ async def test_get_graph_returns_stored_graph_with_ports_and_generation(make_con
     payload = await tools["wiring_get_graph"].handler({"graph": "layers"})
     assert payload["id"] == "layers"
     assert payload["graph"]["title"] == "Ebenen"
-    assert payload["graph"]["enabled"] is True
+    assert "enabled" not in payload["graph"]
     assert payload["graph"]["nodes"]["k"]["type"] == "input.control"
     assert payload["graph"]["nodes"]["k"]["control"] == "asl_click_1"
     assert payload["graph"]["wires"]["t.toggle"] == "k.pressed"

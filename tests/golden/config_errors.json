@@ -236,7 +236,7 @@
     "path": "screen_helper.port"
   },
   "top.schema_version": {
-    "message": "schema_version: wird nur Version 1 unterstützt",
+    "message": "schema_version: wird nur Version 1 oder 2 unterstützt",
     "path": "schema_version"
   },
   "top.unknown_key": {

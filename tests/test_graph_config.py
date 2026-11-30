@@ -31,21 +31,26 @@ def test_graph_round_trip_keeps_positions_and_changes_nothing(make_config):
     assert isinstance(graph, GraphConfig)
     assert graph.nodes["k"] == NodeConfig("k", "input.control", {"control": "fix"}, 10.5, -4.0)
     assert graph.wires == {"o.in": "k.held"}
-    assert graph.enabled and config.graph.standard_scenarios == "off"
+    assert config.graph.active == "g"
 
 
 def test_defaults_without_graph_sections(make_config):
     config = make_config()
-    assert config.graphs == {} and config.graph.standard_scenarios == "on"
+    assert config.graphs == {} and config.graph.active == "standard"
 
 
 @pytest.mark.parametrize(
-    "graph_id", ["Big", "has space", "x" * 49, "standard", ""]
+    "graph_id", ["Big", "has space", "x" * 49, ""]
 )
 def test_graph_ids_are_checked(make_config, graph_id):
     with pytest.raises(ConfigError) as error:
         graph_config(make_config, {graph_id: make_graph({}, {})})
     assert f"graphs.{graph_id}" in str(error.value)
+
+
+def test_graph_id_standard_is_allowed(make_config):
+    config = graph_config(make_config, {"standard": make_graph({}, {})}, standard="on")
+    assert "standard" in config.graphs and config.graph.active == "standard"
 
 
 def test_unknown_graph_key_and_node_without_type(make_config):
@@ -236,20 +241,27 @@ def test_node_param_defaults_validate_themselves():
 
 
 
-@pytest.mark.parametrize("field,note", [("note", 9), ("fine_note", 10), ("nipple_note", 11)])
-def test_led_note_taken_by_a_fixed_led_function(make_config, field, note):
+def test_same_led_note_in_two_graphs_is_valid_when_only_one_is_active(make_config):
     def mutate(data):
         data["led"].update(enabled=True, device="asl-mk2-e4b3")
+        data["graph"] = {"active": "a"}
 
     nodes = {
         "c": {"type": "input.constant"},
-        "l": {"type": "led.set", "device": "asl-mk2-e4b3", "note": note},
+        "l": {"type": "led.set", "device": "asl-mk2-e4b3", "note": 9},
     }
-    with pytest.raises(ConfigError, match=r"graphs\.g\.nodes\.l\.note.*led\.%s" % field):
-        graph_config(make_config, {"g": make_graph(nodes, {"l.on": "c.out"})}, standard="on", mutate=mutate)
+    graph = make_graph(nodes, {"l.on": "c.out"})
+    config = graph_config(make_config, {"a": graph, "b": graph}, mutate=mutate)
+    assert config.graph.active == "a"
 
 
-def test_fixed_led_note_is_free_when_the_standard_scenarios_are_off(make_config):
+def test_unknown_active_graph_is_a_field_error(make_config):
+    with pytest.raises(ConfigError, match=r"graph\.active") as error:
+        graph_config(make_config, {"g": make_graph({}, {})}, mutate=lambda d: d.__setitem__("graph", {"active": "ghost"}))
+    assert error.value.path == "graph.active"
+
+
+def test_fixed_led_note_is_free_on_an_active_user_graph(make_config):
     def mutate(data):
         data["led"].update(enabled=True, device="asl-mk2-e4b3")
 
