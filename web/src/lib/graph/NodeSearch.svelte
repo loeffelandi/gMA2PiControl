@@ -127,8 +127,10 @@
   input {
     min-width: 0;
     width: 100%;
+    /* Gleiche Höhe wie die Icon-Knöpfe: 16px Inhalt, derselbe Innenabstand, Rahmen. */
     min-height: 0;
     padding: 0.35rem 0.75rem;
+    line-height: 16px;
   }
 
   .icon {
