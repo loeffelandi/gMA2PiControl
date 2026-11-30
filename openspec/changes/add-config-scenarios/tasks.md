@@ -34,8 +34,8 @@
 
 ## 6. MCP
 
-- [ ] 6.1 Werkzeuge `scenario_list` (lesend) und `scenario_activate` (nur `mcp.write`, `expected_generation`, Journal); Registry und Werkzeugliste von sechzehn auf achtzehn, Spec `mcp-server` nach Archivierung von `add-mcp-server` anpassen. Test: Liste mit aktivem Szenario; Aktivieren ohne Schreibschalter abgelehnt; veraltete Generation abgelehnt; Journal enthält Kennung.
-- [ ] 6.2 Mapping- und Verdrahtungswerkzeuge nennen das aktive Szenario in der Antwort; Schreibgrenze erlaubt `scenario.active` nur über `scenario_activate`. Test: Antwort enthält Kennung; Patch auf `scenario` in `mapping_assign` abgelehnt.
+- [x] 6.1 Werkzeuge `scenario_list` (lesend) und `scenario_activate` (nur `mcp.write`, `expected_generation`, Journal); Registry und Werkzeugliste von sechzehn auf achtzehn, Spec `mcp-server` nach Archivierung von `add-mcp-server` anpassen. Test: Liste mit aktivem Szenario; Aktivieren ohne Schreibschalter abgelehnt; veraltete Generation abgelehnt; Journal enthält Kennung.
+- [x] 6.2 Mapping- und Verdrahtungswerkzeuge nennen das aktive Szenario in der Antwort; Schreibgrenze erlaubt `scenario.active` nur über `scenario_activate`. Test: Antwort enthält Kennung; Patch auf `scenario` in `mapping_assign` abgelehnt.
 
 ## 7. Dokumentation
 

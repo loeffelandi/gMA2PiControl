@@ -88,6 +88,8 @@ async def test_stale_generation_names_the_current_one_and_changes_nothing(setup)
         {"mapping": {"device_banks": {"midicraft": {"2": {"bank_channel": 3}}}}},
         {"mapping": None},
         {"graphs": None},
+        {"scenario": {"active": "standard"}},
+        {"scenario": {"active": "show"}},
     ],
 )
 async def test_nothing_outside_graphs_and_assignments_is_reachable(setup, patch):

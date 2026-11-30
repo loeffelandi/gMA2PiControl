@@ -87,6 +87,13 @@ def device_summaries(ctx: ToolContext) -> list[dict[str, Any]]:
     return device_summary(ctx.config)
 
 
+def with_scenario(ctx: ToolContext, payload: dict[str, Any]) -> dict[str, Any]:
+    """Mapping and wiring answers name the active scenario."""
+
+    payload["scenario"] = ctx.config.scenario.active
+    return payload
+
+
 def _status(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
     async def handle(_arguments: dict[str, Any]) -> dict[str, Any]:
         snapshot = ctx.status_provider()

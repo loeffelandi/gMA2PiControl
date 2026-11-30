@@ -110,6 +110,8 @@ async def test_registry_lists_the_tools_in_order_and_one_runs_over_http(client):
         "ma2pi_status",
         "ma2pi_controls",
         "ma2pi_hardkeys",
+        "scenario_list",
+        "scenario_activate",
         "mapping_get",
         "mapping_validate",
         "mapping_assign",
@@ -125,6 +127,7 @@ async def test_registry_lists_the_tools_in_order_and_one_runs_over_http(client):
         "wiring_delete_graph",
     ]
     writers = {
+        "scenario_activate",
         "mapping_assign",
         "mapping_clear",
         "wiring_save_graph",
@@ -154,6 +157,6 @@ async def test_tools_list_is_the_same_whatever_the_switches_say(tmp_path):
         again = await listed()
     finally:
         await client.close()
-    assert len(off) == 16
+    assert len(off) == 18
     assert [tool["name"] for tool in off] == [tool["name"] for tool in on] == [tool["name"] for tool in again]
     assert off == on

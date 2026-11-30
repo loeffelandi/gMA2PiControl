@@ -54,11 +54,16 @@ async def commit(
     target: str,
     patch: dict[str, Any],
     expected_generation: int,
+    skip_boundary: bool = False,
 ) -> dict[str, Any]:
-    """Apply ``patch`` for ``tool`` or raise a :class:`ToolError` that says why not."""
+    """Apply ``patch`` for ``tool`` or raise a :class:`ToolError` that says why not.
+
+    ``skip_boundary`` is only for ``scenario_activate``: ``scenario.active`` is
+    otherwise outside the mapping/graph write boundary.
+    """
 
     check_write_allowed(ctx)
-    outside = violations(patch)
+    outside = [] if skip_boundary else violations(patch)
     if outside:
         raise ToolError(f"Außerhalb dessen, was MCP ändern darf: {', '.join(outside)}")
     store = ctx.store
