@@ -1,5 +1,5 @@
 [Unit]
-Description=gMA2PiControl HTTP on port 80
+Description=GrannyPI HTTP on port 80
 Documentation=file:/opt/ma2pi/app/README.md
 After=network-online.target
 Wants=network-online.target

@@ -371,6 +371,8 @@ export const english: Record<string, string> = {
   'Ja, herunterfahren': 'Yes, shut down',
   'Pi herunterfahren': 'Shut down Pi',
   Über: 'About',
+  'OSC in beide Richtungen: eingehende Nachrichten werden zu MSC oder einer Befehlszeile, MSC der Konsole wird zu OSC.':
+    'OSC both ways: incoming messages become MSC or a command line, and the console\'s MSC becomes OSC.',
   'Gebaut von': 'Built by',
   Quellcode: 'Source code',
   Lizenz: 'License',

@@ -24,6 +24,7 @@ import sys
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable
 
+from . import PRODUCT_NAME
 from .config import AppConfig, PowerSettings
 from .events import InputEvent
 
@@ -332,7 +333,7 @@ class PowerService:
         self._error = None
         LOGGER.warning("Herunterfahren angefordert (%s)", source)
         self._log(f"Herunterfahren angefordert ({source})")
-        self._say("gMA2PiControl: Pi faehrt jetzt herunter")
+        self._say(f"{PRODUCT_NAME}: Pi faehrt jetzt herunter")
         self._spawn(self._execute(source))
 
     async def close(self) -> None:
@@ -369,7 +370,7 @@ class PowerService:
             self._error = str(exc)
             LOGGER.error("Herunterfahren fehlgeschlagen: %s", exc)
             self._log(f"Herunterfahren fehlgeschlagen: {exc}")
-            self._say("gMA2PiControl: Herunterfahren fehlgeschlagen")
+            self._say(f"{PRODUCT_NAME}: Herunterfahren fehlgeschlagen")
 
     def _say(self, text: str) -> None:
         """Show ``text`` on the onPC; the Pi has no display of its own."""
@@ -397,11 +398,11 @@ class PowerService:
                 "Ausschalt-Kombination: noch %dx %s", remaining, settings.confirm_control
             )
             self._log(f"Ausschalten: noch {remaining}x {settings.confirm_control}")
-            self._say(f"gMA2PiControl: Pi ausschalten? Please noch {remaining}x")
+            self._say(f"{PRODUCT_NAME}: Pi ausschalten? Please noch {remaining}x")
         elif name == "cancelled":
             LOGGER.info("Ausschalt-Kombination abgebrochen")
             self._log("Ausschalten abgebrochen")
-            self._say("gMA2PiControl: Ausschalten abgebrochen")
+            self._say(f"{PRODUCT_NAME}: Ausschalten abgebrochen")
         elif name == "confirmed":
             try:
                 asyncio.get_running_loop()

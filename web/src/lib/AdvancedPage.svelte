@@ -543,6 +543,11 @@
 
       <section class="card" data-testid="about">
         <h2>{t('Über')}</h2>
+        <p class="about-lead">
+          {t(
+            'OSC in beide Richtungen: eingehende Nachrichten werden zu MSC oder einer Befehlszeile, MSC der Konsole wird zu OSC.',
+          )}
+        </p>
         <dl class="about">
           <div>
             <dt>{t('Gebaut von')}</dt>
@@ -600,6 +605,12 @@
 
   .card > h2 {
     margin: 0;
+  }
+
+  .about-lead {
+    margin: 0.35rem 0 0.85rem;
+    max-width: 40rem;
+    color: var(--text-muted);
   }
 
   .about {

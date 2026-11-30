@@ -1,4 +1,4 @@
-# gMA2PiControl JSON-API
+# GrannyPI JSON-API
 
 Die Oberfläche spricht ausschließlich über diese API mit dem Daemon. Alle
 Antworten sind JSON; die WebSocket-Verbindung liefert Live-Ereignisse. Die

@@ -153,6 +153,9 @@ describe('AdvancedPage', () => {
 
     const about = await screen.findByTestId('about');
     expect(about.textContent).not.toContain('Sustain – Andreas Schäfer');
+    expect(about.textContent).toContain(
+      'OSC in beide Richtungen: eingehende Nachrichten werden zu MSC oder einer Befehlszeile, MSC der Konsole wird zu OSC.',
+    );
     expect(about.textContent).toContain('MIT');
 
     const site = screen.getByRole('link', { name: 'Sustain – Andreas Schäfer' });

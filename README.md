@@ -1,10 +1,12 @@
-# gMA2PiControl
+# GrannyPI
 
 Raspberry Pi daemon that maps a **Cherry G86-63400**, **ASL MK2 E4B3** and
 **MIDICRAFT** controllers (ENC, PUSH², FADE², TURN², MIX², SPOT) to
 **grandMA2 onPC** over the Web Remote WebSocket. Assignments live in a web UI;
 executor state is mirrored back to controller LEDs. Optional RTP-MIDI remotes
-make Store/Assign work like console keys.
+make Store/Assign work like console keys. OSC runs both ways: incoming
+messages become MSC or a command line, and the console's MSC goes back out
+as OSC.
 
 ![Status page](docs/screenshots/ui-status.png)
 
@@ -18,7 +20,12 @@ MIDICRAFT┴ MIDI ─┘                 (+ graphs)      (queue, rate limit)
          └──── LED frames ← executor poll ──────────────┘
 ```
 
-No OSC / Showcockpit path. Python 3.13 asyncio; package name `ma2pi`.
+Python 3.13 asyncio; package name `ma2pi`. OSC is optional; see [OSC](#osc).
+
+```
+QLab / OSC ── UDP 8000 ─→ MSC or command line ──→ onPC
+onPC MSC out ── UDP 6005 ─→ OSC ──→ targets
+```
 
 ## Wiring engine
 
@@ -84,6 +91,27 @@ at least 16 characters is sent as `Authorization: Bearer …`. With the web PIN
 on and no token, `/mcp` answers 401. Tool list and the two workflows:
 [docs/mcp.md](docs/mcp.md).
 
+## OSC
+
+OSC 1.0, both directions, off until you enable them on the OSC page. Saving
+does not restart the service. Keys and console setup:
+[docs/configuration.md](docs/configuration.md).
+
+**In.** The Pi listens on UDP port 8000. QLab and cue-number messages become
+grandMA2 Ethernet MSC, sent to the console (port 6004 by default). With MSC
+In set to Ethernet, a Go from QLab runs the cue. Exec.Page reads the executor
+from the address (`/exec/5.1/cue/12/start`). Cue mode expects `/cue/12/start`
+and the console's default executor. Extra rows can run a Web Remote command
+line; they do nothing until command lines are allowed.
+
+**Out.** The Pi listens for the console's Ethernet MSC (port 6005 by default)
+and sends OSC to every listed target, including a broadcast address. Every
+Go, Stop and Off is translated into the QLab or cue dialect. A row can
+replace Go on one executor with a single address, for example Executor 11.2
+sends `/panic`.
+
+![OSC page: input becomes MSC or a command line, console MSC becomes OSC](docs/screenshots/ui-osc.png)
+
 ## Hardware
 
 | Device | Backend | Notes |
@@ -110,8 +138,8 @@ sudo apt install python3 python3-venv udev systemd network-manager polkitd
 ## Install
 
 ```bash
-git clone <repository> ~/gMA2PiControl
-cd ~/gMA2PiControl
+git clone <repository> ~/GrannyPI
+cd ~/GrannyPI
 sudo deploy/install.sh
 ```
 
@@ -224,6 +252,7 @@ optional (`[web]`). Same-origin, offline build, no CDN.
 | --- | --- |
 | Status | Connection, devices, activity |
 | MA2 | Host / credentials |
+| OSC | OSC in (MSC or command line) and OSC out (console MSC) |
 | Network | Wired IPv4 + recovery WiFi hotspot |
 | Devices | Surface/list, assign controls, learn, device settings |
 | Wiring | Signal-graph editor, standard graph (screen mode, LEDs, banks) |

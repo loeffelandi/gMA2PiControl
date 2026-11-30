@@ -7,7 +7,11 @@
 
 ## Status
 
-Proposed
+Superseded on 2026-11-30: the visible product name is **GrannyPI**. Package,
+unit, user and paths stay `ma2pi`, as decided below. The mark lives in
+`web/public/favicon.svg`.
+
+The text below records the name chosen on 2026-11-26.
 
 References [0011. Frontend mit Svelte 5 und Vite](0011-frontend-mit-svelte-5-und-vite.md)
 

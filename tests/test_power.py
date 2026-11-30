@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
+from ma2pi import PRODUCT_NAME
 from ma2pi.pipeline import process_input
 from ma2pi.snapshots import status_snapshot
 from ma2pi.config import ConfigError, PowerSettings
@@ -311,7 +312,7 @@ async def test_shutdown_syncs_notifies_and_powers_off():
     await settle(service)
     assert recorder.calls == 1
     assert syncs == [1]
-    assert notices == ["gMA2PiControl: Pi faehrt jetzt herunter"]
+    assert notices == [f"{PRODUCT_NAME}: Pi faehrt jetzt herunter"]
     assert any("Test" in line for line in records)
     # The machine is going down, the state stays.
     assert service.status()["state"] == "shutting_down"
@@ -335,7 +336,7 @@ async def test_failed_poweroff_resets_state_and_reports():
     status = service.status()
     assert status["state"] == "idle"
     assert status["error"] == "polkit sagt nein"
-    assert notices[-1] == "gMA2PiControl: Herunterfahren fehlgeschlagen"
+    assert notices[-1] == f"{PRODUCT_NAME}: Herunterfahren fehlgeschlagen"
     # A new attempt is possible.
     recorder.fail = None
     await service.shutdown("Test")
@@ -388,7 +389,7 @@ async def test_chord_confirmation_triggers_shutdown_and_notifies():
     assert service.status()["confirm_remaining"] == 2
 
     assert service.filter(press("please_big")).swallow
-    assert notices[-1] == "gMA2PiControl: Pi ausschalten? Please noch 1x"
+    assert notices[-1] == f"{PRODUCT_NAME}: Pi ausschalten? Please noch 1x"
     assert service.status()["confirm_remaining"] == 1
     assert recorder.calls == 0
     assert service.filter(press("please_big")).swallow
@@ -402,7 +403,7 @@ async def test_cancel_notifies():
     service.filter(press("off"))
     service.filter(press("please_big"))
     service.filter(release("ma"))
-    assert notices[-1] == "gMA2PiControl: Ausschalten abgebrochen"
+    assert notices[-1] == f"{PRODUCT_NAME}: Ausschalten abgebrochen"
     assert service.status()["state"] == "idle"
     assert recorder.calls == 0
 
