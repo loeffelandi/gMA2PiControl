@@ -193,7 +193,7 @@ async def test_disabled_graph_is_rejected(make_config):
         tool,
         {"graph": "quiet"},
         "nicht aktiv",
-        "wiring_set_enabled",
+        "wiring_activate",
     )
 
 

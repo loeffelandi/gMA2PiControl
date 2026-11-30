@@ -204,6 +204,7 @@ und `password_env` erscheint `password_set`:
 ```json
 {
   "schema_version": 1,
+  "graph": { "active": "standard" },
   "ma2": {
     "host": "192.168.0.10",
     "port": 80,
@@ -268,6 +269,10 @@ dadurch einen Stand.
 **Feldfehler.** Ein `422 validation_error` nennt in `field` den Pfad des
 fehlerhaften Wertes (z. B. `mapping.playbacks.fix.executor`); die Oberfläche
 zeigt die Meldung am betroffenen Eingabefeld.
+
+`graph.active` wechselt über denselben `PUT`: der Patch `{"graph": {"active":
+"<id>"}}` macht genau diesen Graphen zum wirkenden. Eine unbekannte Kennung
+wird mit Feldfehler `graph.active` abgelehnt.
 
 ### `POST /api/config/validate`
 
@@ -708,11 +713,10 @@ mit `consume = true` übernehmen.
 
 ```toml
 [graph]
-standard_scenarios = "on"      # "off": ein übernommener Graph ersetzt Screen-Modus und ASL-LEDs
+active = "standard"            # der eine wirkende Graph: "standard" oder eine gespeicherte Kennung
 
 [graphs.<id>]                  # <id>: a-z, 0-9, _ und -, höchstens 48 Zeichen; "standard" ist reserviert
 title = "..."
-enabled = true
 
 [graphs.<id>.nodes.<knoten>]   # type + eigene Parameter; x und y gehören dem Editor und wirken nicht
 type = "input.control"
@@ -721,11 +725,17 @@ type = "input.control"
 "a.in" = "b.out"
 ```
 
+`graph.active` wechselt über `PUT /api/config` (wie jeder andere Schlüssel, mit
+`If-Match`). Nur dieser Graph wirkt; gespeicherte andere Graphen bleiben
+erhalten und tun nichts. Ohne Angabe gilt `"standard"`. Die ID `standard` ist
+reserviert: solange kein `[graphs.standard]` existiert, gilt die eingebaute
+Standard-Logik.
+
 Signaltypen sind `bool` (Pegel), `pulse` (Impuls), `delta` (relative Schritte)
 und `number`; es gibt keine stillen Umwandlungen. Schleifen sind nur über
 Zustandsknoten erlaubt; die Leitung zurück in einen Zustandsknoten liest den
 Wert der vorigen Auswertung. Ein Knoten, der wirft, legt nur seinen Graphen
-still (`status.graphs.<id>.fault`); Mapping und andere Graphen laufen weiter.
+still (`status.graphs.<id>.fault`); Mapping läuft weiter.
 
 ### Knotentypen
 
@@ -781,13 +791,12 @@ Bezeichnung `label` (`gedrückt`, `Eingang 2`) und optional einen Hilfesatz
 ### `GET /api/graph/standard`
 
 `{ "active": bool, "graph": {...}, "notes": [...], "settings": {...} }`: die
-Standard-Szenarien (Screen-Modus, momentaner Modifier, Modus-, Fine- und
+Standard-Logik (Screen-Modus, momentaner Modifier, Modus-, Fine- und
 Nipple-LED, Status-Signale `screen_mode`, `screen_modifier_held`,
 `screen_encoder_active`) als Graph in der Form von `[graphs.<id>]`, aus der
 aktuellen Konfiguration berechnet. `notes` nennt Eckfälle, die der Graph nicht
 exakt nachbildet (zum Beispiel eine Bank-Ebene, die eine Toggle-Taste
-überschreibt). `active` ist `true`, solange die eingebaute Umsetzung die
-Szenarien übernimmt.
+überschreibt). `active` ist `true`, solange `graph.active = "standard"` gilt.
 
 `settings` ordnet jedem Knoten, dessen Parameter aus Katalogfeldern stammen,
 die Pfade dieser Felder zu (nur vorhandene Knoten; ohne LED-Ausgabe `{}`).
@@ -808,10 +817,28 @@ Toggle- und Modifier-Knoten fehlen, veraltete Bindungsfelder (`led.fine_control`
 }
 ```
 
-Übernahme: den Graphen unter einer neuen Kennung und
-`graph.standard_scenarios = "off"` in **einem** `PUT /api/config` schreiben.
-Ohne das Abschalten lehnt die Validierung die Kopie ab (doppelte
-Status-Signal-Namen, doppelte LED-Noten).
+Speichern unter der ID `standard` ersetzt die eingebaute Logik durch diesen
+Graphen, sobald `graph.active = "standard"` gilt. Zurück zur Vorgabe:
+`POST /api/graph/standard/reset`.
+
+### `POST /api/graph/standard/reset`
+
+Entfernt den gespeicherten Graphen `standard`, damit wieder die eingebaute
+Vorgabe gilt. Andere Graphen und `graph.active` bleiben unberührt. Vor dem
+Entfernen entsteht ein Backup. Wie jeder schreibende Aufruf nur mit
+PIN-Anmeldung und `X-Ma2pi-Request: 1`.
+
+Wenn `[graphs.standard]` existierte:
+
+```json
+{ "reset": true, "generation": 5, "config": { "…" } }
+```
+
+Wenn bereits die Vorgabe gilt, ändert der Aufruf nichts:
+
+```json
+{ "reset": false, "generation": 5, "detail": "Es gilt bereits die Vorgabe" }
+```
 
 ### `POST /api/graph/watch`
 
@@ -820,13 +847,13 @@ eine Anmeldung lebt (zehn Sekunden, mit jedem Aufruf erneuert), veröffentlicht
 der Dienst `graph_signals` auf dem Ereignisstrom: nur die geänderten
 Knotenausgänge plus alle Status-Signale, höchstens zehn Meldungen pro Sekunde.
 Ohne Anmeldung wird nichts berechnet oder gesendet. `404 unknown_graph`, wenn
-der Graph nicht geladen ist; wie jeder schreibende Aufruf nur mit PIN-Anmeldung
-und `X-Ma2pi-Request: 1`.
+der Graph nicht der aktive ist (auch wenn er gespeichert ist); wie jeder
+schreibende Aufruf nur mit PIN-Anmeldung und `X-Ma2pi-Request: 1`.
 
-Auch der Standardgraph (`standard`) lässt sich beobachten, solange die eingebaute
-Standard-Logik an ist: Der Dienst wertet ihn dann mit denselben Eingaben aus, aber
-nur zum Anzeigen (ohne Wirkung, ohne Tasten zu übernehmen und ohne Status-Signale zu
-setzen). Er steht weder in `GET /api/status` noch in der MCP-Graphenliste.
+Auch der Standard-Graph (`standard`) lässt sich beobachten, solange er aktiv
+ist: Ist kein gespeicherter Graph `standard` da, wertet der Dienst die
+eingebaute Logik mit denselben Eingaben aus, aber nur zum Anzeigen (ohne
+Wirkung, ohne Tasten zu übernehmen und ohne Status-Signale zu setzen).
 
 ```json
 { "type": "graph_signals", "data": {
@@ -854,18 +881,18 @@ Impulse. Höchstens 200 Einträge zwischen zwei Meldungen.
 ### `GET /api/graph/state`
 
 Der volle Stand für den Aufbau der Ansicht: `signals` und je Graph
-`active`, `fault` und `nodes.<knoten>.{out, state}`. Mit `?graph=<id>` nur ein
-Graph (`404`, wenn er nicht geladen ist). `503 graph_unavailable` ohne laufenden
-Dienst.
+`active`, `fault` und `nodes.<knoten>.{out, state}`. Mit `?graph=<id>` nur der
+aktive Graph (`404 unknown_graph`, wenn er nicht aktiv oder unbekannt ist).
+`503 graph_unavailable` ohne laufenden Dienst.
 
 ### Status-Felder
 
 `GET /api/status` enthält `signals` (alle `status.signal`-Werte der Graphen, bei
-`standard_scenarios = "on"` zusätzlich die drei Modus-Signale) und `graphs`
-(`active`, `fault` je Graph). Die Felder `screen_mode`, `screen_modifier_held`
-und `screen_encoder_active` kommen bei `"on"` von der eingebauten Umsetzung und
-bei `"off"` aus den gleichnamigen Signalen; veröffentlicht kein Graph sie, sind
-sie `false`.
+aktivem Standard ohne gespeichertes `[graphs.standard]` zusätzlich die drei
+Modus-Signale) und `graphs` (`active`, `fault` je Graph). Die Felder
+`screen_mode`, `screen_modifier_held` und `screen_encoder_active` kommen bei
+eingebauter Standard-Logik von dieser Umsetzung und sonst aus den gleichnamigen
+Signalen; veröffentlicht kein Graph sie, sind sie `false`.
 
 ## Ausschalten
 
@@ -944,6 +971,7 @@ Fehler haben die Form:
 | 401 | `pin_required` | PIN-Session fehlt oder ist abgelaufen |
 | 401 | `pin_invalid` | PIN falsch |
 | 403 | `missing_request_header` | `X-Ma2pi-Request: 1` fehlt |
+| 404 | `unknown_graph` | Graph ist nicht aktiv oder unbekannt (`GET /api/graph/state`, Beobachten) |
 | 409 | `apply_busy` | Es läuft bereits ein Apply |
 | 409 | `learn_busy` | Es läuft bereits eine Learn-Sitzung |
 | 409 | `midi_remote_disabled` | `[midi_remote] enabled = false` |

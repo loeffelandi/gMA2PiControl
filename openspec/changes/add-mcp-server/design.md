@@ -109,17 +109,17 @@ wer PIN nutzt, muss ein Token setzen.
 ### 4. Ein Schreibschalter, eine Schreibgrenze
 
 Gewählt: `mcp.write` (Default `false`) gilt für Mapping und Verdrahtung.
-Schreibwerkzeuge ändern nur `graphs.<id>` und die Belegungseinträge eines
-Controls (`keys`, `playbacks`, `modifiers`, `encoders`, `screen_encoders`,
-global und in `device_banks.<gerät>.<bank>`). `[mcp]`, `[graph]`,
-Bank-Einstellungen, Geräte, Profile, Feedback, Zugangsdaten und Netzwerk sind
-über MCP unerreichbar. `standard` ist nicht speicherbar. Die Grenze wird nach
-dem Bau des Patches geprüft: Jeder Pfad außerhalb führt zur Ablehnung, auch
-wenn der Patch aus dem eigenen Code stammt.
+Schreibwerkzeuge ändern nur `graphs.<id>`, `graph.active` und die
+Belegungseinträge eines Controls (`keys`, `playbacks`, `modifiers`, `encoders`,
+`screen_encoders`, global und in `device_banks.<gerät>.<bank>`). `[mcp]`, die
+übrigen Schlüssel unter `[graph]`, Bank-Einstellungen, Geräte, Profile,
+Feedback, Zugangsdaten und Netzwerk sind über MCP unerreichbar. `standard` ist
+nicht speicherbar. Die Grenze wird nach dem Bau des Patches geprüft: Jeder Pfad
+außerhalb führt zur Ablehnung, auch wenn der Patch aus dem eigenen Code stammt.
 
-`wiring_save_graph` ändert `enabled` nie; neue Graphen entstehen
-ausgeschaltet, eingeschaltet wird nur mit `wiring_set_enabled`. Ein Graph mit
-`consume = true` übernimmt sonst Controls, sobald er gespeichert ist, auch
+`wiring_save_graph` ändert den aktiven Graphen nie; neue Graphen entstehen
+inaktiv, aktiviert wird nur mit `wiring_activate`. Ein Graph mit
+`consume = true` übernimmt sonst Controls, sobald er aktiv ist, auch
 mitten in der Show.
 
 Alternative: getrennte Schalter für Mapping und Verdrahtung; Schreiben immer
@@ -159,7 +159,7 @@ Gewählt: sechzehn Werkzeuge, nach Bereich benannt.
 |---|---|---|
 | `ma2pi_` | `status`, `controls`, `hardkeys` | – |
 | `mapping_` | `get`, `validate` | `assign`, `clear` |
-| `wiring_` | `overview`, `node_types`, `examples`, `get_graph`, `validate`, `observe` | `save_graph`, `set_enabled`, `delete_graph` |
+| `wiring_` | `overview`, `node_types`, `examples`, `get_graph`, `validate`, `observe` | `save_graph`, `activate`, `delete_graph` |
 
 `ma2pi_controls` dient beiden Bereichen: Geräte mit Bänken und Bankgröße,
 Controls mit Art, Encoder-Kennung, Ports und LED-Noten. Der Knotenkatalog kommt
@@ -211,17 +211,16 @@ Begründung: der Editor-Lease ist an HTTP-Polling und WebSocket gebunden; ein
 zweiter Listener vermeidet Kollisionen und hält die MCP-Antwort synchron in
 einem Request.
 
-Beobachtbar ist nur, was in `GraphRuntime` aktiv läuft. Ausgeschaltete Graphen
-sind geladen, liefern aber keine Signale; `standard` läuft bei
-`standard_scenarios = "on"` im Mapping und nur mit den Bank-Knoten als Graph.
-In beiden Fällen nennt das Werkzeug den Grund, statt einen leeren Stand als
-„nichts passiert“ erscheinen zu lassen.
+Beobachtbar ist nur, was in `GraphRuntime` aktiv läuft. Inaktive Graphen
+liefern keine Signale. Das Werkzeug nennt den Grund und verweist auf
+`wiring_activate`, statt einen leeren Stand als „nichts passiert“ erscheinen
+zu lassen.
 
 ### 9. Graphen speichern als Merge-Patch
 
 Gewählt: Python-Gegenstück zu `diffTree` aus `web/src/lib/graph/model.ts`;
 Patch nur der geänderten Teile unter `graphs.<id>`. Alle Schreibwerkzeuge
-verlangen `expected_generation`, damit auch Ein-/Ausschalten, Löschen und
+verlangen `expected_generation`, damit auch Aktivieren, Löschen und
 Belegungen keinen gerade in der Oberfläche gespeicherten Stand überfahren.
 Fehlende Positionen bleiben erhalten bzw. werden weggelassen (Editor legt sie
 an).

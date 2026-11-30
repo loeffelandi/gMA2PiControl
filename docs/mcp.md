@@ -68,11 +68,12 @@ Zugriffsschutz:
 
 ### Schreibgrenze
 
-Schreibwerkzeuge ändern ausschließlich `graphs.<id>` und die Belegung von Controls
-(`keys`, `playbacks`, `modifiers`, `encoders`, `screen_encoders` unter `mapping`,
-global und je Bank). Der Graph `standard`, `[mcp]`, Bank-Einstellungen, Geräte,
-Profile und Zugangsdaten sind über MCP nicht erreichbar. Die Grenze gilt nur für MCP;
-die übrige API schützt die PIN.
+Schreibwerkzeuge ändern ausschließlich `graphs.<id>`, `graph.active` und die
+Belegung von Controls (`keys`, `playbacks`, `modifiers`, `encoders`,
+`screen_encoders` unter `mapping`, global und je Bank). Das Speichern des
+Graphen `standard`, `[mcp]`, Bank-Einstellungen, Geräte, Profile und
+Zugangsdaten sind über MCP nicht erreichbar. Die Grenze gilt nur für MCP; die
+übrige API schützt die PIN.
 
 Jedes Speichern nutzt denselben Pfad wie `PUT /api/config`: Prüfung, Backup,
 `expected_generation`, `config`-Ereignis an verbundene Oberflächen. Jeder Schreibvorgang
@@ -122,18 +123,18 @@ einer Bank, damit die Änderung nicht dahinter verborgen bleibt.
 
 | Werkzeug | Zweck |
 |---|---|
-| `wiring_overview` | Regeln in Kurzform, alle Graphen (auch `standard`) mit `enabled`/`active`/`fault`, Generation. |
+| `wiring_overview` | Regeln in Kurzform, alle Graphen (auch `standard`) mit `active`/`fault`, Kennung des aktiven Graphen, Generation. |
 | `wiring_node_types` | Knotenkatalog, Kurzliste oder mit `types` die Vollform. |
 | `wiring_examples` | Editor-Vorlagen als fertige Graphen mit den vorausgesetzten Controls. |
-| `wiring_get_graph` | Einen Graphen (oder `standard`) mit aufgelösten Ports lesen. |
+| `wiring_get_graph` | Einen Graphen (oder `standard`) mit aufgelösten Ports und `active` lesen. |
 | `wiring_validate` | Entwurf prüfen, Feldpfad bei Fehler, Zusammenfassung der Änderung. |
-| `wiring_observe` | Live beobachten: `graph` und `seconds` (0–10). Impulse und Änderungen der Ausgänge. Nur aktive Graphen. |
-| `wiring_save_graph` | Entwurf speichern. Positionen bleiben, `enabled` bleibt; neue Graphen sind ausgeschaltet. Schreibt. |
-| `wiring_set_enabled` | Graph ein- oder ausschalten. Schreibt. |
-| `wiring_delete_graph` | Graph löschen. Schreibt. |
+| `wiring_observe` | Live beobachten: `graph` und `seconds` (0–10). Impulse und Änderungen der Ausgänge. Nur der aktive Graph. |
+| `wiring_save_graph` | Entwurf speichern. Positionen bleiben; neue Graphen sind inaktiv. Schreibt. |
+| `wiring_activate` | Einen Graphen aktivieren (`graph`, `expected_generation`). Schreibt. |
+| `wiring_delete_graph` | Graph löschen. Der aktive Graph und `standard` werden abgelehnt. Schreibt. |
 
 Ein Entwurf ist der gewünschte Endzustand eines Graphen (`title`, `nodes`, `wires`);
-was fehlt, wird gelöscht. `enabled` im Entwurf wird ignoriert.
+was fehlt, wird gelöscht. `enabled` im Entwurf wird ignoriert (gehört nicht zum Graphen).
 
 ## Typische Abläufe
 
@@ -149,7 +150,7 @@ was fehlt, wird gelöscht. `enabled` im Entwurf wird ignoriert.
 
 1. `wiring_overview`, `wiring_examples`, `wiring_node_types` – Vorlage und Knotentypen.
 2. `wiring_validate` – bis der Entwurf gültig ist.
-3. `wiring_save_graph` (legt ihn ausgeschaltet an), dann `wiring_set_enabled`.
+3. `wiring_save_graph` (legt ihn inaktiv an), dann `wiring_activate`.
 4. `wiring_observe` während einer Taste gedrückt wird – kommt das Signal an?
 
 ## Fehler

@@ -1,9 +1,9 @@
-"""Wiring tools that check or change graphs: validate, save, enable, delete.
+"""Wiring tools that check or change graphs: validate, save, activate, delete.
 
 A draft is the graph in the shape ``wiring_get_graph`` returns it.  Saving turns
 it into a merge patch below ``graphs.<id>`` (``graphpatch``): positions of known
-nodes stay, ``enabled`` is never taken from the draft, and a new graph starts
-switched off.  Every write goes through the shared path in ``ma2pi.mcp.writing``.
+nodes stay, ``enabled`` in a draft is ignored, and a new graph starts inactive.
+Every write goes through the shared path in ``ma2pi.mcp.writing``.
 """
 
 from __future__ import annotations
@@ -26,13 +26,17 @@ _GENERATION = {
     "description": "Generation aus dem letzten Lesen; bei veraltetem Stand lehnt das Werkzeug ab.",
 }
 _GRAPH = {"type": "string", "description": "Kennung des Graphen (nicht standard)."}
+_ACTIVATE_GRAPH = {
+    "type": "string",
+    "description": 'Kennung des Graphen, oder "standard" für den Standard-Graphen.',
+}
 _DRAFT = {
     "type": "object",
     "description": (
         "Der gewünschte Endzustand des Graphen: title, nodes (Kennung → Knoten mit type und "
         "Parametern, optional x/y) und wires (Ziel-Port → Quell-Port, z. B. "
         '"base.in": "key.pressed"). Fehlende Knoten und Leitungen werden gelöscht. '
-        "enabled wird ignoriert."
+        "enabled im Entwurf wird ignoriert."
     ),
 }
 
@@ -59,7 +63,7 @@ def wiring_validate_tools(ctx: ToolContext) -> list[Tool]:
 
 
 def wiring_write_tools(ctx: ToolContext) -> list[Tool]:
-    """``wiring_save_graph``, ``wiring_set_enabled`` and ``wiring_delete_graph``."""
+    """``wiring_save_graph``, ``wiring_activate`` and ``wiring_delete_graph``."""
 
     return [
         Tool(
@@ -67,10 +71,9 @@ def wiring_write_tools(ctx: ToolContext) -> list[Tool]:
             title="Verdrahtung: Graph speichern",
             description=(
                 "Speichert einen Graph-Entwurf (braucht mcp.write). Positionen vorhandener Knoten "
-                "bleiben, enabled bleibt unverändert; ein neuer Graph wird ausgeschaltet angelegt "
-                "und mit wiring_set_enabled eingeschaltet. Erst wiring_validate aufrufen und "
-                "expected_generation aus wiring_overview übergeben. Der Graph standard ist nicht "
-                "speicherbar."
+                "bleiben; ein neuer Graph wird inaktiv angelegt und mit wiring_activate aktiviert. "
+                "Erst wiring_validate aufrufen und expected_generation aus wiring_overview übergeben. "
+                "Der Graph standard ist nicht speicherbar."
             ),
             input_schema=_schema(
                 {"graph": _GRAPH, "draft": _DRAFT, "expected_generation": _GENERATION},
@@ -79,30 +82,29 @@ def wiring_write_tools(ctx: ToolContext) -> list[Tool]:
             handler=_save(ctx),
         ),
         Tool(
-            name="wiring_set_enabled",
-            title="Verdrahtung: Graph ein- oder ausschalten",
+            name="wiring_activate",
+            title="Verdrahtung: Graph aktivieren",
             description=(
-                "Schaltet einen gespeicherten Graphen ein oder aus (braucht mcp.write). Ein "
-                "eingeschalteter Graph wirkt sofort; consume = true nimmt seine Controls dem "
-                "Mapping weg. Der Graph standard ist nicht schaltbar."
+                "Macht einen gespeicherten Graphen oder den Standard-Graphen zum einzigen aktiven "
+                "Graphen (braucht mcp.write). Der bisherige Graph gibt gehaltene Ausgänge frei; "
+                "ein Graph lässt sich nicht ausschalten, nur ein anderer aktivieren."
             ),
             input_schema=_schema(
                 {
-                    "graph": _GRAPH,
-                    "enabled": {"type": "boolean"},
+                    "graph": _ACTIVATE_GRAPH,
                     "expected_generation": _GENERATION,
                 },
-                ["graph", "enabled", "expected_generation"],
+                ["graph", "expected_generation"],
             ),
-            handler=_set_enabled(ctx),
+            handler=_activate(ctx),
         ),
         Tool(
             name="wiring_delete_graph",
             title="Verdrahtung: Graph löschen",
             description=(
                 "Löscht einen gespeicherten Graphen samt Knoten und Leitungen (braucht mcp.write). "
-                "Es entsteht wie bei jedem Speichern ein Backup. Der Graph standard ist nicht "
-                "löschbar."
+                "Es entsteht wie bei jedem Speichern ein Backup. Der aktive Graph und der Graph "
+                "standard sind nicht löschbar."
             ),
             input_schema=_schema(
                 {"graph": _GRAPH, "expected_generation": _GENERATION},
@@ -149,6 +151,15 @@ def _existing(ctx: ToolContext, gid: str) -> dict[str, Any]:
         known = ", ".join(ctx.config.graphs) or "keine"
         raise ToolError(f"graph: Graph {gid!r} ist nicht gespeichert. Gespeichert: {known}.")
     return stored
+
+
+def _activate_id(ctx: ToolContext, arguments: Mapping[str, Any]) -> str:
+    gid = arguments.get("graph")
+    if not isinstance(gid, str) or not gid.strip():
+        raise ToolError("graph: Kennung des Graphen erwartet.")
+    if gid != GRAPH_STANDARD_ID:
+        _existing(ctx, gid)
+    return gid
 
 
 def _draft(arguments: Mapping[str, Any]) -> dict[str, Any]:
@@ -213,10 +224,10 @@ def _validate(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str
         notes: list[str] = []
         if stored is None:
             notes.append(
-                "Neuer Graph: wird ausgeschaltet gespeichert; mit wiring_set_enabled einschalten."
+                "Neuer Graph: wird inaktiv gespeichert; mit wiring_activate aktivieren."
             )
         if not ctx.config.mcp.write:
-            notes.append("mcp.write ist aus: gespeichert wird erst nach dem Einschalten.")
+            notes.append("mcp.write ist aus: gespeichert wird erst, wenn der Schalter an ist.")
         result: dict[str, Any] = {
             "valid": True,
             "graph": gid,
@@ -271,56 +282,43 @@ def _save(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, An
             "saved": True,
             "graph": gid,
             "created": created,
-            "enabled": ctx.config.graph.active == gid,
+            "active": ctx.config.graph.active == gid,
             "generation": result["generation"],
             "summary": _summary(stored, patch),
         }
         if created:
             response["next_step"] = (
-                f"Der Graph ist ausgeschaltet. Mit wiring_set_enabled (graph={gid!r}, "
-                "enabled=true) einschalten, wenn er wirken soll."
+                f"Der Graph ist inaktiv. Mit wiring_activate (graph={gid!r}) "
+                "aktivieren, wenn er wirken soll."
             )
         return response
 
     return handle
 
 
-def _set_enabled(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
+def _activate(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
     async def handle(arguments: dict[str, Any]) -> dict[str, Any]:
         check_write_allowed(ctx)
         generation = expected_generation_of(arguments)
-        gid = _graph_id(arguments)
-        enabled = arguments.get("enabled")
-        if not isinstance(enabled, bool):
-            raise ToolError("enabled: true oder false erwartet.")
-        _existing(ctx, gid)
-        is_active = ctx.config.graph.active == gid
-        if is_active == enabled:
+        gid = _activate_id(ctx, arguments)
+        if ctx.config.graph.active == gid:
             check_generation(ctx, generation)
-            state = "eingeschaltet" if enabled else "ausgeschaltet"
             return {
                 "saved": False,
                 "graph": gid,
-                "enabled": enabled,
                 "generation": ctx.generation,
-                "note": f"Graph {gid!r} ist schon {state}: nichts geändert.",
+                "note": f"Graph {gid!r} ist schon aktiv: nichts geändert.",
             }
-        patch = (
-            {"graph": {"active": gid}}
-            if enabled
-            else {"graph": {"active": GRAPH_STANDARD_ID}}
-        )
         result = await commit(
             ctx,
-            tool="wiring_set_enabled",
-            target=f"graph.active={gid if enabled else GRAPH_STANDARD_ID}",
-            patch=patch,
+            tool="wiring_activate",
+            target=f"graph.active={gid}",
+            patch={"graph": {"active": gid}},
             expected_generation=generation,
         )
         return {
             "saved": True,
             "graph": gid,
-            "enabled": enabled,
             "generation": result["generation"],
         }
 
@@ -333,6 +331,11 @@ def _delete(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, 
         generation = expected_generation_of(arguments)
         gid = _graph_id(arguments)
         _existing(ctx, gid)
+        if gid == ctx.config.graph.active:
+            raise ToolError(
+                f"Der aktive Graph {gid!r} kann nicht gelöscht werden. "
+                "Zuerst einen anderen Graphen mit wiring_activate aktivieren."
+            )
         result = await commit(
             ctx,
             tool="wiring_delete_graph",

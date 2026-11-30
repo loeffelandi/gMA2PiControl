@@ -100,9 +100,11 @@ def draft_patch(
     """Merge-Patch für ``graphs.<id>`` vom gespeicherten Graphen zum Entwurf.
 
     ``stored`` ist ``serialize_graph(...)`` oder ``None``, wenn der Graph neu
-    ist.  ``draft`` wird nicht verändert.  ``enabled`` wird ignoriert (der
-    aktive Graph steht in ``graph.active``).  Rückgabe ``None``, wenn nichts
-    zu ändern ist.  Ein neuer Graph liefert immer einen Patch.
+    ist.  ``draft`` wird nicht verändert.  ``enabled`` gehört nicht mehr zum
+    Graphen (aktiv ist ``graph.active``); steht es noch im Entwurf, wird es
+    ignoriert, damit der Parser den unbekannten Schlüssel nicht ablehnt.
+    Rückgabe ``None``, wenn nichts zu ändern ist.  Ein neuer Graph liefert
+    immer einen Patch.
     """
 
     prepared: dict[str, Any] = copy.deepcopy(dict(draft))

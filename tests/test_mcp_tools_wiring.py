@@ -60,21 +60,23 @@ def _layers(make_config, **extra):
     )
 
 
-async def test_overview_lists_graphs_standard_scenarios_and_generation(make_config):
+async def test_overview_lists_graphs_active_and_generation(make_config):
     config = _layers(make_config)
     runtime = GraphRuntime()
     runtime.load(config, validate_config(config), 0.0)
     tools, _ = _tools(config, graph_watch=GraphWatch(runtime))
     payload = await tools["wiring_overview"].handler({})
-    assert payload["standard_scenarios"] == "off"
+    assert payload["active"] == "layers"
+    assert "standard_scenarios" not in payload
     assert isinstance(payload["generation"], int)
     assert payload["rules"]
     standard = next(graph for graph in payload["graphs"] if graph["id"] == "standard")
+    assert standard["title"] == "Standard"
     assert standard["read_only"] is True
-    assert standard["enabled"] is False and standard["active"] is False
+    assert "enabled" not in standard and standard["active"] is False
     layers = next(graph for graph in payload["graphs"] if graph["id"] == "layers")
     assert layers["title"] == "Ebenen"
-    assert layers["enabled"] is True
+    assert "enabled" not in layers
     assert layers["active"] is True
     assert layers["fault"] is None
 
@@ -134,6 +136,7 @@ async def test_get_graph_returns_stored_graph_with_ports_and_generation(make_con
     tools, _ = _tools(config)
     payload = await tools["wiring_get_graph"].handler({"graph": "layers"})
     assert payload["id"] == "layers"
+    assert payload["active"] is True
     assert payload["graph"]["title"] == "Ebenen"
     assert "enabled" not in payload["graph"]
     assert payload["graph"]["nodes"]["k"]["type"] == "input.control"
@@ -163,16 +166,25 @@ async def test_get_graph_standard_matches_api(make_config):
     assert payload["ports"]
 
 
+async def test_get_graph_inactive_stored_graph_is_not_active(make_config):
+    config = _layers(make_config, standard="on")
+    tools, _ = _tools(config)
+    payload = await tools["wiring_get_graph"].handler({"graph": "layers"})
+    assert payload["id"] == "layers"
+    assert payload["active"] is False
+
+
 async def test_get_graph_unknown_id_is_rejected(config):
     tools, _ = _tools(config)
     with pytest.raises(ToolError, match="nicht geladen"):
         await tools["wiring_get_graph"].handler({"graph": "does-not-exist"})
 
 
-async def test_overview_standard_row_follows_standard_scenarios(make_config):
+async def test_overview_standard_row_follows_graph_active(make_config):
     config = graph_config(make_config, {}, standard="on")
     tools, _ = _tools(config)
     payload = await tools["wiring_overview"].handler({})
+    assert payload["active"] == "standard"
     standard = next(graph for graph in payload["graphs"] if graph["id"] == "standard")
-    assert standard["enabled"] is True and standard["active"] is True
+    assert "enabled" not in standard and standard["active"] is True
     assert standard["fault"] is None and standard["read_only"] is True

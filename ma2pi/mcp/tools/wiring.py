@@ -25,9 +25,9 @@ _OVERVIEW_RULES = [
     "Graphen sind Signalnetze: Leitungen verbinden Knoten.port mit Knoten.port.",
     "Signaltypen müssen passen (bool, pulse, delta, number); Pflichteingänge müssen verdrahtet sein.",
     "Der Graph standard ist eingebaut und nicht speicherbar; Kopien davon sind normale Graphen.",
-    "consume = true nimmt ein Control dem Mapping weg, sobald der Graph eingeschaltet ist.",
-    "enabled schaltet einen Graphen ein; Speichern über MCP ändert enabled nicht.",
-    "Schreiben braucht mcp.write und die aktuelle expected_generation.",
+    "consume = true nimmt ein Control dem Mapping weg, sobald der Graph aktiv ist.",
+    "Genau ein Graph ist aktiv (graph.active). Speichern über MCP ändert den aktiven Graphen nicht.",
+    "Aktivieren mit wiring_activate. Schreiben braucht mcp.write und die aktuelle expected_generation.",
 ]
 
 
@@ -39,8 +39,8 @@ def wiring_read_tools(ctx: ToolContext) -> list[Tool]:
             "wiring_overview",
             "Verdrahtung: Überblick",
             "Kurzer Überblick über die Verdrahtung: Regeln in Kurzform, alle Graphen "
-            "mit Kennung, Titel, enabled, active und fault, der Schalter "
-            "den aktiven Graphen und die Konfigurationsgeneration. Zuerst aufrufen, "
+            "mit Kennung, Titel, active und fault, die Kennung des aktiven Graphen "
+            "und die Konfigurationsgeneration. Zuerst aufrufen, "
             "wenn ein Graph gelesen, geprüft oder geändert werden soll.",
             _overview(ctx),
         ),
@@ -80,10 +80,10 @@ def wiring_read_tools(ctx: ToolContext) -> list[Tool]:
             "wiring_get_graph",
             "Verdrahtung: Graph lesen",
             "Liest einen gespeicherten Graphen oder den Standard-Graphen "
-            '(graph="standard") mit aufgelösten Ports je Knoten und der aktuellen '
-            "Generation. standard ist schreibgeschützt und identisch mit "
-            "GET /api/graph/standard. Unbekannte Kennungen werden abgelehnt. Aufrufen, "
-            "bevor ein Graph geändert oder mit einem Entwurf verglichen wird.",
+            '(graph="standard") mit aufgelösten Ports je Knoten, ob er aktiv ist '
+            "und der aktuellen Generation. standard ist schreibgeschützt und identisch "
+            "mit GET /api/graph/standard. Unbekannte Kennungen werden abgelehnt. "
+            "Aufrufen, bevor ein Graph geändert oder mit einem Entwurf verglichen wird.",
             _get_graph(ctx),
             {
                 "type": "object",
@@ -121,12 +121,10 @@ def _tool(
 
 def _overview(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
     async def handle(_arguments: dict[str, Any]) -> dict[str, Any]:
-        config = ctx.config
         return {
             "rules": list(_OVERVIEW_RULES),
             "graphs": _graph_entries(ctx),
-            "active": config.graph.active,
-            "standard_scenarios": "on" if config.uses_builtin_standard else "off",
+            "active": ctx.config.graph.active,
             "generation": ctx.generation,
         }
 
@@ -135,14 +133,13 @@ def _overview(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str
 
 def _graph_entries(ctx: ToolContext) -> list[dict[str, Any]]:
     live = _runtime_graphs(ctx)
-    on = ctx.config.graph.active == GRAPH_STANDARD_ID
+    active_id = ctx.config.graph.active
     entries: list[dict[str, Any]] = [
         {
             "id": GRAPH_STANDARD_ID,
-            "title": "Standard-Szenarien",
-            "enabled": on,
-            "active": on,
-            "fault": None,
+            "title": "Standard",
+            "active": active_id == GRAPH_STANDARD_ID,
+            "fault": (live.get(GRAPH_STANDARD_ID) or {}).get("fault"),
             "read_only": GRAPH_STANDARD_ID not in ctx.config.graphs,
         }
     ]
@@ -152,19 +149,17 @@ def _graph_entries(ctx: ToolContext) -> list[dict[str, Any]]:
             continue
         seen.add(gid)
         status = live.get(gid)
-        active = gid == ctx.config.graph.active
         entries.append(
             {
                 "id": gid,
                 "title": graph.title,
-                "enabled": active,
-                "active": status["active"] if status else active,
+                "active": gid == active_id,
                 "fault": status["fault"] if status else None,
             }
         )
     for gid, status in live.items():
         if gid not in seen:
-            entries.append(status)
+            entries.append({**status, "active": gid == active_id})
     return entries
 
 
@@ -178,8 +173,7 @@ def _runtime_graphs(ctx: ToolContext) -> dict[str, dict[str, Any]]:
         gid: {
             "id": gid,
             "title": graph.title,
-            "enabled": graph.enabled,
-            "active": (status[gid]["active"] if gid in status else False),
+            "active": gid == ctx.config.graph.active,
             "fault": status[gid]["fault"] if gid in status else graph.fault,
         }
         for gid, graph in runtime.graphs.items()
@@ -276,6 +270,7 @@ def _get_graph(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[st
             raise ToolError(str(exc)) from exc
         return {
             "id": gid,
+            "active": gid == config.graph.active,
             "generation": ctx.generation,
             "graph": serialize_graph(stored),
             "ports": _resolved_ports(compiled),

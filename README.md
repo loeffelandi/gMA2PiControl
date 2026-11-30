@@ -114,7 +114,7 @@ Layered second assignment via signal graph (also editable under **Verdrahtung**)
 <!-- check-config: graph -->
 ```toml
 [graph]
-standard_scenarios = "on"
+active = "layers"
 
 [graphs.layers]
 title = "Second assignment by layer key"
@@ -159,7 +159,7 @@ build, no CDN.
 | MA2 | Host / credentials |
 | Netzwerk | Wired IPv4 + recovery WiFi hotspot |
 | Geräte | Surface/list, assign controls, learn, device settings |
-| Verdrahtung | Signal-graph editor, standard scenarios (screen mode, LEDs) |
+| Verdrahtung | Signal-graph editor, standard graph (screen mode, LEDs) |
 | Einstellungen / Backups | Advanced settings, restore |
 
 Config writes apply without restart (bind/port need one). Details:

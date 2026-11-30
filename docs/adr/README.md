@@ -34,3 +34,4 @@
 * [32. Software-Bänke statt Gerätebänke](0032-software-baenke-statt-geraetebaenke.md)
 * [33. Ein Zuweisungsort, Szenario-Parameter am Knoten](0033-ein-zuweisungsort-szenario-parameter-am-knoten.md)
 * [34. MCP-Zugang zu Verdrahtung und Mapping im Daemon](0034-mcp-zugang-zu-verdrahtung-und-mapping-im-daemon.md)
+* [35. Ein aktiver Graph, Standard als Überschreibung](0035-ein-aktiver-graph-standard-als-ueberschreibung.md)
