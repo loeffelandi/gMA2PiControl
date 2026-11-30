@@ -43,7 +43,9 @@ The hook then:
 1. Checks out `main` into `~/gMA2PiControl`.
 2. Runs `sudo deploy/install.sh` from that checkout.
 3. Restarts `ma2pi.service`.
-4. Waits until `http://127.0.0.1:8080/api/health` returns. The push fails if it does not.
+4. Waits until `http://127.0.0.1:8080/api/health` returns, then writes that commit to `~/gMA2PiControl/.deployed-rev`.
+
+`git push` itself stays successful even when the hook fails, because the ref is already updated. `deploy/push.sh` checks the stamp and exits non-zero when it is missing or differs.
 
 ## Rollback
 

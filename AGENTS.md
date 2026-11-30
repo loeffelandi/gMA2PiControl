@@ -9,6 +9,6 @@ Read [docs/deploy.md](docs/deploy.md) before deploying. Do not invent another pa
 2. Commit on `main`. The working tree must be clean.
 3. Run `./deploy/push.sh`.
 
-That pushes `main` to the bare repo on the Pi (`svt@192.168.178.21:~/gMA2PiControl.git`). The hook checks out `~/gMA2PiControl`, runs `sudo deploy/install.sh`, restarts `ma2pi.service`, and waits for `/api/health`.
+That pushes `main` to the bare repo on the Pi (`svt@192.168.178.21:~/gMA2PiControl.git`). The hook checks out `~/gMA2PiControl`, runs `sudo deploy/install.sh`, restarts `ma2pi.service`, and waits for `/api/health`. `deploy/push.sh` exits non-zero unless `~/gMA2PiControl/.deployed-rev` is the commit just pushed. A green `git push` alone is not a finished deploy.
 
 Do not tar or scp the tree to the Pi. Do not `git pull` from GitHub on the Pi. Do not edit the Pi checkout or `/opt/ma2pi/app` by hand. Do not touch `/var/lib/ma2pi` (config, password, learned profiles).

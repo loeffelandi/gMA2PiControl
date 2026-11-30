@@ -60,5 +60,13 @@ scp -q -i "${PI_KEY}" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=1
     "${ROOT}/deploy/post-receive" "${PI_HOST}:${PI_BARE}/hooks/post-receive"
 ssh_pi "${PI_HOST}" "chmod 755 ${PI_BARE}/hooks/post-receive"
 
+expected="$(git rev-parse HEAD)"
 echo "Pushe $(git rev-parse --short HEAD) nach pi main."
 git push pi HEAD:main
+# post-receive cannot reject the push. The stamp is written only after health passes.
+installed="$(ssh_pi "${PI_HOST}" "cat ${PI_WORK}/.deployed-rev")"
+if [[ "${installed}" != "${expected}" ]]; then
+    echo "Hook hat ${expected} nicht fertig installiert (Stamp: ${installed:-fehlt})." >&2
+    exit 1
+fi
+echo "Installiert: ${installed}"
