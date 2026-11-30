@@ -490,9 +490,19 @@
   .confirm {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: 0.5rem;
     align-items: center;
     font-size: 0.85rem;
+  }
+
+  /* Frage in eigener Zeile, die beiden Knöpfe gleich breit nebeneinander */
+  .confirm > span {
+    flex: 1 0 100%;
+  }
+
+  .confirm > button {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   .ask {
