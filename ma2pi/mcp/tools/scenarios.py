@@ -79,6 +79,12 @@ def _activate(
         if not isinstance(scenario, str) or not scenario.strip():
             raise ToolError("scenario: Kennung des Szenarios angeben.")
         known = {item.id: item.title for item in ctx.config.scenarios}
+        if ctx.config.scenarios_dir is None and scenario != ctx.config.scenario.active:
+            raise ToolError(
+                "Die Konfiguration ist nicht in Szenarien aufgeteilt; "
+                "nur das Szenario standard ist vorhanden. "
+                "Ein anderes Szenario lässt sich so nicht aktivieren."
+            )
         if scenario not in known:
             names = ", ".join(known) or "keine"
             raise ToolError(f"Szenario {scenario!r} gibt es nicht. Bekannt: {names}.")
