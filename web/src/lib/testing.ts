@@ -6,6 +6,7 @@
 import { vi } from 'vitest';
 
 import { ApiError, type ApiClient, type DeviceEntry } from './api';
+import { STANDARD_ID, activeGraphId } from './graph/active';
 import { catalog as graphCatalog } from './graph/fixtures';
 import { schema as catalog } from './settings/fixtures';
 import { ConfigStore } from './configStore.svelte';
@@ -72,7 +73,22 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
       return { generation, config: structuredClone(config) };
     }),
     graphStandard: vi.fn(async () => structuredClone(standard)),
-    graphState: vi.fn(async () => structuredClone(graphState)),
+    resetStandardGraph: vi.fn(async () => {
+      if (config.graphs?.[STANDARD_ID] == null) {
+        return { already_default: true };
+      }
+      const graphs = { ...config.graphs };
+      delete graphs[STANDARD_ID];
+      config = { ...config, graphs };
+      generation += 1;
+      return { generation, config: structuredClone(config) };
+    }),
+    graphState: vi.fn(async (graph?: string) => {
+      if (graph && graph !== activeGraphId(config)) {
+        throw new ApiError(404, 'unknown_graph', `Graph „${graph}“ ist nicht aktiv`);
+      }
+      return structuredClone(graphState);
+    }),
     graphWatch: vi.fn(async (graph: string) => ({ graph, expires_in: 10 })),
     deviceLearnStatus: vi.fn(async () => structuredClone(deviceLearn)),
     startDeviceLearn: vi.fn(async () => ({ active: true })),

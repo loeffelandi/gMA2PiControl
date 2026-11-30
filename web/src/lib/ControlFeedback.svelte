@@ -24,7 +24,7 @@
   const openWiring = useOpenWiring();
   const FEEDBACK_GROUPS = groupsOf('feedback');
 
-  // The compiled standard scenarios hold the LED nodes of the ASL; read them again
+  // The compiled standard graph holds the LED nodes of the ASL; read them again
   // whenever the configuration moved on, like the wiring tab does.
   let standard = $state.raw<GraphStandard | null>(null);
   let requests = 0;
@@ -54,9 +54,9 @@
 
   const NODE_TEXT: Record<string, string> = {
     led_mode:
-      'Die Modus-LED der Standard-Szenarien zeigt den Encoder-Modus: Screen-Farbe im Screen-Modus, Attribut-Farbe sonst.',
-    led_fine: 'Die Fine-LED der Standard-Szenarien leuchtet, solange der Fine-Modifier gehalten wird.',
-    led_nipple: 'Die Nipple-LED der Standard-Szenarien leuchtet, solange die Taste gedrückt ist.',
+      'Die Modus-LED des Standard-Graphen zeigt den Encoder-Modus: Screen-Farbe im Screen-Modus, Attribut-Farbe sonst.',
+    led_fine: 'Die Fine-LED des Standard-Graphen leuchtet, solange der Fine-Modifier gehalten wird.',
+    led_nipple: 'Die Nipple-LED des Standard-Graphen leuchtet, solange die Taste gedrückt ist.',
   };
 
   function sentence(origin: LedOrigin): string {
@@ -72,7 +72,7 @@
         return (
           (origin.standard ? NODE_TEXT[origin.node] : undefined) ??
           `Die LED steuert der Knoten „${origin.node}“ im ${
-            origin.standard ? 'Standard-Szenario' : `Graphen „${origin.graphTitle}“`
+            origin.standard ? 'Standard-Graph' : `Graphen „${origin.graphTitle}“`
           }.`
         );
       default:

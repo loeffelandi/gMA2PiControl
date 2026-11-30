@@ -7,7 +7,6 @@
     ],
     "graph": {
       "title": "Zweitbelegung per Ebenen-Taste",
-      "enabled": true,
       "nodes": {
         "layer": {
           "type": "input.control",
@@ -61,7 +60,6 @@
     ],
     "graph": {
       "title": "Modus mit LED",
-      "enabled": true,
       "nodes": {
         "key": {
           "type": "input.control",
@@ -105,7 +103,6 @@
     ],
     "graph": {
       "title": "Halten für Modus",
-      "enabled": true,
       "nodes": {
         "key": {
           "type": "input.control",
@@ -142,7 +139,6 @@
     ],
     "graph": {
       "title": "Executor-Rückmeldung auf LED",
-      "enabled": true,
       "nodes": {
         "executor": {
           "type": "input.executor",
@@ -175,7 +171,6 @@
     ],
     "graph": {
       "title": "Bank per Modifier + Taste",
-      "enabled": true,
       "nodes": {
         "key": {
           "type": "input.control",

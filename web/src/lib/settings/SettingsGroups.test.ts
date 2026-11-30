@@ -10,7 +10,7 @@ const input = (path: string) =>
 
 /**
  * The fields of the LED output (device settings), the LED functions (standard
- * scenarios) and the LED feedback (Feedback tab) as one panel: the form behind
+ * graph) and the LED feedback (Feedback tab) as one panel: the form behind
  * them is the same wherever a group is placed.
  */
 async function openDevices(config: Record<string, any> = baseConfig()) {
@@ -65,8 +65,12 @@ describe('LED output and LED functions', () => {
     }
   });
 
-  it('says "durch Graph ersetzt" and marks the LED functions inactive once the standard is off', async () => {
-    await openDevices({ ...baseConfig(), led: { enabled: true }, graph: { standard_scenarios: 'off' } });
+  it('says "durch Graph ersetzt" and marks the LED functions inactive once a stored standard exists', async () => {
+    await openDevices({
+      ...baseConfig(),
+      led: { enabled: true },
+      graphs: { standard: { title: 'Standard', nodes: {}, wires: {} } },
+    });
     for (const group of ['led.mode', 'led.nipple', 'led.fine']) {
       expect(screen.getByTestId(`gate-${group}`).textContent).toContain('Durch Graph ersetzt');
     }
@@ -78,7 +82,7 @@ describe('LED output and LED functions', () => {
     expect(screen.getByTestId('field-led.color_channel').getAttribute('data-inactive')).toBe('false');
   });
 
-  it('shows no such note while the standard scenarios are on', async () => {
+  it('shows no such note while the compiled standard graph is in effect', async () => {
     await openDevices({ ...baseConfig(), led: { enabled: true } });
     for (const group of ['led.mode', 'led.nipple', 'led.fine']) {
       expect(document.querySelector(`[data-testid="gate-${group}"]`)).toBeNull();

@@ -737,23 +737,22 @@ describe('the Feedback tab', () => {
     await waitFor(() => expect(daemon.patches()).toEqual([{ feedback: { off_state: 'off' } }]));
   });
 
-  it('names the LED node of the standard scenarios and links to it in the wiring', async () => {
+  it('names the LED node of the standard graph and links to it in the wiring', async () => {
     const { wiring } = await openFeedback(aslConfig(), 'nipple_key', {
       standard: standardGraph,
     });
     const origin = await screen.findByTestId('led-origin-graph');
-    expect(origin.textContent).toContain('Die Nipple-LED der Standard-Szenarien leuchtet, solange die Taste gedrückt ist.');
+    expect(origin.textContent).toContain('Die Nipple-LED des Standard-Graphen leuchtet, solange die Taste gedrückt ist.');
     await fireEvent.click(within(origin).getByTestId('open-led-node'));
     expect(wiring).toHaveBeenCalledWith('standard', 'led_nipple');
   });
 
-  it('names the LED node of an enabled graph and links to it', async () => {
+  it('names the LED node of an active graph and links to it', async () => {
     const config = aslConfig({
-      graph: { standard_scenarios: 'off' },
+      graph: { active: 'lichter' },
       graphs: {
         lichter: {
           title: 'Lichter',
-          enabled: true,
           nodes: { nip: { type: 'led.set', device: 'asl', note: 11 } },
           wires: {},
         },
@@ -762,17 +761,15 @@ describe('the Feedback tab', () => {
     const { wiring } = await openFeedback(config, 'nipple_key', { standard: standardGraph });
     const origin = await screen.findByTestId('led-origin-graph');
     expect(origin.textContent).toContain('Graphen „Lichter“');
-    // the standard scenarios are off: their node no longer drives the LED
     expect(screen.getAllByTestId('led-origin-graph')).toHaveLength(1);
     await fireEvent.click(within(origin).getByTestId('open-led-node'));
     expect(wiring).toHaveBeenCalledWith('lichter', 'nip');
   });
 
-  it('ignores the LED node of a disabled graph', async () => {
+  it('ignores the LED node of an inactive graph', async () => {
     const config = aslConfig({
       graphs: {
         aus: {
-          enabled: false,
           nodes: { nip: { type: 'led.set', device: 'asl', note: 11 } },
           wires: {},
         },

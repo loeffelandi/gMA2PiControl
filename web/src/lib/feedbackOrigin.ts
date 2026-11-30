@@ -4,16 +4,17 @@
  * The daemon has no single answer to "what drives this LED", so the surface
  * derives it from data it already holds: the assignment of the control, the
  * `feedback` and `led_feedback` settings, the graphs of the configuration and
- * the compiled standard scenarios.  When none of the rules applies the answer
+ * the compiled standard graph.  When none of the rules applies the answer
  * is "no feedback"; a wrong claim would be worse than a missing one.
  */
 
 import type { Assignment } from './assignment';
 import type { ControlInfo } from './deviceControls';
 import type { DeviceEntry, GraphStandard, RawGraph } from './api';
+import { STANDARD_ID, activeGraphId, hasStoredStandard } from './graph/active';
 
 export interface LedNodeRef {
-  /** Graph id; `standard` for the compiled standard scenarios. */
+  /** Graph id; `standard` for the compiled or stored standard graph. */
   graph: string;
   graphTitle: string;
   node: string;
@@ -38,7 +39,7 @@ export interface OriginInput {
   device: DeviceEntry;
   control: ControlInfo;
   assignment: Assignment;
-  /** Compiled standard scenarios; `null` when unknown (not loaded, daemon too old). */
+  /** Compiled standard graph; `null` when unknown (not loaded, daemon too old). */
   standard: GraphStandard | null;
 }
 
@@ -66,17 +67,29 @@ export function ledOrigins(input: OriginInput): LedOrigin[] {
   const note = control.note;
   if (note === null) return [{ kind: 'none' }];
 
-  const standardOff = config?.graph?.standard_scenarios === 'off';
-  if (!standardOff && standard) {
+  const active = activeGraphId(config);
+  if (active === STANDARD_ID && !hasStoredStandard(config) && standard) {
     for (const node of ledNodes(standard.graph, device.name, note)) {
-      origins.push({ kind: 'graph', graph: 'standard', graphTitle: 'Standard-Szenarien', node, standard: true });
+      origins.push({
+        kind: 'graph',
+        graph: STANDARD_ID,
+        graphTitle: 'Standard-Graph',
+        node,
+        standard: true,
+      });
     }
   }
   const graphs = (config?.graphs ?? {}) as Record<string, RawGraph>;
   for (const [id, graph] of Object.entries(graphs)) {
-    if (graph.enabled === false) continue;
+    if (id !== active) continue;
     for (const node of ledNodes(graph, device.name, note)) {
-      origins.push({ kind: 'graph', graph: id, graphTitle: graph.title || id, node, standard: false });
+      origins.push({
+        kind: 'graph',
+        graph: id,
+        graphTitle: id === STANDARD_ID ? 'Standard-Graph' : graph.title || id,
+        node,
+        standard: id === STANDARD_ID,
+      });
     }
   }
 

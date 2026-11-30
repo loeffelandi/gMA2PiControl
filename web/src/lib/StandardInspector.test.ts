@@ -23,7 +23,7 @@ const SETTINGS = {
 function compile(config: Record<string, any>, withLed = true) {
   const led = config.led ?? {};
   return {
-    active: config.graph?.standard_scenarios !== 'off',
+    active: (config.graph?.active ?? 'standard') === 'standard' && !config.graphs?.standard,
     notes: [],
     graph: {
       nodes: {
@@ -55,7 +55,7 @@ function ledConfig(extra: Record<string, unknown> = {}) {
 
 async function open(
   config: Record<string, any> = ledConfig(),
-  options: { withLed?: boolean; context?: Map<unknown, unknown>; node?: string } = {},
+  options: { withLed?: boolean; context?: Map<unknown, unknown>; node?: string; waitFor?: string } = {},
 ) {
   const status = fakeStatus();
   const daemon: FakeDaemon = fakeDaemon(config, [midicraft]);
@@ -75,7 +75,9 @@ async function open(
     },
     ...(options.context ? { context: options.context } : {}),
   });
-  await screen.findByTestId(options.withLed === false ? 'node-toggle_key1' : 'node-led_fine');
+  await screen.findByTestId(
+    options.waitFor ?? (options.withLed === false ? 'node-toggle_key1' : 'node-led_fine'),
+  );
   return { daemon, configStore };
 }
 
@@ -87,7 +89,7 @@ async function select(id: string) {
   await fireEvent.pointerUp(node(id));
 }
 
-describe('standard scenarios: settings in the inspector', () => {
+describe('standard graph: settings in the inspector', () => {
   it('shows the fields of the selected node only, with the stored values', async () => {
     await open();
     await select('led_fine');
@@ -107,7 +109,7 @@ describe('standard scenarios: settings in the inspector', () => {
     expect(screen.getByTestId('unsaved-standard').textContent).toContain('1 ungespeicherte Änderung');
     expect(daemon.patches()).toEqual([]);
 
-    await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await fireEvent.click(within(screen.getByTestId('unsaved-standard')).getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(daemon.patches()).toEqual([{ led: { fine_note: 21 } }]));
     await waitFor(() => expect(vi.mocked(daemon.api.graphStandard).mock.calls.length).toBeGreaterThan(loaded));
     await waitFor(() => expect(node('led_fine').textContent).toContain('21'));
@@ -131,7 +133,7 @@ describe('standard scenarios: settings in the inspector', () => {
     expect(field('led.fine_note').value).toBe('22');
     expect(configStore.drafts.dirty('standard')).toBe(true);
 
-    await fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
+    await fireEvent.click(within(screen.getByTestId('unsaved-standard')).getByRole('button', { name: 'Verwerfen' }));
     expect(configStore.drafts.dirty('standard')).toBe(false);
     expect(field('led.fine_note').value).toBe('10');
     expect(daemon.patches()).toEqual([]);
@@ -147,31 +149,29 @@ describe('standard scenarios: settings in the inspector', () => {
   });
 });
 
-describe('standard scenarios: gates', () => {
-  it('offers no editable field while the scenarios are off and links to the replacing graph', async () => {
+describe('standard graph: gates', () => {
+  it('offers no editable field while a stored standard exists and links to it', async () => {
     const open_ = vi.fn();
     await open(
       ledConfig({
-        graph: { standard_scenarios: 'off' },
-        graphs: { ersatz: { enabled: true, nodes: {}, wires: {} } },
+        graphs: { standard: { title: 'Standard', nodes: {}, wires: {} } },
       }),
-      { context: new Map([[OPEN_WIRING_KEY, open_]]) },
+      { context: new Map([[OPEN_WIRING_KEY, open_]]), waitFor: 'standard-replaced' },
     );
-    await select('led_fine');
     expect(field('led.fine_note')).toBeNull();
     const hint = screen.getByTestId('standard-replaced');
     expect(hint.textContent).toContain('Durch Graph ersetzt');
     const link = within(hint).getByTestId('wiring-link');
-    expect(link.getAttribute('href')).toBe('#/wiring/ersatz');
+    expect(link.getAttribute('href')).toBe('#/wiring/standard');
     await fireEvent.click(link);
-    expect(open_).toHaveBeenCalledWith('ersatz');
-    // the stored value stays visible, read-only
+    expect(open_).toHaveBeenCalledWith('standard');
     expect(within(screen.getByTestId('inspector')).queryByTestId('standard-fields')).toBeNull();
-    expect(within(screen.getByTestId('inspector')).getByDisplayValue('10')).toBeTruthy();
   });
 
-  it('says so without a selection while the scenarios are off', async () => {
-    await open(ledConfig({ graph: { standard_scenarios: 'off' } }));
+  it('says so without a selection while a stored standard exists', async () => {
+    await open(ledConfig({ graphs: { standard: { title: 'Standard', nodes: {}, wires: {} } } }), {
+      waitFor: 'standard-replaced',
+    });
     expect(screen.getByTestId('standard-replaced')).toBeTruthy();
   });
 
@@ -184,14 +184,14 @@ describe('standard scenarios: gates', () => {
     expect(screen.queryByTestId('standard-replaced')).toBeNull();
   });
 
-  it('shows neither hint while the scenarios and the LED output are on', async () => {
+  it('shows neither hint while the compiled standard and the LED output are on', async () => {
     await open();
     expect(screen.queryByTestId('standard-replaced')).toBeNull();
     expect(screen.queryByTestId('standard-led-off')).toBeNull();
   });
 });
 
-describe('standard scenarios: nodes without settings', () => {
+describe('standard graph: nodes without settings', () => {
   it('names the assignment and opens the devices tab on the device and bank of the toggle key', async () => {
     const openDevices = vi.fn();
     await open(ledConfig(), { context: new Map([[OPEN_DEVICES_KEY, openDevices]]) });
@@ -219,14 +219,14 @@ describe('standard scenarios: nodes without settings', () => {
   });
 });
 
-describe('standard scenarios: text', () => {
-  it('says the structure is read-only and the values can be changed', async () => {
+describe('standard graph: text', () => {
+  it('says values go to the simple fields until the structure changes', async () => {
     await open();
-    expect(screen.getByRole('note').textContent).toContain('Struktur schreibgeschützt, Werte im Inspektor änderbar');
+    expect(screen.getByRole('note').textContent).toContain('einfachen Felder');
   });
 });
 
-describe('standard scenarios: a link names a node', () => {
+describe('standard graph: a link names a node', () => {
   it('selects the node the devices tab pointed at and shows its fields', async () => {
     await open(ledConfig(), { node: 'led_nipple' });
     await waitFor(() => expect(field('led.nipple_note')).toBeTruthy());

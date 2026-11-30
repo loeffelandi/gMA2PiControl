@@ -271,6 +271,7 @@ describe('ApiClient', () => {
     await client.graphState();
     await client.graphState('my graph');
     await client.graphWatch('layers');
+    await client.resetStandardGraph();
 
     const calls = fetchImpl.mock.calls as [string, RequestInit][];
     expect(calls.map(([url, init]) => `${init.method} ${url}`)).toEqual([
@@ -279,8 +280,11 @@ describe('ApiClient', () => {
       'GET /api/graph/state',
       'GET /api/graph/state?graph=my%20graph',
       'POST /api/graph/watch',
+      'POST /api/graph/standard/reset',
     ]);
     expect(JSON.parse(calls[4][1].body as string)).toEqual({ graph: 'layers' });
+    expect(JSON.parse(calls[5][1].body as string)).toEqual({});
+    expect((calls[5][1].headers as Record<string, string>)[REQUEST_HEADER]).toBe('1');
   });
 
   it('reads the settings of the standard graph, and none from an older daemon', async () => {

@@ -151,6 +151,13 @@ export class ConfigStore {
         !this.loading &&
         this.loaded
       ) {
+        if (this.wiring.dirty() || this.drafts.dirty()) {
+          notify.warning({
+            key: 'wiring-stale',
+            title: 'Entwurf veraltet',
+            text: 'Die Konfiguration wurde an anderer Stelle geändert. Der offene Entwurf gilt als veraltet.',
+          });
+        }
         void this.reload();
       }
     };
@@ -392,6 +399,44 @@ export class ConfigStore {
     }
     await this.save(patch);
     this.wiring.discard(wanted);
+  }
+
+  /**
+   * Remove a stored `graphs.standard`.  Reloads the configuration afterwards.
+   * Throws `SaveError`; the toast is already shown.
+   */
+  async resetStandard(): Promise<void> {
+    this.saving = true;
+    this.error = null;
+    this.fieldError = null;
+    try {
+      const result = await this.api.resetStandardGraph();
+      const next = (result as { config?: AnyConfig } | undefined)?.config;
+      const generation = (result as { generation?: unknown } | undefined)?.generation;
+      if (next && typeof next === 'object') {
+        this.config = next;
+        this.drafts.prune(next);
+        this.wiring.discard(['standard']);
+        this.wiring.prune();
+        if (typeof generation === 'number') this.generation = generation;
+        await this.refreshDevices();
+      } else {
+        await this.fetchAll();
+        this.wiring.discard(['standard']);
+      }
+      notify.clearKey('standard-reset');
+    } catch (cause) {
+      const message = errorText(cause, 'Zurücksetzen fehlgeschlagen');
+      this.error = message;
+      notify.error({
+        key: 'standard-reset',
+        title: 'Zurücksetzen fehlgeschlagen',
+        text: message,
+      });
+      throw new SaveError(message);
+    } finally {
+      this.saving = false;
+    }
   }
 
   /** Where the last rejected write belongs in a graph, if it concerns one. */

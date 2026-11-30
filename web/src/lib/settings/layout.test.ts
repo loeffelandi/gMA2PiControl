@@ -113,7 +113,7 @@ describe('placement', () => {
     expect(groupsOf('device')).toEqual(['led.output', 'led.channels']);
     expect(groupsOf('standard')).toEqual(['led.mode', 'led.fine', 'led.nipple']);
     expect(groupsOf('feedback')).toEqual(['feedback', 'profile.led_feedback']);
-    expect(groupsOf('advanced')).toEqual(['web', 'mcp']);
+    expect(groupsOf('advanced')).toEqual(['web', 'mcp', 'graph']);
   });
 
   it('keeps the groups of the "Control" tab in the lists its components use', () => {
@@ -141,8 +141,8 @@ describe('gates', () => {
     expect(paths).not.toContain('led.device');
   });
 
-  it('lets the standard scenarios cover only the fields of their nodes', () => {
-    const paths = covered('graph.standard_scenarios');
+  it('lets the stored standard graph cover only the fields of its nodes', () => {
+    const paths = covered('graphs.standard');
     expect(paths.length).toBeGreaterThan(0);
     for (const path of paths) expect(placeOf(specOf(path)), path).toBe('standard');
   });

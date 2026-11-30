@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
 
   import ClipboardPaste from '@lucide/svelte/icons/clipboard-paste';
@@ -25,11 +25,12 @@
   import type { StatusStore } from '../status';
   import type { ControlOption } from '../settings/types';
   import type { DeviceContext } from './devices';
+  import { activeGraphId } from './active';
   import { GraphEditor } from './editor.svelte';
   import GraphCanvas from './GraphCanvas.svelte';
   import Inspector from './Inspector.svelte';
   import { GraphLive } from './live.svelte';
-  import { setTitle } from './model';
+  import { setTitle, type GraphModel } from './model';
   import NodeList from './NodeList.svelte';
   import SignalTrace from './SignalTrace.svelte';
   import ViewFilter from './ViewFilter.svelte';
@@ -48,6 +49,12 @@
     onClosed?: () => void;
     /** Node to select once the graph shows (a link from the devices tab). */
     focusNode?: string | null;
+    /** Compiled standard graph, used until a stored `graphs.standard` exists. */
+    fallback?: GraphModel | null;
+    /** First save of a new standard graph needs an explanation. */
+    explainFirstSave?: boolean;
+    extra?: Snippet<[string | null]>;
+    ownsParams?: (node: string) => boolean;
   }
 
   let {
@@ -59,13 +66,20 @@
     devices = null,
     onClosed,
     focusNode = null,
+    fallback = null,
+    explainFirstSave = false,
+    extra,
+    ownsParams,
   }: Props = $props();
 
   const editor = new GraphEditor({
     graphId: () => graphId,
-    model: () => store.wiring.model(graphId),
+    model: () => store.wiring.model(graphId) ?? fallback,
     catalog: () => store.graphCatalog,
-    edit: (change) => store.wiring.edit(graphId, change),
+    edit: (change) => {
+      if (store.wiring.model(graphId) === null && fallback) store.wiring.seed(graphId, fallback);
+      store.wiring.edit(graphId, change);
+    },
     error: () => {
       const error = store.wiringError;
       return error && error.graph === graphId ? error : null;
@@ -93,19 +107,23 @@
   const isNew = $derived(store.wiring.isNew(graphId));
   const blocked = $derived(editor.invalidParams);
   const canSave = $derived(dirty && blocked.length === 0 && !saving && !store.conflict);
+  const isActive = $derived(activeGraphId(store.config) === graphId);
+  const canWatch = $derived(isActive && (stored !== null || fallback !== null));
+  let asking = $state(false);
 
-  // Live values follow the stored graph; a graph that was never saved has none.
+  // Live values only for the active graph; a graph that was never saved has none.
   $effect(() => {
-    if (!isNew && store.graphCatalog) {
+    if (canWatch && store.graphCatalog) {
       untrack(() => void live.start(graphId));
       return () => live.stop();
     }
+    live.stop();
   });
 
   $effect(() => {
     const err = live.error;
     const id = graphId;
-    if (isNew) return;
+    if (!canWatch) return;
     untrack(() => {
       if (err) {
         notify.error({ key: `live:${id}`, title: 'Live-Werte nicht verfügbar', text: err });
@@ -165,8 +183,17 @@
   onDestroy(() => live.stop());
 
   async function save(): Promise<void> {
+    if (explainFirstSave && isNew) {
+      asking = true;
+      return;
+    }
+    await commitSave();
+  }
+
+  async function commitSave(): Promise<void> {
     saving = true;
     saved = false;
+    asking = false;
     try {
       await store.saveWiring([graphId]);
       saved = true;
@@ -388,7 +415,22 @@
     <p class="notice" role="status" data-testid="wiring-notice">{editor.notice}</p>
   {/if}
 
-  {#if !isNew}
+  {#if asking}
+    <div class="ask" role="alertdialog" aria-label="Standard-Graph speichern" data-testid="takeover-prompt">
+      <p>
+        Dieser Graph ersetzt die Standard-Logik. Die einfachen Felder der Geräteseite (Toggle-Tasten,
+        LEDs, Bank-Umschaltung) wirken dann nicht mehr.
+      </p>
+      <div class="buttons">
+        <button type="button" class="primary" disabled={saving} onclick={() => void commitSave()}>
+          Speichern
+        </button>
+        <button type="button" disabled={saving} onclick={() => (asking = false)}>Abbrechen</button>
+      </div>
+    </div>
+  {/if}
+
+  {#if canWatch}
     <p class="live" role="status" data-testid="live-state">
       {#if live.error || live.stale}
         Live-Werte veraltet
@@ -396,6 +438,8 @@
         Live-Werte aktiv{dirty ? ' (für den gespeicherten Stand)' : ''}.
       {/if}
     </p>
+  {:else if !isNew && !isActive}
+    <p class="live" role="status" data-testid="live-state">Live-Werte nur für den aktiven Graphen.</p>
   {/if}
 
   {#if !store.graphCatalog}
@@ -415,18 +459,26 @@
       <div class="main">
         <div class="stage">
           {#if mode === 'canvas'}
-            <GraphCanvas {editor} live={isNew ? null : live} />
+            <GraphCanvas {editor} live={canWatch ? live : null} />
           {:else}
             <NodeList {editor} />
           {/if}
         </div>
-        {#if !isNew}
+        {#if canWatch}
           <SignalTrace {live} {editor} />
         {/if}
       </div>
       {#if showInspector}
         <aside class="side inspector-side">
-          <Inspector {editor} {store} {stored} {controls} live={isNew ? null : live} />
+          <Inspector
+            {editor}
+            {store}
+            {stored}
+            {controls}
+            live={canWatch ? live : null}
+            {extra}
+            {ownsParams}
+          />
         </aside>
       {/if}
     </div>
@@ -617,6 +669,23 @@
     flex: 1 1 12rem;
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  .ask {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--warning);
+    border-radius: var(--radius);
+  }
+
+  .ask p {
+    margin: 0;
+  }
+
+  .buttons {
+    display: flex;
+    gap: 0.5rem;
   }
 
   @container workspace (max-width: 70rem) {

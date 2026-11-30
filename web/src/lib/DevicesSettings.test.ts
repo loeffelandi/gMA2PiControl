@@ -8,7 +8,7 @@ import { groupsOf } from './settings/layout';
 import { OPEN_WIRING_KEY } from './settings/wiringLink';
 import { baseConfig, loadedStore, midicraft } from './testing';
 
-/** A device that drives the LEDs of the standard scenarios, with a layout-less control list. */
+/** A device that drives the LEDs of the standard graph, with a layout-less control list. */
 const asl: DeviceEntry = {
   ...midicraft,
   name: 'asl',

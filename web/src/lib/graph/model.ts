@@ -1,11 +1,12 @@
 /**
  * The graph the editor works on, and the merge patch it saves as.
  *
- * Pure and framework free.  A graph is `title`, `enabled`, nodes (`type`,
+ * Pure and framework free.  A graph is `title`, nodes (`type`,
  * parameters, position) and wires (`"node.input" -> "node.output"`).  Every
  * change returns a new model; `diffGraphs` turns the models that differ from
  * the stored configuration into an RFC 7386 patch for `PUT /api/config`:
  * only changed nodes, parameters and wires, `null` where something is gone.
+ * Which graph runs is `graph.active` on the configuration, not a flag here.
  */
 
 import type { RawGraph } from '../api';
@@ -23,7 +24,6 @@ export interface GraphNode {
 
 export interface GraphModel {
   title: string;
-  enabled: boolean;
   nodes: Readonly<Record<string, GraphNode>>;
   wires: Readonly<Record<string, string>>;
 }
@@ -46,7 +46,6 @@ export function refOf(node: string, port: string): string {
 
 export const emptyGraph = (title = ''): GraphModel => ({
   title,
-  enabled: true,
   nodes: {},
   wires: {},
 });
@@ -67,7 +66,6 @@ export function fromRaw(raw: RawGraph | undefined): GraphModel {
   }
   return {
     title: raw?.title ?? '',
-    enabled: raw?.enabled ?? true,
     nodes,
     wires: { ...(raw?.wires ?? {}) },
   };
@@ -83,7 +81,7 @@ export function toRaw(model: GraphModel): Required<RawGraph> {
       ...(node.y !== undefined ? { y: node.y } : {}),
     };
   }
-  return { title: model.title, enabled: model.enabled, nodes, wires: { ...model.wires } };
+  return { title: model.title, nodes, wires: { ...model.wires } };
 }
 
 // ---------------------------------------------------------------------------
@@ -206,10 +204,6 @@ export function idStem(typeId: string): string {
 
 export function setTitle(model: GraphModel, title: string): GraphModel {
   return { ...model, title };
-}
-
-export function setEnabled(model: GraphModel, enabled: boolean): GraphModel {
-  return { ...model, enabled };
 }
 
 export function addNode(

@@ -86,6 +86,16 @@ export class WiringDrafts {
     this.setDraft(id, next);
   }
 
+  /**
+   * Place `model` as the draft of `id` when none exists yet (compiled standard
+   * graph, so the first structure edit has something to change).
+   */
+  seed(id: string, model: GraphModel): void {
+    if (this.model(id) !== null) return;
+    this.history(id).clear();
+    this.setDraft(id, model);
+  }
+
   /** Create a new graph under a free id; returns the id. */
   create(title: string, model: GraphModel = emptyGraph(title)): string {
     const id = uniqueId(this.ids.concat('standard'), title || 'graph');

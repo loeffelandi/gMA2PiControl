@@ -524,13 +524,12 @@ export interface GraphCatalog {
 /** One graph in the shape of `[graphs.<id>]`; a node is `{ type, ...params, x?, y? }`. */
 export interface RawGraph {
   title?: string;
-  enabled?: boolean;
   nodes?: Record<string, Record<string, unknown>>;
   wires?: Record<string, string>;
 }
 
 export interface GraphStandard {
-  /** True while the built-in implementation does the standard scenarios. */
+  /** True while `standard` is the active graph (implicit or stored). */
   active: boolean;
   graph: RawGraph;
   notes: string[];
@@ -866,7 +865,7 @@ export class ApiClient {
     return this.request<GraphCatalog>('GET', '/api/graph/nodes');
   }
 
-  /** The standard scenarios as a graph, computed from the current configuration. */
+  /** The implicit standard graph, computed from the current configuration. */
   async graphStandard(): Promise<GraphStandard> {
     const standard = await this.request<Omit<GraphStandard, 'settings'> & Partial<GraphStandard>>(
       'GET',
@@ -874,6 +873,15 @@ export class ApiClient {
     );
     // An older daemon sends no `settings`: the view then has no editable fields.
     return { ...standard, settings: standard.settings ?? {} };
+  }
+
+  /**
+   * Remove a stored `graphs.standard` so the compiled default applies again.
+   * Body is `{}`; the daemon answers with the new configuration when it changed,
+   * or `{ already_default: true }` when there was nothing to remove.
+   */
+  resetStandardGraph(): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('POST', '/api/graph/standard/reset', {});
   }
 
   /** Output values and states of the loaded graphs (all, or just `graph`). */
