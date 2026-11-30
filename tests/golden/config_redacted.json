@@ -3313,6 +3313,14 @@
       "protocols": []
     },
     "port": 8000,
+    "out": {
+      "enabled": false,
+      "messages": [],
+      "mode": "cue",
+      "port": 6005,
+      "protocols": [],
+      "targets": []
+    },
     "routes": []
   },
   "power": {
