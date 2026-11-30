@@ -53,6 +53,9 @@ cd ~/gMA2PiControl
 sudo deploy/install.sh
 ```
 
+On the console itself the checkout is not cloned from GitHub. The dev machine
+pushes `main` over SSH; see [docs/deploy.md](docs/deploy.md).
+
 Idempotent. Installs to `/opt/ma2pi`, enables `ma2pi.service`, never overwrites
 `/etc/ma2pi/config.toml` or `/etc/ma2pi/ma2pi.password`.
 
@@ -178,14 +181,16 @@ python -m ma2pi --config /etc/ma2pi/config.toml --dry-run
 
 ## Update
 
+From the dev machine, on `main`, with `web/dist` committed. The Pi does not
+need internet and does not pull from GitHub. Full rules: **[docs/deploy.md](docs/deploy.md)**.
+
 ```bash
-cd ~/gMA2PiControl && git pull && sudo deploy/install.sh
-sudo systemctl restart ma2pi.service
+./deploy/push.sh
 ```
 
-Leaves `/etc/ma2pi/config.toml` and the password file alone. Rollback notes:
-[docs/configuration.md](docs/configuration.md) (migration section) and
-`deploy/install.sh`.
+The push checks `main` out on the Pi, runs `deploy/install.sh`, and restarts
+the service. Existing config, the password file, and learned profile files
+stay in `/var/lib/ma2pi`.
 
 ## Tests
 
@@ -207,6 +212,7 @@ python3.13 -m venv .venv
 
 ## Docs
 
+* [Deploy](docs/deploy.md)
 * [Configuration reference](docs/configuration.md)
 * [JSON API](docs/api.md)
 * [MCP server for AI agents](docs/mcp.md)

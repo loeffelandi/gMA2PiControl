@@ -1,0 +1,70 @@
+# Deploy
+
+The Pi is updated from the LAN. It does not clone or pull from GitHub, so a
+show network without internet can still take an update. The committing
+machine pushes `main` over SSH. A hook on the Pi checks that commit out and
+runs `deploy/install.sh`.
+
+Runtime config stays on the Pi. `install.sh` never overwrites
+`/var/lib/ma2pi/config.toml`, the password file, or an existing
+`profiles.d/*.toml` (learned notes live there).
+
+## Layout on the Pi
+
+| Path | Role |
+| --- | --- |
+| `/home/svt/gMA2PiControl.git` | Bare repo. The only Git remote the Pi needs. |
+| `/home/svt/gMA2PiControl` | Work tree of that repo, created by the hook. Do not edit it on the Pi; the next deploy runs `git reset --hard`. |
+| `/opt/ma2pi/app` | What `ma2pi.service` runs. `install.sh` copies the work tree here. |
+| `/var/lib/ma2pi` | Config, password, learned profiles, backups. Not part of the deploy. |
+
+SSH user `svt`, host `192.168.178.21`, key `~/.ssh/ma2pi_pi_ed25519`.
+Override with `MA2PI_HOST`, `MA2PI_SSH_KEY`, `MA2PI_BARE`, `MA2PI_WORKTREE`.
+`svt` can run `sudo` without a password; the hook uses
+`sudo --non-interactive`.
+
+## Update from the dev machine
+
+The web build is committed (`web/dist`). The Pi does not run Node.
+
+```bash
+cd web && npm run build && npm run check:offline
+# commit the source and web/dist on main
+./deploy/push.sh
+```
+
+`deploy/push.sh` refuses a dirty tree and a `HEAD` that is not `main` or that
+lacks `web/dist/index.html`. It creates the bare repo on first use, moves a
+pre-git `~/gMA2PiControl` aside (name ends in `.pre-git-<time>`), copies
+`deploy/post-receive` into the bare repo, and pushes `HEAD:main`.
+
+The hook then:
+
+1. Checks out `main` into `~/gMA2PiControl`.
+2. Runs `sudo deploy/install.sh` from that checkout.
+3. Restarts `ma2pi.service`.
+4. Waits until `http://127.0.0.1:8080/api/health` returns. The push fails if it does not.
+
+## Rollback
+
+The Pi remote is a deploy target, not GitHub. To put an older commit back:
+
+```bash
+git push --force-with-lease pi <commit>:main
+```
+
+Do not force-push `origin`. Confirm health in the hook output.
+
+## Agents
+
+Follow this and nothing else.
+
+- Do not `tar` or `scp` the tree onto the Pi. macOS adds `._*` sidecar files;
+  those landed in `profiles.d` before and the service crashed on them
+  (`UnicodeDecodeError` while reading TOML).
+- Do not `git pull` GitHub on the Pi.
+- Do not edit `/home/svt/gMA2PiControl` or `/opt/ma2pi/app` by hand.
+- Do not overwrite `/var/lib/ma2pi`.
+- A UI change is not deployed until `web/dist` is rebuilt, committed, and
+  `./deploy/push.sh` prints that `/api/health` answered.
+- Push only `main`. Merge first if the work is on another branch.

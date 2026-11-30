@@ -1,0 +1,14 @@
+# Agents
+
+## Deploy
+
+The Pi has no reliable path to the internet. Ship from this checkout over SSH.
+Read [docs/deploy.md](docs/deploy.md) before deploying. Do not invent another path.
+
+1. If `web/` changed: `cd web && npm run build && npm run check:offline`, then commit `web/dist` with the source.
+2. Commit on `main`. The working tree must be clean.
+3. Run `./deploy/push.sh`.
+
+That pushes `main` to the bare repo on the Pi (`svt@192.168.178.21:~/gMA2PiControl.git`). The hook checks out `~/gMA2PiControl`, runs `sudo deploy/install.sh`, restarts `ma2pi.service`, and waits for `/api/health`.
+
+Do not tar or scp the tree to the Pi. Do not `git pull` from GitHub on the Pi. Do not edit the Pi checkout or `/opt/ma2pi/app` by hand. Do not touch `/var/lib/ma2pi` (config, password, learned profiles).

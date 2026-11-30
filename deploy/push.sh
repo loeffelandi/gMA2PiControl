@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Push committed main to the Pi and let its post-receive hook install it.
+# The Pi does not contact GitHub. Details: docs/deploy.md.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "${ROOT}"
+
+PI_HOST="${MA2PI_HOST:-svt@192.168.178.21}"
+PI_KEY="${MA2PI_SSH_KEY:-${HOME}/.ssh/ma2pi_pi_ed25519}"
+PI_BARE="${MA2PI_BARE:-/home/svt/gMA2PiControl.git}"
+PI_WORK="${MA2PI_WORKTREE:-/home/svt/gMA2PiControl}"
+
+if [[ ! -f "${PI_KEY}" ]]; then
+    echo "SSH-Schlüssel fehlt: ${PI_KEY}" >&2
+    exit 1
+fi
+if [[ "$(git rev-parse --abbrev-ref HEAD)" != "main" ]]; then
+    echo "Deploy nur von main. Aktuell: $(git rev-parse --abbrev-ref HEAD)" >&2
+    exit 1
+fi
+if [[ -n "$(git status --porcelain)" ]]; then
+    echo "Arbeitsbaum ist nicht sauber. Erst committen. web/dist muss im Commit liegen." >&2
+    exit 1
+fi
+if ! git cat-file -e HEAD:web/dist/index.html; then
+    echo "web/dist/index.html fehlt in HEAD. cd web && npm run build && npm run check:offline, dann committen." >&2
+    exit 1
+fi
+
+export GIT_SSH_COMMAND="ssh -i ${PI_KEY} -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o ServerAliveInterval=15"
+
+if ! git remote get-url pi >/dev/null 2>&1; then
+    git remote add pi "${PI_HOST}:${PI_BARE}"
+fi
+
+ssh_pi() {
+    # shellcheck disable=SC2086
+    ssh -i "${PI_KEY}" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 "$@"
+}
+
+echo "Bare-Repo und Hook auf ${PI_HOST} prüfen."
+ssh_pi "${PI_HOST}" "bash -s" -- "${PI_BARE}" "${PI_WORK}" <<'EOF'
+set -euo pipefail
+bare="$1"
+work="$2"
+if [[ ! -d "${bare}" ]]; then
+    git init --bare --initial-branch=main "${bare}"
+    echo "Bare-Repo angelegt: ${bare}"
+fi
+if [[ -d "${work}" ]] && ! git -C "${work}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    stamp="$(date +%Y%m%d-%H%M%S)"
+    echo "Kein Git-Checkout, verschiebe ${work} nach ${work}.pre-git-${stamp}"
+    mv "${work}" "${work}.pre-git-${stamp}"
+fi
+mkdir -p "${bare}/hooks"
+EOF
+
+scp -q -i "${PI_KEY}" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+    "${ROOT}/deploy/post-receive" "${PI_HOST}:${PI_BARE}/hooks/post-receive"
+ssh_pi "${PI_HOST}" "chmod 755 ${PI_BARE}/hooks/post-receive"
+
+echo "Pushe $(git rev-parse --short HEAD) nach pi main."
+git push pi HEAD:main

@@ -546,7 +546,8 @@ A second call does nothing. It does not compact anything. Check with
 the service. Rollback: restore the backup set or the old single-file backup (see
 below).
 
-**Update behaviour.** `deploy/install.sh` copies the shipped `profiles.d/*.toml`
+**Update behaviour.** Deploy is a LAN push of `main`; see [docs/deploy.md](deploy.md).
+`deploy/install.sh` copies the shipped `profiles.d/*.toml`
 only when `config.toml` uses `profiles_dir` and only for files that do not exist
 yet. Existing profile files hold learned notes and are never overwritten, so
 changes to shipped profiles do not reach an existing installation automatically;

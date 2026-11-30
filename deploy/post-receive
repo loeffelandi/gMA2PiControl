@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# post-receive hook for the bare repo on the Pi (~/gMA2PiControl.git).
+# deploy/push.sh copies this file into hooks/post-receive before every push.
+# The Pi does not need internet: the committing machine pushes over SSH.
+set -euo pipefail
+
+BARE="$(cd "$(dirname "$0")/.." && pwd)"
+WORK="${MA2PI_WORKTREE:-/home/svt/gMA2PiControl}"
+BRANCH="${MA2PI_BRANCH:-main}"
+
+deploy_rev() {
+    local new="$1"
+    echo "Deploy ${BRANCH} ${new} nach ${WORK}"
+    if [[ ! -e "${WORK}/.git" ]]; then
+        git --git-dir="${BARE}" worktree add "${WORK}" "${BRANCH}"
+    fi
+    git -C "${WORK}" checkout -f "${BRANCH}"
+    git -C "${WORK}" reset --hard "${new}"
+    echo "Commit: $(git -C "${WORK}" rev-parse --short HEAD) $(git -C "${WORK}" log -1 --format=%s)"
+    sudo --non-interactive bash "${WORK}/deploy/install.sh"
+    sudo --non-interactive systemctl restart ma2pi.service
+    local attempt state
+    for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+        if curl -fsS http://127.0.0.1:8080/api/health >/dev/null; then
+            echo "Dienst antwortet: $(curl -fsS http://127.0.0.1:8080/api/health)"
+            echo "Oberfläche: $(curl -fsS http://127.0.0.1:8080/ | grep -o 'assets/index-[^"]*' | head -n 2 | tr '\n' ' ')"
+            return 0
+        fi
+        state="$(systemctl is-active ma2pi.service || true)"
+        echo "warte auf den Dienst (${attempt}, ${state})"
+        sleep 1
+    done
+    echo "Dienst antwortet nicht auf /api/health." >&2
+    sudo --non-interactive journalctl -u ma2pi.service -n 40 --no-pager >&2 || true
+    return 1
+}
+
+while read -r _old new ref; do
+    if [[ "${ref}" != "refs/heads/${BRANCH}" ]]; then
+        echo "Ignoriere ${ref}; installiert wird nur ${BRANCH}."
+        continue
+    fi
+    deploy_rev "${new}"
+done
