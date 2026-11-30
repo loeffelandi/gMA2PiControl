@@ -343,7 +343,9 @@
               onclick={() => selectDevice(entry.name)}
             >
               <strong>{entry.name}</strong>
-              <BankBadge bank={liveBanks[entry.name]} />
+              <div class="bank-slot">
+                <BankBadge bank={liveBanks[entry.name]} />
+              </div>
               <ActivityLeds
                 name={entry.name}
                 rx={activity[entry.name]?.rx}
@@ -365,6 +367,7 @@
               onclick={openOrphans}
             >
               <strong>{t('Ohne Gerät')}</strong>
+              <div class="bank-slot"></div>
               <span>{orphans.length === 1 ? t('1 Eintrag') : tFill('{count} Einträge', { count: orphans.length })}</span>
             </button>
           </li>
@@ -541,11 +544,26 @@
   .device-list button {
     position: relative;
     display: grid;
-    width: auto;
-    min-width: 11rem;
+    grid-template-rows: 1.55rem 1.4rem 1.1rem 1.1rem;
+    align-content: start;
+    width: 13rem;
     gap: 0.15rem;
     padding: 0.5rem 1.6rem 0.5rem 0.5rem;
     text-align: left;
+  }
+
+  .device-list strong,
+  .device-list span:not(:global(.bank-badge)) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bank-slot {
+    display: flex;
+    align-items: center;
+    min-width: 0;
   }
 
   .device-list button.active {
@@ -559,7 +577,7 @@
     color: var(--on-accent);
   }
 
-  .device-list button.active span {
+  .device-list button.active span:not(:global(.bank-badge)) {
     color: var(--on-accent);
     opacity: 0.72;
   }
@@ -574,13 +592,17 @@
     opacity: 1;
   }
 
-  .device-list span {
+  .device-list span:not(:global(.bank-badge)) {
     font-size: 0.7rem;
     color: var(--text-muted);
   }
 
   .missing {
     color: var(--danger);
+  }
+
+  .surface-area {
+    min-width: 0;
   }
 
   .surface-head {

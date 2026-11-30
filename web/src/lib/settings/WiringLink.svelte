@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../locale.svelte';
   import { replacingGraphId, useOpenWiring } from './wiringLink';
 
   interface Props {
@@ -19,6 +20,6 @@
     onclick={(event) => {
       event.preventDefault();
       open(id);
-    }}>Zum Verdrahten</a
+    }}>{t('Zum Verdrahten')}</a
   >
 {/if}

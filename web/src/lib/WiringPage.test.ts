@@ -239,6 +239,33 @@ describe('canvas', () => {
     expect(screen.getByTestId('palette')).toBeTruthy();
   });
 
+  it('keeps one palette group open and restores it after a multi-group search', async () => {
+    await mount({ layers }, { selected: 'layers' });
+    const inputs = await screen.findByTestId('palette-group-Eingänge');
+    const routing = screen.getByTestId('palette-group-Weichen');
+    const logic = screen.getByTestId('palette-group-Logik');
+    expect((inputs as HTMLDetailsElement).open).toBe(true);
+    expect((routing as HTMLDetailsElement).open).toBe(false);
+    expect((logic as HTMLDetailsElement).open).toBe(false);
+
+    await fireEvent.click(within(routing).getByText('Weichen'));
+    expect((inputs as HTMLDetailsElement).open).toBe(false);
+    expect((routing as HTMLDetailsElement).open).toBe(true);
+    expect((logic as HTMLDetailsElement).open).toBe(false);
+
+    const search = screen.getByPlaceholderText('Knotentyp suchen');
+    await fireEvent.input(search, { target: { value: 'bank' } });
+    const outputs = screen.getByTestId('palette-group-Ausgänge');
+    expect(screen.queryByTestId('palette-group-Weichen')).toBeNull();
+    expect((screen.getByTestId('palette-group-Eingänge') as HTMLDetailsElement).open).toBe(true);
+    expect((outputs as HTMLDetailsElement).open).toBe(true);
+
+    await fireEvent.input(search, { target: { value: '' } });
+    expect((screen.getByTestId('palette-group-Eingänge') as HTMLDetailsElement).open).toBe(false);
+    expect((screen.getByTestId('palette-group-Weichen') as HTMLDetailsElement).open).toBe(true);
+    expect((screen.getByTestId('palette-group-Logik') as HTMLDetailsElement).open).toBe(false);
+  });
+
   it('adds a node type that the catalog lists, with no code for it', async () => {
     const { daemon, configStore } = await mount({ layers }, { selected: 'layers' });
     await waitFor(() => expect(screen.getByTestId('add-logic.not')).toBeTruthy());

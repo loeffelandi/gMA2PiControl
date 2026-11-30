@@ -20,18 +20,17 @@ describe('LanguageSelect', () => {
   it('keeps the option names and switches the document language immediately', async () => {
     render(LanguageSelect);
 
-    const select = screen.getByRole('combobox', { name: 'Sprache' }) as HTMLSelectElement;
-    expect(screen.getByRole('option', { name: 'Deutsch' })).toBeTruthy();
-    expect(screen.getByRole('option', { name: 'English' })).toBeTruthy();
-    expect(select.value).toBe('de');
+    const trigger = screen.getByRole('button', { name: 'Sprache' });
+    expect(trigger.textContent).toContain('Deutsch');
     expect(document.documentElement.lang).toBe('de');
 
-    await fireEvent.change(select, { target: { value: 'en' } });
+    await fireEvent.click(trigger);
+    expect(screen.getByRole('menuitemradio', { name: 'Deutsch' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('menuitemradio', { name: 'English' }));
 
     expect(document.documentElement.lang).toBe('en');
-    expect(screen.getByRole('combobox', { name: 'Language' })).toBeTruthy();
-    expect(screen.getByRole('option', { name: 'Deutsch' })).toBeTruthy();
-    expect(screen.getByRole('option', { name: 'English' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Language' }).textContent).toContain('English');
+    expect(screen.queryByRole('menu')).toBeNull();
     expect(t('LED-Ausgabe')).toBe('LED output');
     expect(t('Foyer')).toBe('Foyer');
 

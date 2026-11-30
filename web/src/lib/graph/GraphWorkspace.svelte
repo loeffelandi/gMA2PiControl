@@ -127,7 +127,7 @@
     if (!canWatch) return;
     untrack(() => {
       if (err) {
-        notify.error({ key: `live:${id}`, title: 'Live-Werte nicht verfügbar', text: err });
+        notify.error({ key: `live:${id}`, title: t('Live-Werte nicht verfügbar'), text: err });
       } else {
         notify.clearKey(`live:${id}`);
       }

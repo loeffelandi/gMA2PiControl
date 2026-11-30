@@ -211,204 +211,270 @@
   }
 </script>
 
-<section class="page">
+<section class="page settings">
   <h1>{t('Einstellungen')}</h1>
 
   {#if loading}
     <p class="muted">{t('Lade Einstellungen …')}</p>
   {:else}
-    <h2>{t('PIN-Sperre')}</h2>
-    <form class="form" onsubmit={(event) => event.preventDefault()}>
-      <label for="pin-enabled">{t('PIN aktiv')}</label>
-      <input id="pin-enabled" type="checkbox" bind:checked={pinEnabled} />
+    <div class="stack">
+      <form class="stack" onsubmit={(event) => event.preventDefault()}>
+        <section class="card">
+          <h2>{t('PIN-Sperre')}</h2>
+          <div class="form">
+            <label for="pin-enabled">{t('PIN aktiv')}</label>
+            <input id="pin-enabled" type="checkbox" bind:checked={pinEnabled} />
 
-      <label for="pin">{t('Neue PIN')}</label>
-      <input
-        id="pin"
-        type="password"
-        inputmode="numeric"
-        maxlength="12"
-        placeholder={pinSet ? t('•••••• (unverändert)') : t('4–12 Ziffern')}
-        bind:value={pin}
-      />
-      <p class="hint">
-        {t('Die PIN schützt Oberfläche und API. Sie wird nur geschrieben und nie zurückgegeben. Ohne PIN ist die Oberfläche im LAN offen; die Oberfläche warnt oben, solange keine PIN gesetzt ist.')}
-      </p>
+            <label for="pin">{t('Neue PIN')}</label>
+            <input
+              id="pin"
+              type="password"
+              inputmode="numeric"
+              maxlength="12"
+              placeholder={pinSet ? t('•••••• (unverändert)') : t('4–12 Ziffern')}
+              bind:value={pin}
+            />
+            <p class="hint">
+              {t('Die PIN schützt Oberfläche und API. Sie wird nur geschrieben und nie zurückgegeben. Ohne PIN ist die Oberfläche im LAN offen; die Oberfläche warnt oben, solange keine PIN gesetzt ist.')}
+            </p>
+          </div>
+        </section>
 
-      <h2>{t('KI-Zugriff (MCP)')}</h2>
-      <label for="mcp-write">{t('KI darf speichern')}</label>
-      <input id="mcp-write" type="checkbox" bind:checked={mcpWrite} />
-      <p class="hint">
-        {t('Standard aus. Lesen und Prüfen geht immer; Speichern von Belegungen und Verdrahtung nur, wenn dieser Schalter an ist.')}
-      </p>
+        <section class="card">
+          <h2>{t('KI-Zugriff (MCP)')}</h2>
+          <div class="form">
+            <label for="mcp-write">{t('KI darf speichern')}</label>
+            <input id="mcp-write" type="checkbox" bind:checked={mcpWrite} />
+            <p class="hint">
+              {t('Standard aus. Lesen und Prüfen geht immer; Speichern von Belegungen und Verdrahtung nur, wenn dieser Schalter an ist.')}
+            </p>
 
-      <label for="mcp-allow-commands">{t('Freie MA-Befehle')}</label>
-      <input
-        id="mcp-allow-commands"
-        type="checkbox"
-        bind:checked={mcpAllowCommands}
-        disabled={!mcpWrite}
-      />
-      <p class="hint">
-        {hole('Eine Taste kann eine frei getippte Befehlszeile wie {example} an die grandMA2 senden. Das ist mächtiger als Hardkeys oder Executoren und bleibt deshalb ein eigener Schalter.', 'example')[0]}<code>Go Exec 1.1</code>{hole('Eine Taste kann eine frei getippte Befehlszeile wie {example} an die grandMA2 senden. Das ist mächtiger als Hardkeys oder Executoren und bleibt deshalb ein eigener Schalter.', 'example')[1]}
-        {#if !mcpWrite}
-          {t('Nur bedienbar, wenn „KI darf speichern“ eingeschaltet ist.')}
-        {/if}
-      </p>
+            <label for="mcp-allow-commands">{t('Freie MA-Befehle')}</label>
+            <input
+              id="mcp-allow-commands"
+              type="checkbox"
+              bind:checked={mcpAllowCommands}
+              disabled={!mcpWrite}
+            />
+            <p class="hint">
+              {hole('Eine Taste kann eine frei getippte Befehlszeile wie {example} an die grandMA2 senden. Das ist mächtiger als Hardkeys oder Executoren und bleibt deshalb ein eigener Schalter.', 'example')[0]}<code>Go Exec 1.1</code>{hole('Eine Taste kann eine frei getippte Befehlszeile wie {example} an die grandMA2 senden. Das ist mächtiger als Hardkeys oder Executoren und bleibt deshalb ein eigener Schalter.', 'example')[1]}
+              {#if !mcpWrite}
+                {t('Nur bedienbar, wenn „KI darf speichern“ eingeschaltet ist.')}
+              {/if}
+            </p>
 
-      <label for="mcp-token">{t('Neues Token')}</label>
-      <input
-        id="mcp-token"
-        type="password"
-        autocomplete="new-password"
-        placeholder={tokenSet ? t('•••••• (unverändert)') : t('Token (mind. 16 Zeichen)')}
-        bind:value={tokenDraft}
-        oninput={() => {
-          revealedToken = '';
-          tokenCleared = false;
-        }}
-      />
-      <p class="hint">
-        <span data-testid="mcp-token-status">{tokenSet ? t('gesetzt') : t('nicht gesetzt')}</span>.
-        {t('Das Token wird nur geschrieben und nie zurückgegeben.')}
-      </p>
-      <div class="mcp-row">
-        <button type="button" onclick={generateMcpToken}>{t('Token erzeugen')}</button>
-        <button type="button" onclick={clearMcpToken} disabled={!tokenSet && !tokenDraft && !tokenCleared}>
-          {t('Token entfernen')}
-        </button>
-      </div>
-      {#if revealedToken}
-        <div class="mcp-reveal">
-          <p>
-            {t('Erzeugtes Token (jetzt kopieren, nach dem Speichern nicht mehr sichtbar):')}
-          </p>
-          <code data-testid="mcp-generated-token">{revealedToken}</code>
-          <button type="button" onclick={() => copyText(revealedToken, 'token')}>
-            {copied === 'token' ? t('Kopiert') : t('Token kopieren')}
-          </button>
+            <label for="mcp-token">{t('Neues Token')}</label>
+            <input
+              id="mcp-token"
+              type="password"
+              autocomplete="new-password"
+              placeholder={tokenSet ? t('•••••• (unverändert)') : t('Token (mind. 16 Zeichen)')}
+              bind:value={tokenDraft}
+              oninput={() => {
+                revealedToken = '';
+                tokenCleared = false;
+              }}
+            />
+            <p class="hint">
+              <span data-testid="mcp-token-status">{tokenSet ? t('gesetzt') : t('nicht gesetzt')}</span>.
+              {t('Das Token wird nur geschrieben und nie zurückgegeben.')}
+            </p>
+            <div class="button-row">
+              <button type="button" onclick={generateMcpToken}>{t('Token erzeugen')}</button>
+              <button type="button" onclick={clearMcpToken} disabled={!tokenSet && !tokenDraft && !tokenCleared}>
+                {t('Token entfernen')}
+              </button>
+            </div>
+          </div>
+
+          {#if revealedToken}
+            <div class="copy">
+              <p>
+                {t('Erzeugtes Token (jetzt kopieren, nach dem Speichern nicht mehr sichtbar):')}
+              </p>
+              <div class="copy-line">
+                <code data-testid="mcp-generated-token">{revealedToken}</code>
+                <button type="button" onclick={() => copyText(revealedToken, 'token')}>
+                  {copied === 'token' ? t('Kopiert') : t('Token kopieren')}
+                </button>
+              </div>
+            </div>
+          {/if}
+
+          {#if showPinTokenHint}
+            <p class="mcp-warn" role="note" data-testid="mcp-pin-token-hint">
+              {hole('Die PIN der Oberfläche ist aktiv und kein Token gesetzt. Der Server lehnt MCP-Zugriffe dann mit 401 ab; ein Token ist nötig, bevor ein Agent {path} erreicht.', 'path')[0]}<code>/mcp</code>{hole('Die PIN der Oberfläche ist aktiv und kein Token gesetzt. Der Server lehnt MCP-Zugriffe dann mit 401 ab; ein Token ist nötig, bevor ein Agent {path} erreicht.', 'path')[1]}
+            </p>
+          {/if}
+
+          <div class="copy">
+            <div class="copy-line">
+              <span class="copy-name">{t('MCP-URL')}</span>
+              <code id="mcp-url" data-testid="mcp-url">{mcpUrl}</code>
+              <button type="button" onclick={() => copyText(mcpUrl, 'url')}>
+                {copied === 'url' ? t('Kopiert') : t('URL kopieren')}
+              </button>
+            </div>
+          </div>
+
+          <div class="copy">
+            <div class="copy-line">
+              <span class="copy-name">{t('Client-Konfiguration')}</span>
+              <button type="button" onclick={() => copyText(clientSnippet, 'snippet')}>
+                {copied === 'snippet' ? t('Kopiert') : t('Snippet kopieren')}
+              </button>
+            </div>
+            <pre id="mcp-snippet" data-testid="mcp-client-snippet">{clientSnippet}</pre>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>{t('Rate & Logging')}</h2>
+          <div class="form">
+            <label for="rate">{t('Frames pro Sekunde')}</label>
+            <input id="rate" type="number" min="5" max="40" bind:value={rate} />
+
+            <label for="burst">{t('Burst')}</label>
+            <input id="burst" type="number" min="1" bind:value={burst} />
+
+            <label for="level">{t('Log-Level')}</label>
+            <select id="level" bind:value={level}>
+              <option value="DEBUG">DEBUG</option>
+              <option value="INFO">INFO</option>
+              <option value="WARNING">WARNING</option>
+              <option value="ERROR">ERROR</option>
+              <option value="CRITICAL">CRITICAL</option>
+            </select>
+
+            <div class="button-row">
+              <button type="button" onclick={saveSettings} disabled={busy}>{t('Einstellungen speichern')}</button>
+            </div>
+          </div>
+        </section>
+      </form>
+
+      <section class="card">
+        <h2>{t('Raspberry Pi')}</h2>
+        <div class="power">
+          {#if shuttingDown}
+            <p class="message" role="status">
+              {t('Der Pi fährt herunter. Den Strom erst trennen, wenn die grüne LED am Pi aus ist (etwa 20 Sekunden).')}
+            </p>
+          {:else if confirming}
+            <p>
+              {t('Pi wirklich herunterfahren? Er startet erst wieder, wenn der Strom getrennt und neu verbunden wird.')}
+            </p>
+            <div class="button-row">
+              <button type="button" class="danger" onclick={shutdown} disabled={powerBusy}>
+                {t('Ja, herunterfahren')}
+              </button>
+              <button type="button" onclick={() => (confirming = false)} disabled={powerBusy}>
+                {t('Abbrechen')}
+              </button>
+            </div>
+          {:else}
+            <div class="button-row">
+              <button
+                type="button"
+                class="danger"
+                onclick={() => (confirming = true)}
+                disabled={!powerEnabled}
+              >
+                {t('Pi herunterfahren')}
+              </button>
+            </div>
+          {/if}
+          <p class="muted">{comboHint}</p>
         </div>
+      </section>
+
+      {#if configStore}
+        <SettingsPanel store={configStore} id="general" title="Allgemein" scope="global" />
       {/if}
-
-      {#if showPinTokenHint}
-        <p class="mcp-warn" role="note" data-testid="mcp-pin-token-hint">
-          {hole('Die PIN der Oberfläche ist aktiv und kein Token gesetzt. Der Server lehnt MCP-Zugriffe dann mit 401 ab; ein Token ist nötig, bevor ein Agent {path} erreicht.', 'path')[0]}<code>/mcp</code>{hole('Die PIN der Oberfläche ist aktiv und kein Token gesetzt. Der Server lehnt MCP-Zugriffe dann mit 401 ab; ein Token ist nötig, bevor ein Agent {path} erreicht.', 'path')[1]}
-        </p>
-      {/if}
-
-      <label for="mcp-url">{t('MCP-URL')}</label>
-      <div class="mcp-copy">
-        <code id="mcp-url" data-testid="mcp-url">{mcpUrl}</code>
-        <button type="button" onclick={() => copyText(mcpUrl, 'url')}>
-          {copied === 'url' ? t('Kopiert') : t('URL kopieren')}
-        </button>
-      </div>
-
-      <label for="mcp-snippet">{t('Client-Konfiguration')}</label>
-      <div class="mcp-copy mcp-snippet-wrap">
-        <pre id="mcp-snippet" data-testid="mcp-client-snippet">{clientSnippet}</pre>
-        <button type="button" onclick={() => copyText(clientSnippet, 'snippet')}>
-          {copied === 'snippet' ? t('Kopiert') : t('Snippet kopieren')}
-        </button>
-      </div>
-
-      <h2>{t('Rate & Logging')}</h2>
-      <label for="rate">{t('Frames pro Sekunde')}</label>
-      <input id="rate" type="number" min="5" max="40" bind:value={rate} />
-
-      <label for="burst">{t('Burst')}</label>
-      <input id="burst" type="number" min="1" bind:value={burst} />
-
-      <label for="level">{t('Log-Level')}</label>
-      <select id="level" bind:value={level}>
-        <option value="DEBUG">DEBUG</option>
-        <option value="INFO">INFO</option>
-        <option value="WARNING">WARNING</option>
-        <option value="ERROR">ERROR</option>
-        <option value="CRITICAL">CRITICAL</option>
-      </select>
-
-      <div class="actions">
-        <button type="button" onclick={saveSettings} disabled={busy}>{t('Einstellungen speichern')}</button>
-      </div>
-    </form>
-
-    <h2>{t('Raspberry Pi')}</h2>
-    <div class="power">
-      {#if shuttingDown}
-        <p class="message" role="status">
-          {t('Der Pi fährt herunter. Den Strom erst trennen, wenn die grüne LED am Pi aus ist (etwa 20 Sekunden).')}
-        </p>
-      {:else if confirming}
-        <p>
-          {t('Pi wirklich herunterfahren? Er startet erst wieder, wenn der Strom getrennt und neu verbunden wird.')}
-        </p>
-        <div class="power-actions">
-          <button type="button" class="danger" onclick={shutdown} disabled={powerBusy}>
-            {t('Ja, herunterfahren')}
-          </button>
-          <button type="button" onclick={() => (confirming = false)} disabled={powerBusy}>
-            {t('Abbrechen')}
-          </button>
-        </div>
-      {:else}
-        <div class="power-actions">
-          <button
-            type="button"
-            class="danger"
-            onclick={() => (confirming = true)}
-            disabled={!powerEnabled}
-          >
-            {t('Pi herunterfahren')}
-          </button>
-        </div>
-      {/if}
-      <p class="muted">{comboHint}</p>
     </div>
-
-    {#if configStore}
-      <SettingsPanel store={configStore} id="general" title="Allgemein" scope="global" />
-    {/if}
   {/if}
 </section>
 
 <style>
-  .mcp-row,
-  .mcp-copy,
-  .mcp-reveal {
+  .stack {
+    display: grid;
+    gap: 0.85rem;
+    max-width: 52rem;
+  }
+
+  .card {
+    display: grid;
+    gap: 0.85rem;
+    padding: 1rem 1.15rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .card > h2 {
+    margin: 0;
+  }
+
+  .button-row {
     grid-column: 2;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
     align-items: center;
+    gap: 0.5rem;
   }
 
-  .mcp-reveal {
-    flex-direction: column;
-    align-items: stretch;
+  .button-row button,
+  .copy-line button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.25rem;
+    margin: 0;
   }
 
-  .mcp-reveal p {
+  .copy {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+
+  .copy p {
     margin: 0;
     color: var(--text-muted);
     font-size: 0.9rem;
   }
 
-  .mcp-copy code,
-  .mcp-reveal code {
+  .copy-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    min-height: 2.25rem;
+  }
+
+  .copy-name {
+    color: var(--text-muted);
+    min-width: 9.5rem;
+  }
+
+  .copy-line code {
+    flex: 1 1 12rem;
+    min-width: 0;
     font-family: var(--font-mono);
     font-size: 0.85rem;
     overflow-wrap: anywhere;
   }
 
-  .mcp-snippet-wrap {
-    align-items: flex-start;
+  .copy-line button {
+    margin-left: auto;
   }
 
-  .mcp-snippet-wrap pre {
+  .copy pre {
     margin: 0;
-    flex: 1 1 16rem;
-    padding: 0.5rem 0.6rem;
+    padding: 0.55rem 0.65rem;
     background: var(--surface-inset);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
@@ -418,10 +484,22 @@
     overflow-x: auto;
   }
 
+  .power {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .power .button-row {
+    grid-column: auto;
+  }
+
+  .power p {
+    margin: 0;
+  }
+
   .mcp-warn {
-    grid-column: 1 / -1;
-    margin: 0.25rem 0;
-    padding: 0.5rem 0.75rem;
+    margin: 0;
+    padding: 0.55rem 0.75rem;
     background: var(--warning-bg);
     border: 1px solid var(--warning);
     border-radius: var(--radius);
@@ -429,11 +507,27 @@
     font-size: 0.9rem;
   }
 
+  .settings :global(.panel) {
+    max-width: none;
+    padding: 1rem 1.15rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .settings :global(.panel .head),
+  .settings :global(.panel .tools),
+  .settings :global(.panel .bar) {
+    align-items: center;
+  }
+
   @media (max-width: 900px) {
-    .mcp-row,
-    .mcp-copy,
-    .mcp-reveal {
+    .button-row {
       grid-column: 1;
+    }
+
+    .copy-name {
+      min-width: 0;
     }
   }
 </style>

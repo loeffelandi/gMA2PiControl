@@ -102,8 +102,8 @@
       if (mine === requests) standard = next;
     } catch (cause) {
       if (mine === requests) {
-        loadError = cause instanceof ApiError ? cause.detail || cause.message : 'Laden fehlgeschlagen';
-        notify.error({ key: 'standard-load', title: 'Standard-Graph', text: loadError });
+        loadError = cause instanceof ApiError ? cause.detail || cause.message : t('Laden fehlgeschlagen');
+        notify.error({ key: 'standard-load', title: t('Standard-Graph'), text: loadError });
       }
     }
   }

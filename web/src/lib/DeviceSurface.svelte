@@ -155,12 +155,13 @@
   });
 </script>
 
-<div
-  class="surface"
-  data-testid="device-surface"
-  {@attach scrollActive(activeControl)}
-  style={`grid-template-columns: repeat(${layout.columns}, minmax(3.6rem, 1fr));`}
->
+<div class="scroll">
+  <div
+    class="surface"
+    data-testid="device-surface"
+    {@attach scrollActive(activeControl)}
+    style={`--columns: ${layout.columns}; grid-template-columns: repeat(${layout.columns}, minmax(var(--key-min), 1fr));`}
+  >
   {#each keyedCells as { key, cell } (key)}
     {@const assignment = showAssignment(cell)}
     <div class="slot" style={placementFor(cell)}>
@@ -215,19 +216,32 @@
       {/if}
     </div>
   {/each}
+  </div>
 </div>
 
 <style>
+  /* The board keeps a readable key size. When that is wider than the page, this pane scrolls. */
+  .scroll {
+    min-width: 0;
+    max-width: 100%;
+    overflow: auto;
+  }
+
   .surface {
+    /* Wide enough for a label and the "inherited (global)" badge on one line. */
+    --key-min: 7.5rem;
+    --gap: 0.3rem;
     display: grid;
-    width: 100%;
-    grid-auto-rows: minmax(3.3rem, auto);
-    gap: 0.3rem;
+    width: max(
+      100%,
+      calc(var(--columns) * var(--key-min) + (var(--columns) - 1) * var(--gap) + 1.2rem + 2px)
+    );
+    grid-auto-rows: minmax(3.6rem, auto);
+    gap: var(--gap);
     padding: 0.6rem;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    overflow-x: auto;
   }
 
   /* Holds the cell's button and its checkbox side by side: a button cannot contain one. */
@@ -242,7 +256,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 3.3rem;
+    min-height: 3.6rem;
     min-width: 0;
     padding: 0.4rem 0.45rem;
     border: 1px solid var(--bg);

@@ -6,7 +6,8 @@
   import Field from '../settings/Field.svelte';
   import type { ControlOption } from '../settings/types';
   import { signalLabel, editableParams, paramValue, portText } from './catalog';
-  import { t } from '../locale.svelte';
+  import { t, tFill } from '../locale.svelte';
+  import { wireReason } from './check';
   import type { GraphEditor } from './editor.svelte';
   import type { GraphLive } from './live.svelte';
   import { parseRef, refOf, type GraphModel } from './model';
@@ -103,40 +104,43 @@
     ...editor.missing.map((item) => ({
       key: `m-${item.node}-${item.port}`,
       node: item.node,
-      text: `${item.node}: Pflichteingang ${item.port} ist nicht verdrahtet`,
+      text: tFill('{node}: Pflichteingang {port} ist nicht verdrahtet', {
+        node: item.node,
+        port: item.port,
+      }),
     })),
     ...editor.loops.map((members) => ({
       key: `l-${members.join('-')}`,
       node: members[0],
-      text: `Schleife ohne Zustandsknoten: ${members.join(', ')}`,
+      text: tFill('Schleife ohne Zustandsknoten: {nodes}', { nodes: members.join(', ') }),
     })),
     ...editor.broken.map((target) => ({
       key: `b-${target}`,
       node: parseRef(target)?.node ?? '',
-      text: `Leitung zu ${target} passt nicht mehr`,
+      text: tFill('Leitung zu {target} passt nicht mehr', { target }),
     })),
   ]);
 </script>
 
-<section class="inspector" aria-label="Inspektor" data-testid="inspector">
+<section class="inspector" aria-label={t('Inspektor')} data-testid="inspector">
   {#if wire && wireSource}
-    <h2>Leitung</h2>
+    <h2>{t('Leitung')}</h2>
     <p>
       <code>{wireSource}</code> → <code>{editor.selectedWire}</code>
     </p>
     {#if !editor.readOnly}
-      <button type="button" onclick={() => editor.removeSelection()}>Leitung löschen</button>
+      <button type="button" onclick={() => editor.removeSelection()}>{t('Leitung löschen')}</button>
     {/if}
   {:else if id && node}
     <h2>{type?.label ?? node.type} <code>{id}</code></h2>
     {#if type?.help}<p class="muted">{type.help}</p>{/if}
     {#if !type}
-      <p class="error" role="alert">Der Dienst kennt den Knotentyp „{node.type}“ nicht.</p>
+      <p class="error" role="alert">{tFill('Der Dienst kennt den Knotentyp „{type}“ nicht.', { type: node.type })}</p>
     {/if}
     {#if error?.kind === 'node' && error.node === id}
       <p class="error" role="alert">{error.message}</p>
     {/if}
-    {#if stateText}<p class="muted" data-testid="node-state">Zustand: <code>{stateText}</code></p>{/if}
+    {#if stateText}<p class="muted" data-testid="node-state">{t('Zustand:')} <code>{stateText}</code></p>{/if}
     {@render extra?.(id)}
 
     {#if specs.length}
@@ -162,17 +166,17 @@
     {#if store && !editor.readOnly && node.type === 'input.control'}
       <div class="learn">
         <button type="button" disabled={learning} onclick={() => void store.startLearn('key')}>
-          Taste lernen
+          {t('Taste lernen')}
         </button>
         <button type="button" disabled={learning} onclick={() => void store.startLearn('encoder')}>
-          Encoder lernen
+          {t('Encoder lernen')}
         </button>
         <LearnState {store} onAssign={assignDetected} />
       </div>
     {/if}
 
     {#if inputs.length}
-      <h3>Eingänge</h3>
+      <h3>{t('Eingänge')}</h3>
       <ul class="ports">
         {#each inputs as port (port.name)}
           {@const key = refOf(id, port.name)}
@@ -193,9 +197,9 @@
                 aria-invalid={message !== null || (port.required && current === '')}
                 onchange={(event) => chooseSource(port.name, event.currentTarget.value)}
               >
-                <option value="" selected={current === ''}>nicht verbunden</option>
+                <option value="" selected={current === ''}>{t('nicht verbunden')}</option>
                 {#if current !== '' && !choices.some((choice) => refOf(choice.source.node, choice.source.port) === current)}
-                  <option value={current} selected>{current} (passt nicht)</option>
+                  <option value={current} selected>{tFill('{ref} (passt nicht)', { ref: current })}</option>
                 {/if}
                 {#each choices as choice (refOf(choice.source.node, choice.source.port))}
                   {@const value = refOf(choice.source.node, choice.source.port)}
@@ -203,9 +207,9 @@
                     {value}
                     selected={value === current}
                     disabled={choice.blocked !== null}
-                    title={choice.blocked ?? undefined}
+                    title={choice.blocked ? wireReason(choice.blocked) : undefined}
                   >
-                    {choice.label}{choice.blocked ? ' (Schleife)' : ''}
+                    {choice.label}{choice.blocked ? ` ${t('(Schleife)')}` : ''}
                   </option>
                 {/each}
               </select>
@@ -217,7 +221,7 @@
     {/if}
 
     {#if outputs.length}
-      <h3>Ausgänge</h3>
+      <h3>{t('Ausgänge')}</h3>
       <ul class="ports">
         {#each outputs as port (port.name)}
           {@const targets = targetsOf(id, port.name)}
@@ -236,18 +240,18 @@
                       <button
                         type="button"
                         class="link"
-                        aria-label={`Leitung zu ${target} trennen`}
+                        aria-label={tFill('Leitung zu {target} trennen', { target })}
                         onclick={() => {
                           const ref = parseRef(target);
                           if (ref) editor.disconnect(ref);
-                        }}>Trennen</button
+                        }}>{t('Trennen')}</button
                       >
                     {/if}
                   </li>
                 {/each}
               </ul>
             {:else}
-              <span class="muted">keine Leitung</span>
+              <span class="muted">{t('keine Leitung')}</span>
             {/if}
           </li>
         {/each}
@@ -256,33 +260,35 @@
 
     {#if !editor.readOnly}
       <div class="node-actions">
-        <button type="button" onclick={() => editor.duplicateSelection()}>Duplizieren</button>
+        <button type="button" onclick={() => editor.duplicateSelection()}>{t('Duplizieren')}</button>
         <button type="button" class="danger" onclick={() => editor.removeSelection()}>
-          Knoten löschen
+          {t('Knoten löschen')}
         </button>
       </div>
     {/if}
   {:else if editor.selection.length > 1}
-    <h2>{editor.selection.length} Knoten ausgewählt</h2>
+    <h2>{tFill('{count} Knoten ausgewählt', { count: editor.selection.length })}</h2>
     {#if !editor.readOnly}
       <div class="node-actions">
-        <button type="button" onclick={() => editor.copy()}>Kopieren</button>
-        <button type="button" onclick={() => editor.duplicateSelection()}>Duplizieren</button>
+        <button type="button" onclick={() => editor.copy()}>{t('Kopieren')}</button>
+        <button type="button" onclick={() => editor.duplicateSelection()}>{t('Duplizieren')}</button>
         <button type="button" class="danger" onclick={() => editor.removeSelection()}>
-          Auswahl löschen
+          {t('Auswahl löschen')}
         </button>
       </div>
     {/if}
   {:else}
-    <h2>Graph</h2>
+    <h2>{t('Graph')}</h2>
     <p class="muted">
-      {Object.keys(editor.model?.nodes ?? {}).length} Knoten,
-      {Object.keys(editor.model?.wires ?? {}).length} Leitungen.
-      {editor.readOnly ? '' : 'Wähle einen Knoten, um seine Parameter und Eingänge zu bearbeiten.'}
+      {tFill('{nodes} Knoten, {wires} Leitungen.', {
+        nodes: Object.keys(editor.model?.nodes ?? {}).length,
+        wires: Object.keys(editor.model?.wires ?? {}).length,
+      })}
+      {editor.readOnly ? '' : t('Wähle einen Knoten, um seine Parameter und Eingänge zu bearbeiten.')}
     </p>
     {@render extra?.(null)}
     {#if problems.length}
-      <h3>Offene Punkte</h3>
+      <h3>{t('Offene Punkte')}</h3>
       <ul class="problems" data-testid="problems">
         {#each problems as problem (problem.key)}
           <li>
@@ -293,7 +299,7 @@
         {/each}
       </ul>
     {:else if editor.placed.length}
-      <p class="ok" data-testid="no-problems">Keine offenen Punkte.</p>
+      <p class="ok" data-testid="no-problems">{t('Keine offenen Punkte.')}</p>
     {/if}
     {#if error?.kind === 'graph'}
       <p class="error" role="alert">{error.message}</p>

@@ -110,7 +110,9 @@ export function paletteOf(catalog: GraphCatalog, filter = ''): Palette[] {
   for (const type of catalog.types) {
     if (
       needle &&
-      !`${type.label} ${type.id} ${type.help} ${type.category}`.toLowerCase().includes(needle)
+      !`${type.label} ${type.id} ${type.help} ${type.category} ${t(type.category)}`
+        .toLowerCase()
+        .includes(needle)
     ) {
       continue;
     }

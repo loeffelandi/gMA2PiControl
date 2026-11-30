@@ -11,9 +11,26 @@
   let { editor }: Props = $props();
 
   let filter = $state('');
+  /** `undefined` until the user toggles; then the open category or `null` when all closed. */
+  let openCategory = $state<string | null | undefined>(undefined);
 
   const groups = $derived(editor.catalog ? paletteOf(editor.catalog, filter) : []);
   const needle = $derived(filter.trim().toLowerCase());
+  const searching = $derived(needle !== '');
+  const activeCategory = $derived(
+    openCategory !== undefined
+      ? openCategory
+      : editor.catalog
+        ? (paletteOf(editor.catalog)[0]?.category ?? null)
+        : null,
+  );
+
+  function onSummaryClick(event: MouseEvent, category: string): void {
+    // Keep `<details open>` under our control; the toggle event is not cancelable.
+    event.preventDefault();
+    if (searching) return;
+    openCategory = activeCategory === category ? null : category;
+  }
 </script>
 
 <section class="palette" aria-label={t('Palette')} data-testid="palette">
@@ -33,8 +50,13 @@
 
   {#each groups as group (group.category)}
     {@const GroupIcon = iconForGroup(group.category)}
-    <details open={needle !== '' || group.category === groups[0]?.category}>
-      <summary><GroupIcon size={14} />{group.category}</summary>
+    <details
+      open={searching || group.category === activeCategory}
+      data-testid={`palette-group-${group.category}`}
+    >
+      <summary onclick={(event) => onSummaryClick(event, group.category)}>
+        <GroupIcon size={14} />{t(group.category)}
+      </summary>
       <ul>
         {#each group.types as type (type.id)}
           {@const Icon = iconForNode(type.id)}

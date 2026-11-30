@@ -70,11 +70,18 @@
     }),
   );
 
+  /** The unwired collector keeps a German product name; everything else is already localized. */
+  function shownName(name: string): string {
+    const prefix = 'Nicht verdrahtet';
+    if (name === prefix || name.startsWith(`${prefix} #`)) return name.replace(prefix, t(prefix));
+    return name;
+  }
+
   const query = $derived(needle.trim().toLowerCase());
   const shown = $derived(
     entries.flatMap((entry): Entry[] => {
       if (!query) return [entry];
-      if (entry.kind === 'item') return entry.fn.name.toLowerCase().includes(query) ? [entry] : [];
+      if (entry.kind === 'item') return shownName(entry.fn.name).toLowerCase().includes(query) ? [entry] : [];
       if (entry.title.toLowerCase().includes(query)) return [entry];
       const members = entry.members.filter((member) => member.name.toLowerCase().includes(query));
       return members.length ? [{ ...entry, members }] : [];
@@ -193,7 +200,7 @@
                   checked={selectedFunctions.includes(entry.fn.id)}
                   onchange={() => onToggleFunction(entry.fn.id)}
                 />
-                <span>{entry.fn.name}</span>
+                <span>{shownName(entry.fn.name)}</span>
               </label>
             {:else}
               {@const picked = entry.members.filter((member) => selectedFunctions.includes(member.id)).length}

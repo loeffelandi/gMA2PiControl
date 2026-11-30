@@ -290,7 +290,7 @@ describe('App navigation', () => {
     await waitFor(() => {
       expect(screen.getByText('Verbindung zum Dienst fehlgeschlagen')).toBeTruthy();
     });
-    expect(screen.getByRole('combobox', { name: 'Sprache' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sprache' })).toBeTruthy();
     expect(screen.queryByText('Netzwerk')).toBeNull();
 
     online = true;

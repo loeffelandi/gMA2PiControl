@@ -14,7 +14,7 @@ describe('PinGate', () => {
     const unlocked = vi.fn();
     render(PinGate, { props: { api, onUnlocked: unlocked } });
 
-    expect(screen.getByRole('combobox', { name: 'Sprache' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sprache' })).toBeTruthy();
     const input = screen.getByLabelText('PIN') as HTMLInputElement;
     expect(input.type).toBe('password');
     await fireEvent.input(input, { target: { value: '123456' } });

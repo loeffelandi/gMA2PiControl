@@ -593,7 +593,7 @@
                 <PortMarker type={port.type} x={0} y={port.y - node.box.y} stale={disconnected} />
                 <text class="label" x="12" y={port.y - node.box.y + 4}>{clip(portText(port), 14)}</text>
                 {#if candidate?.state === 'blocked'}<title>{wireReason(candidate.reason ?? '')}</title>{/if}
-                {#if missingKeys.has(key)}<title>Pflichteingang ist nicht verdrahtet</title>{/if}
+                {#if missingKeys.has(key)}<title>{t('Pflichteingang ist nicht verdrahtet')}</title>{/if}
               </g>
             {/each}
             {#each node.outputs as port (port.name)}
