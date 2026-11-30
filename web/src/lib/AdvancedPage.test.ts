@@ -148,6 +148,21 @@ describe('AdvancedPage', () => {
     });
   });
 
+  it('names who built it, the license, and the repository', async () => {
+    render(AdvancedPage, { props: { api: fakeApi() } });
+
+    const about = await screen.findByTestId('about');
+    expect(about.textContent).toContain('Sustain – Andreas Schäfer');
+    expect(about.textContent).toContain('MIT');
+
+    const site = screen.getByRole('link', { name: 'Sustain – Andreas Schäfer' });
+    expect(site.getAttribute('href')).toBe('https://sustain-vt.de');
+
+    const repo = screen.getByRole('link', { name: 'GitHub, loeffelandi/gMA2PiControl' });
+    expect(repo.getAttribute('href')).toBe('https://github.com/loeffelandi/gMA2PiControl');
+    expect(repo.querySelector('svg')).not.toBeNull();
+  });
+
   it('disables the button when [power] is switched off', async () => {
     const api = fakeApi({ enabled: false, combo: false });
     render(AdvancedPage, { props: { api } });

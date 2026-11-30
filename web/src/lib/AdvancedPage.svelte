@@ -3,6 +3,7 @@
 
   import type { ApiClient } from './api';
   import type { ConfigStore } from './configStore.svelte';
+  import GithubLockup from './GithubLockup.svelte';
   import { t, tFill } from './locale.svelte';
   import { errorMessage, notify } from './notify.svelte';
   import SettingsPanel from './settings/SettingsPanel.svelte';
@@ -77,6 +78,8 @@
         : t('Die Cherry-Tastenkombination ist in [power] abgeschaltet.'),
   );
 
+  const sustainUrl = 'https://sustain-vt.de';
+  const repoUrl = 'https://github.com/loeffelandi/gMA2PiControl';
   const mcpUrl = $derived(`${window.location.origin}/mcp`);
   const snippetToken = $derived(tokenDraft.length > 0 ? tokenDraft : '<token>');
   const clientSnippet = $derived(
@@ -537,6 +540,36 @@
       {#if configStore}
         <SettingsPanel store={configStore} id="general" title="Allgemein" scope="global" />
       {/if}
+
+      <section class="card" data-testid="about">
+        <h2>{t('Über')}</h2>
+        <dl class="about">
+          <div>
+            <dt>{t('Gebaut von')}</dt>
+            <dd>
+              <a href={sustainUrl} target="_blank" rel="noreferrer">Sustain – Andreas Schäfer</a>
+            </dd>
+          </div>
+          <div>
+            <dt>{t('Quellcode')}</dt>
+            <dd>
+              <a
+                class="repo"
+                href={repoUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="GitHub, loeffelandi/gMA2PiControl"
+              >
+                <GithubLockup />
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt>{t('Lizenz')}</dt>
+            <dd>MIT</dd>
+          </div>
+        </dl>
+      </section>
     </div>
   {/if}
 </section>
@@ -559,6 +592,42 @@
 
   .card > h2 {
     margin: 0;
+  }
+
+  .about {
+    display: grid;
+    gap: 0.65rem;
+    margin: 0;
+  }
+
+  .about div {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    gap: 0.35rem 0.75rem;
+    align-items: center;
+  }
+
+  .about dt,
+  .about dd {
+    margin: 0;
+  }
+
+  .about dt {
+    color: var(--text-muted);
+  }
+
+  .about a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .about a:hover {
+    color: var(--accent);
+  }
+
+  .about a.repo,
+  .about a.repo:hover {
+    color: inherit;
   }
 
   .button-row {
@@ -674,6 +743,10 @@
 
     .copy-name {
       min-width: 0;
+    }
+
+    .about div {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

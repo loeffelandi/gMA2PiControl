@@ -370,6 +370,10 @@ export const english: Record<string, string> = {
     'Really shut down the Pi? It starts again only after power is disconnected and connected again.',
   'Ja, herunterfahren': 'Yes, shut down',
   'Pi herunterfahren': 'Shut down Pi',
+  Über: 'About',
+  'Gebaut von': 'Built by',
+  Quellcode: 'Source code',
+  Lizenz: 'License',
   Allgemein: 'General',
   Lernen: 'Learn',
   'Es läuft bereits eine Control-Erkennung ({device}).':
