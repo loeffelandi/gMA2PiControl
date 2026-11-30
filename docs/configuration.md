@@ -1,6 +1,8 @@
 # Configuration reference
 
-TOML, `schema_version = 1`. Unknown keys are rejected.
+TOML, `schema_version` 1 or 2. Unknown keys are rejected. Loading an old file
+that still has `graph.standard_scenarios` or `graphs.<id>.enabled` rewrites it
+to schema version 2 (with a backup first).
 
 Complete example: [`config.toml`](../config.toml). Device profiles: [`profiles.d/`](../profiles.d).
 JSON API: [api.md](api.md). See [Device profile files](#device-profile-files-profiles_dir).
@@ -907,9 +909,29 @@ while `asl_click_2` is held. The switch binds the key to its output from press
 to release, so changing the layer while the key is down never leaves `FIX`
 stuck.
 
+Exactly one graph runs. Other stored graphs stay in the file and do nothing
+until they are activated.
+
+### `[graph]`
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `active` | string | `"standard"` | The one graph that runs: `"standard"` or a stored graph id. Unknown ids are a field error on `graph.active`. |
+
+`standard` is a reserved id: without `[graphs.standard]` the built-in standard
+graph runs; saving under that id replaces the built-in logic. A graph has no
+`enabled` switch.
+
+Old files that still have `graphs.<id>.enabled` or `graph.standard_scenarios`
+are rewritten on load (backup first, then `schema_version = 2`).
+`standard_scenarios = "on"` (or missing) becomes `active = "standard"`;
+`"off"` with one switched-on graph becomes that graph; several switched-on
+graphs pick the first in file order and log the rest; `"off"` with none
+switched on becomes `active = "standard"` and is logged.
+
 ```toml
 [graph]
-standard_scenarios = "on"
+active = "layers"
 
 [graphs.layers]
 title = "Second assignment by layer key"
@@ -943,11 +965,11 @@ hardkey = "SET"
 "second.in" = "switch.out1"
 ```
 
-`[graph] standard_scenarios = "off"` hands the screen mode and the ASL LEDs
-(mode, fine, nipple) to a graph: `GET /api/graph/standard` returns them as a
-graph to copy under a new id, which makes them freely rewirable. While the
-switch is `"on"`, the built-in implementation does the same work and the copy
-is refused (duplicate LED notes and status signal names).
+While `graph.active = "standard"` and no `[graphs.standard]` exists, the
+built-in implementation does the screen mode and the ASL LEDs (mode, fine,
+nipple). `GET /api/graph/standard` returns that graph; saving it as
+`graphs.standard` replaces the built-in logic. `POST /api/graph/standard/reset`
+removes the stored copy so the built-in graph applies again.
 
 ## Wiring in the editor
 
@@ -978,13 +1000,17 @@ To build the second-assignment example above:
    output. A status line says when the values are stale.
 
 **Liste** switches from the canvas to a list of nodes with the same editing
-options (narrow windows and screen readers). The graph list also shows
-*Standard-Szenarien*, the built-in screen mode and LEDs as a graph whose
-structure is read-only ("Struktur schreibgeschützt, Werte im Inspektor
-änderbar"): nodes and wires cannot be added, removed or moved, but the values
-behind the three LED nodes are edited here. To change them:
+options (narrow windows and screen readers). The graph list shows **Standard**
+first, then the other graphs; the active one is marked, the others have
+**Aktivieren**. The built-in standard graph can be edited directly: changing
+only LED or similar field values still writes those configuration fields;
+changing the structure saves `[graphs.standard]` and from then on that stored
+graph replaces the built-in logic. **Auf Standard zurücksetzen** removes
+`[graphs.standard]` (with confirmation) so the built-in graph applies again.
 
-1. Open **Standard-Szenarien** in the graph list and select an LED node on the
+To change the built-in LED values while the standard graph is not overwritten:
+
+1. Open **Standard** in the graph list and select an LED node on the
    canvas (or in the list): `led_mode` (mode LED), `led_fine` or `led_nipple`.
 2. Change the fields the inspector shows for it (note, colours, brightness);
    they are the `[led]` values of the configuration, with the same checks as
@@ -994,17 +1020,14 @@ behind the three LED nodes are edited here. To change them:
    reads the graph again, so the node shows the new value. **Verwerfen** drops
    them.
 
-Two cases show no fields. While `standard_scenarios = "off"` the inspector says
-*Durch Graph ersetzt* and links to the graph that took over (**Zum Verdrahten**);
-change the values there. While the LED output is off (`led.enabled`, in the
-devices tab under *LED-Ausgabe*) the LED nodes do not exist, and the inspector
-points to that setting. Nodes that read a key (screen-mode toggle key, modifier,
-bank key) have no value of their own: the inspector names the control they come
-from and **Im Geräte-Tab öffnen** opens the devices tab on its device and bank.
-
-**Zum Bearbeiten übernehmen** copies the standard scenarios into a graph of your
-own and sets `standard_scenarios = "off"` in the same save. Afterwards the "replaced by
-graph" note in the Devices tab links to that graph.
+While a stored graph `standard` has replaced the built-in logic, the inspector
+says *Durch Graph ersetzt* for the device-tab fields that no longer apply;
+change the values on the stored graph. While the LED output is off
+(`led.enabled`, in the devices tab under *LED-Ausgabe*) the LED nodes do not
+exist, and the inspector points to that setting. Nodes that read a key
+(screen-mode toggle key, modifier, bank key) have no value of their own: the
+inspector names the control they come from and **Im Geräte-Tab öffnen** opens
+the devices tab on its device and bank.
 
 ## Web interface
 
@@ -1110,9 +1133,9 @@ blocked. The service still runs unprivileged; `ProtectSystem=strict` and
 The **Devices** (*Geräte*) tab is the one place where controls are assigned.
 There is no separate Mapping tab any more
 ([ADR-0033](adr/0033-ein-zuweisungsort-szenario-parameter-am-knoten.md)); an old
-bookmark `#/mapping` opens the Devices tab. Values that belong to a scenario
+bookmark `#/mapping` opens the Devices tab. Values of the standard graph
 (screen mode, the mode, Fine and Nipple LEDs) are edited at their node in the
-**Wiring** tab (*Verdrahtung*, *Standard-Szenarien*), not here.
+**Wiring** tab (*Verdrahtung*, *Standard*), not here.
 
 Configuration and device list live in one shared state: a change saved in the
 tab is immediately visible on the surface and in the list, device and bank are
@@ -1223,7 +1246,7 @@ UI change, with the same bounds the daemon enforces.
 
 * **Placement.** Fields with scope `device` appear in the **Devices** tab,
   `mapping` fields next to the control they apply to (resolution, acceleration and
-value acceleration in the panel of an encoder; the scenario values at their node
+value acceleration in the panel of an encoder; the standard-graph values at their node
 in the **Wiring** tab), `global` fields (web bind address and
   port) in the **General** (*Allgemein*) section of the **Advanced** page. The PIN
   switch stays in the PIN form there, because it is only valid together with a
@@ -1277,7 +1300,7 @@ in the form of that encoder (slots 1–4 can additionally point to a screen
 encoder 5–10). Wheel and attribute resolution and encoder acceleration, and the
 value acceleration of accelerated value encoders, are edited in the panel of the
 selected encoder as a block "applies to all …". The built-in screen mode
-appears in the **Wiring** tab under *Standard-Szenarien*. Saved values are
+appears in the **Wiring** tab under *Standard*. Saved values are
 active immediately, without a restart.
 
 ### Applying changes

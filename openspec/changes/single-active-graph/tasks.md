@@ -22,7 +22,7 @@
 
 ## 4. MCP
 
-- [ ] 4.1 `wiring_set_enabled` → `wiring_activate` (`graph`, `expected_generation`, nur mit `mcp.write`, Journal); `wiring_overview`/`wiring_get_graph` nennen `active`; `wiring_save_graph` legt neue Graphen inaktiv an; `wiring_delete_graph` lehnt den aktiven ab. Spec und Doku von `add-mcp-server` (`docs/mcp.md`, `openspec/changes/add-mcp-server/specs/mcp-server/spec.md`) entsprechend anpassen. Test: Aktivieren ohne Schreibschalter abgelehnt; veraltete Generation abgelehnt; Journal enthält Kennung; Löschen des aktiven abgelehnt.
+- [x] 4.1 `wiring_set_enabled` → `wiring_activate` (`graph`, `expected_generation`, nur mit `mcp.write`, Journal); `wiring_overview`/`wiring_get_graph` nennen `active`; `wiring_save_graph` legt neue Graphen inaktiv an; `wiring_delete_graph` lehnt den aktiven ab. Spec und Doku von `add-mcp-server` (`docs/mcp.md`, `openspec/changes/add-mcp-server/specs/mcp-server/spec.md`) entsprechend anpassen. Test: Aktivieren ohne Schreibschalter abgelehnt; veraltete Generation abgelehnt; Journal enthält Kennung; Löschen des aktiven abgelehnt.
 
 ## 5. Oberfläche
 
@@ -35,7 +35,7 @@
 
 ## 6. Dokumentation
 
-- [ ] 6.1 `docs/configuration.md` (Schlüssel `graph.active`, Migration), `docs/api.md` (`graph.active` über `PUT /api/config`, `POST /api/graph/standard/reset`), `docs/mcp.md`, README; ADR „Ein aktiver Graph, Standard als Überschreibung“ (Status Proposed, Entscheidungen 1 bis 4). Verifizieren: dokumentierte Defaults und Regeln stimmen mit dem Spec überein.
+- [x] 6.1 `docs/configuration.md` (Schlüssel `graph.active`, Migration), `docs/api.md` (`graph.active` über `PUT /api/config`, `POST /api/graph/standard/reset`), `docs/mcp.md`, README; ADR „Ein aktiver Graph, Standard als Überschreibung“ (Status Proposed, Entscheidungen 1 bis 4). Verifizieren: dokumentierte Defaults und Regeln stimmen mit dem Spec überein.
 
 ## 7. Integration und Abnahme
 
