@@ -2,8 +2,7 @@
   import type { ControlOption } from '../settings/types';
   import { SIGNAL_STYLES, leadSignal, paletteOf } from './catalog';
   import type { GraphEditor } from './editor.svelte';
-  import { iconForGroup, iconForNode } from './nodeIcons';
-  import PortMarker from './PortMarker.svelte';
+  import { iconForGroup, iconForNode, iconForSignal } from './nodeIcons';
   import {
     TEMPLATES,
     defaultValues,
@@ -172,10 +171,9 @@
     <summary><SignalIcon size={14} />Signaltypen</summary>
     <ul>
       {#each Object.entries(SIGNAL_STYLES) as [type, style] (type)}
+        {@const Icon = iconForSignal(type as keyof typeof SIGNAL_STYLES)}
         <li>
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <PortMarker type={type as keyof typeof SIGNAL_STYLES} x={8} y={8} radius={5} />
-          </svg>
+          <Icon size={16} color={style.color} />
           {style.label}
         </li>
       {/each}

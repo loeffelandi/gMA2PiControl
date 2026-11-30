@@ -210,10 +210,10 @@ describe('canvas', () => {
   it('draws the nodes with typed ports, the wires, and a legend for the shapes', async () => {
     await mount({ layers }, { selected: 'layers' });
     await waitFor(() => expect(node('switch')).toBeTruthy());
-    expect(port('key.held').querySelector('[data-shape="circle"]')).toBeTruthy();
-    expect(port('key.pressed').querySelector('[data-shape="diamond"]')).toBeTruthy();
-    expect(port('key.delta').querySelector('[data-shape="arrow"]')).toBeTruthy();
-    expect(port('key.value').querySelector('[data-shape="square"]')).toBeTruthy();
+    expect(port('key.held').querySelector('[data-signal="bool"]')).toBeTruthy();
+    expect(port('key.pressed').querySelector('[data-signal="pulse"]')).toBeTruthy();
+    expect(port('key.delta').querySelector('[data-signal="delta"]')).toBeTruthy();
+    expect(port('key.value').querySelector('[data-signal="number"]')).toBeTruthy();
     expect(screen.getByTestId('wire-switch.in').getAttribute('data-source')).toBe('key.held');
     expect(screen.getByTestId('palette').textContent).toContain('Signaltypen');
   });
@@ -262,7 +262,7 @@ describe('canvas', () => {
     await waitFor(() => expect(screen.getByTestId('add-x.fresh')).toBeTruthy());
     await fireEvent.click(screen.getByTestId('add-x.fresh'));
     await waitFor(() => expect(screen.getByTestId('node-fresh')).toBeTruthy());
-    expect(port('fresh.out').querySelector('[data-shape="diamond"]')).toBeTruthy();
+    expect(port('fresh.out').querySelector('[data-signal="pulse"]')).toBeTruthy();
   });
 
   it('adds a node at a free spot, selects it and saves it as one patch', async () => {

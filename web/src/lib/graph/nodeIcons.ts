@@ -15,6 +15,9 @@ import Eye from '@lucide/svelte/icons/eye';
 import Gauge from '@lucide/svelte/icons/gauge';
 import GitBranch from '@lucide/svelte/icons/git-branch';
 import Hash from '@lucide/svelte/icons/hash';
+import IterationCw from '@lucide/svelte/icons/iteration-cw';
+import ToggleRight from '@lucide/svelte/icons/toggle-right';
+import Zap from '@lucide/svelte/icons/zap';
 import Hourglass from '@lucide/svelte/icons/hourglass';
 import Keyboard from '@lucide/svelte/icons/keyboard';
 import Layers from '@lucide/svelte/icons/layers';
@@ -37,7 +40,15 @@ import ToggleLeft from '@lucide/svelte/icons/toggle-left';
 import TrendingUp from '@lucide/svelte/icons/trending-up';
 import type { Component } from 'svelte';
 
-type Icon = Component<{ size?: number; color?: string }>;
+type Icon = Component<{
+  size?: number;
+  color?: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  'data-signal'?: string;
+}>;
 
 /** One Lucide icon per node type in the palette. Unknown types get a plain box. */
 const ICONS: Record<string, Icon> = {
@@ -92,6 +103,18 @@ const GROUPS: Record<string, Icon> = {
   Vorlagen: LayoutTemplate,
   Signaltypen: Spline,
 };
+
+const SIGNALS = {
+  bool: ToggleRight,
+  pulse: Zap,
+  delta: IterationCw,
+  number: Hash,
+} as const;
+
+/** Ein/Aus, Impuls, Drehschritte, Zahl. */
+export function iconForSignal(type: keyof typeof SIGNALS): Icon {
+  return SIGNALS[type];
+}
 
 export function iconForGroup(category: string): Icon {
   return GROUPS[category] ?? Box;

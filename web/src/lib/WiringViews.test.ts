@@ -97,13 +97,13 @@ describe('live view', () => {
     expect(screen.getByTestId('live-state').textContent).toContain('veraltet');
     expect(screen.getByTestId('wire-log.in').classList.contains('stale')).toBe(true);
     expect(screen.getByTestId('wire-log.in').classList.contains('on')).toBe(false);
-    expect(port('key.held').querySelector('[data-shape="circle"]')!.getAttribute('fill')).toBe('var(--surface-inset)');
+    expect(port('key.held').querySelector('[data-on]')).toBeNull();
     expect(port('key.pressed').querySelector('.pulse')).toBeNull();
 
     status.open();
     await waitFor(() => expect(screen.getByTestId('live-state').textContent).toContain('aktiv'));
     await waitFor(() => expect(screen.getByTestId('wire-log.in').classList.contains('on')).toBe(true));
-    expect(port('key.held').querySelector('[data-shape="circle"]')!.getAttribute('fill')).toBe('#6cbb89');
+    expect(port('key.held').querySelector('[data-on]')!.getAttribute('fill')).toBe('#6cbb89');
 
     status.push('graph_signals', { graph: 'w', nodes: {}, signals: {}, events: { key: { pressed: true } } });
     await waitFor(() => expect(port('key.pressed').querySelector('.pulse')).not.toBeNull());
