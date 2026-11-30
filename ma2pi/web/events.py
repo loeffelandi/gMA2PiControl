@@ -78,7 +78,7 @@ async def events_handler(
     request: web.Request,
     bus: EventBus,
     *,
-    initial: dict[str, Any] | None = None,
+    initial: dict[str, Any] | list[dict[str, Any]] | None = None,
 ) -> web.WebSocketResponse:
     """Stream bus events to one client until it disconnects or overflows."""
     ws = web.WebSocketResponse(heartbeat=30.0)
@@ -88,8 +88,9 @@ async def events_handler(
     reader = asyncio.create_task(_drain(ws), name="ma2pi-events-reader")
     drop_waiter = asyncio.create_task(dropped.wait(), name="ma2pi-events-dropped")
     try:
-        if initial is not None:
-            await asyncio.wait_for(ws.send_json(initial), timeout=5.0)
+        frames = initial if isinstance(initial, list) else [initial] if initial is not None else []
+        for frame in frames:
+            await asyncio.wait_for(ws.send_json(frame), timeout=5.0)
         while not reader.done() and not drop_waiter.done():
             getter = asyncio.create_task(queue.get(), name="ma2pi-events-get")
             done, _ = await asyncio.wait(

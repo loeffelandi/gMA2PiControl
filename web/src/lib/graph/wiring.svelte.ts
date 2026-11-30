@@ -14,10 +14,14 @@ import {
   diffGraphs,
   emptyGraph,
   fromRaw,
+  graphTouches,
   normalise,
   rebase,
+  toRaw,
+  touchOverlap,
   uniqueId,
   type GraphModel,
+  type GraphTouches,
 } from './model';
 
 type Drafts = Readonly<Record<string, GraphModel | null>>;
@@ -164,25 +168,58 @@ export class WiringDrafts {
   }
 
   /**
+   * Nodes and wires this draft and the stored graph both changed since the
+   * draft started. `null` when they do not meet, including a clean draft.
+   */
+  overlap(id: string): GraphTouches | null {
+    const draft = this.all[id];
+    if (draft === undefined || !this.bases.has(id)) return null;
+    const base = this.bases.get(id);
+    const current = this.storedGraphs[id];
+    const foreign = graphTouches(base, current);
+    if (draft === null) return foreign.nodes.length || foreign.wires.length ? foreign : null;
+    return touchOverlap(graphTouches(base, toRaw(draft)), foreign);
+  }
+
+  overlappingIds(): string[] {
+    return Object.keys(this.all).filter((id) => this.overlap(id) !== null);
+  }
+
+  /**
    * Called when the stored configuration changed.  A draft of a graph that
    * changed elsewhere is carried over (its own changes on top of the new
    * graph) and loses its undo steps; a draft the stored graph now equals is
-   * forgotten.
+   * forgotten. Graphs in `hold` stay exactly as they are until the user answers.
    */
-  prune(): void {
+  prune(hold: ReadonlySet<string> = new Set()): void {
     for (const [id, draft] of Object.entries(this.all)) {
-      if (draft === null || !this.bases.has(id)) continue;
-      const base = this.bases.get(id);
-      const current = this.storedGraphs[id];
-      if (isSame(base, current)) continue;
-      this.all = { ...this.all, [id]: rebase(base, draft, current) };
-      this.bases.set(id, current === undefined ? undefined : normalise(current));
-      this.histories.get(id)?.clear();
-      this.revision += 1;
+      if (hold.has(id) || draft === null || !this.bases.has(id)) continue;
+      this.carry(id, draft);
     }
     for (const id of Object.keys(this.all)) {
+      if (hold.has(id)) continue;
       if (this.patch([id]) === undefined) this.drop(id);
     }
+  }
+
+  /** Put the held drafts on top of the stored graph. Their own edits win where both changed. */
+  rebaseHeld(ids: readonly string[]): void {
+    for (const id of ids) {
+      const draft = this.all[id];
+      if (draft === undefined || !this.bases.has(id)) continue;
+      if (draft !== null) this.carry(id, draft);
+      if (this.patch([id]) === undefined) this.drop(id);
+    }
+  }
+
+  private carry(id: string, draft: GraphModel): void {
+    const base = this.bases.get(id);
+    const current = this.storedGraphs[id];
+    if (isSame(base, current)) return;
+    this.all = { ...this.all, [id]: rebase(base, draft, current) };
+    this.bases.set(id, current === undefined ? undefined : normalise(current));
+    this.histories.get(id)?.clear();
+    this.revision += 1;
   }
 
   private history(id: string): History<GraphModel | null> {

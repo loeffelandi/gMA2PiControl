@@ -44,6 +44,8 @@ import {
 import { buildBankSelectPatch, type BankSelectInput } from './bankSelect';
 import { controlRef, controlsOf, type ControlInfo } from './deviceControls';
 import { mapFieldError, type ErrorTarget } from './graph/errors';
+import type { GraphTouches } from './graph/model';
+import { readPresenceId, sessionPieces } from './graph/presence';
 import { errorMessage, notify } from './notify.svelte';
 import { WiringDrafts } from './graph/wiring.svelte';
 import { SettingsDrafts } from './settings/drafts.svelte';
@@ -168,6 +170,14 @@ export class ConfigStore {
   private unsubscribe: (() => void) | null = null;
   /** External generation reloads share one flight; a newer generation waits for it. */
   private externalReload: Promise<void> | null = null;
+  private followed: StatusStore | null = null;
+  /** Graphs whose draft stays put until the user answers the canvas question. */
+  private canvasHold = new Set<string>();
+  private frameToken = 0;
+  /** Open when a dirty draft meets a stored change on the same node or wire. */
+  canvasQuestion = $state.raw<Record<string, GraphTouches> | null>(null);
+  /** Asks the open canvas to frame itself after a clean reload or taking the stored graph. */
+  canvasFrame = $state.raw<{ token: number; graphs: string[] } | null>(null);
   private seenLearn: LearnResult | null = null;
   private seenDeviceLearn: DeviceLearnStatus | null = null;
   private deviceLearnRevision = 0;
@@ -180,6 +190,7 @@ export class ConfigStore {
   /** Follow device presence and external configuration changes of the daemon. */
   attach(status: StatusStore): void {
     this.detach();
+    this.followed = status;
     const apply = (): void => {
       this.presence = status.state.status?.presence ?? {};
       this.adoptLearn(status.state.learn, status.state.deviceLearn);
@@ -290,7 +301,6 @@ export class ConfigStore {
   private async pumpExternalReload(status: StatusStore): Promise<void> {
     while (this.externalGenerationMoved(status)) {
       const seen = status.state.configGeneration;
-      const dirty = this.wiring.dirty() || this.drafts.dirty();
       const before = this.generation;
       await this.reload();
       if (this.error !== null) {
@@ -299,14 +309,129 @@ export class ConfigStore {
         continue;
       }
       if (this.generation === before) return;
-      if (dirty && (this.wiring.dirty() || this.drafts.dirty())) {
-        notify.warning({
-          key: 'wiring-stale',
-          title: 'Entwurf behalten',
-          text: 'Der offene Entwurf wurde behalten. Der gespeicherte Graph wurde darunter geändert.',
-        });
-      }
     }
+  }
+
+  /** Re-read the configuration for the open canvas. A dirty draft is asked first. */
+  async reloadCanvas(graphId: string): Promise<void> {
+    if (this.wiring.dirty(graphId)) this.canvasHold.add(graphId);
+    await this.reload();
+    if (this.error !== null) {
+      this.canvasHold.delete(graphId);
+      return;
+    }
+    if (this.wiring.dirty(graphId)) return;
+    this.canvasHold.delete(graphId);
+    this.requestFrame([graphId]);
+  }
+
+  /** Keep this graph's draft. Its own edits win on the pieces both sides changed. */
+  keepCanvasDraft(graphId: string): void {
+    this.wiring.rebaseHeld([graphId]);
+    this.releaseCanvasQuestion(graphId);
+  }
+
+  /** Drop this graph's draft and show the stored graph on the canvas. */
+  takeStoredCanvas(graphId: string): void {
+    this.wiring.discard([graphId]);
+    this.releaseCanvasQuestion(graphId);
+    this.requestFrame([graphId]);
+  }
+
+  /** Drop the draft and close the question for this graph. Other graphs stay. */
+  discardCanvas(graphId: string): void {
+    this.wiring.discard([graphId]);
+    this.releaseCanvasQuestion(graphId);
+  }
+
+  private heldIds(): Set<string> {
+    const hold = new Set(this.wiring.overlappingIds());
+    for (const id of this.canvasHold) if (this.wiring.dirty(id)) hold.add(id);
+    return hold;
+  }
+
+  private requestFrame(graphs: string[]): void {
+    this.frameToken += 1;
+    this.canvasFrame = { token: this.frameToken, graphs };
+  }
+
+  private questionKey(graphId: string): string {
+    return `wiring-overlap:${graphId}`;
+  }
+
+  private releaseCanvasQuestion(graphId: string): void {
+    this.canvasHold.delete(graphId);
+    notify.clearKey(this.questionKey(graphId));
+    if (!this.canvasQuestion || !(graphId in this.canvasQuestion)) return;
+    const next = { ...this.canvasQuestion };
+    delete next[graphId];
+    this.canvasQuestion = Object.keys(next).length > 0 ? next : null;
+  }
+
+  private syncCanvasQuestion(hold: ReadonlySet<string>): void {
+    const graphs: Record<string, GraphTouches> = {};
+    for (const id of hold) {
+      if (!this.wiring.dirty(id)) {
+        this.canvasHold.delete(id);
+        continue;
+      }
+      graphs[id] = this.wiring.overlap(id) ?? { nodes: [], wires: [] };
+    }
+    for (const id of Object.keys(this.canvasQuestion ?? {})) {
+      if (!(id in graphs)) notify.clearKey(this.questionKey(id));
+    }
+    if (Object.keys(graphs).length === 0) {
+      this.canvasQuestion = null;
+      return;
+    }
+    this.canvasQuestion = graphs;
+    for (const [id, touch] of Object.entries(graphs)) {
+      notify.warning({
+        key: this.questionKey(id),
+        title: 'Entwurf und gespeicherter Stand',
+        text: this.questionText(id, touch),
+        actions: [
+          { label: 'Entwurf behalten', run: () => this.keepCanvasDraft(id) },
+          { label: 'Fläche übernehmen', run: () => this.takeStoredCanvas(id) },
+        ],
+      });
+    }
+  }
+
+  private questionText(graphId: string, touch: GraphTouches): string {
+    const names = this.namesFor(graphId, touch);
+    const node = touch.nodes[0];
+    const wire = touch.wires[0];
+    const piece = node ? `den Knoten ${node}` : wire ? `die Leitung ${wire}` : '';
+    const actor =
+      names.length === 0
+        ? node
+          ? `Der Knoten ${node} wurde gespeichert.`
+          : wire
+            ? `Die Leitung ${wire} wurde gespeichert.`
+            : 'Der Graph wurde gespeichert.'
+        : names.length === 1
+          ? `${names[0]} hat ${piece || 'denselben Graphen'} geändert.`
+          : `${names.join(' und ')} haben ${piece || 'denselben Graphen'} geändert.`;
+    return `${actor} Entwurf behalten oder die Fläche auf den gespeicherten Stand setzen?`;
+  }
+
+  /** Sessions whose touch or last write meets this overlap. A bystander stays unnamed. */
+  private namesFor(graphId: string, touch: GraphTouches): string[] {
+    const pieces = new Set([
+      ...touch.nodes.map((id) => `node:${id}`),
+      ...touch.wires.map((id) => `wire:${id}`),
+    ]);
+    if (pieces.size === 0) return [];
+    const self = readPresenceId();
+    const sessions = this.followed?.state.wiringSessions ?? [];
+    const names: string[] = [];
+    for (const session of sessions) {
+      if (session.graph !== graphId || session.id === self) continue;
+      const hit = sessionPieces(session).some((item) => pieces.has(`${item.kind}:${item.id}`));
+      if (hit && !names.includes(session.name)) names.push(session.name);
+    }
+    return names;
   }
 
   /** A failed fetch is retried; a daemon error is shown at once. */
@@ -332,7 +457,10 @@ export class ConfigStore {
     ]);
     this.config = snapshot.config as AnyConfig;
     this.drafts.prune(this.config);
-    this.wiring.prune();
+    const hold = new Set(this.wiring.overlappingIds());
+    for (const id of this.canvasHold) if (this.wiring.dirty(id)) hold.add(id);
+    this.wiring.prune(hold);
+    this.syncCanvasQuestion(hold);
     this.generation = snapshot.generation;
     this.devices = devices;
     this.ensureSelection();
@@ -387,7 +515,11 @@ export class ConfigStore {
       if (next && typeof next === 'object') {
         this.config = next;
         this.drafts.prune(next);
-        this.wiring.prune();
+        const written = writtenGraphs(patch);
+        const hold = this.heldIds();
+        for (const id of written) hold.delete(id);
+        this.wiring.prune(hold);
+        this.syncCanvasQuestion(hold);
         if (typeof generation === 'number') this.generation = generation;
         await this.refreshDevices();
       } else {
@@ -409,6 +541,18 @@ export class ConfigStore {
           ],
         });
         throw new SaveError(this.error, { stale: true });
+      }
+      if (isFetchFailure(cause)) {
+        try {
+          await this.fetchAllRetrying();
+        } catch {
+          // The follow-up read failed too. Report the original save error.
+        }
+        if (this.config !== null && patchContained(this.config, patch)) {
+          this.error = null;
+          this.fieldError = null;
+          return;
+        }
       }
       const message = errorText(cause, 'Speichern fehlgeschlagen');
       const field = cause instanceof ApiError ? (cause.field ?? null) : null;
@@ -935,4 +1079,28 @@ export class ConfigStore {
       // Events deliver the state; a missing snapshot is not an error.
     }
   }
+}
+
+/** True when applying the merge patch leaves the reread configuration unchanged. */
+function patchContained(config: unknown, patch: Patch): boolean {
+  return JSON.stringify(mergeValue(config, patch)) === JSON.stringify(config);
+}
+
+function mergeValue(target: unknown, patch: unknown): unknown {
+  if (!isPlain(patch)) return patch;
+  const result: Record<string, unknown> = isPlain(target) ? { ...target } : {};
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) delete result[key];
+    else result[key] = mergeValue(result[key], value);
+  }
+  return result;
+}
+
+function isPlain(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function writtenGraphs(patch: Patch): string[] {
+  const graphs = (patch as { graphs?: unknown }).graphs;
+  return graphs && typeof graphs === 'object' ? Object.keys(graphs) : [];
 }

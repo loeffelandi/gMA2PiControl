@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError, type ApiClient, type DeviceEntry } from './api';
 import { ConfigStore, SaveError } from './configStore.svelte';
 import { controlsOf } from './deviceControls';
-import { moveNodes } from './graph/model';
+import { connect, moveNodes } from './graph/model';
 import { language, onLanguageChange, setLanguage } from './locale.svelte';
 import { notify } from './notify.svelte';
 import { StatusStore, type WebSocketLike } from './status';
@@ -102,6 +102,82 @@ describe('ConfigStore', () => {
     await store.save({ mapping: {} }).catch(() => undefined);
     await store.resolveConflict('discard');
     expect(store.discardEpoch).toBe(1);
+  });
+
+  it('keeps a save whose answer was lost when the reread contains the patch', async () => {
+    const stored = { graphs: { standard: { title: 'Standard' } } };
+    const api = fakeApi({
+      configSnapshot: vi
+        .fn()
+        .mockResolvedValueOnce({ config: { mapping: { keys: {} } }, generation: 3 })
+        .mockResolvedValueOnce({ config: stored, generation: 4 }),
+      updateConfig: vi
+        .fn()
+        .mockRejectedValue(new ApiError(0, 'network_error', 'Failed to fetch', undefined, undefined, 'PUT /api/config')),
+    });
+    const store = new ConfigStore(api);
+    await store.load();
+
+    await store.save({ graphs: { standard: { title: 'Standard' } } });
+
+    expect(store.generation).toBe(4);
+    expect(store.config).toEqual(stored);
+    expect(store.error).toBeNull();
+  });
+
+  it('reports a save the daemon never stored', async () => {
+    const api = fakeApi({
+      updateConfig: vi
+        .fn()
+        .mockRejectedValue(new ApiError(0, 'network_error', 'Failed to fetch', undefined, undefined, 'PUT /api/config')),
+    });
+    const store = new ConfigStore(api);
+    await store.load();
+
+    await expect(store.save({ graphs: { standard: {} } })).rejects.toBeInstanceOf(SaveError);
+
+    expect(store.generation).toBe(3);
+    expect(store.error).toBe('PUT /api/config: Failed to fetch');
+  });
+
+  it('reports a save when a newer generation belongs to someone else', async () => {
+    const api = fakeApi({
+      configSnapshot: vi
+        .fn()
+        .mockResolvedValueOnce({ config: { mapping: { keys: {} } }, generation: 3 })
+        .mockResolvedValue({ config: { graphs: { standard: { title: 'Fremd' } } }, generation: 5 }),
+      updateConfig: vi
+        .fn()
+        .mockRejectedValue(new ApiError(0, 'network_error', 'Failed to fetch', undefined, undefined, 'PUT /api/config')),
+    });
+    const store = new ConfigStore(api);
+    await store.load();
+
+    await expect(store.save({ graphs: { standard: { title: 'Mein' } } })).rejects.toBeInstanceOf(SaveError);
+
+    expect(store.generation).toBe(5);
+    expect(store.error).toBe('PUT /api/config: Failed to fetch');
+    expect(notify.open.some((notice) => notice.title === 'Speichern fehlgeschlagen')).toBe(true);
+  });
+
+  it('keeps the save error when the follow-up read fails', async () => {
+    const failure = new ApiError(0, 'network_error', 'Failed to fetch', undefined, undefined, 'GET /api/config');
+    const api = fakeApi({
+      configSnapshot: vi
+        .fn()
+        .mockResolvedValueOnce({ config: { mapping: { keys: {} } }, generation: 3 })
+        .mockRejectedValue(failure),
+      updateConfig: vi
+        .fn()
+        .mockRejectedValue(new ApiError(0, 'network_error', 'Failed to fetch', undefined, undefined, 'PUT /api/config')),
+    });
+    const store = new ConfigStore(api);
+    await store.load();
+
+    await expect(store.save({ graphs: { standard: { title: 'Mein' } } })).rejects.toBeInstanceOf(SaveError);
+
+    expect(store.generation).toBe(3);
+    expect(notify.open.some((notice) => notice.title === 'Speichern fehlgeschlagen')).toBe(true);
   });
 
   it('maps a daemon validation error to the field', async () => {
@@ -307,10 +383,180 @@ describe('ConfigStore', () => {
     expect(model.nodes.key).toMatchObject({ x: 40, y: 20 });
     expect(model.nodes.extra).toBeDefined();
     expect(store.wiring.dirty('layers')).toBe(true);
-    expect(notify.open.find((notice) => notice.key === 'wiring-stale')).toMatchObject({
-      title: 'Entwurf behalten',
-      text: 'Der offene Entwurf wurde behalten. Der gespeicherte Graph wurde darunter geändert.',
+    expect(notify.open.some((notice) => notice.key === 'wiring-stale')).toBe(false);
+    expect(notify.open.some((notice) => notice.key?.startsWith('wiring-overlap'))).toBe(false);
+  });
+
+  it('asks when a dirty draft and the stored graph touch the same node', async () => {
+    const snapshot = vi.fn().mockResolvedValue(snapshotOf(layerGraph(), 3));
+    const { store, push } = attachedStore(fakeApi({ configSnapshot: snapshot }));
+    await store.load();
+    store.wiring.edit('layers', (model) => moveNodes(model, { key: { x: 40, y: 20 } }));
+    push('presence', {
+      sessions: [
+        {
+          id: 'tab-b',
+          name: 'Zuschauer',
+          color: '#17bebb',
+          graph: 'layers',
+          touch: { kind: 'node', id: 'anders' },
+          written: [],
+        },
+        {
+          id: 'mcp',
+          name: 'MCP · wiring_save_graph',
+          color: '#e4572e',
+          graph: 'layers',
+          touch: { kind: 'node', id: 'go' },
+          written: [
+            { kind: 'node', id: 'key' },
+            { kind: 'node', id: 'go' },
+          ],
+        },
+      ],
     });
+    snapshot.mockResolvedValue(snapshotOf(layerGraph({ x: 8, y: 4 }), 6));
+
+    push('config', { generation: 6 });
+    await vi.waitFor(() => expect(store.generation).toBe(6));
+    expect(store.wiring.model('layers')!.nodes.key).toMatchObject({ x: 40, y: 20 });
+    const notice = notify.open.find((item) => item.key === 'wiring-overlap:layers');
+    expect(notice?.text).toContain('MCP · wiring_save_graph');
+    expect(notice?.text).not.toContain('Zuschauer');
+    expect(notice?.text).toContain('key');
+    expect(notice?.actions.map((action) => action.label)).toEqual(['Entwurf behalten', 'Fläche übernehmen']);
+
+    notice?.actions[1]?.run();
+    expect(store.wiring.dirty('layers')).toBe(false);
+    expect(store.wiring.model('layers')!.nodes.key).toMatchObject({ x: 8, y: 4 });
+    expect(store.canvasFrame?.graphs).toEqual(['layers']);
+    expect(notify.open.some((item) => item.title === 'Entwurf veraltet')).toBe(false);
+  });
+
+  it('keeps a settings draft from warning about the wiring canvas', async () => {
+    const snapshot = vi.fn().mockResolvedValue(snapshotOf(layerGraph(), 3));
+    const { store, push } = attachedStore(fakeApi({ configSnapshot: snapshot }));
+    await store.load();
+    store.drafts.set('ma2', { 'ma2.host': '10.0.0.9' });
+    snapshot.mockResolvedValue(snapshotOf(layerGraph({ x: 12, y: 8 }), 6));
+    push('config', { generation: 6 });
+    await vi.waitFor(() => expect(store.generation).toBe(6));
+    expect(store.wiring.model('layers')!.nodes.key).toMatchObject({ x: 12, y: 8 });
+    expect(notify.open.some((notice) => notice.key === 'wiring-stale' || notice.key?.startsWith('wiring-overlap'))).toBe(false);
+  });
+
+  it('reloads one canvas and holds its dirty draft until the answer', async () => {
+    const snapshot = vi.fn().mockResolvedValue(snapshotOf(layerGraph(), 3));
+    const { store } = attachedStore(fakeApi({ configSnapshot: snapshot }));
+    await store.load();
+    store.wiring.edit('layers', (model) => moveNodes(model, { key: { x: 40, y: 20 } }));
+    store.wiring.create('Zweiter');
+    snapshot.mockResolvedValue(snapshotOf(layerGraph({ x: 3, y: 3 }), 4));
+    await store.reloadCanvas('layers');
+    expect(store.wiring.model('layers')!.nodes.key).toMatchObject({ x: 40, y: 20 });
+    expect(store.wiring.dirtyIds.some((id) => id !== 'layers')).toBe(true);
+    const notice = notify.open.find((item) => item.key === 'wiring-overlap:layers');
+    expect(notice?.actions[0]?.label).toBe('Entwurf behalten');
+    notice?.actions[0]?.run();
+    expect(store.wiring.model('layers')!.nodes.key).toMatchObject({ x: 40, y: 20 });
+    expect(store.wiring.model('layers')!.nodes.key.x).toBe(40);
+  });
+
+  it('adopts a clean graph and names MCP for an overlapping wire, not a bystander', async () => {
+    const graph = {
+      title: 'Zwei',
+      nodes: {
+        key: { type: 'input.control', control: 'fix', x: 0, y: 0 },
+        lamp: { type: 'ma.hardkey', hardkey: 'GO_PLUS', x: 40, y: 0 },
+      },
+      wires: { 'lamp.in': 'key.held' },
+    };
+    const snapshot = vi.fn().mockResolvedValue(snapshotOf(graph, 3));
+    const { store, push } = attachedStore(fakeApi({ configSnapshot: snapshot }));
+    await store.load();
+    const stored = {
+      ...graph,
+      wires: { 'lamp.in': 'key.pressed' },
+    };
+    snapshot.mockResolvedValue(snapshotOf(stored, 4));
+    push('presence', {
+      sessions: [
+        {
+          id: 'tab-b',
+          name: 'Zuschauer',
+          color: '#17bebb',
+          graph: 'layers',
+          touch: { kind: 'node', id: 'lamp' },
+          written: [],
+        },
+        {
+          id: 'mcp',
+          name: 'MCP · wiring_save_graph',
+          color: '#e4572e',
+          graph: 'layers',
+          touch: { kind: 'node', id: 'key' },
+          written: [{ kind: 'wire', id: 'lamp.in' }],
+        },
+      ],
+    });
+    push('config', { generation: 4 });
+    await vi.waitFor(() => expect(store.generation).toBe(4));
+    expect(store.wiring.model('layers')!.wires['lamp.in']).toBe('key.pressed');
+    expect(notify.open.some((item) => item.title === 'Entwurf veraltet' || item.key?.startsWith('wiring-overlap'))).toBe(
+      false,
+    );
+
+    store.wiring.edit('layers', (model) => connect(model, { node: 'key', port: 'held' }, { node: 'lamp', port: 'in' }));
+    snapshot.mockResolvedValue(snapshotOf({ ...stored, wires: { 'lamp.in': 'key.out' } }, 5));
+    push('config', { generation: 5 });
+    await vi.waitFor(() => expect(store.generation).toBe(5));
+    const notice = notify.open.find((item) => item.key === 'wiring-overlap:layers');
+    expect(notice?.text).toContain('MCP · wiring_save_graph');
+    expect(notice?.text).toContain('lamp.in');
+    expect(notice?.text).not.toContain('Zuschauer');
+    expect(store.wiring.model('layers')!.wires['lamp.in']).toBe('key.held');
+  });
+
+  it('asks per graph and leaves the other draft when one answer lands', async () => {
+    const other = { title: 'Andere', nodes: { key: { type: 'input.control', control: 'fix', x: 0, y: 0 } }, wires: {} };
+    const snapshot = vi.fn().mockResolvedValue({
+      config: { mapping: { keys: {} }, graphs: { layers: layerGraph(), other } },
+      generation: 3,
+    });
+    const { store, push } = attachedStore(fakeApi({ configSnapshot: snapshot }));
+    await store.load();
+    store.wiring.edit('layers', (model) => moveNodes(model, { key: { x: 40, y: 20 } }));
+    store.wiring.edit('other', (model) => moveNodes(model, { key: { x: 40, y: 20 } }));
+    snapshot.mockResolvedValue({
+      config: {
+        mapping: { keys: {} },
+        graphs: { layers: layerGraph({ x: 8, y: 4 }), other: { ...other, nodes: { key: { ...other.nodes.key, x: 9, y: 9 } } } },
+      },
+      generation: 6,
+    });
+    push('config', { generation: 6 });
+    await vi.waitFor(() => expect(store.generation).toBe(6));
+    expect(notify.open.map((item) => item.key).sort()).toEqual(['wiring-overlap:layers', 'wiring-overlap:other']);
+    notify.open.find((item) => item.key === 'wiring-overlap:layers')?.actions[1]?.run();
+    expect(store.wiring.dirty('layers')).toBe(false);
+    expect(store.wiring.dirty('other')).toBe(true);
+    expect(store.wiring.model('other')!.nodes.key).toMatchObject({ x: 40, y: 20 });
+    expect(notify.open.some((item) => item.key === 'wiring-overlap:other')).toBe(true);
+  });
+
+  it('closes the question when the draft is discarded', async () => {
+    const snapshot = vi.fn().mockResolvedValue(snapshotOf(layerGraph(), 3));
+    const { store, push } = attachedStore(fakeApi({ configSnapshot: snapshot }));
+    await store.load();
+    store.wiring.edit('layers', (model) => moveNodes(model, { key: { x: 40, y: 20 } }));
+    snapshot.mockResolvedValue(snapshotOf(layerGraph({ x: 8, y: 4 }), 6));
+    push('config', { generation: 6 });
+    await vi.waitFor(() => expect(notify.open.some((item) => item.key === 'wiring-overlap:layers')).toBe(true));
+    store.discardCanvas('layers');
+    expect(store.wiring.dirty('layers')).toBe(false);
+    expect(store.wiring.model('layers')!.nodes.key).toMatchObject({ x: 8, y: 4 });
+    expect(store.canvasQuestion).toBeNull();
+    expect(notify.open.some((item) => item.key === 'wiring-overlap:layers')).toBe(false);
   });
 });
 

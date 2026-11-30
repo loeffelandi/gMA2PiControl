@@ -20,6 +20,7 @@
   import type { GraphLive } from './live.svelte';
   import type { DeviceTag } from './devices';
   import { refOf, type PortRef } from './model';
+  import type { PresenceMarks } from './presence';
   import { clip, nodeDetail } from './nodeDetail';
   import { iconForNode, iconForSignal } from './nodeIcons';
   import PortMarker from './PortMarker.svelte';
@@ -28,9 +29,10 @@
   interface Props {
     editor: GraphEditor;
     live?: GraphLive | null;
+    marks?: PresenceMarks;
   }
 
-  let { editor, live = null }: Props = $props();
+  let { editor, live = null, marks = { nodes: {}, wires: {} } }: Props = $props();
 
   const CORNER = 8;
 
@@ -443,7 +445,8 @@
           <path
             class="line"
             d={path}
-            stroke={style.color}
+            stroke={marks.wires[wire.target]?.color ?? style.color}
+            stroke-width={marks.wires[wire.target] ? 4 : undefined}
             stroke-dasharray={style.dash === 'none' ? undefined : style.dash}
           />
           {#if liveView.showFlash && flash}
@@ -511,6 +514,7 @@
               failure: failure.text ? `, ${failure.text}` : '',
             })}
             data-testid={`node-${node.id}`}
+            data-presence={marks.nodes[node.id]?.name}
             onpointerdown={(event) => nodeDown(event, node.id)}
             onpointermove={nodeMove}
             onpointerup={nodeUp}
@@ -529,6 +533,18 @@
               {/key}
             {/if}
             <path class="head" d={headPath} />
+            {#if marks.nodes[node.id]}
+              <rect
+                class="presence-ring"
+                width={node.box.width}
+                height={node.box.height}
+                rx={CORNER}
+                fill="none"
+                stroke={marks.nodes[node.id].color}
+                stroke-width="3"
+              />
+              <text class="presence-label" y="-8" fill={marks.nodes[node.id].color}>{marks.nodes[node.id].name}</text>
+            {/if}
             <title>{label(node)} · {node.id}</title>
             <foreignObject class="node-icon" x="8" y="8" width="16" height="16">
               <Icon size={16} color={tone} />

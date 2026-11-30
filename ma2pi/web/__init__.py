@@ -27,6 +27,7 @@ from ..recovery import RecoveryService
 from ..runtime import ConfigStore
 from .deps import resolve_default_dist
 from .events import EventBus
+from .presence import WiringPresence
 from .keys import (
     BUS_KEY,
     CONFIG_KEY,
@@ -42,6 +43,7 @@ from .keys import (
     PIN_COOKIE,
     PIN_SESSIONS_KEY,
     POWER_KEY,
+    PRESENCE_KEY,
     PUBLIC_API_PATHS,
     RECOVERY_KEY,
     STATUS_PROVIDER_KEY,
@@ -83,6 +85,7 @@ __all__ = [
     "PIN_COOKIE",
     "PIN_SESSIONS_KEY",
     "POWER_KEY",
+    "PRESENCE_KEY",
     "PUBLIC_API_PATHS",
     "PinSessions",
     "RECOVERY_KEY",
@@ -126,6 +129,7 @@ def create_app(
     app[CONFIG_KEY] = config
     app[DIST_KEY] = dist
     app[BUS_KEY] = bus
+    app[PRESENCE_KEY] = WiringPresence()
     app[PIN_SESSIONS_KEY] = PinSessions(clock=pin_clock)
     app[DEVICE_LEARN_LOCK_KEY] = asyncio.Lock()
     optional: list[tuple[Any, Any]] = [

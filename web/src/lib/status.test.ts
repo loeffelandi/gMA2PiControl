@@ -38,6 +38,7 @@ describe('StatusStore', () => {
       backupRestored: null,
       lastError: null,
       graphSignals: null,
+      wiringSessions: [],
     });
   });
 
@@ -234,6 +235,7 @@ describe('StatusStore', () => {
       backupRestored: null,
       lastError: null,
       graphSignals: null,
+      wiringSessions: [],
     });
   });
 

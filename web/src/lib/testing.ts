@@ -55,6 +55,7 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
   const received: Json[] = [];
   const api = {
     configSnapshot: vi.fn(async () => ({ config: structuredClone(config), generation })),
+    wiringPresence: vi.fn(async () => ({ session: null, sessions: [] })),
     config: vi.fn(async () => structuredClone(config)),
     configSchema: vi.fn(async () => structuredClone(catalog)),
     devices: vi.fn(async () => structuredClone(deviceList)),

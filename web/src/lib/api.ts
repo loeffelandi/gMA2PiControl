@@ -644,8 +644,14 @@ export class ApiClient {
       headers[REQUEST_HEADER] = '1';
     }
 
-    let response: Response;
     const request = `${method} ${path}`;
+    const failNetwork = (error: unknown): never => {
+      const detail = error instanceof Error ? error.message : 'Netzwerkfehler';
+      console.warn(`[ma2pi] ${request}: ${detail}`);
+      throw new ApiError(0, 'network_error', detail, undefined, undefined, request);
+    };
+
+    let response: Response;
     try {
       response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method,
@@ -653,12 +659,17 @@ export class ApiClient {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch (error) {
-      const detail = error instanceof Error ? error.message : 'Netzwerkfehler';
-      console.warn(`[ma2pi] ${request}: ${detail}`);
-      throw new ApiError(0, 'network_error', detail, undefined, undefined, request);
+      failNetwork(error);
     }
 
-    const text = await response.text();
+    // The server may already have stored the write. A drop while reading the
+    // body is the same failure as a drop before the status line.
+    let text: string;
+    try {
+      text = await response.text();
+    } catch (error) {
+      failNetwork(error);
+    }
     let payload: unknown = null;
     if (text) {
       try {
@@ -763,6 +774,17 @@ export class ApiClient {
   /** The field catalog; independent of values and cacheable. */
   configSchema(): Promise<ConfigSchema> {
     return this.request<ConfigSchema>('GET', '/api/config/schema');
+  }
+
+  /** Tell the daemon which graph this tab has open. An empty graph leaves. */
+  wiringPresence(body: {
+    id: string;
+    name: string;
+    graph: string;
+    touch?: { kind: 'node' | 'wire'; id: string } | null;
+    written?: { kind: 'node' | 'wire'; id: string }[];
+  }): Promise<{ session: unknown; sessions: unknown[] }> {
+    return this.request('POST', '/api/wiring/presence', body);
   }
 
   /** The configuration together with the generation it was read at (ETag). */

@@ -7,7 +7,7 @@ from aiohttp import web
 from ... import __version__
 from ..deps import ui_build
 from ..events import events_handler
-from ..keys import BUS_KEY, DIST_KEY, STATUS_PROVIDER_KEY
+from ..keys import BUS_KEY, DIST_KEY, PRESENCE_KEY, STATUS_PROVIDER_KEY
 
 #: Bumped when the JSON API changes incompatibly.
 API_VERSION = "1"
@@ -36,7 +36,10 @@ async def status(request: web.Request) -> web.Response:
 
 async def events(request: web.Request) -> web.WebSocketResponse:
     provider = request.app.get(STATUS_PROVIDER_KEY)
-    initial = {"type": "status", "data": provider() if provider else None}
+    initial: list[dict] = [{"type": "status", "data": provider() if provider else None}]
+    sessions = request.app[PRESENCE_KEY].snapshot()
+    if sessions:
+        initial.append({"type": "presence", "data": {"sessions": sessions}})
     return await events_handler(request, request.app[BUS_KEY], initial=initial)
 
 

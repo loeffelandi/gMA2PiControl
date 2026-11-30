@@ -9,6 +9,7 @@
   import PanelLeft from '@lucide/svelte/icons/panel-left';
   import PanelRight from '@lucide/svelte/icons/panel-right';
   import Redo2 from '@lucide/svelte/icons/redo-2';
+  import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import Save from '@lucide/svelte/icons/save';
   import Scan from '@lucide/svelte/icons/scan';
   import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -29,6 +30,15 @@
   import { activeGraphId } from './active';
   import { wireReason } from './check';
   import { GraphEditor } from './editor.svelte';
+  import {
+    createPresenceQueue,
+    foreignSessions,
+    presenceId,
+    presenceMarks,
+    presenceName,
+    setPresenceName,
+    type PresenceBody,
+  } from './presence';
   import GraphCanvas from './GraphCanvas.svelte';
   import Inspector from './Inspector.svelte';
   import { GraphLive } from './live.svelte';
@@ -107,7 +117,17 @@
   const dirty = $derived(store.wiring.dirty(graphId));
   const isNew = $derived(store.wiring.isNew(graphId));
   const blocked = $derived(editor.invalidParams);
-  const canSave = $derived(dirty && blocked.length === 0 && !saving && !store.conflict);
+  const canSave = $derived(
+    dirty && blocked.length === 0 && !saving && !store.conflict && !store.canvasQuestion?.[graphId],
+  );
+  const selfId = presenceId();
+  let myName = $state(presenceName());
+  const others = $derived(foreignSessions(status.state.wiringSessions, graphId, selfId));
+  const marks = $derived(
+    presenceMarks(status.state.wiringSessions, graphId, selfId, (id) => editor.passesFilter(id)),
+  );
+  let seenFrame = 0;
+  let seenGeneration: number | null = null;
   const isActive = $derived(activeGraphId(store.config) === graphId);
   const canWatch = $derived(isActive && (stored !== null || fallback !== null));
   let asking = $state(false);
@@ -181,6 +201,74 @@
     untrack(() => editor.pruneSelection());
   });
 
+  const postPresence = createPresenceQueue((body) => api.wiringPresence(body));
+
+  $effect(() => {
+    const id = graphId;
+    const timer = setInterval(() => {
+      untrack(() => postPresence(currentBody(id)));
+    }, 5000);
+    untrack(() => postPresence(currentBody(id)));
+    return () => {
+      clearInterval(timer);
+      postPresence({ id: selfId, name: presenceName(), graph: '', touch: null, written: [] });
+    };
+  });
+
+  $effect(() => {
+    const name = myName;
+    const id = graphId;
+    const touch = editor.focused
+      ? { kind: 'node' as const, id: editor.focused }
+      : editor.selectedWire
+        ? { kind: 'wire' as const, id: editor.selectedWire }
+        : null;
+    untrack(() => postPresence({ id: selfId, name, graph: id, touch, written: touch ? [touch] : [] }));
+  });
+
+  $effect(() => {
+    const frame = store.canvasFrame;
+    if (!frame || !frame.graphs.includes(graphId) || frame.token === seenFrame) return;
+    const token = frame.token;
+    untrack(() => {
+      seenFrame = token;
+      editor.sealFilter();
+      if (editor.filterActive) editor.fitBlocks();
+      else editor.fit();
+    });
+  });
+
+  $effect(() => {
+    const generation = store.generation;
+    const asking = Boolean(store.canvasQuestion?.[graphId]);
+    const dirtyNow = store.wiring.dirty(graphId);
+    if (generation === null || asking || dirtyNow) return;
+    untrack(() => {
+      if (seenGeneration === null) {
+        seenGeneration = generation;
+        return;
+      }
+      if (seenGeneration === generation) return;
+      seenGeneration = generation;
+      editor.sealFilter();
+      if (!editor.filterActive) editor.fit();
+    });
+  });
+
+  function currentBody(id: string): PresenceBody {
+    const touch = editor.focused
+      ? { kind: 'node' as const, id: editor.focused }
+      : editor.selectedWire
+        ? { kind: 'wire' as const, id: editor.selectedWire }
+        : null;
+    return { id: selfId, name: myName, graph: id, touch, written: touch ? [touch] : [] };
+  }
+
+  function rename(value: string): void {
+    setPresenceName(value);
+    myName = presenceName();
+  }
+
   onDestroy(() => live.stop());
 
   async function save(): Promise<void> {
@@ -213,7 +301,7 @@
   }
 
   function discard(): void {
-    store.wiring.discard([graphId]);
+    store.discardCanvas(graphId);
     saved = false;
     editor.clearSelection();
     if (isNew) onClosed?.();
@@ -368,6 +456,16 @@
         <button
           type="button"
           class="icon only"
+          data-testid="canvas-reload"
+          onclick={() => void store.reloadCanvas(graphId)}
+          aria-label={t('Fläche neu laden')}
+          data-tip={t('Fläche neu laden')}
+        >
+          <RefreshCw size={16} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="icon only"
           disabled={!model || Object.keys(model.nodes).length === 0}
           onclick={() => editor.arrangeAll()}
           aria-label={t('Anordnen')}
@@ -380,6 +478,18 @@
 
 
     <NodeSearch {editor} />
+
+    <label class="presence-name">
+      <span class="muted">{t('Dein Name')}</span>
+      <input value={myName} aria-label={t('Dein Name')} onchange={(event) => rename(event.currentTarget.value)} />
+    </label>
+    {#if others.length}
+      <ul class="presence" data-testid="wiring-presence">
+        {#each others as session (session.id)}
+          <li style:color={session.color}>{session.name}</li>
+        {/each}
+      </ul>
+    {/if}
 
     <div class="group save" role="group" aria-label={t('Speichern')}>
       {#if dirty}<span class="badge">{t('Ungespeichert')}</span>{:else if saved}<span class="muted" role="status">{t('Gespeichert')}</span>{/if}
@@ -471,7 +581,7 @@
       <div class="main">
         <div class="stage">
           {#if mode === 'canvas'}
-            <GraphCanvas {editor} live={canWatch ? live : null} />
+            <GraphCanvas {editor} {marks} live={canWatch ? live : null} />
           {:else}
             <NodeList {editor} />
           {/if}
@@ -537,6 +647,28 @@
     gap: 0.3rem;
     align-items: center;
     min-width: 0;
+  }
+
+  .presence-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  .presence-name input {
+    width: 8rem;
+    min-width: 0;
+  }
+
+  .presence {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
   }
 
   .icon {

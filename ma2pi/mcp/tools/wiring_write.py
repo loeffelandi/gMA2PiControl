@@ -18,12 +18,19 @@ from typing import Any
 from ...config import ConfigError
 from ...config.limits import GRAPH_STANDARD_ID
 from ...graph.arrange import arrange
+from ...web.keys import PRESENCE_KEY
+from ...web.presence import Touch
 from ...web.serialize import serialize_graph
 from ..boundary import new_commands
 from ..context import ToolContext
 from ..graphpatch import _positions_kept, draft_patch
 from ..protocol import Tool, ToolError
-from ..writing import check_generation, check_write_allowed, commit, expected_generation_of
+from ..writing import (
+    check_generation,
+    check_write_allowed,
+    commit,
+    expected_generation_of,
+)
 
 _GENERATION = {
     "type": "integer",
@@ -226,6 +233,38 @@ def _plan(ctx: ToolContext, arguments: Mapping[str, Any]) -> tuple[str, dict[str
     return gid, stored, draft_patch(stored, draft)
 
 
+def _pieces(summary: Mapping[str, Any], *keys: str, kind: str) -> list[Touch]:
+    return [Touch(kind, str(item)) for key in keys for item in summary.get(key, [])]
+
+
+def _written_of(summary: Mapping[str, Any]) -> tuple[Touch, ...]:
+    """Every node and wire a patch changed, in summary order."""
+
+    return tuple(
+        _pieces(summary, "nodes_added", "nodes_changed", "nodes_removed", kind="node")
+        + _pieces(summary, "wires_set", "wires_removed", kind="wire")
+    )
+
+
+def _touch_of(summary: Mapping[str, Any]) -> Touch | None:
+    """The last node a patch changed, or the last wire when no node changed."""
+
+    nodes = _pieces(summary, "nodes_added", "nodes_changed", "nodes_removed", kind="node")
+    if nodes:
+        return nodes[-1]
+    wires = _pieces(summary, "wires_set", "wires_removed", kind="wire")
+    return wires[-1] if wires else None
+
+
+def _announce(ctx: ToolContext, tool: str, graph: str, summary: Mapping[str, Any] | None) -> None:
+    presence = ctx.app.get(PRESENCE_KEY)
+    if presence is None:
+        return
+    recorded = summary or {}
+    presence.announce_mcp(tool, graph, _touch_of(recorded), _written_of(recorded))
+    presence.publish(ctx.bus)
+
+
 def _summary(stored: Mapping[str, Any] | None, patch: Mapping[str, Any] | None) -> dict[str, Any]:
     """What a patch changes, in words an agent can check against its intent."""
 
@@ -326,6 +365,7 @@ def _save(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, An
                 f"Der Graph ist inaktiv. Den Benutzer fragen, ob er aktiv werden soll. "
                 f"Nur bei Zustimmung wiring_activate (graph={gid!r}) aufrufen."
             )
+        _announce(ctx, "wiring_save_graph", gid, response["summary"])
         return response
 
     return handle
@@ -351,6 +391,7 @@ def _activate(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str
             patch={"graph": {"active": gid}},
             expected_generation=generation,
         )
+        _announce(ctx, "wiring_activate", gid, None)
         return {
             "saved": True,
             "graph": gid,
@@ -378,6 +419,7 @@ def _delete(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, 
             patch={"graphs": {gid: None}},
             expected_generation=generation,
         )
+        _announce(ctx, "wiring_delete_graph", gid, None)
         return {"saved": True, "graph": gid, "deleted": True, "generation": result["generation"]}
 
     return handle

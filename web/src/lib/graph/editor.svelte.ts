@@ -741,6 +741,46 @@ export class GraphEditor {
     this.view = fitView(boundsOf(nodes), this.size);
   }
 
+  /**
+   * A stored graph arrived while a filter is on. Keep the blocks and the
+   * viewport. New nodes outside the filter stay hidden; new nodes of a
+   * visible function join the view without moving the blocks.
+   */
+  sealFilter(): void {
+    const model = this.model;
+    const view = this.filterView;
+    if (!model || !view) return;
+    const ids = new Set(Object.keys(model.nodes));
+    const visible = new Set([...view.visible].filter((id) => ids.has(id)));
+    const catalog = this.options.catalog();
+    if (catalog && (this.deviceFilters.length > 0 || this.functionFilters.length > 0)) {
+      const matched = nodesOf(
+        visibleFunctions(this.functions, this.nodeDevice, this.deviceFilters, this.functionFilters),
+      );
+      for (const id of matched) if (!view.known.has(id)) visible.add(id);
+    }
+    this.filterView = { visible, known: ids };
+    if (this.overlay) {
+      const next: Record<string, { x: number; y: number }> = {};
+      for (const [id, point] of Object.entries(this.overlay)) {
+        if (visible.has(id)) next[id] = point;
+      }
+      this.overlay = next;
+    }
+  }
+
+  /** Frame the filtered blocks, not a node that only exists at its stored position. */
+  fitBlocks(): void {
+    const overlay = this.overlay;
+    const nodes = overlay
+      ? this.filteredPlaced.filter((node) => node.id in overlay)
+      : this.filteredPlaced;
+    const framed = nodes.length > 0 ? nodes : this.filteredPlaced;
+    if (framed.length === 0 && this.filterView) return;
+    this.cancelGlide();
+    this.view = fitView(boundsOf(framed), this.size);
+  }
+
   centerOn(id: string): void {
     this.framing = false;
     const node = this.placed.find((item) => item.id === id);

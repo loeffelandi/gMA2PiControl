@@ -16,6 +16,7 @@ from ..power import PowerService
 from ..recovery import RecoveryService
 from ..runtime import ConfigStore
 from .events import EventBus
+from .presence import WiringPresence
 from .sessions import PinSessions
 
 CONFIG_KEY: web.AppKey[AppConfig] = web.AppKey("config", AppConfig)
@@ -35,6 +36,7 @@ MIDI_REMOTE_KEY: web.AppKey[MidiRemoteService] = web.AppKey(
 GRAPH_WATCH_KEY: web.AppKey[Any] = web.AppKey("graph_watch", Any)
 DIST_KEY: web.AppKey[Path] = web.AppKey("dist_dir", Path)
 BUS_KEY: web.AppKey[EventBus] = web.AppKey("bus", EventBus)
+PRESENCE_KEY: web.AppKey[WiringPresence] = web.AppKey("wiring_presence", WiringPresence)
 PIN_SESSIONS_KEY: web.AppKey[PinSessions] = web.AppKey("pin_sessions", PinSessions)
 #: ``Callable[[], dict]`` returning the status payload; absent without a daemon.
 STATUS_PROVIDER_KEY: web.AppKey[Any] = web.AppKey("status_provider", Any)

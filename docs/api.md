@@ -164,6 +164,7 @@ Beim Verbinden wird ein `status`-Ereignis gesendet. Danach folgen:
 | `backup` | Backup wurde angelegt |
 | `backup_restored` | Backup wurde wiederhergestellt (`id`, `generation`) |
 | `graph_signals` | Geänderte Knotenausgänge eines beobachteten Graphen (siehe Signal-Graphen), höchstens zehnmal pro Sekunde |
+| `presence` | Wer einen Verdrahtungsgraphen offen hat, höchstens einmal pro Sekunde. Eine Sitzung ohne Herzschlag fällt nach 15 Sekunden weg |
 | `network` | Netzwerkänderung gestartet, bestätigt, zurückgerollt oder fehlgeschlagen (`pending`, `last_result`) |
 
 Beispiel:
@@ -188,6 +189,25 @@ Beispiel:
   ]
 } }
 ```
+
+```json
+{ "type": "presence", "data": {
+  "sessions": [
+    { "id": "tab-a", "name": "Ada", "color": "#e4572e", "graph": "show",
+      "touch": { "kind": "node", "id": "go" },
+      "written": [{ "kind": "node", "id": "go" }] }
+  ]
+} }
+```
+
+`touch` ist der zuletzt angefasste Knoten (`kind: node`) oder die Leitung
+(`kind: wire`), sonst `null`. `written` sind die Stücke des letzten
+Schreibvorgangs; ein Browser setzt die Liste auf das gerade angefasste Stück.
+Die Liste enthält weder MCP-Token noch PIN noch MA-Passwort. Ein Browser
+meldet sich mit `POST /api/wiring/presence` (`id`, `name`, `graph`, optional
+`touch` und `written`); ein leeres `graph` meldet ihn ab.
+Dieselbe Schreibgrenze wie bei den anderen POST-Pfaden gilt (`Content-Type`
+und `X-Ma2pi-Request`).
 
 Clients deduplizieren `entries` über `seq` und begrenzen ihren Log-Stand auf 100
 Zeilen. Ein `status`-Snapshot ersetzt den lokalen Stand vollständig.

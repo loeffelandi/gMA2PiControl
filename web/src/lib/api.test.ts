@@ -277,6 +277,21 @@ describe('ApiClient', () => {
     expect(onUnauthorized).toHaveBeenCalled();
   });
 
+  it('reports a dropped response body as a network failure of that request', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const broken = response({ generation: 4 });
+    vi.spyOn(broken, 'text').mockRejectedValue(new TypeError('Failed to fetch'));
+    const client = new ApiClient({ fetchImpl: vi.fn().mockResolvedValue(broken) });
+
+    await expect(client.updateConfig({ graphs: { standard: {} } }, { generation: 3 })).rejects.toMatchObject({
+      code: 'network_error',
+      detail: 'Failed to fetch',
+      request: 'PUT /api/config',
+    });
+    expect(warn).toHaveBeenCalledWith('[ma2pi] PUT /api/config: Failed to fetch');
+    warn.mockRestore();
+  });
+
   it('reports a network failure while loading the schema', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const client = new ApiClient({ fetchImpl: vi.fn().mockRejectedValue(new Error('offline')) });

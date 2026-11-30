@@ -129,9 +129,9 @@ einer Bank, damit die Änderung nicht dahinter verborgen bleibt.
 | `wiring_get_graph` | Einen Graphen (oder `standard`) mit aufgelösten Ports und `active` lesen. |
 | `wiring_validate` | Entwurf prüfen, Feldpfad bei Fehler, Zusammenfassung der Änderung. |
 | `wiring_observe` | Live beobachten: `graph` und `seconds` (0–10). Impulse und Änderungen der Ausgänge. Nur der aktive Graph. |
-| `wiring_save_graph` | Entwurf speichern und wie Anordnen ausrichten. Neue Graphen sind inaktiv. Schreibt. |
-| `wiring_activate` | Einen Graphen aktivieren (`graph`, `expected_generation`). Schreibt. |
-| `wiring_delete_graph` | Graph löschen. Der aktive Graph und `standard` werden abgelehnt. Schreibt. |
+| `wiring_save_graph` | Entwurf speichern und wie Anordnen ausrichten. Neue Graphen sind inaktiv. Schreibt. Die Fläche sieht danach eine Sitzung „MCP · wiring_save_graph“. |
+| `wiring_activate` | Einen Graphen aktivieren (`graph`, `expected_generation`). Schreibt. Die Fläche sieht danach eine Sitzung „MCP · wiring_activate“. |
+| `wiring_delete_graph` | Graph löschen. Der aktive Graph und `standard` werden abgelehnt. Schreibt. Die Fläche sieht danach eine Sitzung „MCP · wiring_delete_graph“. |
 
 Ein Entwurf ist der gewünschte Endzustand eines Graphen (`title`, `nodes`, `wires`);
 was fehlt, wird gelöscht. `enabled` im Entwurf wird ignoriert (gehört nicht zum Graphen).

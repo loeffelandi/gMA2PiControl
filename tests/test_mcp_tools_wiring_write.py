@@ -10,7 +10,8 @@ import pytest
 from ma2pi.graph.arrange import arrange
 from ma2pi.mcp.protocol import ToolError
 from ma2pi.mcp.tools.wiring_write import wiring_validate_tools, wiring_write_tools
-from ma2pi.web.keys import BUS_KEY
+from ma2pi.web.keys import BUS_KEY, PRESENCE_KEY
+from ma2pi.web.presence import TTL, WiringPresence
 from ma2pi.web.serialize import redacted_config
 
 from .mcp_helpers import context, make_store, rpc, start_client
@@ -149,6 +150,54 @@ async def test_save_creates_a_graph_switched_off_with_a_backup_and_an_event(setu
     assert (graph.nodes["key"].x, graph.nodes["key"].y) == expected["key"]
     assert len(store.backups()) == before_backups + 1
     assert events.get_nowait() == {"type": "config", "data": {"generation": store.generation}}
+
+
+class _Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+async def test_save_announces_mcp_and_the_session_expires(setup):
+    client, store, tools = setup
+    await _enable(store)
+    clock = _Clock()
+    client.app[PRESENCE_KEY] = WiringPresence(clock=clock)
+    events = client.app[BUS_KEY].subscribe()
+    await tools["wiring_save_graph"].handler(_save(store, HOLD))
+    assert events.get_nowait()["type"] == "config"
+    event = events.get_nowait()
+    session = event["data"]["sessions"][0]
+    assert event["type"] == "presence"
+    assert session["name"] == "MCP · wiring_save_graph"
+    assert session["graph"] == "hold"
+    assert session["touch"] == {"kind": "node", "id": "go"}
+    assert session["written"] == [
+        {"kind": "node", "id": "key"},
+        {"kind": "node", "id": "go"},
+        {"kind": "wire", "id": "go.in"},
+    ]
+    assert set(session) == {"id", "name", "color", "graph", "touch", "written"}
+    clock.now = TTL
+    assert client.app[PRESENCE_KEY].publish(client.app[BUS_KEY]) is True
+    assert events.get_nowait()["data"]["sessions"] == []
+
+
+async def test_activate_and_delete_announce_their_tool_name(setup):
+    client, store, tools = setup
+    await _with_graph(store)
+    await _enable(store)
+    await tools["wiring_activate"].handler({"graph": "hold", "expected_generation": store.generation})
+    assert client.app[PRESENCE_KEY].snapshot()[0]["name"] == "MCP · wiring_activate"
+    await tools["wiring_activate"].handler(
+        {"graph": "standard", "expected_generation": store.generation}
+    )
+    await tools["wiring_delete_graph"].handler(
+        {"graph": "hold", "expected_generation": store.generation}
+    )
+    assert client.app[PRESENCE_KEY].snapshot()[0]["name"] == "MCP · wiring_delete_graph"
 
 
 async def test_save_leaves_everything_outside_graphs_alone(setup):

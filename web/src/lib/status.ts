@@ -13,6 +13,7 @@ import type {
   NetworkPending,
   StatusInfo,
 } from './api';
+import type { WiringSession } from './graph/presence';
 
 export type ConnectionState = 'connecting' | 'open' | 'closed';
 
@@ -46,6 +47,8 @@ export interface StatusState {
   backupRestored: BackupRestoredEventData | null;
   /** Latest `graph_signals` event of a watched graph. */
   graphSignals: GraphSignalsEvent | null;
+  /** Browsers and MCP writers that have a wiring graph open. */
+  wiringSessions: WiringSession[];
   lastError: string | null;
 }
 
@@ -69,6 +72,7 @@ export const emptyStatusState = (): StatusState => ({
   backup: null,
   backupRestored: null,
   graphSignals: null,
+  wiringSessions: [],
   lastError: null,
 });
 
@@ -258,6 +262,9 @@ export class StatusStore {
       if (typeof data.generation === 'number') {
         this.patch({ configGeneration: data.generation });
       }
+    } else if (message.type === 'presence' && message.data) {
+      const data = message.data as { sessions?: WiringSession[] };
+      if (Array.isArray(data.sessions)) this.patch({ wiringSessions: data.sessions });
     } else if (message.type === 'graph_signals' && message.data) {
       this.patch({ graphSignals: message.data as GraphSignalsEvent });
     } else if (message.type === 'backup' && message.data) {

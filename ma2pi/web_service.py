@@ -89,12 +89,18 @@ async def _resume(network: NetworkService, recovery: RecoveryService) -> None:
 MODE_KEYS = ("screen_mode", "screen_modifier_held", "screen_encoder_active")
 
 
-async def _broadcast(bus: Any, activity: ActivityTracker | None, status: Callable[[], dict]) -> None:
+async def _broadcast(
+    bus: Any,
+    activity: ActivityTracker | None,
+    status: Callable[[], dict],
+    presence: Any,
+) -> None:
     """Push status once per second (at once when the encoder mode changes) and activity deltas every 250 ms."""
     tick = 0
     last_mode: tuple | None = None
     while True:
         await asyncio.sleep(0.25)
+        presence.publish(bus)
         event = activity_event(activity) if activity is not None else None
         if event is not None and bus.subscriber_count:
             bus.publish(event)
@@ -125,7 +131,7 @@ async def start_web(
     """Start the embedded UI; ``None`` when the port cannot be bound."""
     from aiohttp import web as aiohttp_web
 
-    from .web import BUS_KEY, create_app
+    from .web import BUS_KEY, PRESENCE_KEY, create_app
 
     seen_devices: set[str] = set()
 
@@ -166,12 +172,15 @@ async def start_web(
         return None
 
     bus = app[BUS_KEY]
+    wiring_presence = app[PRESENCE_KEY]
     network.publish = bus.publish
     recovery.publish = bus.publish
     if banks is not None:
         banks.add_listener(lambda change: bus.publish(bank_event(change)))
     await _resume(network, recovery)
-    task = asyncio.create_task(_broadcast(bus, activity, status), name="ma2pi-web-status")
+    task = asyncio.create_task(
+        _broadcast(bus, activity, status, wiring_presence), name="ma2pi-web-status"
+    )
     recovery_task = asyncio.create_task(
         recovery_loop(network, recovery), name="ma2pi-recovery"
     )

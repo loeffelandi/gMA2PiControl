@@ -170,6 +170,31 @@ export function rebase(
   return fromRaw(mergeTree(normalise(current), own) as RawGraph);
 }
 
+/** Nodes and wires a graph change touches. A position change touches its node. */
+export interface GraphTouches {
+  nodes: string[];
+  wires: string[];
+}
+
+export function graphTouches(before: RawGraph | undefined, after: RawGraph | undefined): GraphTouches {
+  const patch = diffTree(
+    before === undefined ? undefined : normalise(before),
+    after === undefined ? undefined : normalise(after),
+  );
+  if (!isTree(patch)) return { nodes: [], wires: [] };
+  return {
+    nodes: isTree(patch.nodes) ? Object.keys(patch.nodes) : [],
+    wires: isTree(patch.wires) ? Object.keys(patch.wires) : [],
+  };
+}
+
+/** The nodes and wires both changes touch, or `null` when they do not meet. */
+export function touchOverlap(own: GraphTouches, foreign: GraphTouches): GraphTouches | null {
+  const nodes = own.nodes.filter((id) => foreign.nodes.includes(id));
+  const wires = own.wires.filter((id) => foreign.wires.includes(id));
+  return nodes.length || wires.length ? { nodes, wires } : null;
+}
+
 /** A stored graph with the keys the daemon may omit filled in, so equal graphs compare equal. */
 export function normalise(raw: RawGraph): Required<RawGraph> {
   return toRaw(fromRaw(raw));
