@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { Attachment } from 'svelte/attachments';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import LayoutTemplate from '@lucide/svelte/icons/layout-template';
 
   import type { ControlOption } from '../settings/types';
@@ -15,6 +17,19 @@
   let menuOpen = $state(false);
   let open = $state<string | null>(null);
   let values = $state<Record<string, string | number>>({});
+
+  const uid = $props.id();
+  const menuId = `${uid}-templates`;
+
+  function close(): void {
+    menuOpen = false;
+    open = null;
+  }
+
+  function toggle(): void {
+    if (menuOpen) close();
+    else menuOpen = true;
+  }
 
   function openTemplate(template: Template): void {
     if (open === template.id) {
@@ -34,88 +49,118 @@
   function insert(template: Template): void {
     if (errorsOf(template).length) return;
     editor.insert(template.build(values));
-    open = null;
-    menuOpen = false;
+    close();
   }
+
+  /** Closes the menu on a click outside it and on Escape. */
+  const dismissOutside: Attachment<HTMLElement> = (element) => {
+    const onPointer = (event: PointerEvent) => {
+      if (!menuOpen) return;
+      const target = event.target;
+      if (target instanceof Node && element.contains(target)) return;
+      close();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (!menuOpen || event.key !== 'Escape') return;
+      event.stopPropagation();
+      close();
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  };
 </script>
 
-<button
-  type="button"
-  class="chip"
-  aria-expanded={menuOpen}
-  aria-controls="wiring-templates"
-  onclick={() => (menuOpen = !menuOpen)}
->
-  <LayoutTemplate size={16} aria-hidden="true" />
-  Vorlagen
-</button>
+<div class="host" {@attach dismissOutside}>
+  <button
+    type="button"
+    class="chip"
+    aria-expanded={menuOpen}
+    aria-haspopup="dialog"
+    aria-controls={menuId}
+    onclick={toggle}
+  >
+    <LayoutTemplate size={16} aria-hidden="true" />
+    Vorlagen
+    <ChevronDown size={14} class="chevron" aria-hidden="true" />
+  </button>
 
-{#if menuOpen}
-  <div id="wiring-templates" class="panel" role="group" aria-label="Vorlagen" data-testid="wiring-template-menu">
-    <ul>
-      {#each TEMPLATES as template (template.id)}
-        {@const missing = missingTypes(template, editor.catalog)}
-        <li>
-          <button
-            type="button"
-            class="entry"
-            disabled={editor.readOnly || missing.length > 0}
-            aria-expanded={open === template.id}
-            data-testid={`template-${template.id}`}
-            onclick={() => openTemplate(template)}
-          >
-            {template.title}
-          </button>
-          {#if missing.length}
-            <p class="muted small">Nicht verfügbar: Knotentyp {missing.join(', ')} fehlt im Dienst.</p>
-          {/if}
-          {#if open === template.id}
-            <form
-              class="template-form"
-              data-testid={`template-form-${template.id}`}
-              onsubmit={(event) => {
-                event.preventDefault();
-                insert(template);
-              }}
+  {#if menuOpen}
+    <div id={menuId} class="menu" role="dialog" aria-label="Vorlagen" data-testid="wiring-template-menu">
+      <ul>
+        {#each TEMPLATES as template (template.id)}
+          {@const missing = missingTypes(template, editor.catalog)}
+          <li>
+            <button
+              type="button"
+              class="item"
+              disabled={editor.readOnly || missing.length > 0}
+              aria-expanded={open === template.id}
+              data-testid={`template-${template.id}`}
+              onclick={() => openTemplate(template)}
             >
-              <p class="small">{template.description}</p>
-              {#each template.slots as slot (slot.id)}
-                <label>
-                  <span>{slot.label}</span>
-                  <input
-                    type={slot.kind === 'integer' ? 'number' : 'text'}
-                    list={slot.kind === 'control' ? `controls-${template.id}` : undefined}
-                    value={values[slot.id] ?? ''}
-                    autocomplete="off"
-                    spellcheck="false"
-                    oninput={(event) => {
-                      const raw = event.currentTarget.value;
-                      values = {
-                        ...values,
-                        [slot.id]: slot.kind === 'integer' ? (raw.trim() === '' ? NaN : Number(raw)) : raw,
-                      };
-                    }}
-                  />
-                </label>
-              {/each}
-              <datalist id={`controls-${template.id}`}>
-                {#each controls as option (option.id)}
-                  <option value={option.id}>{option.label}</option>
+              {template.title}
+            </button>
+            {#if missing.length}
+              <p class="muted small">Nicht verfügbar: Knotentyp {missing.join(', ')} fehlt im Dienst.</p>
+            {/if}
+            {#if open === template.id}
+              <form
+                class="template-form"
+                data-testid={`template-form-${template.id}`}
+                onsubmit={(event) => {
+                  event.preventDefault();
+                  insert(template);
+                }}
+              >
+                <p class="small">{template.description}</p>
+                {#each template.slots as slot (slot.id)}
+                  <label>
+                    <span>{slot.label}</span>
+                    <input
+                      type={slot.kind === 'integer' ? 'number' : 'text'}
+                      list={slot.kind === 'control' ? `controls-${template.id}` : undefined}
+                      value={values[slot.id] ?? ''}
+                      autocomplete="off"
+                      spellcheck="false"
+                      oninput={(event) => {
+                        const raw = event.currentTarget.value;
+                        values = {
+                          ...values,
+                          [slot.id]: slot.kind === 'integer' ? (raw.trim() === '' ? NaN : Number(raw)) : raw,
+                        };
+                      }}
+                    />
+                  </label>
                 {/each}
-              </datalist>
-              {#each errorsOf(template) as message (message)}
-                <p class="error small" role="alert">{message}</p>
-              {/each}
-              <button type="submit" disabled={errorsOf(template).length > 0}>Einfügen</button>
-            </form>
-          {/if}
-        </li>
-      {/each}
-    </ul>
-  </div>
-{/if}
+                <datalist id={`controls-${template.id}`}>
+                  {#each controls as option (option.id)}
+                    <option value={option.id}>{option.label}</option>
+                  {/each}
+                </datalist>
+                {#each errorsOf(template) as message (message)}
+                  <p class="error small" role="alert">{message}</p>
+                {/each}
+                <button type="submit" disabled={errorsOf(template).length > 0}>Einfügen</button>
+              </form>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+</div>
 
 <style>
+  .host {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
   .chip {
     display: inline-flex;
     align-items: center;
@@ -127,17 +172,27 @@
     color: var(--accent);
   }
 
-  .panel {
-    flex-basis: 100%;
-    display: grid;
-    gap: 0.25rem;
-    justify-items: start;
-    max-height: 16rem;
-    overflow-y: auto;
-    padding: 0.5rem 0.6rem;
+  .chip :global(.chevron) {
+    transition: transform 0.15s ease;
+  }
+
+  .chip[aria-expanded='true'] :global(.chevron) {
+    transform: rotate(180deg);
+  }
+
+  .menu {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 0.35rem);
+    z-index: 30;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: min(28rem, 70vh);
+    overflow: auto;
+    padding: 0.35rem;
+    background: var(--surface-raised);
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    background: var(--surface-inset);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.5);
   }
 
   ul {
@@ -145,21 +200,38 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 0.35rem;
-    width: 100%;
-    min-width: 0;
+    gap: 0.15rem;
   }
 
-  .entry {
+  .item {
+    display: block;
+    width: 100%;
     text-align: left;
+    background: transparent;
+    border-color: transparent;
+    padding: 0.4rem 0.55rem;
+  }
+
+  .item:hover:not(:disabled) {
+    background: var(--surface);
+    border-color: transparent;
+    color: var(--text);
+  }
+
+  .item[aria-expanded='true'] {
+    background: var(--surface);
+    border-color: transparent;
+    color: var(--accent);
   }
 
   .template-form {
     display: grid;
     gap: 0.4rem;
-    padding: 0.5rem;
+    margin: 0.15rem 0.2rem 0.35rem;
+    padding: 0.55rem;
     border: 1px solid var(--border);
-    margin-top: 0.25rem;
+    border-radius: var(--radius);
+    background: var(--surface);
     min-width: 0;
   }
 
@@ -167,6 +239,7 @@
     display: grid;
     gap: 0.15rem;
     min-width: 0;
+    font-size: 0.8rem;
   }
 
   .template-form input {
@@ -178,6 +251,7 @@
     font-size: 0.8rem;
     margin: 0;
     overflow-wrap: anywhere;
+    color: var(--text-muted);
   }
 
   .error {
@@ -185,6 +259,9 @@
   }
 
   .muted {
+    margin: 0;
+    padding: 0 0.55rem 0.3rem;
     overflow-wrap: anywhere;
+    color: var(--text-muted);
   }
 </style>
