@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { ControlOption } from '../settings/types';
-  import { SIGNAL_STYLES, paletteOf } from './catalog';
+  import { SIGNAL_STYLES, leadSignal, paletteOf } from './catalog';
   import type { GraphEditor } from './editor.svelte';
-  import { iconForNode } from './nodeIcons';
+  import { iconForGroup, iconForNode } from './nodeIcons';
   import PortMarker from './PortMarker.svelte';
   import {
     TEMPLATES,
@@ -25,6 +25,8 @@
   let values = $state<Record<string, string | number>>({});
 
   const groups = $derived(editor.catalog ? paletteOf(editor.catalog, filter) : []);
+  const TemplateIcon = iconForGroup('Vorlagen');
+  const SignalIcon = iconForGroup('Signaltypen');
   const needle = $derived(filter.trim().toLowerCase());
   const templates = $derived(
     TEMPLATES.filter(
@@ -74,11 +76,13 @@
   {/if}
 
   {#each groups as group (group.category)}
+    {@const GroupIcon = iconForGroup(group.category)}
     <details open={needle !== '' || group.category === groups[0]?.category}>
-      <summary>{group.category}</summary>
+      <summary><GroupIcon size={14} />{group.category}</summary>
       <ul>
         {#each group.types as type (type.id)}
           {@const Icon = iconForNode(type.id)}
+          {@const tone = SIGNAL_STYLES[leadSignal(type)].color}
           <li>
             <button
               type="button"
@@ -89,7 +93,10 @@
               onclick={() => editor.addNode(type.id)}
             >
               <span class="ports" aria-hidden="true">
-                <Icon size={16} />
+                <Icon size={16} color={tone} />
+                <svg width="14" height="14" viewBox="0 0 14 14">
+                  <PortMarker type={leadSignal(type)} x={7} y={7} radius={4} />
+                </svg>
               </span>
               <span class="name">{type.label}</span>
               <span class="id">{type.id}</span>
@@ -106,7 +113,7 @@
 
   {#if templates.length}
     <details open={needle !== ''}>
-      <summary>Vorlagen</summary>
+      <summary><TemplateIcon size={14} />Vorlagen</summary>
       <ul>
         {#each templates as template (template.id)}
           {@const missing = missingTypes(template, editor.catalog)}
@@ -165,7 +172,7 @@
   {/if}
 
   <details class="legend">
-    <summary>Signaltypen</summary>
+    <summary><SignalIcon size={14} />Signaltypen</summary>
     <ul>
       {#each Object.entries(SIGNAL_STYLES) as [type, style] (type)}
         <li>
@@ -206,6 +213,9 @@
   }
 
   details > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
     cursor: pointer;
     letter-spacing: var(--tracking-label);
     text-transform: uppercase;
@@ -246,6 +256,9 @@
   }
 
   .ports {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     grid-column: 1;
     grid-row: 1 / span 2;
     align-self: center;

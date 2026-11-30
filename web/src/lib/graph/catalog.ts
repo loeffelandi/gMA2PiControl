@@ -37,6 +37,12 @@ export function isSignal(value: unknown): value is SignalType {
   return value === 'bool' || value === 'pulse' || value === 'delta' || value === 'number';
 }
 
+/** The signal a node type shows as its colour: the first output, else the first port. */
+export function leadSignal(type: GraphNodeType | undefined): SignalType {
+  const ports = type?.ports ?? [];
+  return ports.find((port) => port.direction === 'out')?.type ?? ports[0]?.type ?? 'bool';
+}
+
 /** Types by id; the editor looks nodes up through this. */
 export function indexTypes(catalog: GraphCatalog): Map<string, GraphNodeType> {
   return new Map(catalog.types.map((type) => [type.id, type]));

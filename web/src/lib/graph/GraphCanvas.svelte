@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Attachment } from 'svelte/attachments';
 
-  import { SIGNAL_STYLES, portText, type SignalType } from './catalog';
+  import { SIGNAL_STYLES, leadSignal, portText, type SignalType } from './catalog';
   import type { GraphEditor } from './editor.svelte';
   import {
     NODE_WIDTH,
@@ -19,6 +19,7 @@
   import type { DeviceTag } from './devices';
   import { refOf, type PortRef } from './model';
   import { clip, nodeDetail } from './nodeDetail';
+  import { iconForNode } from './nodeIcons';
   import PortMarker from './PortMarker.svelte';
   import { formatNumber, wireLiveView } from './signalTrace';
 
@@ -473,6 +474,8 @@
           {@const sink = kind(node) === 'effect' || kind(node) === 'display'}
           {@const hit = disconnected ? 0 : Math.max(activityCount(node.id), incomingCount(node))}
           {@const holding = !disconnected && sink && inputHeld(node)}
+          {@const Icon = iconForNode(node.type)}
+          {@const tone = SIGNAL_STYLES[leadSignal(editor.types.get(node.type))].color}
           <g
             class={{
               node: true,
@@ -507,6 +510,9 @@
               {/key}
             {/if}
             <path class="head" d={headPath} />
+            <foreignObject class="node-icon" x="8" y="7" width="16" height="16">
+              <Icon size={16} color={tone} />
+            </foreignObject>
             {#if info.tag}
               <rect
                 class="device-band"
@@ -516,7 +522,7 @@
                 style:fill={info.tag.color}
               />
             {/if}
-            <text class="title" x="10" y="19">{clip(label(node), 18)}</text>
+            <text class="title" x="30" y="19">{clip(label(node), 15)}</text>
             <text class="id" x={NODE_WIDTH - 10} y="19" text-anchor="end">{clip(node.id, 16)}</text>
             {#if info.tag}
               <circle class="device-dot" cx="14" cy={HEADER_HEIGHT + DETAIL_HEIGHT / 2 + 1} r="4" style:fill={info.tag.color} />
@@ -826,6 +832,11 @@
 
   .node .title {
     font-weight: 600;
+  }
+
+  .node-icon {
+    overflow: visible;
+    pointer-events: none;
   }
 
   .node .detail.device {

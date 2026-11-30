@@ -1,4 +1,9 @@
 import Activity from '@lucide/svelte/icons/activity';
+import Binary from '@lucide/svelte/icons/binary';
+import LayoutTemplate from '@lucide/svelte/icons/layout-template';
+import LogIn from '@lucide/svelte/icons/log-in';
+import LogOut from '@lucide/svelte/icons/log-out';
+import Spline from '@lucide/svelte/icons/spline';
 import Ampersand from '@lucide/svelte/icons/ampersand';
 import Ban from '@lucide/svelte/icons/ban';
 import Box from '@lucide/svelte/icons/box';
@@ -32,8 +37,10 @@ import ToggleLeft from '@lucide/svelte/icons/toggle-left';
 import TrendingUp from '@lucide/svelte/icons/trending-up';
 import type { Component } from 'svelte';
 
+type Icon = Component<{ size?: number; color?: string }>;
+
 /** One Lucide icon per node type in the palette. Unknown types get a plain box. */
-const ICONS: Record<string, Component<{ size?: number }>> = {
+const ICONS: Record<string, Icon> = {
   'input.control': CircleDot,
   'input.hardkey': Keyboard,
   'input.executor': Play,
@@ -69,6 +76,23 @@ const ICONS: Record<string, Component<{ size?: number }>> = {
   'meta.note': StickyNote,
 };
 
-export function iconForNode(id: string): Component<{ size?: number }> {
+export function iconForNode(id: string): Icon {
   return ICONS[id] ?? Box;
+}
+
+/** Icon in front of a collapsible palette group. */
+const GROUPS: Record<string, Icon> = {
+  Eingänge: LogIn,
+  Logik: Binary,
+  Weichen: GitBranch,
+  Zustand: ToggleLeft,
+  Ausgänge: LogOut,
+  Anzeige: Lightbulb,
+  Notiz: StickyNote,
+  Vorlagen: LayoutTemplate,
+  Signaltypen: Spline,
+};
+
+export function iconForGroup(category: string): Icon {
+  return GROUPS[category] ?? Box;
 }
