@@ -5,8 +5,11 @@ from __future__ import annotations
 from ma2pi.osc.msc import (
     fire_packet,
     format_cue,
+    go_off_packet,
     go_packet,
     packet_for,
+    parse_ethernet,
+    set_packet,
 )
 
 # Manual SysEx for Go cue 35 / Fire macro 1; length is total packet size
@@ -45,3 +48,24 @@ def test_cue_three_decimals():
 
 def test_packet_for_go_route_fields():
     assert packet_for("go", cue="35") == GO_CUE_35
+
+
+def test_parse_go_and_off_gold_bytes():
+    go = parse_ethernet(GO_CUE_35)
+    assert go is not None
+    assert go.command == "go"
+    assert go.cue == "35.000"
+    assert go.exec is None
+    assert go.page is None
+    off = parse_ethernet(go_off_packet(cue="12", exec=5, page=1))
+    assert off is not None
+    assert off.command == "go_off"
+    assert off.cue == "12.000"
+    assert off.exec == "5"
+    assert off.page == "1"
+
+
+def test_parse_set_is_not_an_osc_event():
+    assert parse_ethernet(set_packet(fader=1, page=1, value=50)) is None
+    assert parse_ethernet(b"not msc") is None
+    assert parse_ethernet(fire_packet(1)) is None

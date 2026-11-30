@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from ma2pi.config import ConfigError
@@ -74,6 +76,96 @@ def test_unknown_protocol_is_rejected(make_config):
                 {"msc": {"protocols": ["resolume"]}},
             )
         )
+
+
+def test_osc_out_defaults_when_section_is_missing(make_config):
+    config = make_config()
+    out = config.osc.out
+    assert out.enabled is False
+    assert out.port == 6005
+    assert out.mode == "cue"
+    assert out.protocols == ()
+    assert out.targets == ()
+    assert out.messages == ()
+
+
+def test_osc_out_rejects_listen_port_outside_msc_range(make_config):
+    with pytest.raises(ConfigError, match="osc.out.port"):
+        make_config(lambda data: data.__setitem__("osc", {"out": {"port": 53000}}))
+
+
+def test_osc_out_accepts_broadcast_target(make_config):
+    config = make_config(
+        lambda data: data.__setitem__(
+            "osc",
+            {"out": {"targets": [{"host": "255.255.255.255", "port": 53000}]}},
+        )
+    )
+    assert config.osc.out.targets[0].host == "255.255.255.255"
+    assert config.osc.out.targets[0].port == 53000
+
+
+def test_osc_out_reads_executor_in_console_order(make_config):
+    config = make_config(
+        lambda data: data.__setitem__(
+            "osc",
+            {"out": {"messages": [{"executor": "11.2", "address": "/panic"}]}},
+        )
+    )
+    message = config.osc.out.messages[0]
+    assert message.page == "11"
+    assert message.exec == "2"
+    assert message.address == "/panic"
+
+
+def test_osc_out_rejects_duplicate_executor(make_config):
+    with pytest.raises(ConfigError, match="ist doppelt"):
+        make_config(
+            lambda data: data.__setitem__(
+                "osc",
+                {
+                    "out": {
+                        "messages": [
+                            {"executor": "11.2", "address": "/panic"},
+                            {"executor": "11.2", "address": "/go"},
+                        ]
+                    }
+                },
+            )
+        )
+
+
+def test_osc_out_rejects_address_without_slash(make_config):
+    with pytest.raises(ConfigError, match="osc.out.messages\\[0\\].address"):
+        make_config(
+            lambda data: data.__setitem__(
+                "osc",
+                {"out": {"messages": [{"executor": "11.2", "address": "panic"}]}},
+            )
+        )
+
+
+def test_osc_out_rejects_unknown_key(make_config):
+    with pytest.raises(ConfigError, match="osc.out"):
+        make_config(lambda data: data.__setitem__("osc", {"out": {"broadcast": True}}))
+
+
+def test_configuration_doc_lists_osc_out_keys():
+    text = Path("docs/configuration.md").read_text(encoding="utf-8")
+    start = text.index("### `[osc.out]`")
+    section = text[start : text.index("### `[reconnect]`")]
+    for key in (
+        "enabled",
+        "port",
+        "mode",
+        "protocols",
+        "targets",
+        "messages",
+        "6005",
+        "Executor 11.2",
+        "255.255.255.255",
+    ):
+        assert key in section
 
 
 def test_osc_command_route_requires_text(make_config):

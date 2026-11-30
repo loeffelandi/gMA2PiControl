@@ -241,6 +241,67 @@ def _resolve_exec_page(exec: str, page: str) -> tuple[int | None, int | None]:
     return int(exec), int(page)
 
 
+@dataclass(frozen=True, slots=True)
+class MscEvent:
+    """One MSC command the output can turn into OSC.  Set and Fire are absent."""
+
+    command: str
+    cue: str
+    exec: str | None = None
+    page: str | None = None
+
+
+_COMMAND_NAMES = {value: name for name, value in _COMMAND_BYTES.items()}
+_TRANSLATED = frozenset({"go", "stop", "resume", "go_off"})
+
+
+def parse_ethernet(packet: bytes) -> MscEvent | None:
+    """Read one grandMA2 Ethernet MSC datagram.
+
+    Returns None for a damaged datagram and for Set, Timed Go and Fire, which
+    stay on the console.
+    """
+
+    sysex = _sysex(packet)
+    if sysex is None or len(sysex) < 7:
+        return None
+    command = _COMMAND_NAMES.get(sysex[5])
+    if command not in _TRANSLATED:
+        return None
+    try:
+        cue, exec_, page = _cue_and_exec(sysex[6:-1])
+    except UnicodeDecodeError:
+        return None
+    return MscEvent(command=command, cue=cue, exec=exec_, page=page)
+
+
+def _sysex(packet: bytes) -> bytes | None:
+    if len(packet) < 19 or not packet.startswith(HEADER):
+        return None
+    (total,) = struct.unpack("<I", packet[8:12])
+    if total != len(packet):
+        return None
+    sysex = packet[12:]
+    if sysex[0] != 0xF0 or sysex[-1] != 0xF7 or sysex[1] != 0x7F or sysex[3] != 0x02:
+        return None
+    return sysex
+
+
+def _cue_and_exec(data: bytes) -> tuple[str, str | None, str | None]:
+    if b"\x00" in data:
+        cue_raw, rest = data.split(b"\x00", 1)
+    else:
+        cue_raw, rest = data, b""
+    cue = cue_raw.decode("ascii")
+    text = rest.decode("ascii").strip()
+    if text.count(".") != 1:
+        return cue, None, None
+    exec_, page = text.split(".", 1)
+    if not exec_.isdigit() or not page.isdigit():
+        return cue, None, None
+    return cue, str(int(exec_)), str(int(page))
+
+
 def _parse_time(text: str) -> tuple[int, int, int]:
     """Accept ``SS``, ``MM:SS`` or ``HH:MM:SS``; empty is zero."""
 

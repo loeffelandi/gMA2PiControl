@@ -89,6 +89,55 @@ write that address in QLab. The same paths also work under `/workspace/…`.
 Command rows stay explicit. There are no built-in Pixera, disguise or
 Resolume dictionaries.
 
+### `[osc.out]`: grandMA2 MSC in, OSC out
+
+Off by default, and independent of `[osc].enabled`. When enabled, the daemon
+listens for grandMA2 Ethernet MSC (the same `GMA\0MSC\0` packets it already
+sends) and emits OSC 1.0 to every target. The listen port is not the OSC
+input port and not the MSC port used toward the console. A broadcast host is
+allowed here. MSC toward the console stays unicast.
+
+On the console: Setup → Console → MIDI Show Control → MSC Out → Mode
+**Ethernet**, the listen port below, Exec **Exec.Page**. The Pi does not
+change that.
+
+```toml
+[osc.out]
+enabled = true
+port = 6005            # 6000–6100, default 6005
+mode = "cue"           # cue | exec_page
+protocols = ["qlab"]   # qlab, cue
+
+[[osc.out.targets]]
+host = "255.255.255.255"  # unicast or broadcast
+port = 53000
+
+[[osc.out.messages]]
+executor = "11.2"      # page.executor, as in Executor 11.2
+address = "/panic"
+```
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `enabled` | bool | `false` | Opens the MSC listen socket and sends OSC. |
+| `port` | int | `6005` | Listen port, 6000–6100. Not `osc.port` and not `osc.msc.port`. |
+| `mode` | string | `cue` | `cue` emits `/cue/12/…`. `exec_page` prefixes `/exec/5.1`. |
+| `protocols` | list | `[]` | `qlab` and/or `cue`. Both selected means both messages. |
+| `targets` | list | `[]` | `{host, port}`. Port 1–65535. Empty sends nothing. Broadcast hosts are sent. |
+| `messages` | list | `[]` | `{executor, address}`. `executor` is `page.executor` (`11.2`). Address starts with `/`. One row per executor. |
+
+QLab Go/Stop/Resume become `/cue/{cue}/start`, `/stop` and `/resume`. The cue
+dialect becomes `/go`, `/stop` and `/off`. Resume is QLab only. Off is the cue
+dialect only. Set, Timed Go and Fire are ignored. There is no `/pause` on
+this path.
+
+Every Go, Stop and Off is translated. A row in `messages` replaces that
+translation only for **Go** on that executor: `executor = "11.2"` is
+`Executor 11.2` on the console (page 11, executor 2) and sends the stored
+address with no arguments. Stop and Off on the same executor stay on the
+dialect. A packet without an executor never consults the list, so MSC Out
+has to be **Exec.Page**.
+
 ### `[reconnect]`
 
 | Key | Type | Default | Meaning |

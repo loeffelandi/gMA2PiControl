@@ -60,8 +60,40 @@ class OscRoute:
 
 
 @dataclass(frozen=True, slots=True)
+class OscOutTarget:
+    """One OSC destination.  ``host`` may be a broadcast address."""
+
+    host: str
+    port: int
+
+
+@dataclass(frozen=True, slots=True)
+class OscOutMessage:
+    """Go on this console executor sends ``address`` instead of the dialect.
+
+    ``page`` and ``exec`` use the console order of ``Executor <page>.<exec>``.
+    """
+
+    page: str
+    exec: str
+    address: str
+
+
+@dataclass(frozen=True, slots=True)
+class OscOutSettings:
+    """MSC in, OSC out.  Off by default.  Independent of the receiver."""
+
+    enabled: bool = False
+    port: int = lim.OSC_OUT_PORT_DEFAULT
+    mode: str = "cue"
+    protocols: tuple[str, ...] = ()
+    targets: tuple[OscOutTarget, ...] = ()
+    messages: tuple[OscOutMessage, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class OscSettings:
-    """OSC receiver.  Off by default."""
+    """OSC receiver and the separate MSC-to-OSC output.  Both off by default."""
 
     enabled: bool = False
     bind: str = "0.0.0.0"
@@ -69,6 +101,7 @@ class OscSettings:
     allow_commands: bool = False
     msc: OscMscSettings = field(default_factory=OscMscSettings)
     routes: tuple[OscRoute, ...] = ()
+    out: OscOutSettings = field(default_factory=OscOutSettings)
 
 
 def parse_osc(raw: Any) -> OscSettings:
@@ -76,7 +109,7 @@ def parse_osc(raw: Any) -> OscSettings:
     data = table(raw, path)
     reject_unknown(
         data,
-        {"enabled", "bind", "port", "allow_commands", "msc", "routes"},
+        {"enabled", "bind", "port", "allow_commands", "msc", "routes", "out"},
         path,
     )
     enabled = bool_(data.get("enabled", False), f"{path}.enabled")
@@ -91,6 +124,7 @@ def parse_osc(raw: Any) -> OscSettings:
     )
     msc = _parse_msc(data.get("msc", {}))
     routes = _parse_routes(data.get("routes", []))
+    out = _parse_out(data.get("out", {}))
     return OscSettings(
         enabled=enabled,
         bind=bind,
@@ -98,6 +132,7 @@ def parse_osc(raw: Any) -> OscSettings:
         allow_commands=allow_commands,
         msc=msc,
         routes=routes,
+        out=out,
     )
 
 
@@ -130,6 +165,89 @@ def _parse_msc(raw: Any) -> OscMscSettings:
         mode=mode,
         enabled=enabled,
     )
+
+
+def _parse_out(raw: Any) -> OscOutSettings:
+    path = "osc.out"
+    data = table(raw, path)
+    reject_unknown(
+        data,
+        {"enabled", "port", "mode", "protocols", "targets", "messages"},
+        path,
+    )
+    port = int_(data.get("port", lim.OSC_OUT_PORT_DEFAULT), f"{path}.port")
+    if not lim.MSC_PORT_MIN <= port <= lim.MSC_PORT_MAX:
+        raise ConfigError(
+            f"{path}.port",
+            f"muss zwischen {lim.MSC_PORT_MIN} und {lim.MSC_PORT_MAX} liegen",
+        )
+    return OscOutSettings(
+        enabled=bool_(data.get("enabled", False), f"{path}.enabled"),
+        port=port,
+        mode=choice(data.get("mode", "cue"), f"{path}.mode", set(MSC_MODES)),
+        protocols=_parse_protocols(data.get("protocols", []), f"{path}.protocols"),
+        targets=_parse_targets(data.get("targets", [])),
+        messages=_parse_messages(data.get("messages", [])),
+    )
+
+
+def _parse_targets(raw: Any) -> tuple[OscOutTarget, ...]:
+    path = "osc.out.targets"
+    if not isinstance(raw, list):
+        raise ConfigError(path, "muss eine Liste sein")
+    targets: list[OscOutTarget] = []
+    for index, item in enumerate(raw):
+        targets.append(_parse_target(item, f"{path}[{index}]"))
+    return tuple(targets)
+
+
+def _parse_target(raw: Any, path: str) -> OscOutTarget:
+    data = table(raw, path)
+    reject_unknown(data, {"host", "port"}, path)
+    port = int_(data.get("port", 0), f"{path}.port")
+    if not lim.PORT_MIN <= port <= lim.PORT_MAX:
+        raise ConfigError(
+            f"{path}.port", f"muss zwischen {lim.PORT_MIN} und {lim.PORT_MAX} liegen"
+        )
+    return OscOutTarget(host=string(data.get("host", ""), f"{path}.host"), port=port)
+
+
+def _parse_messages(raw: Any) -> tuple[OscOutMessage, ...]:
+    path = "osc.out.messages"
+    if not isinstance(raw, list):
+        raise ConfigError(path, "muss eine Liste sein")
+    messages: list[OscOutMessage] = []
+    seen: set[str] = set()
+    for index, item in enumerate(raw):
+        message = _parse_message(item, f"{path}[{index}]")
+        key = f"{message.page}.{message.exec}"
+        if key in seen:
+            raise ConfigError(f"{path}[{index}].executor", "ist doppelt")
+        seen.add(key)
+        messages.append(message)
+    return tuple(messages)
+
+
+def _parse_message(raw: Any, path: str) -> OscOutMessage:
+    data = table(raw, path)
+    reject_unknown(data, {"executor", "address"}, path)
+    address = string(data.get("address", ""), f"{path}.address")
+    if not address.startswith("/"):
+        raise ConfigError(f"{path}.address", "muss mit / beginnen")
+    page, exec_ = _executor(data.get("executor", ""), f"{path}.executor")
+    return OscOutMessage(page=page, exec=exec_, address=address)
+
+
+def _executor(value: Any, path: str) -> tuple[str, str]:
+    """``11.2`` is page 11, executor 2, as in ``Executor 11.2`` on the console."""
+
+    text = string(value, path)
+    page, dot, exec_ = text.strip().partition(".")
+    if not dot or not page.isdigit() or not exec_.isdigit():
+        raise ConfigError(path, "muss Seite.Executor sein, zum Beispiel 11.2")
+    if int(page) < 1 or int(exec_) < 1:
+        raise ConfigError(path, "muss Seite.Executor sein, zum Beispiel 11.2")
+    return str(int(page)), str(int(exec_))
 
 
 def _whole_number(value: Any, path: str) -> str:

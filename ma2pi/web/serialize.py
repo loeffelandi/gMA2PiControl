@@ -440,6 +440,17 @@ def _serialize_osc(config: AppConfig) -> dict[str, Any]:
         "allow_commands": osc.allow_commands,
         "msc": msc,
         "routes": [route_as_dict(route) for route in osc.routes],
+        "out": {
+            "enabled": osc.out.enabled,
+            "port": osc.out.port,
+            "mode": osc.out.mode,
+            "protocols": list(osc.out.protocols),
+            "targets": [{"host": item.host, "port": item.port} for item in osc.out.targets],
+            "messages": [
+                {"executor": f"{item.page}.{item.exec}", "address": item.address}
+                for item in osc.out.messages
+            ],
+        },
     }
 
 

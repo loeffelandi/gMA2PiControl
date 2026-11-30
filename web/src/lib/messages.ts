@@ -771,7 +771,25 @@ export const english: Record<string, string> = {
   'Verbindung fehlgeschlagen': 'Connection failed',
   'Zugangsdaten gespeichert.': 'Credentials saved.',
   'OSC-Empfänger': 'OSC receiver',
+  OSC: 'OSC',
+  'OSC wird in MSC gewandelt': 'OSC is converted into MSC',
+  'MSC wird in OSC gewandelt': 'MSC is converted into OSC',
+  'Eingang aktiv': 'Input on',
+  'Ausgang aktiv': 'Output on',
   'OSC aktiv': 'OSC enabled',
+  Lauschport: 'Listen port',
+  'Hier kommt MSC Out der Konsole an. grandMA2 schickt das nur auf 6000 bis 6100.':
+    'MSC Out from the console arrives here. grandMA2 only sends it on 6000 to 6100.',
+  'Lauschport und MSC-Port sind gleich. Die Konfiguration bleibt gültig, aber die Konsole sollte MSC Out nicht auf den Port legen, an den der Pi MSC schickt.':
+    'The listen port and the MSC port are the same. The configuration stays valid, but the console should not send MSC Out to the port the Pi uses for MSC.',
+  Dialekt: 'Dialect',
+  'Jedes Go der Konsole wird in den Dialekt übersetzt. Eine Zeile gilt zusätzlich: Go auf Executor 11.2 schickt nur diese OSC-Adresse. Dafür steht MSC Out auf Exec.Page.':
+    'Every Go from the console is translated into the dialect. A row adds to that: Go on Executor 11.2 sends only this OSC address. MSC Out on the console is set to Exec.Page.',
+  'Ziel-Host': 'Target host',
+  'Ziel-Port': 'Target port',
+  'Ziel hinzufügen': 'Add target',
+  'Adresse hinzufügen': 'Add address',
+  'Speichert Eingang und Ausgang.': 'Saves input and output.',
   'OSC-Port (UDP)': 'OSC port (UDP)',
   'Auf diesem Port hört der Pi auf OSC-Nachrichten, zum Beispiel von QLab.':
     'The Pi listens for OSC messages on this port, for example from QLab.',

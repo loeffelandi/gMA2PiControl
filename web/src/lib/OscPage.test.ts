@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ApiClient } from './api';
+import { english } from './messages';
 import OscPage from './OscPage.svelte';
 
 function fakeApi() {
@@ -41,7 +42,9 @@ describe('OscPage', () => {
     expect(document.querySelector('select')).toBeNull();
     await fireEvent.click(screen.getByLabelText('MSC-Art'));
     await fireEvent.click(screen.getByRole('option', { name: 'Exec.Page aus der Nachricht' }));
-    expect(screen.getByText(/5\.1 ist Executor\.Seite/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hilfe zu MSC-Art' }).dataset.tip).toMatch(
+      /5\.1 ist Executor\.Seite/,
+    );
     const msc = screen.getByRole('checkbox', { name: 'MSC aktiv' });
     await fireEvent.click(msc);
     expect(screen.queryByLabelText('Executor')).toBeNull();
@@ -64,5 +67,59 @@ describe('OscPage', () => {
     expect(payload.osc.msc).not.toHaveProperty('exec');
     expect(payload.osc.msc).not.toHaveProperty('page');
     expect(payload.osc.routes).toEqual([{ match: '/cmd', via: 'command', text: '$1' }]);
+  });
+
+  it('saves an output target and a free address, and warns when the ports match', async () => {
+    const api = fakeApi();
+    render(OscPage, { props: { api } });
+    await waitFor(() => screen.getByRole('button', { name: 'Speichern' }));
+
+    expect(screen.getByRole('checkbox', { name: 'Eingang aktiv' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Ausgang aktiv' })).toBeTruthy();
+    expect(screen.getByText('OSC wird in MSC gewandelt')).toBeTruthy();
+    expect(screen.getByText('MSC wird in OSC gewandelt')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hilfe zu Dialekt' }).dataset.tip).toMatch(
+      /Executor 11\.2/,
+    );
+    expect(screen.queryByLabelText('Seite')).toBeNull();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Ziel hinzufügen' }));
+    await fireEvent.input(screen.getByLabelText('Ziel-Host'), {
+      target: { value: '255.255.255.255' },
+    });
+    await fireEvent.input(screen.getByLabelText('Ziel-Port'), { target: { value: '53000' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Adresse hinzufügen' }));
+    await fireEvent.input(screen.getByLabelText('Executor'), { target: { value: '11.2' } });
+    await fireEvent.input(screen.getByLabelText('OSC-Adresse'), { target: { value: '/panic' } });
+    await fireEvent.input(screen.getByLabelText('Lauschport'), { target: { value: '6004' } });
+    expect(screen.getByRole('status').textContent).toMatch(/Lauschport und MSC-Port/);
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(api.updateConfig).toHaveBeenCalled());
+    const payload = vi.mocked(api.updateConfig).mock.calls[0][0] as {
+      osc: {
+        out: {
+          port: number;
+          targets: { host: string; port: number }[];
+          messages: { executor: string; address: string }[];
+        };
+      };
+    };
+    expect(payload.osc.out.port).toBe(6004);
+    expect(payload.osc.out.targets).toEqual([{ host: '255.255.255.255', port: 53000 }]);
+    expect(payload.osc.out.messages).toEqual([{ executor: '11.2', address: '/panic' }]);
+    expect(payload.osc.out).not.toHaveProperty('free_page');
+
+    for (const key of [
+      'Ausgang aktiv',
+      'Lauschport',
+      'Dialekt',
+      'OSC wird in MSC gewandelt',
+      'MSC wird in OSC gewandelt',
+      'Ziel hinzufügen',
+      'Speichert Eingang und Ausgang.',
+    ]) {
+      expect(english[key as keyof typeof english]).toBeTruthy();
+    }
   });
 });
