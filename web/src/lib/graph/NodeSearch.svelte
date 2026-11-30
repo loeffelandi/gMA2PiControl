@@ -127,9 +127,12 @@
   input {
     min-width: 0;
     width: 100%;
-    /* Gleiche Höhe wie die Icon-Knöpfe: 16px Inhalt, derselbe Innenabstand, Rahmen. */
+    /* So hoch wie ein Icon-Knopf: 16px Inhalt, 0.35rem Abstand, 1px Rahmen. */
+    appearance: none;
+    box-sizing: border-box;
+    height: calc(16px + 0.7rem + 2px);
     min-height: 0;
-    padding: 0.35rem 0.75rem;
+    padding: 0 0.75rem;
     line-height: 16px;
   }
 
