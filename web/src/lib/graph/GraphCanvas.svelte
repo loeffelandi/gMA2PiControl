@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
 
   import { t, tFill } from '../locale.svelte';
@@ -372,7 +373,10 @@
   };
 
   const measure: Attachment<HTMLElement> = (element) => {
-    const read = (): void => editor.setSize(element.clientWidth, element.clientHeight);
+    // Measuring the DOM must not subscribe to the size and view it writes.
+    const read = (): void => {
+      untrack(() => editor.setSize(element.clientWidth, element.clientHeight));
+    };
     read();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
     observer?.observe(element);

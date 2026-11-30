@@ -614,7 +614,8 @@ export class GraphEditor {
 
   setSize(width: number, height: number): void {
     if (width <= 0 || height <= 0) return;
-    this.size = { width, height };
+    const sameSize = this.size.width === width && this.size.height === height;
+    if (!sameSize) this.size = { width, height };
     if (this.framing && this.filteredPlaced.length > 0) this.fit();
   }
 
@@ -737,8 +738,11 @@ export class GraphEditor {
   fit(): void {
     const nodes = this.filteredPlaced;
     if (nodes.length === 0 && this.filterView) return;
+    const next = fitView(boundsOf(nodes), this.size);
+    const current = this.view;
+    if (current.zoom === next.zoom && current.x === next.x && current.y === next.y) return;
     this.cancelGlide();
-    this.view = fitView(boundsOf(nodes), this.size);
+    this.view = next;
   }
 
   /**
