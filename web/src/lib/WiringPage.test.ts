@@ -75,10 +75,18 @@ describe('graph list', () => {
 
   it('creates a graph as a draft and opens it', async () => {
     const { selected, daemon } = await mount();
-    await fireEvent.input(screen.getByPlaceholderText('Titel des neuen Graphen'), { target: { value: 'Zweit' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Neuer Graph' }));
-    expect(selected).toEqual(['standard', 'zweit']);
+    expect(selected.length).toBe(2);
+    expect(selected[1]).toMatch(/^neuer_graph/);
     expect(daemon.patches()).toEqual([]);
+  });
+
+  it('puts the cursor in the title field of a new graph', async () => {
+    const { configStore, view } = await mount({ layers }, { selected: 'layers' });
+    const id = configStore.wiring.create('Neuer Graph');
+    await view.rerender({ selected: id });
+    const field = await screen.findByRole('textbox', { name: 'Titel des Graphen' });
+    await waitFor(() => expect(document.activeElement).toBe(field));
   });
 
   it('activates another graph with a patch of graph.active', async () => {

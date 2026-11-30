@@ -233,6 +233,13 @@
 
   let root: HTMLElement | null = null;
 
+  /** Ein neuer (noch nicht gespeicherter) Graph öffnet mit dem Cursor im Titelfeld. */
+  const focusWhenNew: Attachment<HTMLInputElement> = (element) => {
+    if (!untrack(() => store.wiring.isNew(graphId))) return;
+    element.focus();
+    element.select();
+  };
+
   const hold: Attachment<HTMLElement> = (element) => {
     root = element;
     return () => {
@@ -272,6 +279,7 @@
         placeholder={graphId}
         title={`Titel des Graphen (Kennung: ${graphId})`}
         autocomplete="off"
+        {@attach focusWhenNew}
         onchange={(event) => commitTitle(event.currentTarget.value)}
       />
     </label>

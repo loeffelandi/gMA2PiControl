@@ -22,7 +22,6 @@
 
   let { store, runtime = {}, selected, onSelect }: Props = $props();
 
-  let title = $state('');
   let confirming = $state<string | null>(null);
   let pendingActivate = $state<string | null>(null);
   let pendingReset = $state(false);
@@ -112,9 +111,8 @@
   }
 
   function create(): void {
-    const created = store.wiring.create(title.trim() || 'Neuer Graph');
-    title = '';
-    onSelect(created);
+    // Der Titel wird gleich im geöffneten Graphen eingegeben (Fokus liegt dort).
+    onSelect(store.wiring.create('Neuer Graph'));
   }
 
   function duplicate(id: string): void {
@@ -289,10 +287,6 @@
       create();
     }}
   >
-    <label>
-      <span class="visually-hidden">Titel des neuen Graphen</span>
-      <input type="text" placeholder="Titel des neuen Graphen" bind:value={title} autocomplete="off" />
-    </label>
     <button type="submit" class="add"><Plus size={16} aria-hidden="true" />Neuer Graph</button>
   </form>
 </nav>
@@ -526,23 +520,10 @@
     gap: 0.4rem;
   }
 
-  .create input {
-    width: 100%;
-    min-width: 0;
-  }
-
   .add {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-  }
-
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 </style>
