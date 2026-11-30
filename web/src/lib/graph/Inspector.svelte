@@ -309,6 +309,8 @@
     font-size: 0.9rem;
     overflow-x: hidden;
     overflow-wrap: anywhere;
+    /* Platz für den Fokusrahmen der Eingabefelder */
+    padding: 0.2rem;
   }
 
   h2,

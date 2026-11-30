@@ -194,6 +194,8 @@
     font-size: 0.9rem;
     min-width: 0;
     overflow-x: hidden;
+    /* Platz für den Fokusrahmen, den overflow sonst abschneidet */
+    padding: 0.2rem;
   }
 
   .search {

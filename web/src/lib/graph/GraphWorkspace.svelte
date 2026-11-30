@@ -602,7 +602,7 @@
 
   .search {
     display: flex;
-    gap: 0.3rem;
+    gap: 0.6rem;
     align-items: center;
     flex: 1 1 10rem;
     min-width: 0;
