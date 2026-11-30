@@ -651,25 +651,18 @@ export class ApiClient {
       throw new ApiError(0, 'network_error', detail, undefined, undefined, request);
     };
 
-    let response: Response;
-    try {
-      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-    } catch (error) {
-      failNetwork(error);
-    }
+    // A rejection here never returns: `never` drops out of the promise type,
+    // so `response` and `text` stay definitely assigned. A `never` call inside
+    // `catch` does not, and svelte-check then reports use before assignment.
+    const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }).catch(failNetwork);
 
     // The server may already have stored the write. A drop while reading the
     // body is the same failure as a drop before the status line.
-    let text: string;
-    try {
-      text = await response.text();
-    } catch (error) {
-      failNetwork(error);
-    }
+    const text = await response.text().catch(failNetwork);
     let payload: unknown = null;
     if (text) {
       try {
