@@ -732,7 +732,7 @@
       "y": 0.0
     }
   },
-  "title": "Standard-Szenarien",
+  "title": "Standard-Graph",
   "wires": {
     "active.in1": "mode.out",
     "active.in2": "modifier_key1.held",

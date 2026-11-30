@@ -31,7 +31,7 @@ from ..config.graphs import GraphConfig, NodeConfig
 if TYPE_CHECKING:  # pragma: no cover
     from ..config import AppConfig
 
-STANDARD_TITLE = "Standard-Szenarien"
+STANDARD_TITLE = "Standard-Graph"
 BANKS_ID = "standard_banks"
 SIGNAL_MODE = "screen_mode"
 SIGNAL_MODIFIER = "screen_modifier_held"
