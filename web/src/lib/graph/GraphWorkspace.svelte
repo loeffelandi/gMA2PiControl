@@ -11,7 +11,6 @@
   import Redo2 from '@lucide/svelte/icons/redo-2';
   import Save from '@lucide/svelte/icons/save';
   import Scan from '@lucide/svelte/icons/scan';
-  import Search from '@lucide/svelte/icons/search';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Undo2 from '@lucide/svelte/icons/undo-2';
   import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
@@ -34,6 +33,7 @@
   import NodeList from './NodeList.svelte';
   import SignalTrace from './SignalTrace.svelte';
   import ViewFilter from './ViewFilter.svelte';
+  import NodeSearch from './NodeSearch.svelte';
   import Palette from './Palette.svelte';
   import { fillViewport } from './viewport';
   import { loadUiState, patchUiState, wiringModeFallback } from '../uiState';
@@ -96,8 +96,6 @@
   let showPalette = $state(savedWiring?.showPalette ?? true);
   let showInspector = $state(savedWiring?.showInspector ?? true);
   let uiHydrated = $state(false);
-  let search = $state('');
-  let found = $state<number | null>(null);
   let saving = $state(false);
   let saved = $state(false);
 
@@ -225,10 +223,6 @@
 
   function commitTitle(value: string): void {
     if (value !== model?.title) store.wiring.edit(graphId, (current) => setTitle(current, value));
-  }
-
-  function runSearch(): void {
-    found = editor.showMatches(search);
   }
 
   let root: HTMLElement | null = null;
@@ -361,28 +355,7 @@
     </div>
 
 
-    <form
-      class="search"
-      role="search"
-      onsubmit={(event) => {
-        event.preventDefault();
-        runSearch();
-      }}
-    >
-      <input
-        type="search"
-        placeholder="Knoten suchen"
-        aria-label="Knoten im Graphen suchen"
-        bind:value={search}
-        autocomplete="off"
-      />
-      <button type="submit" class="icon only" aria-label="Suchen" data-tip="Suchen">
-        <Search size={16} aria-hidden="true" />
-      </button>
-      {#if found !== null}
-        <span class="muted" role="status">{found === 0 ? 'Nichts gefunden' : `${found} gefunden`}</span>
-      {/if}
-    </form>
+    <NodeSearch {editor} />
 
     <div class="group save" role="group" aria-label="Speichern">
       {#if dirty}<span class="badge">Ungespeichert</span>{:else if saved}<span class="muted" role="status">Gespeichert</span>{/if}
@@ -608,20 +581,6 @@
       margin-left: 0;
       justify-content: flex-end;
     }
-  }
-
-  .search {
-    display: flex;
-    gap: 0.6rem;
-    align-items: center;
-    flex: 1 1 10rem;
-    min-width: 0;
-    max-width: 18rem;
-  }
-
-  .search input {
-    min-width: 0;
-    width: 100%;
   }
 
   .badge {

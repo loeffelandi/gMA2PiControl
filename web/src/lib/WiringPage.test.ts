@@ -285,7 +285,7 @@ describe('canvas', () => {
     await screen.findByTestId('node-first');
     await fireEvent.input(screen.getByLabelText('Knoten im Graphen suchen'), { target: { value: 'SET' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
-    expect(screen.getByText('1 gefunden')).toBeTruthy();
+    expect(screen.getByText('1 Treffer')).toBeTruthy();
     expect(node('second').getAttribute('aria-pressed')).toBe('true');
     expect(node('first').getAttribute('aria-pressed')).toBe('false');
   });

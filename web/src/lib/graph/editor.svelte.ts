@@ -27,6 +27,7 @@ import {
   GRID,
   arrange,
   boundsOf,
+  clampZoom,
   fitView,
   freeSpot,
   placeNodes,
@@ -726,14 +727,28 @@ export class GraphEditor {
       .map(([id]) => id);
   }
 
-  /** Select the matches and bring the first into view. */
-  showMatches(text: string): number {
+  /**
+   * Select this one node and frame it.
+   * Zoomed-out graphs come in to 1; a closer view stays as close as it is.
+   */
+  focusMatch(id: string): void {
+    this.framing = false;
+    const node = this.placed.find((item) => item.id === id);
+    if (!node) return;
+    this.select([id]);
+    const zoom = clampZoom(Math.max(this.view.zoom, 1));
+    this.view = {
+      zoom,
+      x: node.box.x + node.box.width / 2 - this.size.width / 2 / zoom,
+      y: node.box.y + node.box.height / 2 - this.size.height / 2 / zoom,
+    };
+  }
+
+  /** The matches, with the first one selected and framed. */
+  showMatches(text: string): string[] {
     const found = this.find(text);
-    if (found.length) {
-      this.select(found);
-      this.centerOn(found[0]);
-    }
-    return found.length;
+    if (found[0]) this.focusMatch(found[0]);
+    return found;
   }
 
   /** Ports of a node as the runtime resolves them for its parameters. */
