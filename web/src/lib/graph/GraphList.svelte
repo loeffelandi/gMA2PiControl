@@ -172,11 +172,12 @@
           >
             Auf Standard zurücksetzen
           </button>
-        {:else}
-          <span class="muted" data-testid="standard-default">Vorgabe gilt</span>
         {/if}
       </div>
-      <p class="hint muted">{deleteHint(STANDARD_ID)}</p>
+      <p class="hint muted">
+        {#if !storedStandard}<span data-testid="standard-default">Vorgabe gilt.</span>{/if}
+        {deleteHint(STANDARD_ID)}
+      </p>
       {#if pendingReset}
         <div class="confirm" role="alertdialog" aria-label="Auf Standard zurücksetzen?" data-testid="reset-prompt">
           <span>
@@ -329,7 +330,9 @@
   }
 
   .card {
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     gap: 0.35rem;
     padding: 0.5rem 0.6rem;
     background: var(--surface);
@@ -362,6 +365,7 @@
     min-height: 2rem;
     padding: 0.15rem 0;
     text-align: left;
+    white-space: normal;
     background: transparent;
     border: none;
     font-weight: 600;
@@ -375,9 +379,7 @@
 
   .title {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .meta {
