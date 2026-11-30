@@ -26,6 +26,21 @@ const hidden = {
 const other = { ...ada, id: 'tab-c', graph: 'other', touch: null };
 
 describe('wiring presence', () => {
+  it('creates an id on plain HTTP, where randomUUID is missing', () => {
+    sessionStorage.removeItem('ma2pi.presence.id');
+    const uuid = crypto.randomUUID;
+    Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: undefined });
+    try {
+      const id = presenceId();
+      expect(id).toMatch(/^[0-9a-f]{16}$/);
+      expect(id.startsWith('mcp')).toBe(false);
+      expect(presenceId()).toBe(id);
+    } finally {
+      Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: uuid });
+      sessionStorage.removeItem('ma2pi.presence.id');
+    }
+  });
+
   it('keeps a name and shows only other sessions of this graph', () => {
     setPresenceName('Ada');
     expect(presenceName()).toBe('Ada');

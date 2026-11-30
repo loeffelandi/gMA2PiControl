@@ -50,10 +50,21 @@ export interface PresenceMarks {
   wires: Record<string, { color: string; name: string }>;
 }
 
+/**
+ * 16 hex chars. `crypto.randomUUID` exists only in a secure context, and this
+ * UI is served over plain HTTP on the LAN, so the id comes from
+ * `getRandomValues`, which is available there.
+ */
+function newPresenceId(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 export function presenceId(): string {
   const existing = sessionStorage.getItem(ID_KEY);
   if (existing) return existing;
-  const created = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+  const created = newPresenceId();
   sessionStorage.setItem(ID_KEY, created);
   return created;
 }
