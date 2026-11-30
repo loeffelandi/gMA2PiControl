@@ -575,6 +575,42 @@ export class GraphEditor {
 
   /** The view frames the whole graph until the user zooms or pans. */
   private framing = true;
+  /** Frame id of a running zoom-to-node, so a pan or wheel zoom can stop it. */
+  private glide = 0;
+
+  private cancelGlide(): void {
+    if (!this.glide || typeof cancelAnimationFrame !== 'function') return;
+    cancelAnimationFrame(this.glide);
+    this.glide = 0;
+  }
+
+  /** Ease the view to `next`, keeping `focus` gliding toward the middle of the surface. */
+  private glideTo(next: View, focus: Point): void {
+    this.cancelGlide();
+    const from = this.view;
+    const reduce =
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || typeof requestAnimationFrame !== 'function') {
+      this.view = next;
+      return;
+    }
+    const started = performance.now();
+    const duration = 380;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - started) / duration);
+      const eased = 1 - (1 - t) ** 3;
+      const zoom = from.zoom + (next.zoom - from.zoom) * eased;
+      const screenX = (focus.x - from.x) * from.zoom + (this.size.width / 2 - (focus.x - from.x) * from.zoom) * eased;
+      const screenY = (focus.y - from.y) * from.zoom + (this.size.height / 2 - (focus.y - from.y) * from.zoom) * eased;
+      this.view = {
+        zoom,
+        x: focus.x - screenX / zoom,
+        y: focus.y - screenY / zoom,
+      };
+      this.glide = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    this.glide = requestAnimationFrame(step);
+  }
 
   setSize(width: number, height: number): void {
     if (width <= 0 || height <= 0) return;
@@ -584,11 +620,13 @@ export class GraphEditor {
 
   zoomBy(factor: number, anchor?: Point): void {
     this.framing = false;
+    this.cancelGlide();
     this.view = zoomAt(this.view, anchor ?? { x: this.size.width / 2, y: this.size.height / 2 }, factor);
   }
 
   pan(dx: number, dy: number): void {
     this.framing = false;
+    this.cancelGlide();
     this.view = { ...this.view, x: this.view.x - dx / this.view.zoom, y: this.view.y - dy / this.view.zoom };
   }
 
@@ -699,6 +737,7 @@ export class GraphEditor {
   fit(): void {
     const nodes = this.filteredPlaced;
     if (nodes.length === 0 && this.filterView) return;
+    this.cancelGlide();
     this.view = fitView(boundsOf(nodes), this.size);
   }
 
@@ -737,11 +776,15 @@ export class GraphEditor {
     if (!node) return;
     this.select([id]);
     const zoom = clampZoom(Math.max(this.view.zoom, 1));
-    this.view = {
-      zoom,
-      x: node.box.x + node.box.width / 2 - this.size.width / 2 / zoom,
-      y: node.box.y + node.box.height / 2 - this.size.height / 2 / zoom,
-    };
+    const focus = { x: node.box.x + node.box.width / 2, y: node.box.y + node.box.height / 2 };
+    this.glideTo(
+      {
+        zoom,
+        x: focus.x - this.size.width / 2 / zoom,
+        y: focus.y - this.size.height / 2 / zoom,
+      },
+      focus,
+    );
   }
 
   /** The matches, with the first one selected and framed. */

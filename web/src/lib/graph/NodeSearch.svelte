@@ -26,9 +26,15 @@
       current = null;
       return;
     }
-    const found = editor.showMatches(needle);
+    const found = editor.find(needle);
     matches = found;
-    current = found[0] ?? null;
+    const next = found[0] ?? null;
+    if (next && next !== current) {
+      current = next;
+      editor.focusMatch(next);
+    } else if (!next) {
+      current = null;
+    }
   }
 
   function jump(id: string): void {
@@ -81,8 +87,12 @@
     placeholder="Knoten suchen"
     aria-label="Knoten im Graphen suchen"
     aria-controls={menuId}
-    bind:value={query}
+    value={query}
     autocomplete="off"
+    oninput={(event) => {
+      query = event.currentTarget.value;
+      run();
+    }}
   />
   <button type="submit" class="icon only" aria-label="Suchen" data-tip="Suchen">
     <Search size={16} aria-hidden="true" />
