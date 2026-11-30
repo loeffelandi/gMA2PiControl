@@ -11,6 +11,7 @@
     type NetworkStatus,
     type RecoveryStatus,
   } from './api';
+  import { t, tFill } from './locale.svelte';
   import { errorMessage, notify } from './notify.svelte';
   import type { StatusStore } from './status';
 
@@ -192,7 +193,9 @@
       recovery = next;
       notify.success({
         title: 'Rettungs-WLAN',
-        text: next.active ? `Rettungs-WLAN aktiv: ${next.ssid}` : 'Rettungs-WLAN ist aus.',
+        text: next.active
+          ? tFill('Rettungs-WLAN aktiv: {ssid}', { ssid: next.ssid })
+          : t('Rettungs-WLAN ist aus.'),
       });
     } catch (value) {
       recoveryFieldError =
@@ -256,7 +259,7 @@
 
   async function preview(): Promise<void> {
     if (await check()) {
-      notify.info({ title: 'Netzwerk', text: 'Die Eingaben sind gültig.' });
+      notify.info({ title: 'Netzwerk', text: t('Die Eingaben sind gültig.') });
     }
   }
 
@@ -291,7 +294,7 @@
       status = next;
       setPending(next.pending);
       lastResult = next.last_result;
-      notify.success({ title: 'Gespeichert', text: 'Netzwerkkonfiguration gespeichert.' });
+      notify.success({ title: 'Gespeichert', text: t('Netzwerkkonfiguration gespeichert.') });
       initialized = false;
       applyForm(next);
     } catch (value) {
@@ -346,62 +349,65 @@
 
   const phaseLabel = $derived(
     pending?.phase === 'activating'
-      ? 'Aktivierung läuft …'
+      ? t('Aktivierung läuft …')
       : pending?.phase === 'awaiting_confirmation'
-        ? 'Warte auf Bestätigung'
+        ? t('Warte auf Bestätigung')
         : pending?.phase === 'rolling_back'
-          ? 'Rollback läuft …'
+          ? t('Rollback läuft …')
           : (pending?.phase ?? ''),
   );
+  function hole(german: string, name: string): [string, string] {
+    const [before, after = ''] = tFill(german, { [name]: '\u0000' }).split('\u0000');
+    return [before, after];
+  }
 </script>
 
 <section class="page network-page">
-  <h1>Netzwerk</h1>
+  <h1>{t('Netzwerk')}</h1>
 
   {#if loading}
-    <p class="muted">Lade Netzwerkstatus …</p>
+    <p class="muted">{t('Lade Netzwerkstatus …')}</p>
   {:else}
     {#if status}
       {#if !status.available || !status.can_manage || !status.interface}
         <p class="message error" role="status">
-          {status.error ?? 'Die Netzwerkverwaltung ist auf diesem System nicht verfügbar.'}
+          {status.error ?? t('Die Netzwerkverwaltung ist auf diesem System nicht verfügbar.')}
         </p>
       {/if}
 
       {#if status.self_connection}
         <p class="banner warn" role="alert">
-          Diese Änderung betrifft die Adresse, über die du gerade verbunden bist.
-          Nach dem Anwenden musst du die neue Adresse öffnen und die PIN erneut eingeben.
+          {t('Diese Änderung betrifft die Adresse, über die du gerade verbunden bist. Nach dem Anwenden musst du die neue Adresse öffnen und die PIN erneut eingeben.')}
         </p>
       {/if}
 
       <dl class="grid">
         <div>
-          <dt>Schnittstelle</dt>
+          <dt>{t('Schnittstelle')}</dt>
           <dd>{status.interface?.name ?? '–'}</dd>
         </div>
         <div>
-          <dt>Zustand</dt>
+          <dt>{t('Zustand')}</dt>
           <dd>{status.interface?.state ?? '–'}</dd>
         </div>
         <div>
-          <dt>Modus</dt>
-          <dd>{status.mode === 'static' ? 'Statisch' : status.mode === 'dhcp' ? 'DHCP' : status.mode}</dd>
+          <dt>{t('Modus')}</dt>
+          <dd>{status.mode === 'static' ? t('Statisch') : status.mode === 'dhcp' ? t('DHCP') : status.mode}</dd>
         </div>
         <div>
-          <dt>IPv4-Adresse</dt>
+          <dt>{t('IPv4-Adresse')}</dt>
           <dd>{status.current.address ?? '–'}</dd>
         </div>
         <div>
-          <dt>Subnetzmaske</dt>
+          <dt>{t('Subnetzmaske')}</dt>
           <dd>{status.current.subnet_mask ?? '–'}</dd>
         </div>
         <div>
-          <dt>Gateway</dt>
+          <dt>{t('Gateway')}</dt>
           <dd>{status.current.gateway ?? '–'}</dd>
         </div>
         <div>
-          <dt>DNS</dt>
+          <dt>{t('DNS')}</dt>
           <dd>{status.current.dns.length ? status.current.dns.join(', ') : '–'}</dd>
         </div>
       </dl>
@@ -409,22 +415,28 @@
       {#if lastResult && !pending}
         <p class={['message', { error: lastResult.status === 'failed' }]}>
           {#if lastResult.status === 'confirmed'}
-            Netzwerkkonfiguration gespeichert.
+            {t('Netzwerkkonfiguration gespeichert.')}
           {:else if lastResult.status === 'rolled_back'}
-            Änderung zurückgerollt{lastResult.detail ? `: ${lastResult.detail}` : '.'}
+            {lastResult.detail
+              ? tFill('Änderung zurückgerollt: {detail}', { detail: lastResult.detail })
+              : t('Änderung zurückgerollt.')}
           {:else if lastResult.status === 'fallback'}
-            Notfall-Adresse 192.168.178.254/24 ist aktiv{lastResult.detail ? `: ${lastResult.detail}` : '.'}
+            {lastResult.detail
+              ? tFill('Notfall-Adresse 192.168.178.254/24 ist aktiv: {detail}', { detail: lastResult.detail })
+              : t('Notfall-Adresse 192.168.178.254/24 ist aktiv.')}
           {:else}
-            Netzwerkänderung fehlgeschlagen{lastResult.detail ? `: ${lastResult.detail}` : '.'}
+            {lastResult.detail
+              ? tFill('Netzwerkänderung fehlgeschlagen: {detail}', { detail: lastResult.detail })
+              : t('Netzwerkänderung fehlgeschlagen.')}
           {/if}
         </p>
       {/if}
 
       {#if pending}
         <section class="network-pending">
-          <h2>Offene Änderung: {phaseLabel}</h2>
+          <h2>{tFill('Offene Änderung: {phase}', { phase: phaseLabel })}</h2>
           <p>
-            Kandidat: {pending.mode === 'static' ? 'Statisch' : 'DHCP'}
+            {tFill('Kandidat: {mode}', { mode: pending.mode === 'static' ? t('Statisch') : t('DHCP') })}
             {#if pending.address}
               · {pending.address}
             {/if}
@@ -434,15 +446,14 @@
           </p>
           {#if pending.target_url}
             <p>
-              Ziel: <a href={pending.target_url}>{pending.target_url}</a>
+              {t('Ziel')}: <a href={pending.target_url}>{pending.target_url}</a>
             </p>
           {:else}
-            <p class="muted">Die neue Adresse wird nach dem DHCP-Bezug bekannt.</p>
+            <p class="muted">{t('Die neue Adresse wird nach dem DHCP-Bezug bekannt.')}</p>
           {/if}
           {#if remainingLabel && pending.phase === 'awaiting_confirmation'}
             <p>
-              Verbleibend: <strong>{remainingLabel}</strong>. Ohne Bestätigung wird
-              automatisch zurückgerollt.
+              {hole('Verbleibend: {time}. Ohne Bestätigung wird automatisch zurückgerollt.', 'time')[0]}<strong>{remainingLabel}</strong>{hole('Verbleibend: {time}. Ohne Bestätigung wird automatisch zurückgerollt.', 'time')[1]}
             </p>
           {/if}
           {#if pending.error}
@@ -454,36 +465,35 @@
               onclick={confirm}
               disabled={busy || pending.phase !== 'awaiting_confirmation'}
             >
-              Ich bin verbunden – bestätigen
+              {t('Ich bin verbunden – bestätigen')}
             </button>
             <button
               type="button"
               onclick={rollback}
               disabled={busy || !canRollback}
             >
-              Zurückrollen
+              {t('Zurückrollen')}
             </button>
           </div>
           <p class="hint">
-            Öffne die Ziel-Adresse in einem neuen Tab und melde dich dort erneut mit
-            der PIN an. Erst diese neue Sitzung kann die Änderung bestätigen.
+            {t('Öffne die Ziel-Adresse in einem neuen Tab und melde dich dort erneut mit der PIN an. Erst diese neue Sitzung kann die Änderung bestätigen.')}
           </p>
         </section>
       {:else if canEdit}
         <form class="form network-form" onsubmit={(event) => event.preventDefault()}>
           <fieldset class="network-mode">
-            <legend>Modus</legend>
+            <legend>{t('Modus')}</legend>
             <label>
               <input type="radio" bind:group={mode} value="dhcp" />
-              DHCP
+              {t('DHCP')}
             </label>
             <label>
               <input type="radio" bind:group={mode} value="static" />
-              Statisch
+              {t('Statisch')}
             </label>
           </fieldset>
 
-          <label for="network-address">IPv4-Adresse</label>
+          <label for="network-address">{t('IPv4-Adresse')}</label>
           <input
             id="network-address"
             bind:value={address}
@@ -495,7 +505,7 @@
             <p class="field-error">{fieldErrors.address}</p>
           {/if}
 
-          <label for="network-mask">Subnetzmaske</label>
+          <label for="network-mask">{t('Subnetzmaske')}</label>
           <input
             id="network-mask"
             bind:value={subnetMask}
@@ -507,10 +517,10 @@
           {#if fieldErrors.subnet_mask}
             <p class="field-error">{fieldErrors.subnet_mask}</p>
           {:else}
-            <p class="hint">Punktnotation, z. B. 255.255.255.0.</p>
+            <p class="hint">{t('Punktnotation, z. B. 255.255.255.0.')}</p>
           {/if}
 
-          <label for="network-gateway">Gateway</label>
+          <label for="network-gateway">{t('Gateway')}</label>
           <input
             id="network-gateway"
             bind:value={gateway}
@@ -522,7 +532,7 @@
             <p class="field-error">{fieldErrors.gateway}</p>
           {/if}
 
-          <label for="network-dns">DNS</label>
+          <label for="network-dns">{t('DNS')}</label>
           <input
             id="network-dns"
             bind:value={dns}
@@ -534,12 +544,12 @@
           {#if fieldErrors.dns}
             <p class="field-error">{fieldErrors.dns}</p>
           {:else}
-            <p class="hint">Kommagetrennt, höchstens drei IPv4-Adressen.</p>
+            <p class="hint">{t('Kommagetrennt, höchstens drei IPv4-Adressen.')}</p>
           {/if}
 
           <div class="actions">
-            <button type="button" onclick={preview} disabled={busy}>Vorschau</button>
-            <button type="button" onclick={openDialog} disabled={busy}>Anwenden …</button>
+            <button type="button" onclick={preview} disabled={busy}>{t('Vorschau')}</button>
+            <button type="button" onclick={openDialog} disabled={busy}>{t('Anwenden …')}</button>
           </div>
         </form>
       {/if}
@@ -557,28 +567,26 @@
 
   {#if recovery}
     <section class="network-pending">
-      <h2>Rettungs-WLAN</h2>
+      <h2>{t('Rettungs-WLAN')}</h2>
       <p class="muted">
-        Der Pi spannt bei Bedarf einen eigenen Hotspot auf. Er ist unter
-        <strong>{recovery.url}</strong> erreichbar; die Oberfläche bleibt durch
-        die PIN geschützt.
+        {hole('Der Pi spannt bei Bedarf einen eigenen Hotspot auf. Er ist unter {url} erreichbar; die Oberfläche bleibt durch die PIN geschützt.', 'url')[0]}<strong>{recovery.url}</strong>{hole('Der Pi spannt bei Bedarf einen eigenen Hotspot auf. Er ist unter {url} erreichbar; die Oberfläche bleibt durch die PIN geschützt.', 'url')[1]}
       </p>
       {#if !recovery.available}
         <p class="error">
-          {recovery.error ?? 'Keine WLAN-Schnittstelle verfügbar.'}
+          {recovery.error ?? t('Keine WLAN-Schnittstelle verfügbar.')}
         </p>
       {:else}
         {#if recovery.active}
           <p class="message" role="status">
-            Aktiv: <strong>{recovery.ssid}</strong>
+            {t('Aktiv:')} <strong>{recovery.ssid}</strong>
             {#if recovery.address} · {recovery.address}{/if}
           </p>
         {/if}
         {#if recovery.auto_triggered}
-          <p class="hint">Automatisch wegen fehlender LAN-Verbindung aktiviert.</p>
+          <p class="hint">{t('Automatisch wegen fehlender LAN-Verbindung aktiviert.')}</p>
         {/if}
         <form class="form network-form" onsubmit={(event) => event.preventDefault()}>
-          <label for="recovery-enabled">Aktiv</label>
+          <label for="recovery-enabled">{t('Aktiv')}</label>
           <input
             id="recovery-enabled"
             type="checkbox"
@@ -586,7 +594,7 @@
             aria-invalid={recoveryFieldError === 'enabled'}
           />
 
-          <label for="recovery-ssid">SSID</label>
+          <label for="recovery-ssid">{t('SSID')}</label>
           <input
             id="recovery-ssid"
             bind:value={recoverySsid}
@@ -594,16 +602,16 @@
             aria-invalid={recoveryFieldError === 'ssid'}
           />
 
-          <label for="recovery-password">WLAN-Passwort</label>
+          <label for="recovery-password">{t('WLAN-Passwort')}</label>
           <input
             id="recovery-password"
             bind:value={recoveryPassword}
             autocomplete="new-password"
             aria-invalid={recoveryFieldError === 'password'}
           />
-          <p class="hint">8 bis 63 Zeichen; das Standardpasswort sollte geändert werden.</p>
+          <p class="hint">{t('8 bis 63 Zeichen; das Standardpasswort sollte geändert werden.')}</p>
 
-          <label for="recovery-auto">Automatik</label>
+          <label for="recovery-auto">{t('Automatik')}</label>
           <input
             id="recovery-auto"
             type="checkbox"
@@ -611,19 +619,17 @@
             aria-invalid={recoveryFieldError === 'auto'}
           />
           <p class="hint">
-            Nach 60 Sekunden ohne nutzbares LAN automatisch einschalten und nach
-            stabiler LAN-Rückkehr wieder ausschalten.
+            {t('Nach 60 Sekunden ohne nutzbares LAN automatisch einschalten und nach stabiler LAN-Rückkehr wieder ausschalten.')}
           </p>
 
           <div class="actions">
             <button type="button" onclick={saveRecovery} disabled={busy}>
-              Rettungs-WLAN speichern
+              {t('Rettungs-WLAN speichern')}
             </button>
           </div>
         </form>
         <p class="hint">
-          Beim Aktivieren wird die bestehende WLAN-Verbindung auf <code>wlan0</code>
-          getrennt. Das ist für den Rettungszugang beabsichtigt.
+          {hole('Beim Aktivieren wird die bestehende WLAN-Verbindung auf {iface} getrennt. Das ist für den Rettungszugang beabsichtigt.', 'iface')[0]}<code>wlan0</code>{hole('Beim Aktivieren wird die bestehende WLAN-Verbindung auf {iface} getrennt. Das ist für den Rettungszugang beabsichtigt.', 'iface')[1]}
         </p>
       {/if}
     </section>
@@ -645,26 +651,23 @@
         }
       }}
     >
-      <h2 id="network-dialog-title">Netzwerkkonfiguration anwenden?</h2>
+      <h2 id="network-dialog-title">{t('Netzwerkkonfiguration anwenden?')}</h2>
       <p>
-        Die neue Konfiguration wird sofort aktiviert; ein Neustart ist nicht
-        nötig. Die Verbindung kann dabei getrennt werden.
+        {t('Die neue Konfiguration wird sofort aktiviert; ein Neustart ist nicht nötig. Die Verbindung kann dabei getrennt werden.')}
       </p>
       {#if targetUrl}
         <p>
-          Ziel: <a href={targetUrl}>{targetUrl}</a>
+          {t('Ziel')}: <a href={targetUrl}>{targetUrl}</a>
         </p>
       {:else}
-        <p class="muted">Die neue Adresse wird nach dem DHCP-Bezug bekannt.</p>
+        <p class="muted">{t('Die neue Adresse wird nach dem DHCP-Bezug bekannt.')}</p>
       {/if}
       <p>
-        Öffne danach die Ziel-Adresse, melde dich erneut mit der PIN an und
-        bestätige die Änderung. Ohne Bestätigung wird nach 180 Sekunden
-        automatisch die vorherige Konfiguration wiederhergestellt.
+        {t('Öffne danach die Ziel-Adresse, melde dich erneut mit der PIN an und bestätige die Änderung. Ohne Bestätigung wird nach 180 Sekunden automatisch die vorherige Konfiguration wiederhergestellt.')}
       </p>
       <div class="actions">
-        <button type="button" onclick={applyChange} disabled={busy}>Jetzt anwenden</button>
-        <button type="button" onclick={closeDialog} disabled={busy}>Abbrechen</button>
+        <button type="button" onclick={applyChange} disabled={busy}>{t('Jetzt anwenden')}</button>
+        <button type="button" onclick={closeDialog} disabled={busy}>{t('Abbrechen')}</button>
       </div>
     </dialog>
   {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tFill } from '../../locale.svelte';
   import type { ControlOption, FieldProps } from '../types';
 
   interface Props extends FieldProps {
@@ -21,7 +22,8 @@
     resolved = undefined,
   }: Props = $props();
 
-  const SYMBOL_LABELS: Record<string, string> = { auto: 'automatisch', none: 'keiner (aus)' };
+  const symbolLabel = (symbol: string): string =>
+    symbol === 'auto' ? t('automatisch') : symbol === 'none' ? t('keiner (aus)') : symbol;
 
   const symbols = $derived(spec.symbols ?? []);
   const current = $derived(typeof value === 'string' ? value : '');
@@ -34,8 +36,8 @@
     current !== 'auto' || resolved === undefined
       ? null
       : resolved === null
-        ? 'automatisch: aus (kein Control gefunden)'
-        : `automatisch: ${resolved}`,
+        ? t('automatisch: aus (kein Control gefunden)')
+        : tFill('automatisch: {control}', { control: resolved }),
   );
 
   function handle(event: Event): void {
@@ -47,13 +49,13 @@
 <span class="ref">
   <select {id} {disabled} aria-invalid={invalid || !known} onchange={handle}>
     {#if spec.nullable}
-      <option value="" selected={current === ''}>nicht gesetzt</option>
+      <option value="" selected={current === ''}>{t('nicht gesetzt')}</option>
     {/if}
     {#each symbols as symbol (symbol)}
-      <option value={symbol} selected={symbol === current}>{SYMBOL_LABELS[symbol] ?? symbol}</option>
+      <option value={symbol} selected={symbol === current}>{symbolLabel(symbol)}</option>
     {/each}
     {#if !known}
-      <option value={current} selected>{current} (unbekannt)</option>
+      <option value={current} selected>{tFill('{name} (unbekannt)', { name: current })}</option>
     {/if}
     {#each controls as option (option.id)}
       <option value={option.id} selected={option.id === current}>{option.label}</option>
@@ -62,7 +64,7 @@
   {#if autoText}<span class="auto" data-testid="auto-control">{autoText}</span>{/if}
   {#if !known}
     <span class="auto" data-testid="unknown-control">
-      „{current}“ ist an keinem verbundenen Gerät bekannt; der Dienst prüft es beim Speichern.
+      {tFill('„{name}“ ist an keinem verbundenen Gerät bekannt; der Dienst prüft es beim Speichern.', { name: current })}
     </span>
   {/if}
 </span>

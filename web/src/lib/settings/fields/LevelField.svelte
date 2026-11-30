@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { DeviceLed } from '../../api';
   import { LEVEL_STEPS, fromPercent, stepOf, toPercent } from '../leds';
+  import { t } from '../../locale.svelte';
   import type { FieldProps } from '../types';
 
   interface Props extends FieldProps {
@@ -23,7 +24,7 @@
     onchange={(event) => onchange(Number(event.currentTarget.value))}
   >
     {#each LEVEL_STEPS as step (step.value)}
-      <option value={step.value}>{step.label}</option>
+      <option value={step.value}>{t(step.label)}</option>
     {/each}
   </select>
 {:else}

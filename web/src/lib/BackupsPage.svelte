@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
 
   import type { ApiClient, BackupEntry } from './api';
+  import { t, tFill } from './locale.svelte';
   import { errorMessage, notify } from './notify.svelte';
 
   let {
@@ -40,7 +41,10 @@
     try {
       const entry = await api.createBackup();
       await reload();
-      notify.success({ title: 'Backup angelegt', text: `Backup ${entry.id} angelegt.` });
+      notify.success({
+        title: 'Backup angelegt',
+        text: tFill('Backup {id} angelegt.', { id: entry.id }),
+      });
     } catch (error) {
       notify.error({ title: 'Backup fehlgeschlagen', text: errorText(error) });
     } finally {
@@ -55,7 +59,10 @@
     try {
       await api.restoreBackup(id);
       confirmId = null;
-      notify.success({ title: 'Wiederhergestellt', text: `Backup ${id} wiederhergestellt.` });
+      notify.success({
+        title: 'Wiederhergestellt',
+        text: tFill('Backup {id} wiederhergestellt.', { id }),
+      });
       onAuthChange?.();
     } catch (error) {
       notify.error({ title: 'Wiederherstellen fehlgeschlagen', text: errorText(error) });
@@ -66,21 +73,21 @@
 </script>
 
 <section class="page table-page">
-  <h1>Backups</h1>
+  <h1>{t('Backups')}</h1>
 
   {#if loading}
-    <p class="muted">Lade Backups …</p>
+    <p class="muted">{t('Lade Backups …')}</p>
   {:else}
-    <h2>Konfigurations-Backups</h2>
-    <button type="button" onclick={createBackup} disabled={busy}>Backup anlegen</button>
+    <h2>{t('Konfigurations-Backups')}</h2>
+    <button type="button" onclick={createBackup} disabled={busy}>{t('Backup anlegen')}</button>
 
     {#if backups.length}
       <table>
         <thead>
           <tr>
             <th>ID</th>
-            <th>Zeitpunkt</th>
-            <th>Größe</th>
+            <th>{t('Zeitpunkt')}</th>
+            <th>{t('Größe')}</th>
             <th></th>
           </tr>
         </thead>
@@ -89,13 +96,13 @@
             <tr>
               <td>
                 {backup.id}
-                {#if backup.last_good}<span class="muted"> (last-good)</span>{/if}
+                {#if backup.last_good}<span class="muted">{t(' (last-good)')}</span>{/if}
               </td>
               <td>{backup.modified}</td>
               <td>{backup.size} B</td>
               <td>
                 <button type="button" onclick={() => (confirmId = backup.id)} disabled={busy}>
-                  Wiederherstellen
+                  {t('Wiederherstellen')}
                 </button>
               </td>
             </tr>
@@ -103,15 +110,15 @@
         </tbody>
       </table>
     {:else}
-      <p class="muted">Noch keine Backups vorhanden.</p>
+      <p class="muted">{t('Noch keine Backups vorhanden.')}</p>
     {/if}
 
     {#if confirmId}
       <div class="confirm" data-testid="restore-confirm">
-        <p>Backup <strong>{confirmId}</strong> wirklich wiederherstellen?</p>
+        <p>{tFill('Backup {id} wirklich wiederherstellen?', { id: confirmId })}</p>
         <div class="actions">
-          <button type="button" onclick={restore} disabled={busy}>Ja, wiederherstellen</button>
-          <button type="button" onclick={() => (confirmId = null)} disabled={busy}>Abbrechen</button>
+          <button type="button" onclick={restore} disabled={busy}>{t('Ja, wiederherstellen')}</button>
+          <button type="button" onclick={() => (confirmId = null)} disabled={busy}>{t('Abbrechen')}</button>
         </div>
       </div>
     {/if}

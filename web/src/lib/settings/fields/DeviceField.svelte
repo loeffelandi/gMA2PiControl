@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { DeviceEntry } from '../../api';
+  import { t, tFill } from '../../locale.svelte';
   import type { FieldProps } from '../types';
 
   interface Props extends FieldProps {
@@ -11,7 +12,9 @@
 
   const offered = $derived(spec.ref_kind === 'led' ? devices.filter((device) => device.led) : devices);
   // `null` (nullable) means "the default applies", an empty default means "any device".
-  const emptyLabel = $derived(spec.nullable ? 'automatisch' : spec.default === '' ? 'jedes Gerät' : null);
+  const emptyLabel = $derived(
+    spec.nullable ? t('automatisch') : spec.default === '' ? t('jedes Gerät') : null,
+  );
   const current = $derived(typeof value === 'string' ? value : '');
   const unknown = $derived(current !== '' && !offered.some((device) => device.name === current));
 
@@ -26,12 +29,12 @@
   {#if emptyLabel}
     <option value="">{emptyLabel}</option>
   {:else if current === ''}
-    <option value="" disabled>Gerät wählen…</option>
+    <option value="" disabled>{t('Gerät wählen…')}</option>
   {/if}
   {#each offered as device (device.name)}
     <option value={device.name}>{device.name}</option>
   {/each}
   {#if unknown}
-    <option value={current}>{current} (nicht konfiguriert)</option>
+    <option value={current}>{tFill('{name} (nicht konfiguriert)', { name: current })}</option>
   {/if}
 </select>

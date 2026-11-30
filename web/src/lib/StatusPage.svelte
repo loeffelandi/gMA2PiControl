@@ -17,6 +17,7 @@
     type StatusState,
     type StatusStore,
   } from './status';
+  import { language, t, tFill } from './locale.svelte';
 
   let {
     store,
@@ -107,12 +108,14 @@
   let reloadQueued = false;
   let destroyed = false;
 
-  const timeFormat = new Intl.DateTimeFormat('de-DE', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
+  const timeFormat = $derived(
+    new Intl.DateTimeFormat(language() === 'en' ? 'en-GB' : 'de-DE', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }),
+  );
 
   const emptyCounts: ActivityDevice = {
     rx: 0,
@@ -149,7 +152,7 @@
       .catch((error: unknown) => {
         if (!destroyed) {
           devicesError =
-            error instanceof Error ? error.message : 'Geräte nicht lesbar';
+            error instanceof Error ? error.message : t('Geräte nicht lesbar');
           initialDevicesLoaded = true;
         }
       })
@@ -289,10 +292,10 @@
 
   const connectionLabel = $derived(
     snapshot.connection === 'open'
-      ? 'verbunden'
+      ? t('verbunden')
       : snapshot.connection === 'connecting'
-        ? 'verbinde'
-        : 'getrennt',
+        ? t('verbinde')
+        : t('getrennt'),
   );
 
   // Effective mode: the fixed screen mode or the momentary modifier (MA key held).
@@ -304,10 +307,10 @@
 
   const encoderModeLabel = $derived(
     screenEncoderActive === null
-      ? 'Unbekannt'
+      ? t('Unbekannt')
       : screenEncoderActive
-        ? 'Screen (grün)'
-        : 'Attribut (rot)',
+        ? t('Screen (grün)')
+        : t('Attribut (rot)'),
   );
 
   const midiSessionStateLabels: Record<MidiRemoteSessionState, string> = {
@@ -318,7 +321,7 @@
   };
 
   function midiSessionLabel(session: MidiRemoteSessionStatus): string {
-    let label = midiSessionStateLabels[session.state] ?? session.state;
+    let label = t(midiSessionStateLabels[session.state] ?? session.state);
     if (session.state === 'connected' && typeof session.latency_ms === 'number') {
       label += ` · ${session.latency_ms.toFixed(1)} ms`;
     }
@@ -329,17 +332,17 @@
   }
 
   function midiSyncLabel(sync: MidiRemoteSyncStatus): string {
-    if (sync.mode === 'off') return 'aus (alle Ziele aktiv)';
-    const parts = [`${sync.synced}/${sync.targets} abgeglichen`];
-    if (sync.mode === 'check') parts.push('nur prüfen');
+    if (sync.mode === 'off') return t('aus (alle Ziele aktiv)');
+    const parts = [tFill('{done}/{total} abgeglichen', { done: sync.synced, total: sync.targets })];
+    if (sync.mode === 'check') parts.push(t('nur prüfen'));
     if (sync.running) {
-      parts.push('läuft');
+      parts.push(t('läuft'));
     } else if (sync.at !== null) {
-      parts.push(`zuletzt ${timeFormat.format(new Date(sync.at * 1000))}`);
+      parts.push(tFill('zuletzt {time}', { time: timeFormat.format(new Date(sync.at * 1000)) }));
     }
     if (sync.created || sync.changed || sync.removed || sync.failed) {
       parts.push(`+${sync.created} ~${sync.changed} −${sync.removed}`);
-      if (sync.failed > 0) parts.push(`${sync.failed} fehlerhaft`);
+      if (sync.failed > 0) parts.push(tFill('{count} fehlerhaft', { count: sync.failed }));
     }
     return parts.join(' · ');
   }
@@ -367,7 +370,7 @@
       await retriggerMidiSync();
     } catch (error) {
       retriggerError =
-        error instanceof Error ? error.message : 'Abgleich fehlgeschlagen';
+        error instanceof Error ? error.message : t('Abgleich fehlgeschlagen');
     } finally {
       retriggering = false;
     }
@@ -384,60 +387,66 @@
 </script>
 
 <section class="status-page">
-  <h1>Status</h1>
+  <h1>{t('Status')}</h1>
 
   {#if snapshot.reconnecting || snapshot.connection !== 'open'}
     <p class="banner" role="status">
       {#if snapshot.reconnecting}
-        Verbindung unterbrochen – die Oberfläche verbindet sich automatisch neu.
+        {t('Verbindung unterbrochen – die Oberfläche verbindet sich automatisch neu.')}
       {:else if snapshot.connection === 'connecting'}
-        Verbinde mit dem Daemon …
+        {t('Verbinde mit dem Daemon …')}
       {:else}
-        Keine Live-Verbindung zum Daemon.
+        {t('Keine Live-Verbindung zum Daemon.')}
       {/if}
     </p>
   {/if}
 
   {#if power?.state === 'shutting_down'}
-    <p class="banner warn" role="status">Der Pi fährt herunter.</p>
+    <p class="banner warn" role="status">{t('Der Pi fährt herunter.')}</p>
   {:else if power?.state === 'holding'}
     <p class="banner warn" role="status">
-      Ausschalten: noch {power.confirm_remaining ?? 0}× Please drücken, MA + Off gehalten.
+      {tFill('Ausschalten: noch {n}× Please drücken, MA + Off gehalten.', {
+        n: power.confirm_remaining ?? 0,
+      })}
     </p>
   {/if}
 
   <dl class="grid">
     <div>
-      <dt>Live-Verbindung</dt>
+      <dt>{t('Live-Verbindung')}</dt>
       <dd data-testid="connection">{connectionLabel}</dd>
     </div>
     <div>
       <dt>onPC</dt>
       <dd data-testid="ma2-state">
-        {snapshot.status?.connected ? 'verbunden' : 'getrennt'}
+        {snapshot.status?.connected ? t('verbunden') : t('getrennt')}
         {#if snapshot.status?.session != null}
-          (Session {snapshot.status.session})
+          ({tFill('Session {n}', { n: snapshot.status.session })})
         {/if}
       </dd>
     </div>
     <div>
-      <dt>Generation</dt>
+      <dt>{t('Generation')}</dt>
       <dd>{snapshot.status?.generation ?? '–'}</dd>
     </div>
     <div>
-      <dt>Rate</dt>
-      <dd>{snapshot.status ? `${snapshot.status.rate.toFixed(1)} Frames/s` : '–'}</dd>
+      <dt>{t('Rate')}</dt>
+      <dd>
+        {snapshot.status
+          ? tFill('{rate} Frames/s', { rate: snapshot.status.rate.toFixed(1) })
+          : '–'}
+      </dd>
     </div>
     <div>
-      <dt>Warteschlange</dt>
+      <dt>{t('Warteschlange')}</dt>
       <dd>{snapshot.status?.queue_depth ?? '–'}</dd>
     </div>
     <div>
-      <dt>Frames gesamt</dt>
+      <dt>{t('Frames gesamt')}</dt>
       <dd>{snapshot.status?.frames_sent ?? '–'}</dd>
     </div>
     <div>
-      <dt>Encoder-Modus</dt>
+      <dt>{t('Encoder-Modus')}</dt>
       <dd>
         <span
           class={[
@@ -453,18 +462,18 @@
       </dd>
     </div>
     <div>
-      <dt>Reconnects</dt>
+      <dt>{t('Reconnects')}</dt>
       <dd>{snapshot.status?.reconnects ?? '–'}</dd>
     </div>
     {#if midiRemote}
       <div>
-        <dt>MIDI-Remote</dt>
+        <dt>{t('MIDI-Remote')}</dt>
         <dd data-testid="midi-remote-session">
           {midiSessionLabel(midiRemote.session)}
         </dd>
       </div>
       <div class="midi-sync-cell">
-        <dt>Remote-Abgleich</dt>
+        <dt>{t('Remote-Abgleich')}</dt>
         <dd data-testid="midi-remote-sync">{midiSyncLabel(midiRemote.sync)}</dd>
         {#if canRetriggerMidi}
           <button
@@ -474,8 +483,8 @@
             onclick={retrigger}
           >
             {retriggering || midiRemote.sync.running
-              ? 'Abgleich läuft …'
-              : 'Remotes ausrollen'}
+              ? t('Abgleich läuft …')
+              : t('Remotes ausrollen')}
           </button>
         {/if}
       </div>
@@ -483,17 +492,20 @@
   </dl>
 
   {#if snapshot.status?.last_error}
-    <p class="error">Letzter Fehler: {snapshot.status.last_error}</p>
+    <p class="error">{t('Letzter Fehler:')} {snapshot.status.last_error}</p>
   {/if}
   {#if midiRemote?.sync.error}
     <p class="error" data-testid="midi-remote-error">
-      MIDI-Remote-Abgleich: {midiRemote.sync.error}
+      {t('MIDI-Remote-Abgleich:')} {midiRemote.sync.error}
     </p>
   {:else if midiRemote && midiRemote.sync.failed > 0 && midiRemote.sync.mode === 'auto'}
     <p class="error" data-testid="midi-remote-incomplete">
-      MIDI-Remote-Abgleich unvollständig: {midiRemote.sync.failed} von {midiRemote.sync.targets} fehlen{midiRemote.sync.running
-        ? ' – Abgleich läuft'
-        : ' – „Remotes ausrollen“ wiederholt den Abgleich'}
+      {tFill('MIDI-Remote-Abgleich unvollständig: {failed} von {targets} fehlen', {
+        failed: midiRemote.sync.failed,
+        targets: midiRemote.sync.targets,
+      })}{midiRemote.sync.running
+        ? t(' – Abgleich läuft')
+        : t(' – „Remotes ausrollen“ wiederholt den Abgleich')}
     </p>
   {/if}
   {#if retriggerError}
@@ -502,10 +514,10 @@
 
   <div class="monitor">
     <div class="monitor-head">
-      <span class="monitor-title">Geräte</span>
+      <span class="monitor-title">{t('Geräte')}</span>
       <span class="monitor-legend">
-        <i class="activity-led rx" aria-hidden="true"></i> RX vom Gerät
-        <i class="activity-led tx" aria-hidden="true"></i> TX zum Gerät
+        <i class="activity-led rx" aria-hidden="true"></i> {t('RX vom Gerät')}
+        <i class="activity-led tx" aria-hidden="true"></i> {t('TX zum Gerät')}
       </span>
     </div>
 
@@ -526,7 +538,7 @@
           <span
             class={['device-state', { ok: connected, lost: !connected }]}
           >
-            {connected ? 'verbunden' : 'verbindung verloren'}
+            {connected ? t('verbunden') : t('verbindung verloren')}
           </span>
           {#if snapshot.banks[device.name]}
             <span class="device-bank">
@@ -536,25 +548,25 @@
         </div>
       {/each}
     {:else}
-      <p class="monitor-empty muted">Keine Geräte verbunden.</p>
+      <p class="monitor-empty muted">{t('Keine Geräte verbunden.')}</p>
     {/if}
   </div>
 
   <section class="terminal">
     <header>
-      <span>Log</span>
+      <span>{t('Log')}</span>
       <div class="log-filters">
         <select
           class="log-device-filter"
-          aria-label="Gerätefilter"
+          aria-label={t('Gerätefilter')}
           bind:value={deviceFilter}
         >
-          <option value="">Alle</option>
+          <option value="">{t('Alle')}</option>
           {#each deviceOptions as name (name)}
             <option value={name}>{name}</option>
           {/each}
         </select>
-        <div class="log-direction-filter" role="group" aria-label="Richtungsfilter">
+        <div class="log-direction-filter" role="group" aria-label={t('Richtungsfilter')}>
           {#each directionOptions as option (option.value)}
             <button
               type="button"
@@ -562,11 +574,11 @@
               aria-pressed={directionFilter === option.value}
               onclick={() => (directionFilter = option.value)}
             >
-              {option.label}
+              {t(option.label)}
             </button>
           {/each}
         </div>
-        <span class="terminal-meta">RX/TX · letzte {LOG_LIMIT}</span>
+        <span class="terminal-meta">{tFill('RX/TX · letzte {limit}', { limit: LOG_LIMIT })}</span>
       </div>
     </header>
     {#if visibleEntries.length}
@@ -592,20 +604,20 @@
         {/each}
       </ol>
     {:else if snapshot.activity.entries.length}
-      <p class="log-empty">Keine Einträge für diesen Filter.</p>
+      <p class="log-empty">{t('Keine Einträge für diesen Filter.')}</p>
     {:else}
-      <p class="log-empty">Noch keine Aktivität.</p>
+      <p class="log-empty">{t('Noch keine Aktivität.')}</p>
     {/if}
   </section>
 
   {#if snapshot.learn}
     <p class="learn">
-      Learn: {snapshot.learn.kind} {snapshot.learn.status}
+      {t('Learn:')} {snapshot.learn.kind} {snapshot.learn.status}
       {#if snapshot.learn.control}
         · {snapshot.learn.control}
       {/if}
       {#if snapshot.learn.raw}
-        · roh {snapshot.learn.raw}
+        · {t('roh')} {snapshot.learn.raw}
       {/if}
     </p>
   {/if}

@@ -15,6 +15,7 @@
   import LearnState from './LearnState.svelte';
   import OrphanEntries from './OrphanEntries.svelte';
   import SelectionBar from './SelectionBar.svelte';
+  import { t, tFill } from './locale.svelte';
   import type { StatusStore } from './status';
   import { loadUiState, patchUiState } from './uiState';
 
@@ -184,10 +185,10 @@
 
   function learnVerb(kind: string | null): string {
     if (kind === 'encoder' || kind === 'relative-encoder' || kind === 'poti') {
-      return 'drehen';
+      return t('drehen');
     }
-    if (kind === 'fader') return 'bewegen';
-    return 'drücken';
+    if (kind === 'fader') return t('bewegen');
+    return t('drücken');
   }
 
   function dirty(): boolean {
@@ -324,7 +325,7 @@
 </script>
 
 <section class="page devices-page">
-  <h1>Geräte</h1>
+  <h1>{t('Geräte')}</h1>
 
   {#if !formVisible}
     <ConflictNotice store={cfg} />
@@ -332,7 +333,7 @@
 
   <div class="layout">
     <aside>
-      <h2>Geräte</h2>
+      <h2>{t('Geräte')}</h2>
       <ul class="device-list">
         {#each cfg.visibleDevices as entry (entry.name)}
           <li>
@@ -350,7 +351,7 @@
               />
               <span>{entry.vendor_product}</span>
               <span class={{ missing: entry.detected === null }}>
-                {entry.detected ? 'verbunden' : 'verbindung verloren'}
+                {entry.detected ? t('verbunden') : t('verbindung verloren')}
               </span>
             </button>
           </li>
@@ -363,8 +364,8 @@
               data-testid="orphans-entry"
               onclick={openOrphans}
             >
-              <strong>Ohne Gerät</strong>
-              <span>{orphans.length === 1 ? '1 Eintrag' : `${orphans.length} Einträge`}</span>
+              <strong>{t('Ohne Gerät')}</strong>
+              <span>{orphans.length === 1 ? t('1 Eintrag') : tFill('{count} Einträge', { count: orphans.length })}</span>
             </button>
           </li>
         {/if}
@@ -379,29 +380,29 @@
           <div class="head-row">
             <div>
               <h2>{device.name}</h2>
-              <p class="muted">Profil {device.profile} · {device.vendor_product}</p>
+              <p class="muted">{tFill('Profil {profile} · {product}', { profile: device.profile, product: device.vendor_product })}</p>
               {#if liveBanks[device.name]}
                 <p class="live-bank" data-testid="live-bank">
-                  Läuft auf <BankBadge bank={liveBanks[device.name]} />
+                  {t('Läuft auf')} <BankBadge bank={liveBanks[device.name]} />
                 </p>
               {/if}
             </div>
             <div class="head-controls">
               {#if device.layout}
-                <div class="view-toggle" role="group" aria-label="Ansicht">
+                <div class="view-toggle" role="group" aria-label={t('Ansicht')}>
                   <button
                     type="button"
                     aria-pressed={shownAs === 'surface'}
                     onclick={() => showAs('surface')}
                   >
-                    Fläche
+                    {t('Fläche')}
                   </button>
                   <button
                     type="button"
                     aria-pressed={shownAs === 'list'}
                     onclick={() => showAs('list')}
                   >
-                    Liste
+                    {t('Liste')}
                   </button>
                 </div>
               {/if}
@@ -411,17 +412,17 @@
                 aria-controls="settings-device"
                 onclick={() => (showSettings = !showSettings)}
               >
-                Einstellungen
+                {t('Einstellungen')}
               </button>
               <label>
-                Bank
+                {t('Bank')}
                 <select
                   value={cfg.bank}
                   onchange={selectBank}
                 >
                   {#each banks as entry (entry.number)}
                     <option value={entry.number}>
-                      Bank {entry.number} · Kanal {entry.channel}
+                      {tFill('Bank {bank} · Kanal {channel}', { bank: entry.number, channel: entry.channel })}
                     </option>
                   {/each}
                 </select>
@@ -437,8 +438,7 @@
 
         {#if activeLearn}
           <p class="learn-hint" role="status">
-            Jetzt <strong>{activeLearn}</strong> {learnVerb(activeLearnKind)} – das
-            markierte Feld auf der Fläche zeigt die Stelle.
+            {t('Jetzt')} <strong>{activeLearn}</strong> {learnVerb(activeLearnKind)} – {t('das markierte Feld auf der Fläche zeigt die Stelle.')}
           </p>
         {/if}
 
@@ -482,10 +482,10 @@
         {/if}
 
         {#if pending}
-          <div class="banner warn" role="alertdialog" aria-label="Ungespeicherte Änderungen" data-testid="confirm-switch">
-            <p>Das Panel hat ungespeicherte Änderungen. Jetzt wechseln und sie verwerfen?</p>
-            <button type="button" class="danger" onclick={confirmPending}>Verwerfen und wechseln</button>
-            <button type="button" onclick={() => (waiting = null)}>Weiter bearbeiten</button>
+          <div class="banner warn" role="alertdialog" aria-label={t('Ungespeicherte Änderungen')} data-testid="confirm-switch">
+            <p>{t('Das Panel hat ungespeicherte Änderungen. Jetzt wechseln und sie verwerfen?')}</p>
+            <button type="button" class="danger" onclick={confirmPending}>{t('Verwerfen und wechseln')}</button>
+            <button type="button" onclick={() => (waiting = null)}>{t('Weiter bearbeiten')}</button>
           </div>
         {/if}
 
@@ -502,20 +502,18 @@
             {#snippet actions()}
               {#if selectedControls.length === 1 && device.backend === 'midi' && banks.length}
                 <button type="button" onclick={() => void mode.guide(selection[0])}>
-                  Erneut anlernen
+                  {t('Erneut anlernen')}
                 </button>
               {/if}
             {/snippet}
           </ControlPanel>
         {:else}
           <p class="muted panel-hint" data-testid="panel-hint">
-            Ein Klick auf ein Control zeigt hier seine Belegung. Der Haken am Control nimmt es zur Auswahl
-            dazu (in Klick-Reihenfolge); Shift- oder Strg-Klick geht als Abkürzung. Rechtsklick oder langes
-            Drücken wählt ebenfalls aus.
+            {t('Ein Klick auf ein Control zeigt hier seine Belegung. Der Haken am Control nimmt es zur Auswahl dazu (in Klick-Reihenfolge); Shift- oder Strg-Klick geht als Abkürzung. Rechtsklick oder langes Drücken wählt ebenfalls aus.')}
           </p>
         {/if}
       {:else}
-        <p class="muted">Keine Geräte konfiguriert.</p>
+        <p class="muted">{t('Keine Geräte konfiguriert.')}</p>
       {/if}
     </div>
   </div>

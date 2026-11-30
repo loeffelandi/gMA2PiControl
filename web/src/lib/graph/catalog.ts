@@ -14,6 +14,7 @@ import type {
   GraphPortRule,
   SignalType,
 } from '../api';
+import { t } from '../locale.svelte';
 
 export type { GraphCatalog, GraphNodeType, GraphPort, SignalType };
 
@@ -32,6 +33,11 @@ export const SIGNAL_STYLES: Record<SignalType, SignalStyle> = {
   delta: { label: 'Drehschritte', color: '#6ea8e0', shape: 'arrow', dash: '2 3' },
   number: { label: 'Zahl', color: '#c58be0', shape: 'square', dash: '10 3 2 3' },
 };
+
+/** Signal-type name in the active language. */
+export function signalLabel(type: SignalType): string {
+  return t(SIGNAL_STYLES[type].label);
+}
 
 export function isSignal(value: unknown): value is SignalType {
   return value === 'bool' || value === 'pulse' || value === 'delta' || value === 'number';

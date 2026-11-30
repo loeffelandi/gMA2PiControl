@@ -1,6 +1,8 @@
 import { cleanup, render } from '@testing-library/svelte';
 import { afterEach, beforeEach } from 'vitest';
 
+import { LANGUAGE_KEY } from './lib/locale';
+import { applyStored } from './lib/locale.svelte';
 import Toasts from './lib/Toasts.svelte';
 import { notify } from './lib/notify.svelte';
 
@@ -20,6 +22,9 @@ if (typeof window.PointerEvent === 'undefined') {
 }
 
 beforeEach(() => {
+  // jsdom reports en-US. Pin German so existing assertions keep their wording.
+  localStorage.setItem(LANGUAGE_KEY, 'de');
+  applyStored();
   notify.reset();
   render(Toasts);
 });
@@ -27,6 +32,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   notify.reset();
+  localStorage.removeItem(LANGUAGE_KEY);
+  applyStored();
   sessionStorage.clear();
   window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
 });

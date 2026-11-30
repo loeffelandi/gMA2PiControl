@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../locale.svelte';
   import { portText } from './catalog';
   import type { GraphEditor } from './editor.svelte';
   import type { GraphLive } from './live.svelte';
@@ -53,24 +54,24 @@
       aria-controls="signal-trace-list"
       onclick={toggle}
     >
-      Ablauf
+      {t('Ablauf')}
       {#if unseen > 0}
         <span class="count" data-testid="signal-trace-unseen">{unseen}</span>
       {:else}
         <span class="muted">{live.log.length}</span>
       {/if}
     </button>
-    {#if live.paused}<span class="badge" data-testid="trace-paused">angehalten</span>{/if}
+    {#if live.paused}<span class="badge" data-testid="trace-paused">{t('angehalten')}</span>{/if}
     <button
       type="button"
       class="icon"
       aria-pressed={live.paused}
       onclick={() => (live.paused ? live.resume() : live.pause())}
     >
-      {live.paused ? 'Fortsetzen' : 'Anhalten'}
+      {live.paused ? t('Fortsetzen') : t('Anhalten')}
     </button>
     <button type="button" class="icon" disabled={live.log.length === 0} onclick={() => live.clearLog()}>
-      Leeren
+      {t('Leeren')}
     </button>
   </header>
 
@@ -94,7 +95,7 @@
           {/each}
         </li>
       {:else}
-        <li class="empty muted">Noch keine Ereignisse. Tasten am Gerät lösen Einträge aus.</li>
+        <li class="empty muted">{t('Noch keine Ereignisse. Tasten am Gerät lösen Einträge aus.')}</li>
       {/each}
     </ol>
   {/if}

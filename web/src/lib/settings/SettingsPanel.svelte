@@ -8,6 +8,7 @@
   import { SettingsForm } from './form.svelte';
   import { searchSections, sectionsOf, specForPath } from './layout';
   import SettingsSection from './SettingsSection.svelte';
+  import { t, tFill } from '../locale.svelte';
   import { loadUiState, patchUiState } from '../uiState';
 
   interface Props {
@@ -128,18 +129,18 @@
 
 <section class="panel" id={`settings-${id}`} data-testid={`settings-${id}`}>
   <header class="head">
-    <h2>{title}</h2>
+    <h2>{t(title)}</h2>
     {#if searchable && schema}
       <div class="tools">
         <input
           type="search"
-          placeholder="Einstellung suchen"
-          aria-label={`${title}: Einstellung suchen`}
+          placeholder={t('Einstellung suchen')}
+          aria-label={tFill('{title}: Einstellung suchen', { title: t(title) })}
           bind:value={query}
         />
         <label class="advanced-toggle">
           <input type="checkbox" bind:checked={showAdvanced} />
-          Alle Details zeigen
+          {t('Alle Details zeigen')}
         </label>
       </div>
     {/if}
@@ -149,9 +150,9 @@
   {#if standalone}<ConflictNotice {store} />{/if}
 
   {#if store.schemaError}
-    <p class="muted">Feldkatalog nicht verfügbar.</p>
+    <p class="muted">{t('Feldkatalog nicht verfügbar.')}</p>
   {:else if !schema || !store.loaded}
-    <p class="muted">Lade Einstellungen …</p>
+    <p class="muted">{t('Lade Einstellungen …')}</p>
   {:else if form}
     {#each sections as section (section.group)}
       <SettingsSection
@@ -164,7 +165,7 @@
       />
     {:else}
       <p class="muted" data-testid="no-sections">
-        {query.trim() ? 'Keine Einstellung gefunden.' : 'Keine Einstellungen vorhanden.'}
+        {query.trim() ? t('Keine Einstellung gefunden.') : t('Keine Einstellungen vorhanden.')}
       </p>
     {/each}
 
@@ -175,14 +176,14 @@
     {#if form.dirty}
       <div class="bar" role="status" data-testid={`unsaved-${id}`}>
         <span>
-          {changeCount === 1 ? '1 ungespeicherte Änderung' : `${changeCount} ungespeicherte Änderungen`}
+          {changeCount === 1 ? t('1 ungespeicherte Änderung') : tFill('{count} ungespeicherte Änderungen', { count: changeCount })}
         </span>
         {#if form.blocked}
-          <span class="blocked" role="alert">Bitte die markierten Felder korrigieren.</span>
+          <span class="blocked" role="alert">{t('Bitte die markierten Felder korrigieren.')}</span>
         {/if}
         <span class="actions">
           <button type="button" class="primary" disabled={saving || store.saving} onclick={() => save()}>
-            Speichern
+            {t('Speichern')}
           </button>
           <button
             type="button"
@@ -192,22 +193,24 @@
               form.discard();
             }}
           >
-            Verwerfen
+            {t('Verwerfen')}
           </button>
         </span>
       </div>
       {#if confirming && form.warnings().length > 0}
-        <div class="banner warn" role="alertdialog" aria-label="Speichern bestätigen" data-testid={`confirm-${id}`}>
+        <div class="banner warn" role="alertdialog" aria-label={t('Speichern bestätigen')} data-testid={`confirm-${id}`}>
           {#each form.warnings() as text (text)}<p>{text}</p>{/each}
           <button type="button" class="danger" disabled={saving || store.saving} onclick={() => save(true)}>
-            Trotzdem speichern
+            {t('Trotzdem speichern')}
           </button>
-          <button type="button" onclick={() => (confirming = false)}>Abbrechen</button>
+          <button type="button" onclick={() => (confirming = false)}>{t('Abbrechen')}</button>
         </div>
       {/if}
     {:else if form.restartPending.length > 0}
       <p class="banner warn" role="status" data-testid={`restart-${id}`}>
-        Gespeichert. Für {form.restartPending.join(', ')} ist ein Neustart des Dienstes nötig.
+        {tFill('Gespeichert. Für {fields} ist ein Neustart des Dienstes nötig.', {
+          fields: form.restartPending.join(', '),
+        })}
       </p>
     {/if}
   {/if}

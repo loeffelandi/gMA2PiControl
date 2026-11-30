@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tFill } from '../../locale.svelte';
   import type { LedKey } from '../leds';
   import type { FieldProps } from '../types';
   import { typedText } from './typed.svelte';
@@ -49,11 +50,11 @@
       aria-invalid={invalid || conflict !== null}
       onchange={(event) => onchange(Number(event.currentTarget.value))}
     >
-      {#if typeof value !== 'number'}<option value="" disabled>Taste wählen…</option>{/if}
+      {#if typeof value !== 'number'}<option value="" disabled>{t('Taste wählen…')}</option>{/if}
       {#each keys as key (key.note)}
-        <option value={key.note} title={`Note ${key.note}`}>{keyText(key)}</option>
+        <option value={key.note} title={tFill('Note {note}', { note: key.note })}>{keyText(key)}</option>
       {/each}
-      {#if loose}<option value={value as number}>Note {value}</option>{/if}
+      {#if loose}<option value={value as number}>{tFill('Note {note}', { note: value as number })}</option>{/if}
     </select>
   {:else}
     <input
@@ -69,7 +70,7 @@
       onblur={typing.settle}
       oninput={handle}
     />
-    <span class="label">MIDI-Note</span>
+    <span class="label">{t('MIDI-Note')}</span>
   {/if}
   {#if conflict}<span class="conflict" role="status" data-testid="note-conflict">{conflict}</span>{/if}
 </span>

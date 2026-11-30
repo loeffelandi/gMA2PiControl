@@ -18,6 +18,7 @@ import {
   type DevicePresence,
   type LearnResult,
 } from './api';
+import { tFill } from './locale.svelte';
 import {
   AssignmentError,
   buildAssignPatch,
@@ -81,7 +82,9 @@ type ConflictChoice = 'reload' | 'discard';
 
 /** Origin label with the bank offset, e.g. "geerbt mit Bank-Offset (Offset +5)". */
 export function sourceText(resolved: ResolvedAssignment): string {
-  return `${SOURCE_LABELS[resolved.source]}${resolved.offset ? ` (Offset +${resolved.offset})` : ''}`;
+  return `${SOURCE_LABELS[resolved.source]}${
+    resolved.offset ? tFill(' (Offset +{n})', { n: resolved.offset }) : ''
+  }`;
 }
 
 function errorText(cause: unknown, fallback: string): string {
@@ -353,13 +356,52 @@ export class ConfigStore {
     }
   }
 
-  /** Load the field catalog once; a failure is reported, never thrown. */
+/** Load the field catalog once; a failure is reported, never thrown. */
   async loadSchema(): Promise<void> {
     if (this.schema) return;
+    await this.fetchSchema(this.nextCatalogEpoch());
+  }
+
+  /** Load the node catalog once; a failure is reported, never thrown. */
+  async loadGraphCatalog(): Promise<void> {
+    if (this.graphCatalog) return;
+    await this.fetchGraphCatalog(this.nextCatalogEpoch());
+  }
+
+  /**
+   * Re-read catalogs that are already on screen. A language change before the
+   * first load does not ask the daemon (the PIN gate is not logged in yet).
+   * Draft values stay; only the wording of labels and help is replaced.
+   */
+  async reloadCatalogs(): Promise<void> {
+    if (!this.schema && !this.graphCatalog) return;
+    const epoch = this.nextCatalogEpoch();
+    await Promise.all([
+      this.schema ? this.fetchSchema(epoch) : Promise.resolve(),
+      this.graphCatalog ? this.fetchGraphCatalog(epoch) : Promise.resolve(),
+    ]);
+  }
+
+  private catalogEpoch = 0;
+
+  private nextCatalogEpoch(): number {
+    this.catalogEpoch += 1;
+    return this.catalogEpoch;
+  }
+
+  private async fetchSchema(epoch: number): Promise<void> {
     try {
-      this.schema = await this.api.configSchema();
+      const schema = await this.api.configSchema();
+      if (epoch !== this.catalogEpoch) return;
+      this.schema = schema;
       this.schemaError = null;
     } catch (cause) {
+      if (epoch !== this.catalogEpoch) return;
+      if (cause instanceof ApiError && cause.status === 401) {
+        this.schema = null;
+        this.schemaError = null;
+        return;
+      }
       this.schemaError = errorText(cause, 'Feldkatalog nicht verfügbar');
       notify.error({
         key: 'schema',
@@ -369,13 +411,19 @@ export class ConfigStore {
     }
   }
 
-  /** Load the node catalog once; a failure is reported, never thrown. */
-  async loadGraphCatalog(): Promise<void> {
-    if (this.graphCatalog) return;
+  private async fetchGraphCatalog(epoch: number): Promise<void> {
     try {
-      this.graphCatalog = await this.api.graphNodes();
+      const catalog = await this.api.graphNodes();
+      if (epoch !== this.catalogEpoch) return;
+      this.graphCatalog = catalog;
       this.graphCatalogError = null;
     } catch (cause) {
+      if (epoch !== this.catalogEpoch) return;
+      if (cause instanceof ApiError && cause.status === 401) {
+        this.graphCatalog = null;
+        this.graphCatalogError = null;
+        return;
+      }
       this.graphCatalogError = errorText(cause, 'Knotenkatalog nicht verfügbar');
       notify.error({
         key: 'graph-catalog',

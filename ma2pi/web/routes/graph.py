@@ -12,6 +12,7 @@ from ...config import limits as lim
 from ...graph.nodes import NODE_TYPES
 from ...graph.standard import compile_standard, settings_for_nodes, standard_notes
 from ...graph.types import SIGNALS
+from ...i18n import language_of, localize, localize_detail, request_language
 from ...graph.watch import GraphWatch
 from ...runtime import ApplyBusy, StaleConfig
 from ..deps import current_config, json_body, require, require_store
@@ -35,7 +36,7 @@ def nodes_payload() -> dict:
 
 
 async def get_nodes(request: web.Request) -> web.Response:
-    return web.json_response(nodes_payload())
+    return web.json_response(localize(nodes_payload(), language_of(request.headers)))
 
 
 def standard_payload(config) -> dict:
@@ -114,7 +115,9 @@ async def post_standard_reset(request: web.Request) -> web.Response:
             {
                 "reset": False,
                 "generation": store.generation,
-                "detail": "Es gilt bereits die Vorgabe",
+                "detail": localize_detail(
+                    "Es gilt bereits die Vorgabe", request_language.get(), "already_default"
+                ),
             }
         )
     try:
@@ -128,7 +131,7 @@ async def post_standard_reset(request: web.Request) -> web.Response:
         return web.json_response(
             {
                 "error": "stale_config",
-                "detail": str(exc),
+                "detail": localize_detail(str(exc), request_language.get(), "stale_config"),
                 "generation": exc.current,
             },
             status=412,

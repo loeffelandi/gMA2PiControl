@@ -10,6 +10,7 @@ from typing import Any, TypeVar
 from aiohttp import web
 
 from ..config import AppConfig
+from ..i18n import localize_detail, request_language
 from ..runtime import ConfigStore
 from .keys import CONFIG_KEY, CONFIG_STORE_KEY
 
@@ -46,7 +47,7 @@ def require(request: web.Request, key: web.AppKey[T], error: str, detail: str) -
     value = request.app.get(key)
     if value is None:
         raise web.HTTPServiceUnavailable(
-            text=json.dumps({"error": error, "detail": detail}),
+            text=json.dumps({"error": error, "detail": localize_detail(detail, request_language.get(), error)}),
             content_type="application/json",
         )
     return value

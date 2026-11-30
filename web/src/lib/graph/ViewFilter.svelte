@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../locale.svelte';
   import type { Attachment } from 'svelte/attachments';
   import SquareFunction from '@lucide/svelte/icons/square-function';
 
@@ -68,14 +69,14 @@
 
 <div class="view-filter">
   {#if devices.length > 0}
-    <div class="devices" role="group" aria-label="Gerätefilter" data-testid="wiring-device-filter">
+    <div class="devices" role="group" aria-label={t('Gerätefilter')} data-testid="wiring-device-filter">
       <button
         type="button"
         class="chip"
         aria-pressed={selectedDevices.length === 0}
         onclick={() => onClearDevices()}
       >
-        Alle
+        {t('Alle')}
       </button>
       {#each devices as device (device.name)}
         <button
@@ -97,8 +98,8 @@
       class="chip"
       aria-expanded={open}
       aria-controls={panelId}
-      aria-label="Funktionen"
-      data-tip="Funktionen"
+      aria-label={t('Funktionen')}
+      data-tip={t('Funktionen')}
       onclick={() => (open = !open)}
     >
       <SquareFunction size={16} aria-hidden="true" />
@@ -112,7 +113,7 @@
         id={panelId}
         class="panel"
         role="group"
-        aria-label="Funktionen"
+        aria-label={t('Funktionen')}
         data-testid="wiring-function-filter"
       >
         <button
@@ -121,7 +122,7 @@
           aria-pressed={selectedFunctions.length === 0}
           onclick={() => onClearFunctions()}
         >
-          Alle
+          {t('Alle')}
         </button>
 
         {#each entries as entry (entry.key)}
@@ -163,7 +164,7 @@
 
   {#if active}
     <p class="note" role="status" data-testid="wiring-filter-note">
-      Gefilterte Ansicht – Positionen werden hier nicht gespeichert.
+      {t('Gefilterte Ansicht – Positionen werden hier nicht gespeichert.')}
     </p>
   {/if}
 </div>

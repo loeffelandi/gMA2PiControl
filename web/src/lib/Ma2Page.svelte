@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
 
   import type { ApiClient } from './api';
+  import { t, tFill } from './locale.svelte';
   import { errorMessage, notify } from './notify.svelte';
 
   let { api }: { api: ApiClient } = $props();
@@ -50,8 +51,11 @@
     try {
       const result = await api.testConnection(credentials());
       notify.success({
-        title: 'Verbindung erfolgreich',
-        text: `${String(result.username)} (Session ${String(result.session)})`,
+        title: t('Verbindung erfolgreich'),
+        text: tFill('{user} (Session {session})', {
+          user: String(result.username),
+          session: String(result.session),
+        }),
       });
     } catch (error) {
       notify.error({ title: 'Verbindung fehlgeschlagen', text: errorText(error) });
@@ -66,7 +70,7 @@
       await api.updateConfig({ ma2: credentials() });
       password = '';
       passwordSet = true;
-      notify.success({ title: 'Gespeichert', text: 'Zugangsdaten gespeichert.' });
+      notify.success({ title: 'Gespeichert', text: t('Zugangsdaten gespeichert.') });
     } catch (error) {
       notify.error({ title: 'Speichern fehlgeschlagen', text: errorText(error) });
     } finally {
@@ -76,40 +80,40 @@
 </script>
 
 <section class="page">
-  <h1>MA2-Zugangsdaten</h1>
+  <h1>{t('MA2-Zugangsdaten')}</h1>
 
   {#if loading}
-    <p class="muted">Lade Konfiguration …</p>
+    <p class="muted">{t('Lade Konfiguration …')}</p>
   {:else}
     <form class="form" onsubmit={(event) => event.preventDefault()}>
-      <label for="ma2-host">Host</label>
+      <label for="ma2-host">{t('Host')}</label>
       <input id="ma2-host" bind:value={host} autocomplete="off" />
 
-      <label for="ma2-port">Port</label>
+      <label for="ma2-port">{t('Port')}</label>
       <input id="ma2-port" bind:value={port} type="number" min="1" max="65535" />
 
-      <label for="ma2-path">Pfad</label>
+      <label for="ma2-path">{t('Pfad')}</label>
       <input id="ma2-path" bind:value={path} autocomplete="off" />
 
-      <label for="ma2-user">Benutzer</label>
+      <label for="ma2-user">{t('Benutzer')}</label>
       <input id="ma2-user" bind:value={username} autocomplete="username" />
 
-      <label for="ma2-password">Passwort</label>
+      <label for="ma2-password">{t('Passwort')}</label>
       <input
         id="ma2-password"
         bind:value={password}
         type="password"
         autocomplete="new-password"
-        placeholder={passwordSet ? '•••••• (unverändert)' : 'Passwort'}
+        placeholder={passwordSet ? t('•••••• (unverändert)') : t('Passwort')}
       />
       <p class="hint">
-        Das Passwort wird nur geschrieben und nie zurückgegeben.
-        {passwordSet ? 'Aktuell ist ein Passwort gesetzt.' : 'Noch kein Passwort gesetzt.'}
+        {t('Das Passwort wird nur geschrieben und nie zurückgegeben.')}
+        {passwordSet ? t('Aktuell ist ein Passwort gesetzt.') : t('Noch kein Passwort gesetzt.')}
       </p>
 
       <div class="actions">
-        <button type="button" onclick={test} disabled={busy}>Testen</button>
-        <button type="button" onclick={save} disabled={busy}>Speichern</button>
+        <button type="button" onclick={test} disabled={busy}>{t('Testen')}</button>
+        <button type="button" onclick={save} disabled={busy}>{t('Speichern')}</button>
       </div>
     </form>
   {/if}

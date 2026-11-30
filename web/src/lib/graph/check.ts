@@ -6,8 +6,9 @@
  * loops (a loop needs a node of kind `state`, like `ma2pi/graph/plan.py`).
  */
 
-import { SIGNAL_STYLES, indexTypes, portLabel, portText, resolvePorts } from './catalog';
+import { signalLabel, indexTypes, portLabel, portText, resolvePorts } from './catalog';
 import type { GraphCatalog, GraphNodeType, GraphPort } from './catalog';
+import { language } from '../locale.svelte';
 import { parseRef, refOf } from './model';
 import type { GraphModel, PortRef } from './model';
 
@@ -132,8 +133,8 @@ export function checkConnection(
       ok: false,
       reason:
         `Signaltypen passen nicht: ${refOf(source.node, source.port)} ist ` +
-        `${SIGNAL_STYLES[from.type].label}, ${refOf(target.node, target.port)} erwartet ` +
-        SIGNAL_STYLES[to.type].label,
+        `${signalLabel(from.type)}, ${refOf(target.node, target.port)} erwartet ` +
+        signalLabel(to.type),
     };
   }
   const key = refOf(target.node, target.port);
@@ -150,6 +151,32 @@ export function checkConnection(
     };
   }
   return { ok: true, replaces };
+}
+
+/** Wording of a stored German wire-check reason in the active language. */
+export function wireReason(reason: string): string {
+  if (language() !== 'en') return reason;
+  const noOut = /^(.+) hat keinen Ausgang (.+)$/.exec(reason);
+  if (noOut) return `${noOut[1]} has no output ${noOut[2]}`;
+  const noIn = /^(.+) hat keinen Eingang (.+)$/.exec(reason);
+  if (noIn) return `${noIn[1]} has no input ${noIn[2]}`;
+  const types =
+    /^Signaltypen passen nicht: (.+) ist (.+), (.+) erwartet (.+)$/.exec(reason);
+  if (types) {
+    return `Signal types do not match: ${types[1]} is ${types[2]}, ${types[3]} expects ${types[4]}`;
+  }
+  const loop =
+    /^Schleife ohne Zustandsknoten: (.+) \(ein Umschalter, Wechsler oder eine Verzögerung in der Schleife erlaubt sie\)$/.exec(
+      reason,
+    );
+  if (loop) {
+    return `Loop without a state node: ${loop[1]} (a toggle, changer or delay in the loop allows it)`;
+  }
+  if (reason === 'Ein Knoten darf nicht mit sich selbst verbunden werden') {
+    return 'A node cannot be connected to itself';
+  }
+  if (reason === 'Diese Leitung gibt es schon') return 'This wire already exists';
+  return reason;
 }
 
 export type TargetState = 'free' | 'taken' | 'blocked';

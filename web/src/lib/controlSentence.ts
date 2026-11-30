@@ -8,19 +8,20 @@
 import { keyAction, type Assignment, type ResolvedAssignment } from './assignment';
 import type { ControlInfo } from './deviceControls';
 import { sourceText } from './configStore.svelte';
+import { t, tFill } from './locale.svelte';
 
 /** What the user does with the control: press, turn, move, hold. */
 export function gestureOf(control: Pick<ControlInfo, 'kind'>, assignment: Assignment): string {
-  if (assignment.kind === 'modifier') return 'Halten';
+  if (assignment.kind === 'modifier') return t('Halten');
   switch (control.kind) {
     case 'relative-encoder':
     case 'encoder':
-      return 'Drehen';
+      return t('Drehen');
     case 'fader':
     case 'poti':
-      return 'Bewegen';
+      return t('Bewegen');
     default:
-      return 'Drücken';
+      return t('Drücken');
   }
 }
 
@@ -28,40 +29,50 @@ export function gestureOf(control: Pick<ControlInfo, 'kind'>, assignment: Assign
 export function effectOf(assignment: Assignment): string | null {
   switch (assignment.kind) {
     case 'playback': {
-      const page = assignment.page === 'current' ? 'aktuelle Page' : `Page ${assignment.page}`;
+      const page =
+        assignment.page === 'current' ? t('aktuelle Page') : tFill('Page {page}', { page: assignment.page });
       const target =
-        assignment.target === 'fader' ? 'Fader' : `Taste ${assignment.button ?? 1}`;
+        assignment.target === 'fader'
+          ? t('Fader')
+          : tFill('Taste {button}', { button: assignment.button ?? 1 });
       const extras = [
-        assignment.accelerated ? 'beschleunigt' : null,
-        assignment.transport === 'midi' ? 'über MIDI-Remote' : null,
-        assignment.transport === 'web' ? 'über Web Remote' : null,
+        assignment.accelerated ? t('beschleunigt') : null,
+        assignment.transport === 'midi' ? t('über MIDI-Remote') : null,
+        assignment.transport === 'web' ? t('über Web Remote') : null,
       ].filter((part): part is string => part !== null);
-      return [`Executor ${assignment.executor}`, target, page, ...extras].join(', ');
+      return [tFill('Executor {executor}', { executor: assignment.executor }), target, page, ...extras].join(
+        ', ',
+      );
     }
     case 'key':
       switch (keyAction(assignment)) {
         case 'screen_mode':
-          return 'schaltet zwischen Attribut- und Screen-Encodern um';
+          return t('schaltet zwischen Attribut- und Screen-Encodern um');
         case 'screen':
-          return `wählt Screen ${assignment.screen}`;
+          return tFill('wählt Screen {screen}', { screen: String(assignment.screen) });
         case 'encoder_press':
-          return `Klick von Encoder ${assignment.encoderPress}`;
+          return tFill('Klick von Encoder {slot}', { slot: String(assignment.encoderPress) });
         case 'command':
-          return `Command „${assignment.command ?? ''}“`;
+          return tFill('Command „{command}“', { command: assignment.command ?? '' });
         default:
-          return `Hardkey ${assignment.hardkey ?? ''}`.trim();
+          return tFill('Hardkey {hardkey}', { hardkey: assignment.hardkey ?? '' }).trim();
       }
     case 'encoder':
       if (assignment.slot !== undefined && assignment.slot !== null) {
         return assignment.screenEncoder
-          ? `Attribut-Slot ${assignment.slot}, Screen-Encoder ${assignment.screenEncoder} (MA/Bank)`
-          : `Attribut-Slot ${assignment.slot}`;
+          ? tFill('Attribut-Slot {slot}, Screen-Encoder {screen} (MA/Bank)', {
+              slot: assignment.slot,
+              screen: assignment.screenEncoder,
+            })
+          : tFill('Attribut-Slot {slot}', { slot: assignment.slot });
       }
-      return assignment.attribute ? `Attribut ${assignment.attribute}` : null;
+      return assignment.attribute
+        ? tFill('Attribut {attribute}', { attribute: assignment.attribute })
+        : null;
     case 'modifier':
       return assignment.local
-        ? 'lokaler Modifier (nur Web-Remote)'
-        : `Modifier ${assignment.hardkey ?? ''}`.trim();
+        ? t('lokaler Modifier (nur Web-Remote)')
+        : tFill('Modifier {hardkey}', { hardkey: assignment.hardkey ?? '' }).trim();
     default:
       return null;
   }
@@ -73,10 +84,17 @@ export function effectOf(assignment: Assignment): string | null {
  */
 export function controlSentence(controls: readonly ControlInfo[], resolved: ResolvedAssignment): string {
   if (controls.length > 1) {
-    return `${controls.length} Controls ausgewählt: Die Zuweisung verteilt sich in Klick-Reihenfolge.`;
+    return tFill(
+      '{count} Controls ausgewählt: Die Zuweisung verteilt sich in Klick-Reihenfolge.',
+      { count: controls.length },
+    );
   }
   const effect = effectOf(resolved.assignment);
-  if (effect === null) return 'Nicht belegt';
+  if (effect === null) return t('Nicht belegt');
   const gesture = gestureOf(controls[0], resolved.assignment);
-  return `${gesture}: ${effect} · ${sourceText(resolved)}`;
+  return tFill('{gesture}: {effect} · {source}', {
+    gesture,
+    effect,
+    source: sourceText(resolved),
+  });
 }

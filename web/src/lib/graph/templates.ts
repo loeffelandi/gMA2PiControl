@@ -10,6 +10,7 @@
  * so a template cannot drift from the node catalog.
  */
 
+import { t, tFill } from '../locale.svelte';
 import type { GraphCatalog } from './catalog';
 import type { Clip, GraphNode } from './model';
 
@@ -190,7 +191,9 @@ export function slotError(slot: TemplateSlot, value: string | number | undefined
   if (slot.kind === 'integer') {
     return typeof value === 'number' && Number.isInteger(value) && value >= 0
       ? null
-      : `${slot.label}: ganze Zahl erforderlich`;
+      : tFill('{label}: ganze Zahl erforderlich', { label: t(slot.label) });
   }
-  return String(value ?? '').trim() === '' ? `${slot.label}: darf nicht leer sein` : null;
+  return String(value ?? '').trim() === ''
+    ? tFill('{label}: darf nicht leer sein', { label: t(slot.label) })
+    : null;
 }

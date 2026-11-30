@@ -1,6 +1,7 @@
 import { getContext, setContext } from 'svelte';
 
 import type { DeviceEntry, DeviceLed, FieldSpec } from '../api';
+import { t } from '../locale.svelte';
 
 const DEVICES_KEY = Symbol('devices');
 
@@ -55,7 +56,7 @@ const COLOR_LABELS: Record<string, string> = {
 };
 
 export function colorLabel(name: string): string {
-  return COLOR_LABELS[name] ?? name;
+  return t(COLOR_LABELS[name] ?? name);
 }
 
 /** Display colour of an ASL index (2 bits per channel, like the swatch). */
@@ -114,7 +115,7 @@ export function colorNameOf(
   palette: readonly { name: string; index: number }[],
 ): string {
   const alike = palette.find((entry) => (entry.index & 63) === (index & 63));
-  return alike ? colorLabel(alike.name) : nameOfRgb(aslRgb(index));
+  return alike ? colorLabel(alike.name) : t(nameOfRgb(aslRgb(index)));
 }
 
 /** Brightness 0–127 as percent and back (both rounded). */

@@ -3,6 +3,7 @@
 
   import type { ApiClient } from './api';
   import type { ConfigStore } from './configStore.svelte';
+  import { t, tFill } from './locale.svelte';
   import { errorMessage, notify } from './notify.svelte';
   import SettingsPanel from './settings/SettingsPanel.svelte';
 
@@ -56,12 +57,17 @@
 
   let comboHint = $derived(
     !powerEnabled
-      ? 'Herunterfahren ist in [power] abgeschaltet.'
+      ? t('Herunterfahren ist in [power] abgeschaltet.')
       : powerCombo
-        ? `Am Cherry: ${holdControls.map(controlLabel).join(' + ')} gedrückt halten und dabei ` +
-          `${confirmPresses}× ${controlLabel(confirmControl)} drücken. ` +
-          'Die onPC zeigt jeden Schritt im System Monitor.'
-        : 'Die Cherry-Tastenkombination ist in [power] abgeschaltet.',
+        ? tFill(
+            'Am Cherry: {holds} gedrückt halten und dabei {presses}× {confirm} drücken. Die onPC zeigt jeden Schritt im System Monitor.',
+            {
+              holds: holdControls.map(controlLabel).join(' + '),
+              presses: confirmPresses,
+              confirm: controlLabel(confirmControl),
+            },
+          )
+        : t('Die Cherry-Tastenkombination ist in [power] abgeschaltet.'),
   );
 
   const mcpUrl = $derived(`${window.location.origin}/mcp`);
@@ -178,7 +184,7 @@
       tokenDraft = '';
       revealedToken = '';
       tokenCleared = false;
-      notify.success({ title: 'Gespeichert', text: 'Einstellungen gespeichert.' });
+      notify.success({ title: 'Gespeichert', text: t('Einstellungen gespeichert.') });
       onAuthChange?.();
     } catch (error) {
       notify.error({ title: 'Speichern fehlgeschlagen', text: errorText(error) });
@@ -199,43 +205,44 @@
       powerBusy = false;
     }
   }
+  function hole(german: string, name: string): [string, string] {
+    const [before, after = ''] = tFill(german, { [name]: '\u0000' }).split('\u0000');
+    return [before, after];
+  }
 </script>
 
 <section class="page">
-  <h1>Einstellungen</h1>
+  <h1>{t('Einstellungen')}</h1>
 
   {#if loading}
-    <p class="muted">Lade Einstellungen …</p>
+    <p class="muted">{t('Lade Einstellungen …')}</p>
   {:else}
-    <h2>PIN-Sperre</h2>
+    <h2>{t('PIN-Sperre')}</h2>
     <form class="form" onsubmit={(event) => event.preventDefault()}>
-      <label for="pin-enabled">PIN aktiv</label>
+      <label for="pin-enabled">{t('PIN aktiv')}</label>
       <input id="pin-enabled" type="checkbox" bind:checked={pinEnabled} />
 
-      <label for="pin">Neue PIN</label>
+      <label for="pin">{t('Neue PIN')}</label>
       <input
         id="pin"
         type="password"
         inputmode="numeric"
         maxlength="12"
-        placeholder={pinSet ? '•••••• (unverändert)' : '4–12 Ziffern'}
+        placeholder={pinSet ? t('•••••• (unverändert)') : t('4–12 Ziffern')}
         bind:value={pin}
       />
       <p class="hint">
-        Die PIN schützt Oberfläche und API. Sie wird nur geschrieben und nie
-        zurückgegeben. Ohne PIN ist die Oberfläche im LAN offen; die Oberfläche
-        warnt oben, solange keine PIN gesetzt ist.
+        {t('Die PIN schützt Oberfläche und API. Sie wird nur geschrieben und nie zurückgegeben. Ohne PIN ist die Oberfläche im LAN offen; die Oberfläche warnt oben, solange keine PIN gesetzt ist.')}
       </p>
 
-      <h2>KI-Zugriff (MCP)</h2>
-      <label for="mcp-write">KI darf speichern</label>
+      <h2>{t('KI-Zugriff (MCP)')}</h2>
+      <label for="mcp-write">{t('KI darf speichern')}</label>
       <input id="mcp-write" type="checkbox" bind:checked={mcpWrite} />
       <p class="hint">
-        Standard aus. Lesen und Prüfen geht immer; Speichern von Belegungen und
-        Verdrahtung nur, wenn dieser Schalter an ist.
+        {t('Standard aus. Lesen und Prüfen geht immer; Speichern von Belegungen und Verdrahtung nur, wenn dieser Schalter an ist.')}
       </p>
 
-      <label for="mcp-allow-commands">Freie MA-Befehle</label>
+      <label for="mcp-allow-commands">{t('Freie MA-Befehle')}</label>
       <input
         id="mcp-allow-commands"
         type="checkbox"
@@ -243,20 +250,18 @@
         disabled={!mcpWrite}
       />
       <p class="hint">
-        Eine Taste kann eine frei getippte Befehlszeile wie
-        <code>Go Exec 1.1</code> an die grandMA2 senden. Das ist mächtiger als
-        Hardkeys oder Executoren und bleibt deshalb ein eigener Schalter.
+        {hole('Eine Taste kann eine frei getippte Befehlszeile wie {example} an die grandMA2 senden. Das ist mächtiger als Hardkeys oder Executoren und bleibt deshalb ein eigener Schalter.', 'example')[0]}<code>Go Exec 1.1</code>{hole('Eine Taste kann eine frei getippte Befehlszeile wie {example} an die grandMA2 senden. Das ist mächtiger als Hardkeys oder Executoren und bleibt deshalb ein eigener Schalter.', 'example')[1]}
         {#if !mcpWrite}
-          Nur bedienbar, wenn „KI darf speichern“ eingeschaltet ist.
+          {t('Nur bedienbar, wenn „KI darf speichern“ eingeschaltet ist.')}
         {/if}
       </p>
 
-      <label for="mcp-token">Neues Token</label>
+      <label for="mcp-token">{t('Neues Token')}</label>
       <input
         id="mcp-token"
         type="password"
         autocomplete="new-password"
-        placeholder={tokenSet ? '•••••• (unverändert)' : 'Token (mind. 16 Zeichen)'}
+        placeholder={tokenSet ? t('•••••• (unverändert)') : t('Token (mind. 16 Zeichen)')}
         bind:value={tokenDraft}
         oninput={() => {
           revealedToken = '';
@@ -264,59 +269,57 @@
         }}
       />
       <p class="hint">
-        <span data-testid="mcp-token-status">{tokenSet ? 'gesetzt' : 'nicht gesetzt'}</span>.
-        Das Token wird nur geschrieben und nie zurückgegeben.
+        <span data-testid="mcp-token-status">{tokenSet ? t('gesetzt') : t('nicht gesetzt')}</span>.
+        {t('Das Token wird nur geschrieben und nie zurückgegeben.')}
       </p>
       <div class="mcp-row">
-        <button type="button" onclick={generateMcpToken}>Token erzeugen</button>
+        <button type="button" onclick={generateMcpToken}>{t('Token erzeugen')}</button>
         <button type="button" onclick={clearMcpToken} disabled={!tokenSet && !tokenDraft && !tokenCleared}>
-          Token entfernen
+          {t('Token entfernen')}
         </button>
       </div>
       {#if revealedToken}
         <div class="mcp-reveal">
           <p>
-            Erzeugtes Token (jetzt kopieren, nach dem Speichern nicht mehr sichtbar):
+            {t('Erzeugtes Token (jetzt kopieren, nach dem Speichern nicht mehr sichtbar):')}
           </p>
           <code data-testid="mcp-generated-token">{revealedToken}</code>
           <button type="button" onclick={() => copyText(revealedToken, 'token')}>
-            {copied === 'token' ? 'Kopiert' : 'Token kopieren'}
+            {copied === 'token' ? t('Kopiert') : t('Token kopieren')}
           </button>
         </div>
       {/if}
 
       {#if showPinTokenHint}
         <p class="mcp-warn" role="note" data-testid="mcp-pin-token-hint">
-          Die PIN der Oberfläche ist aktiv und kein Token gesetzt. Der Server
-          lehnt MCP-Zugriffe dann mit 401 ab; ein Token ist nötig, bevor ein
-          Agent <code>/mcp</code> erreicht.
+          {hole('Die PIN der Oberfläche ist aktiv und kein Token gesetzt. Der Server lehnt MCP-Zugriffe dann mit 401 ab; ein Token ist nötig, bevor ein Agent {path} erreicht.', 'path')[0]}<code>/mcp</code>{hole('Die PIN der Oberfläche ist aktiv und kein Token gesetzt. Der Server lehnt MCP-Zugriffe dann mit 401 ab; ein Token ist nötig, bevor ein Agent {path} erreicht.', 'path')[1]}
         </p>
       {/if}
 
-      <label for="mcp-url">MCP-URL</label>
+      <label for="mcp-url">{t('MCP-URL')}</label>
       <div class="mcp-copy">
         <code id="mcp-url" data-testid="mcp-url">{mcpUrl}</code>
         <button type="button" onclick={() => copyText(mcpUrl, 'url')}>
-          {copied === 'url' ? 'Kopiert' : 'URL kopieren'}
+          {copied === 'url' ? t('Kopiert') : t('URL kopieren')}
         </button>
       </div>
 
-      <label for="mcp-snippet">Client-Konfiguration</label>
+      <label for="mcp-snippet">{t('Client-Konfiguration')}</label>
       <div class="mcp-copy mcp-snippet-wrap">
         <pre id="mcp-snippet" data-testid="mcp-client-snippet">{clientSnippet}</pre>
         <button type="button" onclick={() => copyText(clientSnippet, 'snippet')}>
-          {copied === 'snippet' ? 'Kopiert' : 'Snippet kopieren'}
+          {copied === 'snippet' ? t('Kopiert') : t('Snippet kopieren')}
         </button>
       </div>
 
-      <h2>Rate &amp; Logging</h2>
-      <label for="rate">Frames pro Sekunde</label>
+      <h2>{t('Rate & Logging')}</h2>
+      <label for="rate">{t('Frames pro Sekunde')}</label>
       <input id="rate" type="number" min="5" max="40" bind:value={rate} />
 
-      <label for="burst">Burst</label>
+      <label for="burst">{t('Burst')}</label>
       <input id="burst" type="number" min="1" bind:value={burst} />
 
-      <label for="level">Log-Level</label>
+      <label for="level">{t('Log-Level')}</label>
       <select id="level" bind:value={level}>
         <option value="DEBUG">DEBUG</option>
         <option value="INFO">INFO</option>
@@ -326,28 +329,26 @@
       </select>
 
       <div class="actions">
-        <button type="button" onclick={saveSettings} disabled={busy}>Einstellungen speichern</button>
+        <button type="button" onclick={saveSettings} disabled={busy}>{t('Einstellungen speichern')}</button>
       </div>
     </form>
 
-    <h2>Raspberry Pi</h2>
+    <h2>{t('Raspberry Pi')}</h2>
     <div class="power">
       {#if shuttingDown}
         <p class="message" role="status">
-          Der Pi fährt herunter. Den Strom erst trennen, wenn die grüne LED am Pi
-          aus ist (etwa 20 Sekunden).
+          {t('Der Pi fährt herunter. Den Strom erst trennen, wenn die grüne LED am Pi aus ist (etwa 20 Sekunden).')}
         </p>
       {:else if confirming}
         <p>
-          Pi wirklich herunterfahren? Er startet erst wieder, wenn der Strom
-          getrennt und neu verbunden wird.
+          {t('Pi wirklich herunterfahren? Er startet erst wieder, wenn der Strom getrennt und neu verbunden wird.')}
         </p>
         <div class="power-actions">
           <button type="button" class="danger" onclick={shutdown} disabled={powerBusy}>
-            Ja, herunterfahren
+            {t('Ja, herunterfahren')}
           </button>
           <button type="button" onclick={() => (confirming = false)} disabled={powerBusy}>
-            Abbrechen
+            {t('Abbrechen')}
           </button>
         </div>
       {:else}
@@ -358,7 +359,7 @@
             onclick={() => (confirming = true)}
             disabled={!powerEnabled}
           >
-            Pi herunterfahren
+            {t('Pi herunterfahren')}
           </button>
         </div>
       {/if}

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { tick } from 'svelte';
 
-  import AssignmentBadges from './AssignmentBadges.svelte';
+  import { t, tFill } from './locale.svelte';
+import AssignmentBadges from './AssignmentBadges.svelte';
   import type { ConfigStore } from './configStore.svelte';
   import type { ControlInfo } from './deviceControls';
   import { selectGesture } from './selectGesture';
@@ -73,7 +74,7 @@
         <label class="box">
           <input
             type="checkbox"
-            aria-label="Alle Controls mitnehmen"
+            aria-label={t('Alle Controls mitnehmen')}
             data-testid="pick-all"
             checked={allPicked}
             disabled={!enabled || controls.length === 0}
@@ -102,7 +103,7 @@
           <label class="box">
             <input
               type="checkbox"
-              aria-label="{item.id} mitnehmen"
+              aria-label={tFill('{id} mitnehmen', { id: item.id })}
               checked={selection.includes(item.id)}
               disabled={!enabled}
               onchange={(event) => toggleRow(event, item.id)}
@@ -112,7 +113,7 @@
         <td>
           <button type="button">{item.id}</button>
           {#if !item.bound && item.kind !== 'relative-encoder'}
-            <span class="muted unbound">in dieser Bank nicht gebunden</span>
+            <span class="muted unbound">{t('in dieser Bank nicht gebunden')}</span>
           {/if}
         </td>
         <td>{item.kind}</td>

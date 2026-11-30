@@ -11,6 +11,7 @@
  */
 
 import type { GraphSignalChange, GraphSignalsEvent, NodeKind, SignalType } from '../api';
+import { t } from '../locale.svelte';
 import { portText } from './catalog';
 import { parseRef } from './model';
 
@@ -218,11 +219,11 @@ export function formatValue(
     return formatNumberLabel('number', value);
   }
   const on = Boolean(value);
-  if (port === 'released') return 'losgelassen';
-  if (port === 'pressed' || signal === 'pulse') return on ? 'gedrückt' : 'losgelassen';
-  if (port === 'held') return on ? 'gedrückt' : 'losgelassen';
-  if (value === true) return 'an';
-  if (value === false) return 'aus';
+  if (port === 'released') return t('losgelassen');
+  if (port === 'pressed' || signal === 'pulse') return on ? t('gedrückt') : t('losgelassen');
+  if (port === 'held') return on ? t('gedrückt') : t('losgelassen');
+  if (value === true) return t('an');
+  if (value === false) return t('aus');
   return String(value);
 }
 

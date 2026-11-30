@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tFill } from '../locale.svelte';
   import type { GraphEditor } from './editor.svelte';
   import { parseRef } from './model';
 
@@ -30,7 +31,7 @@
 
 <div class="list" data-testid="wiring-list">
   <section aria-labelledby="node-list-title">
-    <h3 id="node-list-title">Knoten ({nodes.length})</h3>
+    <h3 id="node-list-title">{tFill('Knoten ({count})', { count: nodes.length })}</h3>
     <ul>
       {#each nodes as [id, node] (id)}
         {@const missing = missingOf(id)}
@@ -44,19 +45,19 @@
             <span class="name">{label(node.type)}</span>
             <code>{id}</code>
             {#if missing.length}
-              <span class="warn">Pflichteingang fehlt: {missing.join(', ')}</span>
+              <span class="warn">{tFill('Pflichteingang fehlt: {ports}', { ports: missing.join(', ') })}</span>
             {/if}
-            {#if editor.loopNodes.has(id)}<span class="warn">Teil einer Schleife</span>{/if}
+            {#if editor.loopNodes.has(id)}<span class="warn">{t('Teil einer Schleife')}</span>{/if}
           </button>
         </li>
       {:else}
-        <li class="muted">Noch keine Knoten.</li>
+        <li class="muted">{t('Noch keine Knoten.')}</li>
       {/each}
     </ul>
   </section>
 
   <section aria-labelledby="wire-list-title">
-    <h3 id="wire-list-title">Leitungen ({wires.length})</h3>
+    <h3 id="wire-list-title">{tFill('Leitungen ({count})', { count: wires.length })}</h3>
     <ul>
       {#each wires as [target, source] (target)}
         <li class="wire">
@@ -70,16 +71,16 @@
           {#if !editor.readOnly}
             <button
               type="button"
-              aria-label={`Leitung ${source} nach ${target} löschen`}
+              aria-label={tFill('Leitung {source} nach {target} löschen', { source, target })}
               onclick={() => {
                 const ref = parseRef(target);
                 if (ref) editor.disconnect(ref);
-              }}>Löschen</button
+              }}>{t('Löschen')}</button
             >
           {/if}
         </li>
       {:else}
-        <li class="muted">Noch keine Leitungen. Verbinde Eingänge im Inspektor.</li>
+        <li class="muted">{t('Noch keine Leitungen. Verbinde Eingänge im Inspektor.')}</li>
       {/each}
     </ul>
   </section>

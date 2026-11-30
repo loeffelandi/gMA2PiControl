@@ -2,6 +2,7 @@
   import PanelLeft from '@lucide/svelte/icons/panel-left';
   import { onMount, untrack } from 'svelte';
 
+  import { t, tFill } from './locale.svelte';
   import type { ApiClient } from './api';
   import type { ConfigStore } from './configStore.svelte';
   import ConflictNotice from './ConflictNotice.svelte';
@@ -80,10 +81,10 @@
 </script>
 
 <section class="page wiring-page">
-  <h1>Verdrahtung</h1>
+  <h1>{t('Verdrahtung')}</h1>
 
   {#if !configStore.loaded && configStore.loading}
-    <p class="muted">Lade Konfiguration …</p>
+    <p class="muted">{t('Lade Konfiguration …')}</p>
   {:else}
     <ConflictNotice store={configStore} />
 
@@ -95,7 +96,7 @@
         aria-controls="wiring-graph-list"
         onclick={() => (listHidden = showList)}
       >
-        <PanelLeft size={16} aria-hidden="true" />Graphenliste
+        <PanelLeft size={16} aria-hidden="true" />{t('Graphenliste')}
       </button>
     {/if}
 
@@ -120,11 +121,10 @@
             />
           {/key}
         {:else if selected !== null}
-          <p class="muted" data-testid="unknown-graph">Der Graph „{selected}“ existiert nicht (mehr).</p>
+          <p class="muted" data-testid="unknown-graph">{tFill('Der Graph „{id}“ existiert nicht (mehr).', { id: selected })}</p>
         {:else}
           <p class="muted">
-            Wähle links einen Graphen oder lege einen neuen an. Der Standard-Graph zeigt, was der
-            Dienst ohne eigene Graphen tut.
+            {t('Wähle links einen Graphen oder lege einen neuen an. Der Standard-Graph zeigt, was der Dienst ohne eigene Graphen tut.')}
           </p>
         {/if}
       </div>

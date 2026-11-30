@@ -12,6 +12,8 @@
  * modelled here.
  */
 
+import { t, tFill } from './locale.svelte';
+
 export type AnyConfig = Record<string, any>;
 export type Patch = Record<string, any>;
 
@@ -267,7 +269,7 @@ export function rawGlobalExecutor(effective: number, offset: number): number {
   if (!Number.isInteger(raw) || raw < 1) {
     throw new AssignmentError(
       'executor',
-      `Für globale Speicherung muss Executor mindestens ${offset + 1} sein.`,
+      tFill('Für globale Speicherung muss Executor mindestens {min} sein.', { min: offset + 1 }),
     );
   }
   return raw;
@@ -577,21 +579,21 @@ export function validateAssignment(assignment: Assignment): AssignmentError | nu
     case 'key': {
       const action = keyAction(assignment);
       if (action === 'hardkey' && !String(assignment.hardkey ?? '').trim()) {
-        return new AssignmentError('hardkey', 'Bitte einen Hardkey angeben.');
+        return new AssignmentError('hardkey', t('Bitte einen Hardkey angeben.'));
       }
       if (action === 'command' && !String(assignment.command ?? '').trim()) {
-        return new AssignmentError('command', 'Bitte ein Command angeben.');
+        return new AssignmentError('command', t('Bitte ein Command angeben.'));
       }
       if (action === 'screen') {
         const screen = Number(assignment.screen);
         if (!Number.isInteger(screen) || screen < 1) {
-          return new AssignmentError('screen', 'Screen muss eine Zahl ab 1 sein.');
+          return new AssignmentError('screen', t('Screen muss eine Zahl ab 1 sein.'));
         }
       }
       if (action === 'encoder_press') {
         const slot = Number(assignment.encoderPress);
         if (!Number.isInteger(slot) || slot < 1 || slot > 4) {
-          return new AssignmentError('encoder_press', 'Encoder-Slot muss zwischen 1 und 4 liegen.');
+          return new AssignmentError('encoder_press', t('Encoder-Slot muss zwischen 1 und 4 liegen.'));
         }
       }
       return null;
@@ -599,15 +601,15 @@ export function validateAssignment(assignment: Assignment): AssignmentError | nu
     case 'playback': {
       const page = assignment.page;
       if (page !== 'current' && (!Number.isInteger(page) || page < 1)) {
-        return new AssignmentError('page', 'Page muss eine Zahl ab 1 oder "current" sein.');
+        return new AssignmentError('page', t('Page muss eine Zahl ab 1 oder "current" sein.'));
       }
       if (!Number.isInteger(assignment.executor) || assignment.executor < 1) {
-        return new AssignmentError('executor', 'Executor muss eine Zahl ab 1 sein.');
+        return new AssignmentError('executor', t('Executor muss eine Zahl ab 1 sein.'));
       }
       if (assignment.target === 'button') {
         const button = Number(assignment.button ?? 1);
         if (![1, 2, 3].includes(button)) {
-          return new AssignmentError('button', 'Button muss 1, 2 oder 3 sein.');
+          return new AssignmentError('button', t('Button muss 1, 2 oder 3 sein.'));
         }
       }
       return null;
@@ -617,19 +619,19 @@ export function validateAssignment(assignment: Assignment): AssignmentError | nu
       if (attribute) return null;
       const slot = Number(assignment.slot);
       if (!Number.isInteger(slot) || slot < 1) {
-        return new AssignmentError('slot', 'Bitte Attributname oder Slot angeben.');
+        return new AssignmentError('slot', t('Bitte Attributname oder Slot angeben.'));
       }
       if (assignment.screenEncoder !== null && assignment.screenEncoder !== undefined) {
         const screen = Number(assignment.screenEncoder);
         if (screen !== 0 && (!Number.isInteger(screen) || screen < 5 || screen > 10)) {
-          return new AssignmentError('screen', 'Screen-Encoder muss zwischen 5 und 10 liegen.');
+          return new AssignmentError('screen', t('Screen-Encoder muss zwischen 5 und 10 liegen.'));
         }
       }
       return null;
     }
     case 'modifier': {
       if (!assignment.local && !String(assignment.hardkey ?? '').trim()) {
-        return new AssignmentError('hardkey', 'Bitte für den Modifier einen Hardkey angeben.');
+        return new AssignmentError('hardkey', t('Bitte für den Modifier einen Hardkey angeben.'));
       }
       return null;
     }
@@ -775,7 +777,7 @@ export function buildAssignPatch(
   if (assignment.kind === 'encoder') {
     const id = ref.encoderId;
     if (id === null || id === undefined) {
-      throw new AssignmentError('control', 'Control ist kein Attribut-Encoder.');
+      throw new AssignmentError('control', t('Control ist kein Attribut-Encoder.'));
     }
     const attribute = String(assignment.attribute ?? '').trim();
     const slot = Number(assignment.slot);
@@ -929,13 +931,13 @@ export function buildBankSettingsPatch(
   const size = Number(input.bankSize);
   const channel = Number(input.channel);
   if (!Number.isInteger(size) || size < 1) {
-    throw new AssignmentError('bank_size', 'Bankgröße muss eine ganze Zahl ab 1 sein');
+    throw new AssignmentError('bank_size', t('Bankgröße muss eine ganze Zahl ab 1 sein'));
   }
   if (!Number.isInteger(channel) || channel < 1 || channel > 16) {
-    throw new AssignmentError('channel', 'Kanal muss zwischen 1 und 16 liegen');
+    throw new AssignmentError('channel', t('Kanal muss zwischen 1 und 16 liegen'));
   }
   if (input.maPage !== null && (!Number.isInteger(input.maPage) || input.maPage < 1)) {
-    throw new AssignmentError('ma_page', 'MA-Page muss eine ganze Zahl ab 1 sein');
+    throw new AssignmentError('ma_page', t('MA-Page muss eine ganze Zahl ab 1 sein'));
   }
   const banks = ((config?.profiles?.[input.profile]?.banks ?? []) as AnyConfig[]).map((entry) => ({
     number: entry.number,
@@ -944,7 +946,7 @@ export function buildBankSettingsPatch(
   }));
   if (input.hardwareBank !== undefined && input.hardwareBank !== null) {
     if (!Number.isInteger(input.hardwareBank) || input.hardwareBank < 1) {
-      throw new AssignmentError('hardware_bank', 'Start-Bank muss eine ganze Zahl ab 1 sein');
+      throw new AssignmentError('hardware_bank', t('Start-Bank muss eine ganze Zahl ab 1 sein'));
     }
   }
   const entry: AnyConfig = {
@@ -963,11 +965,21 @@ export function buildBankSettingsPatch(
 // Display
 
 export const SOURCE_LABELS: Record<AssignmentSource, string> = {
-  'explicit-layer': 'Bank-Eintrag',
-  'explicit-global': 'global',
-  'inherited-global': 'geerbt (global)',
-  'inherited-offset': 'geerbt mit Bank-Offset',
-  default: 'Default',
+  get 'explicit-layer'() {
+    return t('Bank-Eintrag');
+  },
+  get 'explicit-global'() {
+    return t('global');
+  },
+  get 'inherited-global'() {
+    return t('geerbt (global)');
+  },
+  get 'inherited-offset'() {
+    return t('geerbt mit Bank-Offset');
+  },
+  get 'default'() {
+    return t('Default');
+  },
 };
 
 export function describeAssignment(assignment: Assignment): string | undefined {
@@ -975,11 +987,11 @@ export function describeAssignment(assignment: Assignment): string | undefined {
     case 'key': {
       switch (keyAction(assignment)) {
         case 'screen_mode':
-          return 'Screen-Modus (Toggle)';
+          return t('Screen-Modus (Toggle)');
         case 'screen':
-          return `Screen ${assignment.screen}`;
+          return tFill('Screen {screen}', { screen: String(assignment.screen) });
         case 'encoder_press':
-          return `Enc ${assignment.encoderPress}`;
+          return tFill('Enc {slot}', { slot: String(assignment.encoderPress) });
         case 'command':
           return assignment.command ?? undefined;
         default:
@@ -988,20 +1000,32 @@ export function describeAssignment(assignment: Assignment): string | undefined {
     }
     case 'playback': {
       const suffix =
-        assignment.target === 'fader' ? 'Fader' : `Btn ${assignment.button ?? 1}`;
-      const acc = assignment.accelerated ? ' · acc' : '';
+        assignment.target === 'fader'
+          ? t('Fader')
+          : tFill('Btn {button}', { button: assignment.button ?? 1 });
+      const acc = assignment.accelerated ? t(' · acc') : '';
       const via = assignment.transport ? ` · ${assignment.transport}` : '';
-      return `Exec ${assignment.executor} ${suffix}${acc}${via}`;
+      return tFill('Exec {executor} {rest}', {
+        executor: assignment.executor,
+        rest: `${suffix}${acc}${via}`,
+      });
     }
     case 'encoder':
       if (assignment.slot !== undefined && assignment.slot !== null) {
         return assignment.screenEncoder
-          ? `Attribut ${assignment.slot} · Screen ${assignment.screenEncoder} (MA/Bank)`
-          : `Attribut ${assignment.slot}`;
+          ? tFill('Attribut {slot} · Screen {screen} (MA/Bank)', {
+              slot: assignment.slot,
+              screen: assignment.screenEncoder,
+            })
+          : tFill('Attribut {attribute}', { attribute: assignment.slot });
       }
-      return assignment.attribute ? `Attribut ${assignment.attribute}` : undefined;
+      return assignment.attribute
+        ? tFill('Attribut {attribute}', { attribute: assignment.attribute })
+        : undefined;
     case 'modifier':
-      return assignment.local ? 'Modifier (lokal)' : `Modifier ${assignment.hardkey}`;
+      return assignment.local
+        ? t('Modifier (lokal)')
+        : tFill('Modifier {hardkey}', { hardkey: String(assignment.hardkey) });
     default:
       return undefined;
   }
@@ -1021,6 +1045,9 @@ export function describeConflict(conflict: Conflict): string {
     modifier: 'dem Modifier',
     key: 'der globalen Taste',
   };
-  const shadowed = conflict.shadowed.map((entry) => dative[entry]).join(' und ');
-  return `${subject[conflict.winner]} hat Vorrang vor ${shadowed}.`;
+  const shadowed = conflict.shadowed.map((entry) => t(dative[entry])).join(t(' und '));
+  return tFill('{winner} hat Vorrang vor {shadowed}.', {
+    winner: t(subject[conflict.winner]),
+    shadowed,
+  });
 }

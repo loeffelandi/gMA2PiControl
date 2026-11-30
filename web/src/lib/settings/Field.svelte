@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { DeviceEntry, FieldSpec } from '../api';
+  import { t, tFill } from '../locale.svelte';
   import { equalValues } from './draft';
   import ColorField from './fields/ColorField.svelte';
   import ControlRefField from './fields/ControlRefField.svelte';
@@ -121,14 +122,14 @@
   <div class="top">
     <label for={id}>
       {label ?? spec.label}
-      {#if spec.restart_required}<span class="badge" title="Wirkt erst nach einem Dienstneustart">Neustart</span>{/if}
-      {#if inactive}<span class="badge muted">ohne Wirkung</span>{/if}
+      {#if spec.restart_required}<span class="badge" title={t('Wirkt erst nach einem Dienstneustart')}>{t('Neustart')}</span>{/if}
+      {#if inactive}<span class="badge muted">{t('ohne Wirkung')}</span>{/if}
     </label>
     {#if spec.help}
       <button
         type="button"
         class="help-toggle"
-        aria-label={`Hilfe zu ${label ?? spec.label}`}
+        aria-label={tFill('Hilfe zu {label}', { label: label ?? spec.label })}
         aria-expanded={helpOpen}
         aria-controls={`${id}-help`}
         title={spec.help}
@@ -169,8 +170,8 @@
       <ReadonlyField {...shared} />
     {/if}
     {#if onreset && !atDefault && !disabled}
-      <button type="button" class="reset" onclick={onreset} aria-label={`${label ?? spec.label} zurücksetzen`}>
-        Standard
+      <button type="button" class="reset" onclick={onreset} aria-label={tFill('{label} zurücksetzen', { label: label ?? spec.label })}>
+        {t('Standard')}
       </button>
     {/if}
   </div>

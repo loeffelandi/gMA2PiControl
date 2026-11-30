@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from aiohttp import web
 
+from ..i18n import negotiate, request_language
 from .deps import current_config
 from .errors import json_error
 from .keys import PIN_COOKIE, PIN_SESSIONS_KEY, PUBLIC_API_PATHS
@@ -18,6 +19,17 @@ from .keys import PIN_COOKIE, PIN_SESSIONS_KEY, PUBLIC_API_PATHS
 REQUEST_HEADER = "X-Ma2pi-Request"
 
 WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
+@web.middleware
+async def language_middleware(request: web.Request, handler: Callable) -> web.StreamResponse:
+    """Remember the request language so error details can follow it."""
+
+    token = request_language.set(negotiate(request.headers.get("Accept-Language")))
+    try:
+        return await handler(request)
+    finally:
+        request_language.reset(token)
 
 
 def _extract_host(raw_host: str) -> str:

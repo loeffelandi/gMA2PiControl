@@ -47,7 +47,28 @@ async def test_wrong_pin_is_rejected(make_config):
             "/api/auth/login", json={"pin": "000000"}, headers=HEADERS
         )
         assert response.status == 401
-        assert (await response.json())["error"] == "pin_invalid"
+        body = await response.json()
+        assert body["error"] == "pin_invalid"
+        assert body["detail"] == "PIN falsch"
+    finally:
+        await client.close()
+
+
+async def test_wrong_pin_is_english_when_requested(make_config):
+    config = make_config(
+        lambda data: data["web"].update({"pin_enabled": True, "pin": "123456"})
+    )
+    client = await _client(config)
+    try:
+        response = await client.post(
+            "/api/auth/login",
+            json={"pin": "000000"},
+            headers={**HEADERS, "Accept-Language": "en"},
+        )
+        assert response.status == 401
+        body = await response.json()
+        assert body["error"] == "pin_invalid"
+        assert body["detail"] == "Wrong PIN"
     finally:
         await client.close()
 
@@ -129,7 +150,9 @@ async def test_pin_session_expires_and_locks_out_after_five_failures(make_config
         )
         assert fifth.status == 429
         assert fifth.headers["Retry-After"] == "15"
-        assert (await fifth.json())["error"] == "pin_locked"
+        fifth_body = await fifth.json()
+        assert fifth_body["error"] == "pin_locked"
+        assert fifth_body["detail"] == "Zu viele Fehlversuche – bitte 15 s warten"
 
         # Even right PIN is blocked during lockout, and attempts during lockout
         # do NOT double the next lockout prematurely!
@@ -141,10 +164,15 @@ async def test_pin_session_expires_and_locks_out_after_five_failures(make_config
         # After 15 s, another wrong PIN doubles lockout to 30 s
         now[0] += 15.1
         sixth = await client.post(
-            "/api/auth/login", json={"pin": "000000"}, headers=HEADERS
+            "/api/auth/login",
+            json={"pin": "000000"},
+            headers={**HEADERS, "Accept-Language": "en"},
         )
         assert sixth.status == 429
         assert sixth.headers["Retry-After"] == "30"
+        sixth_body = await sixth.json()
+        assert sixth_body["error"] == "pin_locked"
+        assert sixth_body["detail"] == "Too many failed attempts – please wait 30 s"
 
         # After 30 s, right PIN unlocks and resets counter
         now[0] += 30.1

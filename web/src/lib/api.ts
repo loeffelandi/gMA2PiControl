@@ -1,5 +1,7 @@
 /** Typed client for the ma2pi JSON API. */
 
+import { language } from './locale.svelte';
+
 export const EXPECTED_API_VERSION = '1';
 export const REQUEST_HEADER = 'X-Ma2pi-Request';
 
@@ -628,7 +630,11 @@ export class ApiClient {
     body?: unknown,
     extraHeaders: Record<string, string> = {},
   ): Promise<{ payload: T; etag: string | null }> {
-    const headers: Record<string, string> = { Accept: 'application/json', ...extraHeaders };
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'Accept-Language': language(),
+      ...extraHeaders,
+    };
     if (method !== 'GET' && method !== 'HEAD') {
       headers['Content-Type'] = 'application/json';
       headers[REQUEST_HEADER] = '1';

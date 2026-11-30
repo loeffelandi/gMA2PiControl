@@ -8,6 +8,7 @@
   import X from '@lucide/svelte/icons/x';
 
   import { nodeJump, notify, type Notice } from './notify.svelte';
+  import { t, tFill } from './locale.svelte';
   import { useOpenWiring } from './settings/wiringLink';
 
   const openWiring = useOpenWiring();
@@ -42,7 +43,7 @@
   }
 
   async function copy(notice: Notice): Promise<void> {
-    const payload = `${notice.title}\n${notice.text}`;
+    const payload = `${t(notice.title)}\n${t(notice.text)}`;
     try {
       await navigator.clipboard.writeText(payload);
     } catch {
@@ -107,27 +108,27 @@
       onmouseleave={() => release(notice)}
     >
       <header class="head">
-        <strong class="title">{notice.title}</strong>
+        <strong class="title">{t(notice.title)}</strong>
         {#if notice.count > 1}
-          <span class="count" aria-label={`${notice.count} mal`}>×{notice.count}</span>
+          <span class="count" aria-label={tFill('{count} mal', { count: notice.count })}>×{notice.count}</span>
         {/if}
         <button
           type="button"
           class="icon close"
-          aria-label="Schließen"
+          aria-label={t('Schließen')}
           onclick={() => notify.dismiss(notice.id)}
         >
           <X size={16} aria-hidden="true" />
         </button>
       </header>
-      <p class="text">{notice.text}</p>
+      <p class="text">{t(notice.text)}</p>
       <div class="actions">
         <button type="button" class="ghost" onclick={() => void copy(notice)}>
           <Copy size={14} aria-hidden="true" />
-          {copiedId === notice.id ? 'Kopiert' : 'Kopieren'}
+          {copiedId === notice.id ? t('Kopiert') : t('Kopieren')}
         </button>
         {#if jumpable}
-          <button type="button" class="ghost" onclick={() => jump(notice)}>Zum Knoten springen</button>
+          <button type="button" class="ghost" onclick={() => jump(notice)}>{t('Zum Knoten springen')}</button>
         {/if}
         {#each notice.actions as action (action.label)}
           <button
@@ -137,7 +138,7 @@
               action.run();
             }}
           >
-            {action.label}
+            {t(action.label)}
           </button>
         {/each}
       </div>

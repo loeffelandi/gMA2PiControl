@@ -8,6 +8,8 @@
  * port or field it concerns.
  */
 
+import { t } from '../locale.svelte';
+
 export type ErrorTarget =
   | { kind: 'param'; graph: string; node: string; param: string }
   | { kind: 'node'; graph: string; node: string }
@@ -47,10 +49,12 @@ export function nodeError(
   const none = { text: null, param: null, port: null };
   if (!target || target.graph !== graph) return none;
   if (target.kind === 'graph') {
-    return target.nodes.includes(node) ? { ...none, text: 'Teil einer Schleife ohne Zustandsknoten' } : none;
+    return target.nodes.includes(node)
+      ? { ...none, text: t('Teil einer Schleife ohne Zustandsknoten') }
+      : none;
   }
   if (target.node !== node) return none;
   if (target.kind === 'param') return { text: null, param: target.param, port: null };
   if (target.kind === 'wire') return { text: null, param: null, port: target.port };
-  return { ...none, text: 'Knoten ungültig' };
+  return { ...none, text: t('Knoten ungültig') };
 }

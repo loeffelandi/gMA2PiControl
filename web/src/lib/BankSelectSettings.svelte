@@ -1,5 +1,6 @@
 <script lang="ts">
   import { SaveError, type ConfigStore } from './configStore.svelte';
+  import { t } from './locale.svelte';
   import { notify } from './notify.svelte';
   import { controlsOf } from './deviceControls';
   import type { BankSelectRow } from './bankSelect';
@@ -69,17 +70,17 @@
 
 {#if softwareDevices.length}
   <section class="bank-select" data-testid="bank-select">
-    <h3>Bank umschalten</h3>
+    <h3>{t('Bank umschalten')}</h3>
     <p class="hint">
-      Diese Tasten schalten die Bank in der Software um; das Gerät bleibt auf seiner Bank.
+      {t('Diese Tasten schalten die Bank in der Software um; das Gerät bleibt auf seiner Bank.')}
     </p>
     <label class="modifier">
-      Modifier
+      {t('Modifier')}
       <select
         value={modifier}
         onchange={(event) => edit({ modifier: event.currentTarget.value })}
       >
-        <option value="">ohne Modifier</option>
+        <option value="">{t('ohne Modifier')}</option>
         {#each modifiers as name (name)}
           <option value={name}>{name}</option>
         {/each}
@@ -95,13 +96,13 @@
     {#each rows as row, index (index)}
       <div class="row" data-testid="bank-select-row">
         <input
-          aria-label="Taste"
+          aria-label={t('Taste')}
           list="bank-select-controls"
           value={row.control}
           oninput={(event) => setRow(index, { control: event.currentTarget.value })}
         />
         <select
-          aria-label="Gerät"
+          aria-label={t('Gerät')}
           value={row.device}
           onchange={(event) => setRow(index, { device: event.currentTarget.value })}
         >
@@ -112,20 +113,20 @@
         <input
           type="number"
           min="1"
-          aria-label="Bank"
+          aria-label={t('Bank')}
           value={row.bank}
           oninput={(event) => setRow(index, { bank: event.currentTarget.valueAsNumber })}
         />
-        <button type="button" aria-label="Zeile entfernen" onclick={() => removeRow(index)}>
+        <button type="button" aria-label={t('Zeile entfernen')} onclick={() => removeRow(index)}>
           ×
         </button>
       </div>
     {/each}
 
     <div class="actions">
-      <button type="button" onclick={addRow}>Taste hinzufügen</button>
+      <button type="button" onclick={addRow}>{t('Taste hinzufügen')}</button>
       <button type="button" disabled={saving || draft === null} onclick={save}>
-        Bank-Tasten speichern
+        {t('Bank-Tasten speichern')}
       </button>
     </div>
   </section>

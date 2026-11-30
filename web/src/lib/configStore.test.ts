@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError, type ApiClient, type DeviceEntry } from './api';
 import { ConfigStore, SaveError } from './configStore.svelte';
 import { controlsOf } from './deviceControls';
+import { language, onLanguageChange, setLanguage } from './locale.svelte';
+import { notify } from './notify.svelte';
 import { StatusStore, type WebSocketLike } from './status';
 import { baseConfig, loadedStore, midicraft } from './testing';
 
@@ -289,5 +291,120 @@ describe('ConfigStore priority', () => {
       'Playback-Ziel hat Vorrang vor der globalen Taste.',
     );
     expect(store.markerFor(control('mc_click_2')).conflict).toBeNull();
+  });
+});
+
+describe('catalog language', () => {
+  it('reloads schema and node catalog in the chosen language and keeps a draft', async () => {
+    const field = (label: string) => ({
+      path: 'led.enabled',
+      group: 'led.output',
+      scope: 'global' as const,
+      type: 'bool',
+      default: true,
+      label,
+      help: 'help',
+    });
+    const api = fakeApi({
+      configSchema: vi.fn(async () => ({
+        version: 1,
+        color_names: {},
+        fields: [field(language() === 'en' ? 'Enable the ASL LEDs' : 'LEDs am ASL schalten')],
+      })),
+      graphNodes: vi.fn(async () => ({
+        signals: [],
+        types: [],
+        limits: { id_max_length: 32, standard_id: 'standard', step_factor: 1 },
+      })),
+    });
+    const store = new ConfigStore(api);
+    await store.loadSchema();
+    await store.loadGraphCatalog();
+    store.drafts.set('led', { 'led.enabled': false });
+    let pending = Promise.resolve();
+    const stop = onLanguageChange(() => {
+      pending = store.reloadCatalogs();
+    });
+    try {
+      setLanguage('en');
+      await pending;
+      expect(store.schema?.fields[0]?.label).toBe('Enable the ASL LEDs');
+      expect(store.drafts.changes('led')['led.enabled']).toBe(false);
+      expect(api.configSchema).toHaveBeenCalledTimes(2);
+      expect(api.graphNodes).toHaveBeenCalledTimes(2);
+    } finally {
+      stop();
+      setLanguage('de');
+    }
+  });
+
+  it('does not ask for catalogs that have not been loaded', async () => {
+    const api = fakeApi({
+      configSchema: vi.fn(),
+      graphNodes: vi.fn(),
+    });
+    const store = new ConfigStore(api);
+    await store.reloadCatalogs();
+    expect(api.configSchema).not.toHaveBeenCalled();
+    expect(api.graphNodes).not.toHaveBeenCalled();
+  });
+
+  it('drops a catalog response that lost the race and keeps the later one', async () => {
+    const field = (label: string) => ({
+      path: 'led.enabled',
+      group: 'led.output',
+      scope: 'global' as const,
+      type: 'bool',
+      default: true,
+      label,
+      help: 'help',
+    });
+    const schema = (label: string) => ({ version: 1, color_names: {}, fields: [field(label)] });
+    let releaseStale: (value: unknown) => void = () => {};
+    const stale = new Promise((resolve) => {
+      releaseStale = resolve;
+    });
+    let calls = 0;
+    const api = fakeApi({
+      configSchema: vi.fn(() => {
+        calls += 1;
+        if (calls === 1) return Promise.resolve(schema('LEDs am ASL schalten'));
+        if (calls === 2) return stale;
+        return Promise.resolve(schema('Enable the ASL LEDs'));
+      }),
+      graphNodes: vi.fn(async () => ({
+        signals: [],
+        types: [],
+        limits: { id_max_length: 32, standard_id: 'standard', step_factor: 1 },
+      })),
+    });
+    const store = new ConfigStore(api);
+    await store.loadSchema();
+    await store.loadGraphCatalog();
+    const older = store.reloadCatalogs();
+    const newer = store.reloadCatalogs();
+    releaseStale(schema('LEDs am ASL schalten'));
+    await older;
+    await newer;
+    expect(store.schema?.fields[0]?.label).toBe('Enable the ASL LEDs');
+  });
+
+  it('clears a loaded catalog on 401 without a toast', async () => {
+    const api = fakeApi({
+      configSchema: vi
+        .fn()
+        .mockResolvedValueOnce({
+          version: 1,
+          color_names: {},
+          fields: [],
+        })
+        .mockRejectedValueOnce(new ApiError(401, 'pin_required', 'PIN erforderlich')),
+    });
+    const store = new ConfigStore(api);
+    await store.loadSchema();
+    expect(store.schema).not.toBeNull();
+    await store.reloadCatalogs();
+    expect(store.schema).toBeNull();
+    expect(notify.visible).toHaveLength(0);
   });
 });

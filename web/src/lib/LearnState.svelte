@@ -2,6 +2,7 @@
   import type { DeviceEntry } from './api';
   import type { ConfigStore } from './configStore.svelte';
   import type { LearnMode } from './learnMode.svelte';
+  import { t, tFill } from './locale.svelte';
 
   /**
    * The learn state in one place: the "Lernen" switch of the devices tab with
@@ -40,10 +41,15 @@
   const lockText = $derived.by(() => {
     if (!mode || mode.on) return null;
     if (learn?.status === 'active') {
-      return `Es läuft bereits eine Control-Erkennung${learn.device ? ` (${learn.device})` : ''}.`;
+      return learn.device
+        ? tFill('Es läuft bereits eine Control-Erkennung ({device}).', { device: learn.device })
+        : t('Es läuft bereits eine Control-Erkennung.');
     }
     if (session?.active) {
-      return `Es läuft bereits eine Noten-Sitzung für ${session.device}, Bank ${session.bank}.`;
+      return tFill('Es läuft bereits eine Noten-Sitzung für {device}, Bank {bank}.', {
+        device: session.device,
+        bank: session.bank,
+      });
     }
     return null;
   });
@@ -51,9 +57,9 @@
   let busy = $state(false);
 
   function expecting(kind: string | undefined): string {
-    if (kind === 'key') return 'eine Taste drücken';
-    if (kind === 'encoder') return 'einen Encoder drehen';
-    return 'eine Taste drücken oder einen Encoder drehen';
+    if (kind === 'key') return t('eine Taste drücken');
+    if (kind === 'encoder') return t('einen Encoder drehen');
+    return t('eine Taste drücken oder einen Encoder drehen');
   }
 
   async function run(action: () => Promise<void>): Promise<void> {
@@ -91,7 +97,7 @@
         disabled={lockText !== null}
         onchange={toggle}
       />
-      Lernen
+      {t('Lernen')}
     </label>
     {#if lockText}
       <span class="muted" data-testid="learn-locked">{lockText}</span>
@@ -102,58 +108,61 @@
 {#if learn?.status === 'active'}
   <p class="learn-bar" role="status" data-testid="learn-active">
     {#if mode?.on}
-      Lernen aktiv{learn.device ? ` (${learn.device})` : ''} – bitte {expecting(learn.kind)}.
+      {t('Lernen aktiv')}{learn.device ? ` (${learn.device})` : ''} – {t('bitte')} {expecting(learn.kind)}.
     {:else}
-      Control-Erkennung läuft{learn.device ? ` (${learn.device})` : ''} – bitte {expecting(learn.kind)}.
+      {t('Control-Erkennung läuft')}{learn.device ? ` (${learn.device})` : ''} – {t('bitte')} {expecting(learn.kind)}.
     {/if}
-    <button type="button" disabled={busy} onclick={cancelDetection}>Abbrechen</button>
+    <button type="button" disabled={busy} onclick={cancelDetection}>{t('Abbrechen')}</button>
   </p>
 {:else if learn?.status === 'timeout' && !mode}
   <p class="learn-bar muted" role="status" data-testid="learn-ended">
-    Learn abgelaufen – keine Eingabe erkannt.
+    {t('Learn abgelaufen – keine Eingabe erkannt.')}
   </p>
 {/if}
 
 {#if mode?.notice}
-  <p class="learn-bar muted" role="status" data-testid="learn-notice">{mode.notice}</p>
+  <p class="learn-bar muted" role="status" data-testid="learn-notice">{t(mode.notice)}</p>
 {/if}
 
 {#if detected && !ended && !mode?.on}
   <p class="learn-bar" role="status" data-testid="learn-detected">
-    Erkannt: <strong>{detected.control}</strong>
+    {t('Erkannt:')} <strong>{detected.control}</strong>
     {#if onAssign}
-      <button type="button" onclick={() => onAssign(detected.control)}>Zuweisen</button>
+      <button type="button" onclick={() => onAssign(detected.control)}>{t('Zuweisen')}</button>
     {/if}
-    <button type="button" onclick={() => store.clearDetectedControl()}>Schließen</button>
+    <button type="button" onclick={() => store.clearDetectedControl()}>{t('Schließen')}</button>
   </p>
 {/if}
 
 {#if mode?.unknown}
   <p class="learn-bar" role="status" data-testid="learn-unknown">
-    Note {mode.unknown.note} auf Kanal {mode.unknown.channel} – Feld anklicken
-    <button type="button" disabled={mode.binding} onclick={() => mode.dropUnknown()}>Verwerfen</button>
+    {tFill('Note {note} auf Kanal {channel} – Feld anklicken', {
+      note: mode.unknown.note,
+      channel: mode.unknown.channel,
+    })}
+    <button type="button" disabled={mode.binding} onclick={() => mode.dropUnknown()}>{t('Verwerfen')}</button>
   </p>
 {/if}
 
 {#if mode?.bindError}
-  <p class="learn-bar error" role="alert" data-testid="learn-bind-error">{mode.bindError}</p>
+  <p class="learn-bar error" role="alert" data-testid="learn-bind-error">{t(mode.bindError)}</p>
 {/if}
 
 {#if mode && sessionHere}
   <section class="learn-session" data-testid="learn-session">
-    <h3>Anlernen · {session?.device} · Bank {session?.bank}</h3>
+    <h3>{tFill('Anlernen · {device} · Bank {bank}', { device: session?.device ?? '', bank: session?.bank ?? '' })}</h3>
     <p>
       {session?.index ?? 0} / {session?.total ?? 0}
       {#if session?.current}
-        · aktiv: <strong>{session.current}</strong>
+        · {t('aktiv:')} <strong>{session.current}</strong>
       {/if}
-      · Kanal {session?.channel}
+      · {tFill('Kanal {channel}', { channel: session?.channel ?? '' })}
     </p>
     {#if session?.error}
       <p class="error" role="alert">{session.error}</p>
     {/if}
     {#if session?.paused}
-      <p class="muted">Pausiert – Control erneut bedienen oder überspringen.</p>
+      <p class="muted">{t('Pausiert – Control erneut bedienen oder überspringen.')}</p>
     {/if}
     <div class="row">
       <button
@@ -161,41 +170,44 @@
         disabled={busy || !session?.current}
         onclick={() => run(() => store.skipDeviceLearn())}
       >
-        Überspringen
+        {t('Überspringen')}
       </button>
       <button type="button" disabled={busy} onclick={() => run(() => store.cancelDeviceLearn())}>
-        Abbrechen
+        {t('Abbrechen')}
       </button>
       <button type="button" disabled={busy} onclick={() => run(() => store.finishDeviceLearn())}>
-        Fertig
+        {t('Fertig')}
       </button>
     </div>
   </section>
 {:else if session?.active}
   <p class="learn-bar" role="status" data-testid="note-learn-active">
-    Noten-Anlernen läuft für {session.device}, Bank {session.bank}
+    {tFill('Noten-Anlernen läuft für {device}, Bank {bank}', {
+      device: session.device,
+      bank: session.bank,
+    })}
     {#if session.current}
-      · aktiv: <strong>{session.current}</strong>
+      · {t('aktiv:')} <strong>{session.current}</strong>
     {/if}
     {#if mode}
-      – bitte dort abschließen oder hier
+      – {t('bitte dort abschließen oder hier')}
       <button type="button" disabled={busy} onclick={() => run(() => store.cancelDeviceLearn())}>
-        Abbrechen
+        {t('Abbrechen')}
       </button>
     {:else if onOpenDevices}
-      <button type="button" onclick={onOpenDevices}>Zum Geräte-Tab</button>
+      <button type="button" onclick={onOpenDevices}>{t('Zum Geräte-Tab')}</button>
     {/if}
   </p>
 {:else if mode && canGuide && mode.on}
   <div class="learn-guide">
     <button type="button" disabled={busy || mode.binding} onclick={() => run(() => mode.guide())}>
-      Alle ungebundenen der Reihe nach
+      {t('Alle ungebundenen der Reihe nach')}
     </button>
   </div>
 {/if}
 
 {#if store.learnError}
-  <p class="learn-bar error" role="alert">{store.learnError}</p>
+  <p class="learn-bar error" role="alert">{t(store.learnError)}</p>
 {/if}
 
 <style>

@@ -7,6 +7,7 @@ import {
   REQUEST_HEADER,
   VersionMismatchError,
 } from './api';
+import { setLanguage } from './locale.svelte';
 
 function response(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -60,6 +61,24 @@ describe('ApiClient', () => {
       'application/json',
     );
     expect((init.headers as Record<string, string>)[REQUEST_HEADER]).toBe('1');
+  });
+
+  it('sends the active language as Accept-Language', async () => {
+    const fetchImpl = vi.fn(async () => response({ connected: true, session: 1, generation: 1 }));
+    const client = new ApiClient({ fetchImpl });
+
+    await client.status();
+    const first = (fetchImpl.mock.calls[0] as [string, RequestInit])[1];
+    expect((first.headers as Record<string, string>)['Accept-Language']).toBe('de');
+
+    setLanguage('en');
+    try {
+      await client.status();
+      const second = (fetchImpl.mock.calls[1] as [string, RequestInit])[1];
+      expect((second.headers as Record<string, string>)['Accept-Language']).toBe('en');
+    } finally {
+      setLanguage('de');
+    }
   });
 
   it('retriggers MIDI-remote sync', async () => {

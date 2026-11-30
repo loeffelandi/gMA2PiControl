@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { t, tFill } from '../locale.svelte';
   import type { ControlOption } from '../settings/types';
-  import { SIGNAL_STYLES, paletteOf } from './catalog';
+  import { SIGNAL_STYLES, paletteOf, signalLabel } from './catalog';
   import type { GraphEditor } from './editor.svelte';
   import PortMarker from './PortMarker.svelte';
   import {
@@ -27,7 +28,9 @@
   const needle = $derived(filter.trim().toLowerCase());
   const templates = $derived(
     TEMPLATES.filter(
-      (template) => !needle || `${template.title} ${template.description}`.toLowerCase().includes(needle),
+      (template) =>
+        !needle ||
+        `${t(template.title)} ${t(template.description)}`.toLowerCase().includes(needle),
     ),
   );
 
@@ -57,19 +60,19 @@
   }
 </script>
 
-<section class="palette" aria-label="Palette" data-testid="palette">
+<section class="palette" aria-label={t('Palette')} data-testid="palette">
   <label class="search">
-    <span class="visually-hidden">Knoten und Vorlagen suchen</span>
+    <span class="visually-hidden">{t('Knoten und Vorlagen suchen')}</span>
     <input
       type="search"
-      placeholder="Knotentyp oder Vorlage suchen"
+      placeholder={t('Knotentyp oder Vorlage suchen')}
       bind:value={filter}
       autocomplete="off"
     />
   </label>
 
   {#if editor.readOnly}
-    <p class="muted">Dieser Graph ist schreibgeschützt.</p>
+    <p class="muted">{t('Dieser Graph ist schreibgeschützt.')}</p>
   {/if}
 
   {#each groups as group (group.category)}
@@ -107,13 +110,13 @@
     </details>
   {:else}
     {#if editor.catalog && needle}
-      <p class="muted">Kein Knotentyp passt zu „{filter}“.</p>
+      <p class="muted">{tFill('Kein Knotentyp passt zu „{filter}“.', { filter })}</p>
     {/if}
   {/each}
 
   {#if templates.length}
     <details open={needle !== ''}>
-      <summary>Vorlagen</summary>
+      <summary>{t('Vorlagen')}</summary>
       <ul>
         {#each templates as template (template.id)}
           {@const missing = missingTypes(template, editor.catalog)}
@@ -126,10 +129,10 @@
               data-testid={`template-${template.id}`}
               onclick={() => openTemplate(template)}
             >
-              <span class="name">{template.title}</span>
+              <span class="name">{t(template.title)}</span>
             </button>
             {#if missing.length}
-              <p class="muted small">Nicht verfügbar: Knotentyp {missing.join(', ')} fehlt im Dienst.</p>
+              <p class="muted small">{tFill('Nicht verfügbar: Knotentyp {types} fehlt im Dienst.', { types: missing.join(', ') })}</p>
             {/if}
             {#if open === template.id}
               <form
@@ -140,10 +143,10 @@
                   insert(template);
                 }}
               >
-                <p class="small">{template.description}</p>
+                <p class="small">{t(template.description)}</p>
                 {#each template.slots as slot (slot.id)}
                   <label>
-                    <span>{slot.label}</span>
+                    <span>{t(slot.label)}</span>
                     <input
                       type={slot.kind === 'integer' ? 'number' : 'text'}
                       list={slot.kind === 'control' ? `controls-${template.id}` : undefined}
@@ -162,7 +165,7 @@
                 {#each errorsOf(template) as message (message)}
                   <p class="error small" role="alert">{message}</p>
                 {/each}
-                <button type="submit" disabled={errorsOf(template).length > 0}>Einfügen</button>
+                <button type="submit" disabled={errorsOf(template).length > 0}>{t('Einfügen')}</button>
               </form>
             {/if}
           </li>
@@ -172,14 +175,14 @@
   {/if}
 
   <details class="legend">
-    <summary>Signaltypen</summary>
+    <summary>{t('Signaltypen')}</summary>
     <ul>
       {#each Object.entries(SIGNAL_STYLES) as [type, style] (type)}
         <li>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
             <PortMarker type={type as keyof typeof SIGNAL_STYLES} x={8} y={8} radius={5} />
           </svg>
-          {style.label}
+          {signalLabel(type as keyof typeof SIGNAL_STYLES)}
         </li>
       {/each}
     </ul>

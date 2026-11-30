@@ -50,6 +50,7 @@ from .middleware import (
     REQUEST_HEADER,
     WRITE_METHODS,
     host_origin_guard,
+    language_middleware,
     no_cors,
     pin_guard,
     request_guard,
@@ -119,7 +120,7 @@ def create_app(
     dist = Path(dist_dir) if dist_dir is not None else resolve_default_dist()
 
     app = web.Application(
-        middlewares=[no_cors, host_origin_guard, pin_guard, request_guard]
+        middlewares=[language_middleware, no_cors, host_origin_guard, pin_guard, request_guard]
     )
     bus = EventBus(queue_size=event_queue_size) if event_queue_size else EventBus()
     app[CONFIG_KEY] = config

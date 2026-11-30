@@ -11,6 +11,8 @@
 
   import { ApiClient, ApiError, type AuthStatus } from './lib/api';
   import { BRAND_PREFIX, BRAND_SUFFIX } from './lib/brand';
+  import LanguageSelect from './lib/LanguageSelect.svelte';
+  import { onLanguageChange, t } from './lib/locale.svelte';
   import { ConfigStore } from './lib/configStore.svelte';
   import AdvancedPage from './lib/AdvancedPage.svelte';
   import BackupsPage from './lib/BackupsPage.svelte';
@@ -91,8 +93,8 @@
         notify.clearKey('version');
       })
       .catch((error: unknown) => {
-        versionError = formatError(error, 'Versionsprüfung fehlgeschlagen');
-        notify.error({ key: 'version', title: 'Verbindung', text: versionError });
+        versionError = formatError(error, t('Versionsprüfung fehlgeschlagen'));
+        notify.error({ key: 'version', title: t('Verbindung'), text: versionError });
       });
   }
 
@@ -147,7 +149,7 @@
       if (options.fallback) {
         applyAuth(options.fallback);
       } else if (auth === null) {
-        authError = formatError(error, 'Authentifizierung fehlgeschlagen');
+        authError = formatError(error, t('Authentifizierung fehlgeschlagen'));
       } else {
         versionError = formatError(error, 'Authentifizierung fehlgeschlagen');
         notify.error({ key: 'version', title: 'Verbindung', text: versionError });
@@ -288,10 +290,14 @@
 
   onMount(() => {
     readHash();
+    const stopLanguage = onLanguageChange(() => {
+      void configStore.reloadCatalogs();
+    });
     window.addEventListener('hashchange', readHash);
     window.addEventListener('popstate', readHash);
     void refreshAuth({ initial: true });
     return () => {
+      stopLanguage();
       window.removeEventListener('hashchange', readHash);
       window.removeEventListener('popstate', readHash);
       api.onUnauthorized = null;
@@ -303,17 +309,18 @@
 
 {#if authLoading}
   <main class="page">
-    <p class="muted">Lade Oberfläche …</p>
+    <p class="muted">{t('Lade Oberfläche …')}</p>
   </main>
 {:else if auth === null}
   <main class="gate">
     <section class="gate-card" role="alert">
-      <h1>Verbindung zum Dienst fehlgeschlagen</h1>
+      <h1>{t('Verbindung zum Dienst fehlgeschlagen')}</h1>
       {#if authError}
         <p class="message error">{authError}</p>
       {/if}
+      <LanguageSelect />
       <button type="button" onclick={() => void refreshAuth({ initial: true })}>
-        Erneut versuchen
+        {t('Erneut versuchen')}
       </button>
     </section>
   </main>
@@ -333,19 +340,20 @@
           onclick={() => show(entry.id)}
         >
           <entry.icon size={15} aria-hidden="true" />
-          {entry.label}
+          {t(entry.label)}
           {#if hasDraft(entry.id)}
-            <span class="unsaved" title="Ungespeicherte Änderungen" role="img" aria-label="ungespeicherte Änderungen">●</span>
+            <span class="unsaved" title={t('Ungespeicherte Änderungen')} role="img" aria-label={t('ungespeicherte Änderungen')}>●</span>
           {/if}
         </button>
       {/each}
     </nav>
     <div class="logout">
+      <LanguageSelect />
       <NotifyBell />
       {#if auth.pin_enabled}
         <button type="button" onclick={logout}>
           <LogOut size={15} aria-hidden="true" />
-          Abmelden
+          {t('Abmelden')}
         </button>
       {/if}
     </div>
@@ -354,8 +362,8 @@
 
   {#if !auth.pin_enabled || !auth.pin_set}
     <p class="banner warn" role="status">
-      Keine PIN gesetzt – Oberfläche und API sind im LAN ungeschützt.
-      <button type="button" onclick={() => show('advanced')}>PIN setzen</button>
+      {t('Keine PIN gesetzt – Oberfläche und API sind im LAN ungeschützt.')}
+      <button type="button" onclick={() => show('advanced')}>{t('PIN setzen')}</button>
     </p>
   {/if}
 

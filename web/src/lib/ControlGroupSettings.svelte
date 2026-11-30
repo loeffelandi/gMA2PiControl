@@ -4,6 +4,7 @@
   import type { ControlInfo } from './deviceControls';
   import { ENCODER_GROUPS, VALUE_ENCODER_GROUPS } from './settings/layout';
   import SettingsPanel from './settings/SettingsPanel.svelte';
+  import { t } from './locale.svelte';
   import type { StatusStore } from './status';
 
   /**
@@ -44,7 +45,7 @@
 
 {#if attributeEncoders}
   <details class="group" data-testid="group-attribute-encoders">
-    <summary>Gilt für alle Attribut-Encoder: Auflösung und Beschleunigung</summary>
+    <summary>{t('Gilt für alle Attribut-Encoder: Auflösung und Beschleunigung')}</summary>
     <SettingsPanel
       {store}
       {status}
@@ -64,7 +65,7 @@
 
 {#if acceleratedValues}
   <details class="group" data-testid="group-value-acceleration">
-    <summary>Gilt für alle beschleunigten Wert-Encoder: Beschleunigung</summary>
+    <summary>{t('Gilt für alle beschleunigten Wert-Encoder: Beschleunigung')}</summary>
     <SettingsPanel
       {store}
       {status}

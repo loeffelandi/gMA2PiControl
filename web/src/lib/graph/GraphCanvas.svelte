@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { Attachment } from 'svelte/attachments';
 
-  import { SIGNAL_STYLES, portText, type SignalType } from './catalog';
+  import { t, tFill } from '../locale.svelte';
+  import { wireReason } from './check';
+  import { SIGNAL_STYLES, portText, signalLabel, type SignalType } from './catalog';
   import type { GraphEditor } from './editor.svelte';
   import {
     NODE_WIDTH,
@@ -126,19 +128,24 @@
   }
 
   function portName(node: PlacedNode, port: PlacedPort): string {
-    const style = SIGNAL_STYLES[port.type].label;
-    const direction = port.direction === 'in' ? 'Eingang' : 'Ausgang';
+    const style = signalLabel(port.type);
+    const direction = port.direction === 'in' ? t('Eingang') : t('Ausgang');
     const wired =
       port.direction === 'in'
         ? editor.model?.wires[refOf(node.id, port.name)]
-          ? `, verbunden mit ${editor.model.wires[refOf(node.id, port.name)]}`
+          ? tFill(', verbunden mit {ref}', { ref: editor.model.wires[refOf(node.id, port.name)] })
           : port.required
-            ? ', Pflicht, nicht verbunden'
-            : ', nicht verbunden'
+            ? t(', Pflicht, nicht verbunden')
+            : t(', nicht verbunden')
         : '';
     const text = portText(port);
     const named = text.startsWith(direction) ? text : `${direction} ${text}`;
-    return `${named} von ${node.id}, ${style}${wired}`;
+    return tFill('{named} von {node}, {style}{wired}', {
+      named,
+      node: node.id,
+      style,
+      wired,
+    });
   }
 
   const disconnected = $derived(!!(live && (live.stale || live.error)));
@@ -379,7 +386,14 @@
 <div
   class="surface"
   role="group"
-  aria-label={`Verdrahtungsfläche: ${editor.filteredPlaced.length} Knoten${editor.filterActive ? ' (gefilterte Ansicht)' : ''}, ${Object.keys(editor.shown?.wires ?? {}).length} Leitungen. Die Listenansicht bietet dieselben Möglichkeiten als Liste.`}
+  aria-label={tFill(
+    'Verdrahtungsfläche: {nodes} Knoten{filter}, {wires} Leitungen. Die Listenansicht bietet dieselben Möglichkeiten als Liste.',
+    {
+      nodes: editor.filteredPlaced.length,
+      filter: editor.filterActive ? t(' (gefilterte Ansicht)') : '',
+      wires: Object.keys(editor.shown?.wires ?? {}).length,
+    },
+  )}
   tabindex="0"
   onkeydown={wrapperKey}
   {@attach measure}
@@ -487,7 +501,12 @@
             role="button"
             tabindex="0"
             aria-pressed={editor.selection.includes(node.id)}
-            aria-label={`Knoten ${node.id}, ${label(node)}${info.tag ? `, Gerät ${info.tag.name}` : ''}${failure.text ? `, ${failure.text}` : ''}`}
+            aria-label={tFill('Knoten {id}, {label}{device}{failure}', {
+              id: node.id,
+              label: label(node),
+              device: info.tag ? tFill(', Gerät {name}', { name: info.tag.name }) : '',
+              failure: failure.text ? `, ${failure.text}` : '',
+            })}
             data-testid={`node-${node.id}`}
             onpointerdown={(event) => nodeDown(event, node.id)}
             onpointermove={nodeMove}
@@ -562,7 +581,7 @@
                 />
                 <PortMarker type={port.type} x={0} y={port.y - node.box.y} stale={disconnected} />
                 <text class="label" x="12" y={port.y - node.box.y + 4}>{clip(portText(port), 14)}</text>
-                {#if candidate?.state === 'blocked'}<title>{candidate.reason}</title>{/if}
+                {#if candidate?.state === 'blocked'}<title>{wireReason(candidate.reason ?? '')}</title>{/if}
                 {#if missingKeys.has(key)}<title>Pflichteingang ist nicht verdrahtet</title>{/if}
               </g>
             {/each}
@@ -626,7 +645,11 @@
 
   {#if editor.filteredPlaced.length === 0}
     <p class="empty">
-      {editor.filterActive ? 'Die Filter blenden alle Knoten aus.' : editor.readOnly ? 'Dieser Graph hat keine Knoten.' : 'Noch keine Knoten. Wähle links einen Knotentyp oder eine Vorlage.'}
+      {editor.filterActive
+        ? t('Die Filter blenden alle Knoten aus.')
+        : editor.readOnly
+          ? t('Dieser Graph hat keine Knoten.')
+          : t('Noch keine Knoten. Wähle links einen Knotentyp oder eine Vorlage.')}
     </p>
   {/if}
 </div>

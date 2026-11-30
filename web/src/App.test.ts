@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import App from './App.svelte';
+import { applyStored, setLanguage } from './lib/locale.svelte';
+import { LANGUAGE_KEY } from './lib/locale';
 import { catalog } from './lib/graph/fixtures';
 import { schema } from './lib/settings/fixtures';
 import { midicraft } from './lib/testing';
@@ -288,6 +290,7 @@ describe('App navigation', () => {
     await waitFor(() => {
       expect(screen.getByText('Verbindung zum Dienst fehlgeschlagen')).toBeTruthy();
     });
+    expect(screen.getByRole('combobox', { name: 'Sprache' })).toBeTruthy();
     expect(screen.queryByText('Netzwerk')).toBeNull();
 
     online = true;
@@ -469,6 +472,53 @@ describe('App navigation', () => {
         expect(screen.getByRole('button', { name: /^MA2/ }).classList.contains('active')).toBe(true);
       });
       expect(window.location.hash).toBe('#/ma2');
+    });
+
+    it('shows the English navigation when English is selected', async () => {
+      const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.endsWith('/api/auth/status')) {
+          return json({ pin_enabled: true, pin_set: true, authenticated: true });
+        }
+        if (url.endsWith('/api/version')) return json({ api: '1', package: '0.1.0', ui: 'x' });
+        if (url.endsWith('/api/devices')) return json({ devices: [] });
+        return json({});
+      });
+      vi.stubGlobal('fetch', fetchImpl);
+      vi.stubGlobal('WebSocket', QuietSocket);
+      setLanguage('en');
+      render(App);
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Network' })).toBeTruthy();
+      });
+      expect(screen.getByRole('button', { name: 'Devices' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Wiring' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+      expect(document.documentElement.lang).toBe('en');
+      setLanguage('de');
+    });
+
+    it('follows an English browser when nothing is stored', async () => {
+      const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.endsWith('/api/auth/status')) {
+          return json({ pin_enabled: false, pin_set: false, authenticated: false });
+        }
+        if (url.endsWith('/api/version')) return json({ api: '1', package: '0.1.0', ui: 'x' });
+        if (url.endsWith('/api/devices')) return json({ devices: [] });
+        return json({});
+      });
+      vi.stubGlobal('fetch', fetchImpl);
+      vi.stubGlobal('WebSocket', QuietSocket);
+      localStorage.removeItem(LANGUAGE_KEY);
+      applyStored();
+      render(App);
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Network' })).toBeTruthy();
+      });
+      expect(document.documentElement.lang).toBe('en');
+      setLanguage('de');
     });
   });
 });

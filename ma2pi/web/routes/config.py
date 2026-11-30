@@ -11,6 +11,7 @@ from typing import Any
 from aiohttp import web
 
 from ...config.catalog import catalog_payload
+from ...i18n import language_of, localize, localize_detail, request_language
 from ...runtime import ApplyBusy, StaleConfig
 from ..deps import etag, json_body, parse_etag, require_store
 from ..errors import apply_error, json_error
@@ -37,19 +38,23 @@ async def get_config(request: web.Request) -> web.Response:
     return response
 
 
-@lru_cache(maxsize=1)
-def _schema_body() -> tuple[str, str]:
+@lru_cache(maxsize=4)
+def _schema_body(language: str) -> tuple[str, str]:
     """Serialised catalog and its ETag; it only changes with a new release."""
 
-    text = json.dumps(catalog_payload(), ensure_ascii=False, sort_keys=True)
+    text = json.dumps(localize(catalog_payload(), language), ensure_ascii=False, sort_keys=True)
     return text, '"' + hashlib.sha256(text.encode()).hexdigest()[:16] + '"'
 
 
 async def get_config_schema(request: web.Request) -> web.Response:
     """The field catalog: independent of values, devices and secrets."""
 
-    text, tag = _schema_body()
-    headers = {"ETag": tag, "Cache-Control": "private, max-age=300, must-revalidate"}
+    text, tag = _schema_body(language_of(request.headers))
+    headers = {
+        "ETag": tag,
+        "Cache-Control": "private, max-age=300, must-revalidate",
+        "Vary": "Accept-Language",
+    }
     if request.headers.get("If-None-Match") == tag:
         return web.Response(status=304, headers=headers)
     return web.Response(text=text, content_type="application/json", headers=headers)
@@ -82,7 +87,7 @@ async def put_config(request: web.Request) -> web.Response:
         return web.json_response(
             {
                 "error": "stale_config",
-                "detail": str(exc),
+                "detail": localize_detail(str(exc), request_language.get(), "stale_config"),
                 "generation": exc.current,
             },
             status=412,

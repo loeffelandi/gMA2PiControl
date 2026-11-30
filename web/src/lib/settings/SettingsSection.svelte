@@ -2,6 +2,7 @@
   import Field from './Field.svelte';
   import WiringLink from './WiringLink.svelte';
   import { instancesOf, isDetail, OPTIONAL_TABLES, type Instance, type Section } from './layout';
+  import { t } from '../locale.svelte';
   import type { SettingsForm } from './form.svelte';
 
   interface Props {
@@ -55,8 +56,8 @@
   // Profile-bound groups say which profile they edit.
   const heading = $derived(
     form.profile && section.fields.some((spec) => spec.path.startsWith('profiles.*'))
-      ? `${section.title}: ${form.profile}`
-      : section.title,
+      ? `${t(section.title)}: ${form.profile}`
+      : t(section.title),
   );
   const colorNames = $derived(form.schema.color_names);
   const profileNotes = $derived(form.profileNotes(form.profile));
@@ -99,22 +100,22 @@
         <button type="button" class="pick-group" onclick={() => onSelect?.()}>{heading}</button>
       </h3>
     {/if}
-    {#if !folded && (note ?? section.description)}<p class="description">{note ?? section.description}</p>{/if}
+    {#if !folded && (note ?? section.description)}<p class="description">{t(note ?? section.description ?? '')}</p>{/if}
     {#if optional && tablePath && !declared}
-      <p class="condition" role="note" data-testid={`absent-${section.group}`}>{optional.absent}</p>
+      <p class="condition" role="note" data-testid={`absent-${section.group}`}>{t(optional.absent)}</p>
       <div class="table-actions">
         <button
           type="button"
           class="primary"
           onclick={() => form.declare(tablePath, optional.activateKey)}
         >
-          {optional.activate}
+          {t(optional.activate)}
         </button>
       </div>
     {/if}
     {#if gate}
       <p class="condition" role="note" data-testid={`gate-${section.group}`}>
-        {gate.note}
+        {t(gate.note)}
         {#if gate.field === 'graphs.standard'}<WiringLink config={form.store.config} />{/if}
       </p>
     {/if}
@@ -129,7 +130,7 @@
 
     {#if optional && tablePath && declared}
       <div class="table-actions">
-        <button type="button" onclick={() => form.removeTable(tablePath)}>{optional.remove}</button>
+        <button type="button" onclick={() => form.removeTable(tablePath)}>{t(optional.remove)}</button>
       </div>
     {/if}
 

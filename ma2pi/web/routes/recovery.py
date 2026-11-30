@@ -7,6 +7,7 @@ from aiohttp import web
 from ...recovery import RecoveryService, RecoveryValidationError
 from ..deps import json_body, require
 from ..errors import json_error
+from ...i18n import localize_detail, request_language
 from ..keys import RECOVERY_KEY
 
 
@@ -30,7 +31,7 @@ async def put_recovery(request: web.Request) -> web.Response:
         return web.json_response(await service.save(body))
     except RecoveryValidationError as exc:
         return web.json_response(
-            {"error": "validation_error", "field": exc.field, "detail": exc.message},
+            {"error": "validation_error", "field": exc.field, "detail": localize_detail(exc.message, request_language.get(), "validation_error")},
             status=422,
         )
     except Exception as exc:

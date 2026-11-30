@@ -8,6 +8,7 @@ from aiohttp import web
 
 from ..deps import current_config, json_body
 from ..errors import json_error
+from ...i18n import localize_detail, request_language
 from ..keys import BUS_KEY, PIN_COOKIE, PIN_SESSIONS_KEY
 from ..sessions import SESSION_TTL
 
@@ -45,7 +46,11 @@ async def auth_login(request: web.Request) -> web.Response:
         return web.json_response(
             {
                 "error": "pin_locked",
-                "detail": f"Zu viele Fehlversuche – bitte {retry_after} s warten",
+                "detail": localize_detail(
+                    f"Zu viele Fehlversuche – bitte {retry_after} s warten",
+                    request_language.get(),
+                    "pin_locked",
+                ),
                 "retry_after": retry_after,
             },
             status=429,

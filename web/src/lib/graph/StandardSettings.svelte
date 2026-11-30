@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tFill } from '../locale.svelte';
   import type { DeviceEntry } from '../api';
   import Field from '../settings/Field.svelte';
   import type { SettingsForm } from '../settings/form.svelte';
@@ -58,17 +59,17 @@
 {#if form.dirty}
   <div class="bar" role="status" data-testid="unsaved-standard">
     <span>
-      {count === 1 ? '1 ungespeicherte Änderung' : `${count} ungespeicherte Änderungen`}
+      {count === 1 ? t('1 ungespeicherte Änderung') : tFill('{count} ungespeicherte Änderungen', { count })}
     </span>
     {#if form.blocked}
-      <span class="error" role="alert">Bitte die markierten Felder korrigieren.</span>
+      <span class="error" role="alert">{t('Bitte die markierten Felder korrigieren.')}</span>
     {/if}
     <span class="actions">
       <button type="button" class="primary" disabled={saving || form.store.saving} onclick={() => void save()}>
-        Speichern
+        {t('Speichern')}
       </button>
       <button type="button" disabled={saving || form.store.saving} onclick={() => form.discard()}>
-        Verwerfen
+        {t('Verwerfen')}
       </button>
     </span>
   </div>

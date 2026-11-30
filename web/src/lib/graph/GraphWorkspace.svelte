@@ -21,11 +21,14 @@
 
   import type { ApiClient } from '../api';
   import type { ConfigStore } from '../configStore.svelte';
+  import { t, tFill } from '../locale.svelte';
+  import { displayGraphTitle } from './titles';
   import { notify } from '../notify.svelte';
   import type { StatusStore } from '../status';
   import type { ControlOption } from '../settings/types';
   import type { DeviceContext } from './devices';
   import { activeGraphId } from './active';
+  import { wireReason } from './check';
   import { GraphEditor } from './editor.svelte';
   import GraphCanvas from './GraphCanvas.svelte';
   import Inspector from './Inspector.svelte';
@@ -198,7 +201,12 @@
       await store.saveWiring([graphId]);
       saved = true;
       editor.notice = null;
-      notify.success({ title: 'Gespeichert', text: `Graph „${model?.title || graphId}“ gespeichert.` });
+      notify.success({
+        title: 'Gespeichert',
+        text: tFill('Graph „{title}“ gespeichert.', {
+          title: displayGraphTitle(model?.title || graphId),
+        }),
+      });
     } catch {
       // `store.error` and the field error mark where it went wrong.
     } finally {
@@ -224,11 +232,23 @@
   }
 
   function commitTitle(value: string): void {
-    if (value !== model?.title) store.wiring.edit(graphId, (current) => setTitle(current, value));
+    const stored = model?.title ?? '';
+    if (value === displayGraphTitle(stored) || value === stored) return;
+    store.wiring.edit(graphId, (current) => setTitle(current, value));
   }
 
   function runSearch(): void {
     found = editor.showMatches(search);
+  }
+
+  function noticeText(notice: string): string {
+    const copied = /^(\d+) Knoten kopiert$/.exec(notice);
+    if (copied) return tFill('{count} Knoten kopiert', { count: copied[1] });
+    const dropped = /^Leitungen entfernt, weil die Ports nicht mehr passen: (.+)$/.exec(notice);
+    if (dropped) {
+      return tFill('Leitungen entfernt, weil die Ports nicht mehr passen: {ports}', { ports: dropped[1] });
+    }
+    return wireReason(notice);
   }
 
   let root: HTMLElement | null = null;
@@ -265,6 +285,11 @@
       if (canSave) void save();
     }
   }
+  function holes(german: string, first: string, second: string): [string, string, string] {
+    const [before, rest = ''] = tFill(german, { [first]: '\u0000', [second]: '\u0001' }).split('\u0000');
+    const [middle, after = ''] = rest.split('\u0001');
+    return [before, middle, after];
+  }
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -272,29 +297,29 @@
 <section class="workspace" {@attach hold} data-testid="wiring-workspace">
   <header class="toolbar">
     <label class="title">
-      <span class="visually-hidden">Titel des Graphen</span>
+      <span class="visually-hidden">{t('Titel des Graphen')}</span>
       <input
         type="text"
-        value={model?.title ?? ''}
+        value={displayGraphTitle(model?.title ?? '')}
         placeholder={graphId}
-        title={`Titel des Graphen (Kennung: ${graphId})`}
+        title={tFill('Titel des Graphen (Kennung: {id})', { id: graphId })}
         autocomplete="off"
         {@attach focusWhenNew}
         onchange={(event) => commitTitle(event.currentTarget.value)}
       />
     </label>
 
-    <div class="group" role="group" aria-label="Bearbeiten">
-      <button type="button" class="icon only" disabled={!store.wiring.canUndo(graphId)} onclick={undo} aria-label="Rückgängig" data-tip="Rückgängig">
+    <div class="group" role="group" aria-label={t('Bearbeiten')}>
+      <button type="button" class="icon only" disabled={!store.wiring.canUndo(graphId)} onclick={undo} aria-label={t('Rückgängig')} data-tip={t('Rückgängig')}>
         <Undo2 size={16} aria-hidden="true" />
       </button>
-      <button type="button" class="icon only" disabled={!store.wiring.canRedo(graphId)} onclick={redo} aria-label="Wiederholen" data-tip="Wiederholen">
+      <button type="button" class="icon only" disabled={!store.wiring.canRedo(graphId)} onclick={redo} aria-label={t('Wiederholen')} data-tip={t('Wiederholen')}>
         <Redo2 size={16} aria-hidden="true" />
       </button>
-      <button type="button" class="icon only" disabled={editor.selection.length === 0} onclick={() => editor.copy()} aria-label="Kopieren" data-tip="Kopieren">
+      <button type="button" class="icon only" disabled={editor.selection.length === 0} onclick={() => editor.copy()} aria-label={t('Kopieren')} data-tip={t('Kopieren')}>
         <Copy size={16} aria-hidden="true" />
       </button>
-      <button type="button" class="icon only" disabled={editor.clip === null} onclick={() => editor.paste()} aria-label="Einfügen" data-tip="Einfügen">
+      <button type="button" class="icon only" disabled={editor.clip === null} onclick={() => editor.paste()} aria-label={t('Einfügen')} data-tip={t('Einfügen')}>
         <ClipboardPaste size={16} aria-hidden="true" />
       </button>
       <button
@@ -302,18 +327,18 @@
         class="icon only"
         disabled={editor.selection.length === 0 && editor.selectedWire === null}
         onclick={() => editor.removeSelection()}
-        aria-label="Löschen"
-        data-tip="Löschen"
+        aria-label={t('Löschen')}
+        data-tip={t('Löschen')}
       >
         <Trash2 size={16} aria-hidden="true" />
       </button>
     </div>
 
-    <div class="group" role="group" aria-label="Ansicht">
-      <button type="button" class="icon only" aria-pressed={mode === 'canvas'} onclick={() => (mode = 'canvas')} aria-label="Fläche" data-tip="Fläche">
+    <div class="group" role="group" aria-label={t('Ansicht')}>
+      <button type="button" class="icon only" aria-pressed={mode === 'canvas'} onclick={() => (mode = 'canvas')} aria-label={t('Fläche')} data-tip={t('Fläche')}>
         <LayoutGrid size={16} aria-hidden="true" />
       </button>
-      <button type="button" class="icon only" aria-pressed={mode === 'list'} onclick={() => (mode = 'list')} aria-label="Liste" data-tip="Liste">
+      <button type="button" class="icon only" aria-pressed={mode === 'list'} onclick={() => (mode = 'list')} aria-label={t('Liste')} data-tip={t('Liste')}>
         <List size={16} aria-hidden="true" />
       </button>
       <button
@@ -322,8 +347,8 @@
         aria-pressed={showPalette}
         data-testid="palette-toggle"
         onclick={() => (showPalette = !showPalette)}
-        aria-label="Palette"
-        data-tip="Palette"
+        aria-label={t('Palette')}
+        data-tip={t('Palette')}
       >
         <PanelLeft size={16} aria-hidden="true" />
       </button>
@@ -332,19 +357,19 @@
         class="icon only"
         aria-pressed={showInspector}
         onclick={() => (showInspector = !showInspector)}
-        aria-label="Inspektor"
-        data-tip="Inspektor"
+        aria-label={t('Inspektor')}
+        data-tip={t('Inspektor')}
       >
         <PanelRight size={16} aria-hidden="true" />
       </button>
       {#if mode === 'canvas'}
-        <button type="button" class="icon only" aria-label="Verkleinern" data-tip="Verkleinern" onclick={() => editor.zoomBy(1 / 1.2)}>
+        <button type="button" class="icon only" aria-label={t('Verkleinern')} data-tip={t('Verkleinern')} onclick={() => editor.zoomBy(1 / 1.2)}>
           <ZoomOut size={16} aria-hidden="true" />
         </button>
-        <button type="button" class="icon only" aria-label="Vergrößern" data-tip="Vergrößern" onclick={() => editor.zoomBy(1.2)}>
+        <button type="button" class="icon only" aria-label={t('Vergrößern')} data-tip={t('Vergrößern')} onclick={() => editor.zoomBy(1.2)}>
           <ZoomIn size={16} aria-hidden="true" />
         </button>
-        <button type="button" class="icon only" onclick={() => editor.fit()} aria-label="Einpassen" data-tip="Einpassen">
+      <button type="button" class="icon only" onclick={() => editor.fit()} aria-label={t('Einpassen')} data-tip={t('Einpassen')}>
           <Scan size={16} aria-hidden="true" />
         </button>
         <button
@@ -352,8 +377,8 @@
           class="icon only"
           disabled={!model || Object.keys(model.nodes).length === 0}
           onclick={() => editor.arrangeAll()}
-          aria-label="Anordnen"
-          data-tip="Alle Knoten neu anordnen, ohne Überlappung"
+          aria-label={t('Anordnen')}
+          data-tip={t('Alle Knoten neu anordnen, ohne Überlappung')}
         >
           <WandSparkles size={16} aria-hidden="true" />
         </button>
@@ -371,25 +396,25 @@
     >
       <input
         type="search"
-        placeholder="Knoten suchen"
-        aria-label="Knoten im Graphen suchen"
+        placeholder={t('Knoten suchen')}
+        aria-label={t('Knoten im Graphen suchen')}
         bind:value={search}
         autocomplete="off"
       />
-      <button type="submit" class="icon only" aria-label="Suchen" data-tip="Suchen">
+      <button type="submit" class="icon only" aria-label={t('Suchen')} data-tip={t('Suchen')}>
         <Search size={16} aria-hidden="true" />
       </button>
       {#if found !== null}
-        <span class="muted" role="status">{found === 0 ? 'Nichts gefunden' : `${found} gefunden`}</span>
+        <span class="muted" role="status">{found === 0 ? t('Nichts gefunden') : tFill('{count} gefunden', { count: found })}</span>
       {/if}
     </form>
 
-    <div class="group save" role="group" aria-label="Speichern">
-      {#if dirty}<span class="badge">Ungespeichert</span>{:else if saved}<span class="muted" role="status">Gespeichert</span>{/if}
-      <button type="button" class="primary icon only" disabled={!canSave} onclick={() => void save()} aria-label="Speichern" data-tip="Speichern">
+    <div class="group save" role="group" aria-label={t('Speichern')}>
+      {#if dirty}<span class="badge">{t('Ungespeichert')}</span>{:else if saved}<span class="muted" role="status">{t('Gespeichert')}</span>{/if}
+      <button type="button" class="primary icon only" disabled={!canSave} onclick={() => void save()} aria-label={t('Speichern')} data-tip={t('Speichern')}>
         <Save size={16} aria-hidden="true" />
       </button>
-      <button type="button" class="icon only" disabled={!dirty} onclick={discard} aria-label="Verwerfen" data-tip="Verwerfen">
+      <button type="button" class="icon only" disabled={!dirty} onclick={discard} aria-label={t('Verwerfen')} data-tip={t('Verwerfen')}>
         <X size={16} aria-hidden="true" />
       </button>
     </div>
@@ -410,37 +435,35 @@
 
   {#if blocked.length}
     <p class="blocked" role="status" data-testid="save-blocked">
-      Speichern gesperrt: {blocked.map((item) => `${item.node} · ${item.label} ${item.message}`).join('; ')}
+      {t('Speichern gesperrt:')} {blocked.map((item) => `${item.node} · ${item.label} ${item.message}`).join('; ')}
     </p>
   {/if}
 
   {#if editor.pendingReplace}
     {@const pending = editor.pendingReplace}
-    <div class="replace" role="alertdialog" aria-label="Leitung ersetzen" data-testid="replace-prompt">
+    <div class="replace" role="alertdialog" aria-label={t('Leitung ersetzen')} data-testid="replace-prompt">
       <p>
-        Der Eingang <code>{pending.target.node}.{pending.target.port}</code> ist schon mit
-        <code>{pending.replaces}</code> verbunden. Die alte Leitung ersetzen?
+        {holes('Der Eingang {input} ist schon mit {wire} verbunden. Die alte Leitung ersetzen?', 'input', 'wire')[0]}<code>{pending.target.node}.{pending.target.port}</code>{holes('Der Eingang {input} ist schon mit {wire} verbunden. Die alte Leitung ersetzen?', 'input', 'wire')[1]}<code>{pending.replaces}</code>{holes('Der Eingang {input} ist schon mit {wire} verbunden. Die alte Leitung ersetzen?', 'input', 'wire')[2]}
       </p>
-      <button type="button" onclick={() => editor.confirmReplace()}>Ersetzen</button>
-      <button type="button" onclick={() => editor.cancelReplace()}>Abbrechen</button>
+      <button type="button" onclick={() => editor.confirmReplace()}>{t('Ersetzen')}</button>
+      <button type="button" onclick={() => editor.cancelReplace()}>{t('Abbrechen')}</button>
     </div>
   {/if}
 
   {#if editor.notice}
-    <p class="notice" role="status" data-testid="wiring-notice">{editor.notice}</p>
+    <p class="notice" role="status" data-testid="wiring-notice">{noticeText(editor.notice)}</p>
   {/if}
 
   {#if asking}
-    <div class="ask" role="alertdialog" aria-label="Standard-Graph speichern" data-testid="takeover-prompt">
+    <div class="ask" role="alertdialog" aria-label={t('Standard-Graph speichern')} data-testid="takeover-prompt">
       <p>
-        Dieser Graph ersetzt die Standard-Logik. Die einfachen Felder der Geräteseite (Toggle-Tasten,
-        LEDs, Bank-Umschaltung) wirken dann nicht mehr.
+        {t('Dieser Graph ersetzt die Standard-Logik. Die einfachen Felder der Geräteseite (Toggle-Tasten, LEDs, Bank-Umschaltung) wirken dann nicht mehr.')}
       </p>
       <div class="buttons">
         <button type="button" class="primary" disabled={saving} onclick={() => void commitSave()}>
-          Speichern
+          {t('Speichern')}
         </button>
-        <button type="button" disabled={saving} onclick={() => (asking = false)}>Abbrechen</button>
+        <button type="button" disabled={saving} onclick={() => (asking = false)}>{t('Abbrechen')}</button>
       </div>
     </div>
   {/if}
@@ -448,18 +471,18 @@
   {#if canWatch}
     <p class="live" role="status" data-testid="live-state">
       {#if live.error || live.stale}
-        Live-Werte veraltet
+        {t('Live-Werte veraltet')}
       {:else}
-        Live-Werte aktiv{dirty ? ' (für den gespeicherten Stand)' : ''}.
+        {t('Live-Werte aktiv')}{dirty ? t(' (für den gespeicherten Stand)') : ''}.
       {/if}
     </p>
   {:else if !isNew && !isActive}
-    <p class="live" role="status" data-testid="live-state">Live-Werte nur für den aktiven Graphen.</p>
+    <p class="live" role="status" data-testid="live-state">{t('Live-Werte nur für den aktiven Graphen.')}</p>
   {/if}
 
   {#if !store.graphCatalog}
     <p class="muted">
-      {store.graphCatalogError ? 'Knotenkatalog nicht verfügbar.' : 'Lade Knotenkatalog …'}
+      {store.graphCatalogError ? t('Knotenkatalog nicht verfügbar.') : t('Lade Knotenkatalog …')}
     </p>
   {:else}
     <div

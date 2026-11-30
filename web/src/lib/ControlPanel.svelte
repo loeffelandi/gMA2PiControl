@@ -8,6 +8,7 @@
   import ControlGroupSettings from './ControlGroupSettings.svelte';
   import { controlSentence } from './controlSentence';
   import type { ControlInfo } from './deviceControls';
+  import { t, tFill } from './locale.svelte';
   import type { StatusStore } from './status';
 
   /**
@@ -66,16 +67,16 @@
     return () => (root = null);
   }}
   data-testid="control-panel"
-  aria-label="Auswahl"
+  aria-label={t('Auswahl')}
 >
   <header>
-    <h3>{multi ? `${controls.length} Controls` : primary.id} · Bank {store.bank}</h3>
+    <h3>{multi ? tFill('{count} Controls', { count: controls.length }) : primary.id} {tFill('· Bank {bank}', { bank: store.bank })}</h3>
     {@render actions?.()}
   </header>
 
   <p class="sentence" data-testid="control-sentence">{sentence}</p>
 
-  <div class="tabs" role="tablist" aria-label="Auswahl-Panel">
+  <div class="tabs" role="tablist" aria-label={t('Auswahl-Panel')}>
     <button
       type="button"
       role="tab"
@@ -84,7 +85,7 @@
       aria-controls="control-tabpanel-control"
       onclick={() => (tab = 'control')}
     >
-      Control
+      {t('Control')}
     </button>
     <button
       type="button"
@@ -94,7 +95,7 @@
       aria-controls="control-tabpanel-feedback"
       onclick={() => (tab = 'feedback')}
     >
-      Feedback
+      {t('Feedback')}
     </button>
   </div>
 
@@ -129,7 +130,7 @@
       class="body"
     >
       {#if multi}
-        <p class="muted">Der Reiter zeigt die Rückmeldung von {primary.id}, dem ersten gewählten Control.</p>
+        <p class="muted">{tFill('Der Reiter zeigt die Rückmeldung von {id}, dem ersten gewählten Control.', { id: primary.id })}</p>
       {/if}
       <ControlFeedback {api} {store} {status} {device} control={primary} />
     </div>

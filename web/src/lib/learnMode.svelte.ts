@@ -17,6 +17,7 @@
 import { untrack } from 'svelte';
 
 import type { DeviceEntry, LearnResult } from './api';
+import { tFill } from './locale.svelte';
 import type { ConfigStore } from './configStore.svelte';
 import type { ControlInfo } from './deviceControls';
 
@@ -228,7 +229,9 @@ export class LearnMode {
       if (this.hooks.controls().some((entry) => entry.id === result.control)) {
         this.showLearned(result.control);
       } else {
-        this.notice = `Das Control „${result.control}“ hat dieses Gerät nicht.`;
+        this.notice = tFill('Das Control „{control}“ hat dieses Gerät nicht.', {
+          control: result.control,
+        });
       }
     } else if (typeof result.note === 'number' && typeof result.channel === 'number') {
       this.store.clearDetectedControl();

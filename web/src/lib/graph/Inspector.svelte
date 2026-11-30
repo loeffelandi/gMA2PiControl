@@ -5,7 +5,8 @@
   import LearnState from '../LearnState.svelte';
   import Field from '../settings/Field.svelte';
   import type { ControlOption } from '../settings/types';
-  import { SIGNAL_STYLES, editableParams, paramValue, portText } from './catalog';
+  import { signalLabel, editableParams, paramValue, portText } from './catalog';
+  import { t } from '../locale.svelte';
   import type { GraphEditor } from './editor.svelte';
   import type { GraphLive } from './live.svelte';
   import { parseRef, refOf, type GraphModel } from './model';
@@ -183,7 +184,7 @@
               <span class="port-name">
                 <strong>{portText(port)}</strong>
                 <span class="muted">
-                  {SIGNAL_STYLES[port.type].label}{port.required ? ' · Pflicht' : ' · optional'}
+                  {signalLabel(port.type)}{port.required ? ` · ${t('Pflicht')}` : ` · ${t('optional')}`}
                 </span>
               </span>
               {#if port.help}<span class="muted port-help">{port.help}</span>{/if}
@@ -223,7 +224,7 @@
           <li>
             <span class="port-name">
               <strong>{portText(port)}</strong>
-              <span class="muted">{SIGNAL_STYLES[port.type].label}</span>
+              <span class="muted">{signalLabel(port.type)}</span>
             </span>
             {#if port.help}<span class="muted port-help">{port.help}</span>{/if}
             {#if targets.length}

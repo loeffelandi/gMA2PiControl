@@ -6,6 +6,7 @@
   import { groupsOf } from './settings/layout';
   import SettingsPanel from './settings/SettingsPanel.svelte';
   import { useOpenWiring } from './settings/wiringLink';
+  import { t, tFill } from './locale.svelte';
   import type { StatusStore } from './status';
 
   /**
@@ -32,7 +33,7 @@
 </script>
 
 <section class="device-settings" id="settings-device" data-testid="device-settings">
-  <h3>Einstellungen: {device.name}</h3>
+  <h3>{tFill('Einstellungen: {name}', { name: device.name })}</h3>
 
   <BankSettings {store} />
   <BankSelectSettings {store} />
@@ -40,23 +41,24 @@
   {#if drivesLeds}
     <div class="led" data-testid="device-led-settings">
       <p class="hint">
-        {device.name} bekommt die LEDs des Standard-Graphen. Hier stehen der Schalter für die
-        LED-Ausgabe und die MIDI-Kanäle. Note, Farben und Helligkeit der Modus-, Fine- und Nipple-LED
-        stellst du in der Verdrahtung am jeweiligen Knoten ein.
+        {tFill(
+          '{name} bekommt die LEDs des Standard-Graphen. Hier stehen der Schalter für die LED-Ausgabe und die MIDI-Kanäle. Note, Farben und Helligkeit der Modus-, Fine- und Nipple-LED stellst du in der Verdrahtung am jeweiligen Knoten ein.',
+          { name: device.name },
+        )}
         {#if openWiring}
-          <button type="button" class="link" onclick={() => openWiring(null)}>Zur Verdrahtung</button>
+          <button type="button" class="link" onclick={() => openWiring(null)}>{t('Zur Verdrahtung')}</button>
         {/if}
       </p>
       {#if outputOff}
         <p class="hint off" data-testid="led-output-off">
-          Die LED-Ausgabe ist ausgeschaltet: Modus-, Fine- und Nipple-LED bleiben dunkel.
+          {t('Die LED-Ausgabe ist ausgeschaltet: Modus-, Fine- und Nipple-LED bleiben dunkel.')}
         </p>
       {/if}
       <SettingsPanel
         {store}
         {status}
         id="devices"
-        title={`LED von ${device.name}`}
+        title={tFill('LED von {name}', { name: device.name })}
         groups={LED_GROUPS}
         profile={device.profile}
         searchable={false}

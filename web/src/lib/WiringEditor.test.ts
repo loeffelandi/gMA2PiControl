@@ -5,6 +5,8 @@ import WiringPage from './WiringPage.svelte';
 import { ConfigStore } from './configStore.svelte';
 import { ApiError, type DeviceEntry } from './api';
 import { PORTS_TOP } from './graph/layout';
+import { setLanguage } from './locale.svelte';
+import { signalLabel } from './graph/catalog';
 import { baseConfig, fakeDaemon, fakeStatus, midicraft } from './testing';
 
 const wiring = {
@@ -332,6 +334,23 @@ describe('inspector', () => {
     const outputs = screen.getByTestId('inspector').textContent ?? '';
     expect(outputs).toContain('gehalten');
     expect(outputs).toContain('gedrückt');
+  });
+
+  it('names signal types in English, including the required marker', async () => {
+    setLanguage('en');
+    const lamp = { type: 'led.set', device: 'midicraft', note: 60, x: 0, y: 0 };
+    await open({ title: 'Foyer', nodes: { lamp }, wires: {} });
+    await select('lamp');
+    const text = screen.getByTestId('inspector').textContent ?? '';
+    expect(text).toContain('On/Off · required');
+    expect(text).toContain('Number · optional');
+    expect(text).toContain('optional');
+    expect(signalLabel('pulse')).toBe('Pulse');
+    expect(signalLabel('delta')).toBe('Encoder steps');
+    expect(signalLabel('bool')).toBe('On/Off');
+    expect(signalLabel('number')).toBe('Number');
+    expect(screen.getByText('Foyer')).toBeTruthy();
+    setLanguage('de');
   });
 
   it('blocks saving while a field is invalid and says which', async () => {

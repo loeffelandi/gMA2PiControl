@@ -8,6 +8,7 @@
  */
 
 import type { ConfigSchema, FieldScope, FieldSpec } from '../api';
+import { tFill } from '../locale.svelte';
 import { concretePath } from './draft';
 
 interface GroupInfo {
@@ -137,10 +138,9 @@ export const SAVE_WARNINGS: Readonly<Record<string, (value: unknown) => string |
   'web.bind': (value) => {
     const text = typeof value === 'string' ? value.trim() : '';
     if (text === '' || text === '0.0.0.0' || text === '::') return null;
-    return (
-      `Die Oberfläche hört nach dem Neustart nur noch auf „${text}“. Ist das nicht die Adresse, ` +
-      'über die du gerade zugreifst, ist sie dann nicht mehr erreichbar; zurück geht es nur ' +
-      'direkt am Pi.'
+    return tFill(
+      'Die Oberfläche hört nach dem Neustart nur noch auf „{address}“. Ist das nicht die Adresse, über die du gerade zugreifst, ist sie dann nicht mehr erreichbar; zurück geht es nur direkt am Pi.',
+      { address: text },
     );
   },
 };

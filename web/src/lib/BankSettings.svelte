@@ -1,5 +1,6 @@
 <script lang="ts">
   import { SaveError, type ConfigStore } from './configStore.svelte';
+  import { t, tFill } from './locale.svelte';
   import { notify } from './notify.svelte';
 
   interface Props {
@@ -113,26 +114,26 @@
   {#if readonly}
     <dl class="settings readonly" data-testid="bank-settings-readonly">
       <div>
-        <dt>Bankgröße</dt>
+        <dt>{t('Bankgröße')}</dt>
         <dd>{bankSize}</dd>
       </div>
       <div>
-        <dt>Kanal</dt>
+        <dt>{t('Kanal')}</dt>
         <dd>{channel}</dd>
       </div>
       <div>
-        <dt>MA-Page</dt>
+        <dt>{t('MA-Page')}</dt>
         <dd>{maPage === '' ? '—' : maPage}</dd>
       </div>
       <div>
-        <dt>Software-Bänke</dt>
-        <dd>{software ? `ja, Start-Bank ${hardwareBank === '' ? 1 : hardwareBank}` : 'nein'}</dd>
+        <dt>{t('Software-Bänke')}</dt>
+        <dd>{software ? tFill('ja, Start-Bank {bank}', { bank: hardwareBank === '' ? 1 : hardwareBank }) : t('nein')}</dd>
       </div>
     </dl>
   {:else}
     <div class="settings">
       <label>
-        Bankgröße
+        {t('Bankgröße')}
         <input
           type="number"
           min="1"
@@ -141,7 +142,7 @@
         />
       </label>
       <label>
-        Kanal
+        {t('Kanal')}
         <input
           type="number"
           min="1"
@@ -151,7 +152,7 @@
         />
       </label>
       <label>
-        MA-Page
+        {t('MA-Page')}
         <input
           type="number"
           min="1"
@@ -169,11 +170,11 @@
           checked={software}
           onchange={(event) => edit({ software: event.currentTarget.checked })}
         />
-        Software-Bänke
+        {t('Software-Bänke')}
       </label>
       {#if software}
         <label>
-          Start-Bank
+          {t('Start-Bank')}
           <input
             type="number"
             min="1"
@@ -187,7 +188,7 @@
           />
         </label>
       {/if}
-      <button type="button" disabled={saving} onclick={save}>Einstellungen speichern</button>
+      <button type="button" disabled={saving} onclick={save}>{t('Einstellungen speichern')}</button>
     </div>
   {/if}
 {/if}

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { DeviceEntry, FieldSpec } from '../api';
@@ -6,6 +7,7 @@ import { midicraft } from '../testing';
 import Field from './Field.svelte';
 import { specOf } from './fixtures';
 import { colorNameOf, fromPercent, ledDeviceOf, stepOf, toPercent } from './leds';
+import { setLanguage } from '../locale.svelte';
 
 const asl: DeviceEntry = {
   ...midicraft,
@@ -139,6 +141,19 @@ describe('colour names', () => {
     expect(colorNameOf(3, [])).toBe('Blau');
     expect(colorNameOf(0, [])).toBe('Schwarz');
   });
+
+  it('uses the English colour names without changing the stored index', async () => {
+    setLanguage('en');
+    expect(colorNameOf(8, [])).toBe('Dark green');
+    expect(colorNameOf(116, [{ name: 'orange', index: 52 }])).toBe('Orange');
+    expect(colorNameOf(123, [{ name: 'pink', index: 59 }])).toBe('Pink');
+    expect(colorNameOf(121, [])).toBe('Light orange');
+    const onchange = setup(specOf('led.screen_color'), 12);
+    expect(screen.getByTestId('color-name').textContent?.trim()).toBe('Green');
+    await fireEvent.click(screen.getByRole('button', { name: 'Red' }));
+    expect(onchange).toHaveBeenLastCalledWith(48);
+    setLanguage('de');
+  });
 });
 
 describe('device resolution', () => {
@@ -230,6 +245,11 @@ describe('brightness', () => {
     const stored = onchange.mock.lastCall![0] as number;
     expect(stored).toBeGreaterThan(0);
     expect(stored).toBeLessThan(64);
+    setLanguage('en');
+    await tick();
+    expect((control('level_off') as HTMLSelectElement).selectedOptions[0].textContent).toBe('dimmed');
+    expect(onchange.mock.lastCall![0]).toBe(stored);
+    setLanguage('de');
   });
 });
 

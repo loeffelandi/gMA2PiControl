@@ -12,6 +12,7 @@
     type Scope,
   } from './assignment';
   import ConflictNotice from './ConflictNotice.svelte';
+  import { t, tFill } from './locale.svelte';
   import type { ConfigStore } from './configStore.svelte';
   import { SaveError, sourceText as formatSource } from './configStore.svelte';
   import type { ControlInfo } from './deviceControls';
@@ -208,7 +209,7 @@
   });
   const sourceLine = $derived(
     resolved.assignment.kind === 'none'
-      ? 'Noch nicht belegt'
+      ? t('Noch nicht belegt')
       : formatSource(resolved),
   );
   const inheritedOffset = $derived(resolved.source === 'inherited-offset');
@@ -227,20 +228,20 @@
       primary.kind === 'fader' || primary.kind === 'poti' || primary.kind === 'encoder';
     if (!valueControl) {
       out.push(
-        { value: 'hardkey', label: 'Hardkey' },
-        { value: 'command', label: 'Command' },
+        { value: 'hardkey', label: t('Hardkey') },
+        { value: 'command', label: t('Command') },
       );
     }
-    out.push({ value: 'executor', label: 'Executor' });
+    out.push({ value: 'executor', label: t('Executor') });
     if (primary.kind === 'relative-encoder') {
-      out.push({ value: 'encoder', label: 'Attribut-Encoder' });
+      out.push({ value: 'encoder', label: t('Attribut-Encoder') });
     }
     if (!valueControl) {
       out.push(
-        { value: 'screen_mode', label: 'Screen-Modus umschalten' },
-        { value: 'screen', label: 'Screen wählen' },
-        { value: 'encoder_press', label: 'Encoder-Klick' },
-        { value: 'modifier', label: 'Modifier' },
+        { value: 'screen_mode', label: t('Screen-Modus umschalten') },
+        { value: 'screen', label: t('Screen wählen') },
+        { value: 'encoder_press', label: t('Encoder-Klick') },
+        { value: 'modifier', label: t('Modifier') },
       );
     }
     return out;
@@ -378,23 +379,23 @@
 
 {#snippet fieldMessage(name: string)}
   {#if error && errorField === name}
-    <p class="error field-error" role="alert" data-field={name}>{error}</p>
+    <p class="error field-error" role="alert" data-field={name}>{t(error)}</p>
   {/if}
 {/snippet}
 
 <form class="assign" onsubmit={submit}>
   {#if heading}
     <h3>
-      {multi ? `${controls.length} Controls` : primary.id} · Bank {bank}
+      {multi ? tFill('{count} Controls', { count: controls.length }) : primary.id} {tFill('· Bank {bank}', { bank })}
     </h3>
   {/if}
 
   {#if resolved.assignment.kind !== 'none'}
-    <p class="source" data-testid="assignment-source">Aktuell: {sourceLine}</p>
+    <p class="source" data-testid="assignment-source">{tFill('Aktuell: {source}', { source: sourceLine })}</p>
   {/if}
 
   <label>
-    Aktion
+    {t('Aktion')}
     <select bind:value={form.action}>
       {#each actions as entry (entry.value)}
         <option value={entry.value}>{entry.label}</option>
@@ -404,41 +405,40 @@
 
   {#if device}
     <label>
-      Geltungsbereich
+      {t('Geltungsbereich')}
       <select bind:value={form.scope} disabled={isModifier}>
-        <option value="global">Global (alle Bänke)</option>
-        <option value="bank">Nur Bank {bank} (Override)</option>
+        <option value="global">{t('Global (alle Bänke)')}</option>
+        <option value="bank">{tFill('Nur Bank {bank} (Override)', { bank })}</option>
       </select>
     </label>
     {#if isModifier}
-      <p class="hint">Modifier gelten immer global.</p>
+      <p class="hint">{t('Modifier gelten immer global.')}</p>
     {:else if scopeChoice === 'global' && resolved.source !== 'explicit-layer' && resolved.assignment.kind !== 'none'}
       <p class="inherited-hint">
-        Die Änderung gilt für alle Bänke ohne eigenen Eintrag; „Nur Bank {bank}“ legt einen
-        bewussten Override an.
+        {tFill('Die Änderung gilt für alle Bänke ohne eigenen Eintrag; „Nur Bank {bank}“ legt einen bewussten Override an.', { bank })}
       </p>
     {:else if scopeChoice === 'bank' && hasPlayback && inheritedOffset}
       <p class="inherited-hint">
-        Ein expliziter Bank-Eintrag folgt nicht mehr dem Bank-Offset.
+        {t('Ein expliziter Bank-Eintrag folgt nicht mehr dem Bank-Offset.')}
       </p>
     {/if}
     {#if layerWillBeReplaced}
-      <p class="inherited-hint">Der vorhandene Eintrag von Bank {bank} wird ersetzt.</p>
+      <p class="inherited-hint">{tFill('Der vorhandene Eintrag von Bank {bank} wird ersetzt.', { bank })}</p>
     {/if}
   {/if}
 
   {#if form.action === 'encoder'}
     <label>
-      Ziel
+      {t('Ziel')}
       <select bind:value={form.encoderMode}>
-        <option value="slot">Attribut-Slot</option>
-        <option value="attribute">Attributname</option>
+        <option value="slot">{t('Attribut-Slot')}</option>
+        <option value="attribute">{t('Attributname')}</option>
       </select>
     </label>
     <div class="row">
       {#if form.encoderMode === 'slot'}
         <label>
-          Slot
+          {t('Slot')}
           <input
             type="number"
             min="1"
@@ -449,19 +449,19 @@
         </label>
         {#if showScreenEncoder}
           <label>
-            Screen-Encoder <span class="muted">(MA/Bank)</span>
+            {t('Screen-Encoder')} <span class="muted">{t('(MA/Bank)')}</span>
             <select bind:value={form.encoderScreen}>
-              <option value={0}>— keiner —</option>
+              <option value={0}>{t('— keiner —')}</option>
               {#each [5, 6, 7, 8, 9, 10] as number (number)}
-                <option value={number}>Screen-Encoder {number}</option>
+                <option value={number}>{tFill('Screen-Encoder {number}', { number })}</option>
               {/each}
             </select>
           </label>
         {/if}
       {:else}
         <label>
-          Attributname
-          <input bind:value={form.attribute} placeholder="z. B. Dimmer" />
+          {t('Attributname')}
+          <input bind:value={form.attribute} placeholder={t('z. B. Dimmer')} />
         </label>
       {/if}
     </div>
@@ -469,49 +469,48 @@
     {@render fieldMessage('attribute')}
     {@render fieldMessage('encoderScreen')}
     <p class="muted">
-      Ohne MA/Bank wirkt der Encoder auf das Attribut, mit MA oder Bank auf den
-      Screen-Encoder.
+      {t('Ohne MA/Bank wirkt der Encoder auf das Attribut, mit MA oder Bank auf den Screen-Encoder.')}
     </p>
     {#if multi}
-      <p class="error">Encoder-Ziele nur für ein einzelnes Control.</p>
+      <p class="error">{t('Encoder-Ziele nur für ein einzelnes Control.')}</p>
     {/if}
   {:else if form.action === 'screen_mode'}
-    <p class="muted">Die Taste schaltet zwischen Attribut- und Screen-Encodern um.</p>
+    <p class="muted">{t('Die Taste schaltet zwischen Attribut- und Screen-Encodern um.')}</p>
   {:else if form.action === 'screen'}
     <label>
-      Screen
+      {t('Screen')}
       <input type="number" min="1" max="6" bind:value={form.screenNumber} />
     </label>
     {@render fieldMessage('screen')}
   {:else if form.action === 'encoder_press'}
     <label>
-      Encoder-Slot
+      {t('Encoder-Slot')}
       <input type="number" min="1" max="8" bind:value={form.pressSlot} />
     </label>
     {@render fieldMessage('encoder_press')}
   {:else if form.action === 'hardkey'}
     <label>
-      Hardkey
+      {t('Hardkey')}
       <input bind:value={form.hardkey} />
     </label>
     {@render fieldMessage('hardkey')}
   {:else if form.action === 'command'}
     <label>
-      Command
+      {t('Command')}
       <input bind:value={form.command} />
     </label>
     {@render fieldMessage('command')}
   {:else if form.action === 'modifier'}
     <label>
-      Modifier-Art
+      {t('Modifier-Art')}
       <select bind:value={form.modifierMode}>
-        <option value="hardkey">Hardkey</option>
-        <option value="local">Lokal (nur Web-Remote)</option>
+        <option value="hardkey">{t('Hardkey')}</option>
+        <option value="local">{t('Lokal (nur Web-Remote)')}</option>
       </select>
     </label>
     {#if form.modifierMode === 'hardkey'}
       <label>
-        Hardkey
+        {t('Hardkey')}
         <input bind:value={form.modifierHardkey} />
       </label>
       {@render fieldMessage('modifierHardkey')}
@@ -519,26 +518,26 @@
   {:else}
     <div class="row">
       <label>
-        Page
+        {t('Page')}
         <input bind:value={form.page} />
       </label>
       <label>
-        Art
+        {t('Art')}
         <select bind:value={form.targetKind}>
-          <option value="button">Button</option>
-          <option value="fader">Fader</option>
+          <option value="button">{t('Button')}</option>
+          <option value="fader">{t('Fader')}</option>
         </select>
       </label>
     </div>
     {@render fieldMessage('page')}
     <div class="row">
       <label>
-        Executor
+        {t('Executor')}
         <input type="number" min="1" bind:value={form.executor} />
       </label>
       {#if form.targetKind === 'button'}
         <label>
-          Button
+          {t('Button')}
           <input type="number" min="1" max="3" bind:value={form.button} />
         </label>
       {/if}
@@ -547,45 +546,48 @@
     {@render fieldMessage('button')}
     {#if scopeChoice === 'global' && globalOffset > 0}
       <p class="hint" data-testid="raw-executor">
-        Global gespeichert als Executor {rawExecutor ?? '?'} (Bank-Offset {globalOffset}).
+        {tFill('Global gespeichert als Executor {executor} (Bank-Offset {offset}).', {
+          executor: rawExecutor ?? '?',
+          offset: globalOffset,
+        })}
       </p>
     {/if}
     <label>
-      Transport
+      {t('Transport')}
       <select
         bind:value={
           () => transport,
           (value) => (form.transport = value)
         }
       >
-        <option value="">Standard ({defaultTransport})</option>
+        <option value="">{tFill('Standard ({transport})', { transport: defaultTransport })}</option>
         {#if form.targetKind === 'button'}
           <option value="midi" disabled={!store.midiRemoteEnabled}>
-            {store.midiRemoteEnabled ? 'MIDI-Remote' : 'MIDI-Remote (nicht aktiviert)'}
+            {store.midiRemoteEnabled ? t('MIDI-Remote') : t('MIDI-Remote (nicht aktiviert)')}
           </option>
         {/if}
-        <option value="web">Web Remote</option>
+        <option value="web">{t('Web Remote')}</option>
       </select>
     </label>
     {@render fieldMessage('transport')}
     {#if multi}
       <label>
-        Schrittweite
+        {t('Schrittweite')}
         <input type="number" min="1" bind:value={form.step} />
       </label>
       {@render fieldMessage('step')}
-      <p class="preview">Vorschau: {preview}</p>
+      <p class="preview">{tFill('Vorschau: {preview}', { preview })}</p>
     {/if}
     {#if showAcceleration}
       <label class="check">
         <input type="checkbox" bind:checked={form.accelerated} />
-        Beschleunigt
+        {t('Beschleunigt')}
       </label>
     {/if}
   {/if}
 
   {#if error && errorField === null}
-    <p class="error" role="alert">{error}</p>
+    <p class="error" role="alert">{t(error)}</p>
   {/if}
 
   <!-- "Verwerfen" drops the draft: the host closes the dialog or re-reads the panel. -->
@@ -594,12 +596,12 @@
   <div class="actions">
     {#if removable}
       <button type="button" class="danger" disabled={saving} onclick={remove}>
-        Belegung entfernen
+        {t('Belegung entfernen')}
       </button>
     {/if}
-    <button type="button" disabled={saving} onclick={onClose}>{cancelLabel}</button>
+    <button type="button" disabled={saving} onclick={onClose}>{t(cancelLabel)}</button>
     <button type="submit" disabled={saving || (multi && form.action === 'encoder')}>
-      {saving ? 'Speichere …' : 'Speichern'}
+      {saving ? t('Speichere …') : t('Speichern')}
     </button>
   </div>
 </form>

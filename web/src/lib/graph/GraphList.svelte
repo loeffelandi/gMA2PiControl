@@ -6,10 +6,12 @@
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import Workflow from '@lucide/svelte/icons/workflow';
 
+  import { t, tFill } from '../locale.svelte';
   import type { ConfigStore } from '../configStore.svelte';
   import { notify } from '../notify.svelte';
   import { STANDARD_ID, activeGraphId, customGraphIds, hasStoredStandard, isGraphActive } from './active';
   import { duplicateGraph } from './model';
+  import { displayGraphTitle } from './titles';
 
   /** Selected entry: a graph id, or `standard` for the built-in graph. */
   interface Props {
@@ -33,8 +35,8 @@
   const locked = $derived(busy !== null || store.saving);
 
   function titleOf(id: string): string {
-    if (id === STANDARD_ID) return 'Standard';
-    return store.wiring.model(id)?.title || id;
+    if (id === STANDARD_ID) return t('Standard');
+    return displayGraphTitle(store.wiring.model(id)?.title || id);
   }
 
   $effect(() => {
@@ -42,7 +44,7 @@
     untrack(() => {
       for (const { id, fault, title } of faults) {
         if (fault) {
-          notify.error({ key: `fault:${id}`, title: `Störung: ${title}`, text: fault });
+          notify.error({ key: `fault:${id}`, title: tFill('Störung: {title}', { title }), text: fault });
         } else {
           notify.clearKey(`fault:${id}`);
         }
@@ -118,19 +120,22 @@
   function duplicate(id: string): void {
     const model = store.wiring.model(id);
     if (!model) return;
-    const copy = store.wiring.create(`${model.title || id} (Kopie)`, duplicateGraph(model, ''));
+    const copy = store.wiring.create(
+      `${model.title || id} (Kopie)`,
+      duplicateGraph(model, ''),
+    );
     onSelect(copy);
   }
 
   function deleteHint(id: string): string | null {
-    if (id === STANDARD_ID) return 'Der Standard-Graph ist nicht löschbar.';
-    if (id === active) return 'Zuerst einen anderen Graphen aktivieren.';
+    if (id === STANDARD_ID) return t('Der Standard-Graph ist nicht löschbar.');
+    if (id === active) return t('Zuerst einen anderen Graphen aktivieren.');
     return null;
   }
 </script>
 
-<nav class="graphs" aria-label="Graphen">
-  <h2>Graphen <span class="count">{ids.length + 1}</span></h2>
+<nav class="graphs" aria-label={t('Graphen')}>
+  <h2>{t('Graphen')} <span class="count">{ids.length + 1}</span></h2>
 
   <ul>
     <li class={{ card: true, current: selected === STANDARD_ID }} data-testid="graph-standard">
@@ -141,11 +146,11 @@
         onclick={() => onSelect(STANDARD_ID)}
       >
         <Workflow size={16} aria-hidden="true" />
-        <span class="title">Standard</span>
+        <span class="title">{t('Standard')}</span>
       </button>
       <div class="meta">
         {#if active === STANDARD_ID}
-          <span class="chip on">aktiv</span>
+          <span class="chip on">{t('aktiv')}</span>
         {:else}
           <button
             type="button"
@@ -154,11 +159,11 @@
             data-testid="activate-standard"
             onclick={() => requestActivate(STANDARD_ID)}
           >
-            Aktivieren
+            {t('Aktivieren')}
           </button>
         {/if}
         {#if store.wiring.dirty(STANDARD_ID)}
-          <span class="chip draft" title="Ungespeicherte Änderungen">Entwurf</span>
+          <span class="chip draft" title={t('Ungespeicherte Änderungen')}>{t('Entwurf')}</span>
         {/if}
         {#if storedStandard}
           <button
@@ -168,24 +173,23 @@
             data-testid="reset-standard"
             onclick={() => (pendingReset = true)}
           >
-            Auf Standard zurücksetzen
+            {t('Auf Standard zurücksetzen')}
           </button>
         {/if}
       </div>
       <p class="hint muted">
-        {#if !storedStandard}<span data-testid="standard-default">Vorgabe gilt.</span>{/if}
+        {#if !storedStandard}<span data-testid="standard-default">{t('Vorgabe gilt.')}</span>{/if}
         {deleteHint(STANDARD_ID)}
       </p>
       {#if pendingReset}
-        <div class="confirm" role="alertdialog" aria-label="Auf Standard zurücksetzen?" data-testid="reset-prompt">
+        <div class="confirm" role="alertdialog" aria-label={t('Auf Standard zurücksetzen?')} data-testid="reset-prompt">
           <span>
-            Die eigenen Änderungen am Standard-Graphen gehen verloren. Andere Graphen bleiben
-            unberührt.
+            {t('Die eigenen Änderungen am Standard-Graphen gehen verloren. Andere Graphen bleiben unberührt.')}
           </span>
           <button type="button" class="danger" disabled={locked} onclick={() => void resetStandard()}>
-            Zurücksetzen
+            {t('Zurücksetzen')}
           </button>
-          <button type="button" disabled={locked} onclick={() => (pendingReset = false)}>Abbrechen</button>
+          <button type="button" disabled={locked} onclick={() => (pendingReset = false)}>{t('Abbrechen')}</button>
         </div>
       {/if}
     </li>
@@ -207,9 +211,9 @@
         </button>
         <div class="meta">
           {#if fresh}
-            <span class="chip">neu</span>
+            <span class="chip">{t('neu')}</span>
           {:else if id === active}
-            <span class="chip on">aktiv</span>
+            <span class="chip on">{t('aktiv')}</span>
           {:else}
             <button
               type="button"
@@ -218,16 +222,16 @@
               data-testid={`activate-${id}`}
               onclick={() => requestActivate(id)}
             >
-              Aktivieren
+              {t('Aktivieren')}
             </button>
           {/if}
-          {#if draft}<span class="chip draft" title="Ungespeicherte Änderungen">Entwurf</span>{/if}
+          {#if draft}<span class="chip draft" title={t('Ungespeicherte Änderungen')}>{t('Entwurf')}</span>{/if}
           <span class="actions">
             <button
               type="button"
               class="icon"
-              aria-label={`${titleOf(id)} duplizieren`}
-              data-tip="Duplizieren"
+              aria-label={tFill('{title} duplizieren', { title: titleOf(id) })}
+              data-tip={t('Duplizieren')}
               onclick={() => duplicate(id)}
             >
               <Copy size={15} aria-hidden="true" />
@@ -238,8 +242,8 @@
               <button
                 type="button"
                 class="icon"
-                aria-label={`${titleOf(id)} löschen`}
-                data-tip="Löschen"
+                aria-label={tFill('{title} löschen', { title: titleOf(id) })}
+                data-tip={t('Löschen')}
                 onclick={() => (confirming = id)}
               >
                 <Trash2 size={15} aria-hidden="true" />
@@ -249,34 +253,33 @@
         </div>
         {#if fault}
           <p class="fault" role="status" data-testid={`fault-${id}`} title={fault}>
-            <TriangleAlert size={14} aria-hidden="true" />Störung
+            <TriangleAlert size={14} aria-hidden="true" />{t('Störung')}
           </p>
         {/if}
         {#if confirming === id}
-          <div class="confirm" role="alertdialog" aria-label={`${titleOf(id)} löschen?`}>
-            <span>Wirklich löschen?</span>
+          <div class="confirm" role="alertdialog" aria-label={tFill('{title} löschen?', { title: titleOf(id) })}>
+            <span>{t('Wirklich löschen?')}</span>
             <button type="button" class="danger" disabled={locked} onclick={() => void remove(id)}>
-              Löschen
+              {t('Löschen')}
             </button>
-            <button type="button" onclick={() => (confirming = null)}>Abbrechen</button>
+            <button type="button" onclick={() => (confirming = null)}>{t('Abbrechen')}</button>
           </div>
         {/if}
       </li>
     {:else}
-      <li class="empty muted">Noch kein eigener Graph.</li>
+      <li class="empty muted">{t('Noch kein eigener Graph.')}</li>
     {/each}
   </ul>
 
   {#if pendingActivate}
-    <div class="confirm ask" role="alertdialog" aria-label="Entwurf verwerfen?" data-testid="activate-draft-prompt">
+    <div class="confirm ask" role="alertdialog" aria-label={t('Entwurf verwerfen?')} data-testid="activate-draft-prompt">
       <span>
-        Es gibt einen ungespeicherten Entwurf. Wechseln verwirft ihn. Abbrechen behält Entwurf und
-        aktiven Graphen.
+        {t('Es gibt einen ungespeicherten Entwurf. Wechseln verwirft ihn. Abbrechen behält Entwurf und aktiven Graphen.')}
       </span>
       <button type="button" class="danger" disabled={locked} onclick={() => void confirmActivate()}>
-        Verwerfen und aktivieren
+        {t('Verwerfen und aktivieren')}
       </button>
-      <button type="button" disabled={locked} onclick={() => (pendingActivate = null)}>Abbrechen</button>
+      <button type="button" disabled={locked} onclick={() => (pendingActivate = null)}>{t('Abbrechen')}</button>
     </div>
   {/if}
 
@@ -287,7 +290,7 @@
       create();
     }}
   >
-    <button type="submit" class="add"><Plus size={16} aria-hidden="true" />Neuer Graph</button>
+    <button type="submit" class="add"><Plus size={16} aria-hidden="true" />{t('Neuer Graph')}</button>
   </form>
 </nav>
 

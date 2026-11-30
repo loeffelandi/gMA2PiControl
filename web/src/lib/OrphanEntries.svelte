@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ConfigStore } from './configStore.svelte';
+  import { t, tFill } from './locale.svelte';
 
   /**
    * Entries that no connected device accounts for: assignments of a control that
@@ -19,9 +20,9 @@
 
 {#if entries.length}
   <section class="orphans" data-testid="orphan-entries">
-    <h2>{title}</h2>
+    <h2>{t(title)}</h2>
     <p class="muted">
-      Diese Einträge gehören zu keinem erkannten Gerät und wirken nicht. Du kannst sie entfernen.
+      {t('Diese Einträge gehören zu keinem erkannten Gerät und wirken nicht. Du kannst sie entfernen.')}
     </p>
     <table>
       <tbody>
@@ -33,10 +34,10 @@
               <button
                 type="button"
                 class="danger"
-                aria-label={`Entfernen ${entry.control}`}
+                aria-label={tFill('Entfernen {control}', { control: entry.control })}
                 onclick={() => void store.removeOrphanEntry(entry).catch(() => undefined)}
               >
-                Entfernen
+                {t('Entfernen')}
               </button>
             </td>
           </tr>

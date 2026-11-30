@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, untrack } from 'svelte';
 
+  import { t, tFill } from '../locale.svelte';
   import { ApiError, type ApiClient, type GraphStandard } from '../api';
   import type { ConfigStore } from '../configStore.svelte';
   import { notify } from '../notify.svelte';
@@ -106,6 +107,10 @@
       }
     }
   }
+  function hole(german: string, values: Record<string, string | number>): [string, string] {
+    const [before, after = ''] = tFill(german, { ...values, control: '\u0000' }).split('\u0000');
+    return [before, after];
+  }
 </script>
 
 {#snippet inspectorExtra(id: string | null)}
@@ -113,21 +118,24 @@
   {@const origin = id ? originOf(id) : null}
   {#if stored}
     <p class="hint" data-testid="standard-replaced">
-      Durch Graph ersetzt: Ein gespeicherter Standard-Graph übernimmt diese Aufgaben. Die einfachen
-      Felder der Geräteseite wirken nicht mehr.
+      {t('Durch Graph ersetzt: Ein gespeicherter Standard-Graph übernimmt diese Aufgaben. Die einfachen Felder der Geräteseite wirken nicht mehr.')}
       <WiringLink config={store.config} />
     </p>
   {:else if id === null && ledOff}
     <p class="hint" data-testid="standard-led-off">
-      Modus-, Fine- und Nipple-LED fehlen hier, solange die LED-Ausgabe aus ist. Einschalten im
-      Geräte-Tab unter „LED-Ausgabe“.
+      {t('Modus-, Fine- und Nipple-LED fehlen hier, solange die LED-Ausgabe aus ist. Einschalten im Geräte-Tab unter „LED-Ausgabe“.')}
     </p>
   {/if}
   {#if origin}
     <div class="origin" data-testid="standard-origin">
       <p>
-        {origin.role ? `${origin.role}: ` : ''}Kommt aus der Belegung von <code>{origin.control}</code
-        >{origin.device ? ` (${origin.device})` : ''}.
+        {hole(
+          origin.role ? '{role}: Kommt aus der Belegung von {control}' : 'Kommt aus der Belegung von {control}',
+          { role: origin.role ? t(origin.role) : '' },
+        )[0]}<code>{origin.control}</code>{hole(
+          origin.role ? '{role}: Kommt aus der Belegung von {control}' : 'Kommt aus der Belegung von {control}',
+          { role: origin.role ? t(origin.role) : '' },
+        )[1]}{origin.device ? tFill(' ({device})', { device: origin.device }) : ''}.
       </p>
       {#if openDevices}
         <button
@@ -135,7 +143,7 @@
           onclick={() =>
             openDevices({ device: origin.device, bank: origin.bank, control: origin.control })}
         >
-          Im Geräte-Tab öffnen
+          {t('Im Geräte-Tab öffnen')}
         </button>
       {/if}
     </div>
@@ -143,7 +151,7 @@
   {#if useFields && form}
     <StandardSettings {form} paths={own} devices={store.devices} />
   {:else if useFields && store.schemaError}
-    <p class="muted">Feldkatalog nicht verfügbar.</p>
+    <p class="muted">{t('Feldkatalog nicht verfügbar.')}</p>
   {/if}
 {/snippet}
 
@@ -163,9 +171,9 @@
       />
     {/if}
   {:else if loadError}
-    <p class="muted">Standard-Graph nicht geladen.</p>
+    <p class="muted">{t('Standard-Graph nicht geladen.')}</p>
   {:else if !compiled || !store.graphCatalog}
-    <p class="muted">Lade Standard-Graph …</p>
+    <p class="muted">{t('Lade Standard-Graph …')}</p>
   {:else if status}
     {#if standard?.notes.length}
       <ul class="notes" data-testid="standard-notes">
@@ -173,8 +181,7 @@
       </ul>
     {/if}
     <p class="readonly" role="note">
-      Werte im Inspektor ändern die einfachen Felder, solange die Vorgabe gilt. Eine Änderung an
-      Knoten oder Leitungen speichert den Graphen als Standard-Graph und ersetzt die Standard-Logik.
+      {t('Werte im Inspektor ändern die einfachen Felder, solange die Vorgabe gilt. Eine Änderung an Knoten oder Leitungen speichert den Graphen als Standard-Graph und ersetzt die Standard-Logik.')}
     </p>
     <GraphWorkspace
       {api}

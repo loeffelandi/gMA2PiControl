@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
 
+  import { t, tFill } from './locale.svelte';
   import type { DeviceLayout, LayoutCell } from './api';
   import AssignmentBadges from './AssignmentBadges.svelte';
   import { selectGesture, type SelectGestureOptions } from './selectGesture';
@@ -51,10 +52,10 @@
 
   function hintFor(kind: string | null): string {
     if (kind === 'encoder' || kind === 'relative-encoder' || kind === 'poti') {
-      return '↻ Drehen';
+      return t('↻ Drehen');
     }
-    if (kind === 'fader') return '↕ Bewegen';
-    return '● Drücken';
+    if (kind === 'fader') return t('↕ Bewegen');
+    return t('● Drücken');
   }
 
   function escapeControl(value: string): string {
@@ -136,7 +137,7 @@
     if (value !== 'frei' && isConfirmed(value, cell.label)) {
       return '✓';
     }
-    return value;
+    return value === 'frei' ? t('frei') : value;
   }
 
   const keyedCells = $derived.by(() => {
@@ -205,7 +206,7 @@
         <label class="pick" data-testid="pick-cell">
           <input
             type="checkbox"
-            aria-label="{control} mitnehmen"
+            aria-label={tFill('{control} mitnehmen', { control })}
             checked={pickedIds.includes(control)}
             disabled={!interactive}
             onchange={(event) => toggleCell(event, control)}

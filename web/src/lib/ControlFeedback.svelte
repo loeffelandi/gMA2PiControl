@@ -8,6 +8,7 @@
   import { groupsOf } from './settings/layout';
   import SettingsPanel from './settings/SettingsPanel.svelte';
   import { useOpenWiring } from './settings/wiringLink';
+  import { t, tFill } from './locale.svelte';
   import type { StatusStore } from './status';
 
   interface Props {
@@ -62,21 +63,27 @@
   function sentence(origin: LedOrigin): string {
     switch (origin.kind) {
       case 'executor': {
-        const page = origin.page === 'current' ? 'der aktuellen Page' : `Page ${origin.page}`;
-        const base = `Die LED zeigt den Zustand von Executor ${origin.executor} (${page}).`;
+        const page = origin.page === 'current' ? t('der aktuellen Page') : tFill('Page {page}', { page: origin.page });
+        const base = tFill('Die LED zeigt den Zustand von Executor {executor} ({page}).', {
+          executor: origin.executor,
+          page,
+        });
         return origin.enabled
           ? base
-          : `${base} Das Executor-Feedback ist ausgeschaltet, die LED bleibt dunkel, bis es unten aktiviert wird.`;
+          : `${base} ${t('Das Executor-Feedback ist ausgeschaltet, die LED bleibt dunkel, bis es unten aktiviert wird.')}`;
       }
       case 'graph':
         return (
-          (origin.standard ? NODE_TEXT[origin.node] : undefined) ??
-          `Die LED steuert der Knoten „${origin.node}“ im ${
-            origin.standard ? 'Standard-Graph' : `Graphen „${origin.graphTitle}“`
-          }.`
+          (origin.standard ? t(NODE_TEXT[origin.node] ?? '') : '') ||
+          (origin.standard
+            ? tFill('Die LED steuert der Knoten „{node}“ im Standard-Graph.', { node: origin.node })
+            : tFill('Die LED steuert der Knoten „{node}“ im Graphen „{graph}“.', {
+                node: origin.node,
+                graph: origin.graphTitle,
+              }))
         );
       default:
-        return 'Dieses Control hat keine Rückmeldung.';
+        return t('Dieses Control hat keine Rückmeldung.');
     }
   }
 </script>
@@ -86,14 +93,14 @@
     <div class="origin" data-testid={`led-origin-${origin.kind}`}>
       <p class="sentence">{sentence(origin)}</p>
       {#if origin.kind === 'graph'}
-        <p class="from">Kommt aus der Verdrahtung.</p>
+        <p class="from">{t('Kommt aus der Verdrahtung.')}</p>
         {#if openWiring}
           <button
             type="button"
             data-testid="open-led-node"
             onclick={() => openWiring(origin.graph, origin.node)}
           >
-            Knoten „{origin.node}“ in der Verdrahtung öffnen
+            {tFill('Knoten „{node}“ in der Verdrahtung öffnen', { node: origin.node })}
           </button>
         {/if}
       {/if}
@@ -102,7 +109,7 @@
 
   {#if fieldsApply}
     <details class="fields" open={executorHere}>
-      <summary>Executor-Rückmeldung einstellen</summary>
+      <summary>{t('Executor-Rückmeldung einstellen')}</summary>
       <SettingsPanel
         {store}
         {status}
@@ -113,8 +120,14 @@
         searchable={false}
         standalone={false}
         notes={{
-          feedback: `Gilt für alle Tasten von ${device.name} und für jedes andere Gerät mit Executor-Rückmeldung.`,
-          'profile.led_feedback': `Gilt für alle Tasten von ${device.name} und jedes weitere Gerät mit dem Profil „${device.profile}“.`,
+          feedback: tFill(
+            'Gilt für alle Tasten von {name} und für jedes andere Gerät mit Executor-Rückmeldung.',
+            { name: device.name },
+          ),
+          'profile.led_feedback': tFill(
+            'Gilt für alle Tasten von {name} und jedes weitere Gerät mit dem Profil „{profile}“.',
+            { name: device.name, profile: device.profile },
+          ),
         }}
       />
     </details>

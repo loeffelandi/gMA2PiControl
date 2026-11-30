@@ -1,6 +1,7 @@
 <script lang="ts">
   import Bell from '@lucide/svelte/icons/bell';
 
+  import { t, tFill } from './locale.svelte';
   import { notify, type NotifyLevel } from './notify.svelte';
 
   const badge = $derived(notify.badge);
@@ -31,7 +32,7 @@
     type="button"
     class="bell"
     data-testid="notify-bell"
-    aria-label={badge > 0 ? `Meldungen, ${badge} offen` : 'Meldungen'}
+    aria-label={badge > 0 ? tFill('Meldungen, {count} offen', { count: badge }) : t('Meldungen')}
     aria-expanded={notify.historyOpen}
     aria-controls="notify-history"
     onclick={() => notify.toggleHistory()}
@@ -47,26 +48,26 @@
       id="notify-history"
       class="panel"
       role="dialog"
-      aria-label="Meldungen"
+      aria-label={t('Meldungen')}
       data-testid="notify-history"
     >
       <header>
-        <h2>Meldungen</h2>
+        <h2>{t('Meldungen')}</h2>
         <button type="button" onclick={() => notify.clearHistory()} disabled={items.length === 0}>
-          Alle löschen
+          {t('Alle löschen')}
         </button>
       </header>
       {#if items.length === 0}
-        <p class="empty">Keine Meldungen.</p>
+        <p class="empty">{t('Keine Meldungen.')}</p>
       {:else}
         <ul>
           {#each items as notice (notice.id)}
             <li class={['row', notice.level, { closed: !notice.open }]}>
               <time datetime={new Date(notice.createdAt).toISOString()}>{formatTime(notice.createdAt)}</time>
-              <span class="level">{labels[notice.level]}</span>
+              <span class="level">{t(labels[notice.level])}</span>
               <span class="body">
-                <strong>{notice.title}</strong>
-                {notice.text}
+                <strong>{t(notice.title)}</strong>
+                {t(notice.text)}
               </span>
             </li>
           {/each}

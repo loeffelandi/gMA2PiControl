@@ -20,10 +20,13 @@ from ..network import (
 )
 
 
+from ..i18n import localize_detail, request_language
+
+
 def json_error(status: int, error: str, detail: str = "") -> web.Response:
     payload: dict[str, Any] = {"error": error}
     if detail:
-        payload["detail"] = detail
+        payload["detail"] = localize_detail(detail, request_language.get(), error)
     return web.json_response(payload, status=status)
 
 
@@ -34,7 +37,7 @@ def network_error(exc: BaseException) -> web.Response:
             {
                 "error": "validation_error",
                 "field": exc.field,
-                "detail": exc.message,
+                "detail": localize_detail(exc.message, request_language.get(), "validation_error"),
             },
             status=422,
         )
@@ -59,7 +62,10 @@ def apply_error(exc: BaseException) -> web.Response:
     """Map configuration/connection failures to JSON without leaking secrets."""
 
     if isinstance(exc, ConfigError):
-        payload: dict[str, Any] = {"error": "validation_error", "detail": str(exc)}
+        payload: dict[str, Any] = {
+            "error": "validation_error",
+            "detail": localize_detail(str(exc), request_language.get(), "validation_error"),
+        }
         if exc.path:
             payload["field"] = exc.path
         return web.json_response(payload, status=422)

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ControlInfo } from './deviceControls';
+  import { t, tFill } from './locale.svelte';
 
   /**
    * The selection of the devices tab at a glance: how many controls are picked,
@@ -21,7 +22,7 @@
 </script>
 
 <div class="bar" data-testid="selection-bar">
-  <strong class="count" data-testid="selection-count">{controls.length} ausgewählt</strong>
+  <strong class="count" data-testid="selection-count">{tFill('{count} ausgewählt', { count: controls.length })}</strong>
   {#if controls.length > 1}
     <div class="chips" data-testid="selection-order">
       {#each controls as control, index (control.id)}
@@ -31,7 +32,7 @@
       {/each}
     </div>
   {/if}
-  <button type="button" class="clear" disabled={!enabled} onclick={onClear}>Auswahl leeren</button>
+  <button type="button" class="clear" disabled={!enabled} onclick={onClear}>{t('Auswahl leeren')}</button>
 </div>
 
 <style>

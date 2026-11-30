@@ -63,9 +63,11 @@ async def test_schema_is_cacheable_with_an_etag(config):
         first = await client.get("/api/config/schema")
         tag = first.headers["ETag"]
         assert "max-age" in first.headers["Cache-Control"]
+        assert first.headers["Vary"] == "Accept-Language"
         second = await client.get("/api/config/schema", headers={"If-None-Match": tag})
         assert second.status == 304
         assert second.headers["ETag"] == tag
+        assert second.headers["Vary"] == "Accept-Language"
         other = await client.get("/api/config/schema", headers={"If-None-Match": '"x"'})
         assert other.status == 200
     finally:
