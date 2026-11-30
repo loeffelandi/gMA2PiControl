@@ -56,6 +56,12 @@ STORE_ROUTES = [
     ("GET", "/api/backups", None),
     ("POST", "/api/backups", {}),
     ("POST", "/api/backups/abc/restore", {}),
+    ("GET", "/api/scenarios", None),
+    ("POST", "/api/scenarios", {"id": "show", "title": "Show"}),
+    ("PATCH", "/api/scenarios/show", {"title": "Abend"}),
+    ("DELETE", "/api/scenarios/show", {}),
+    ("POST", "/api/scenarios/standard/restore", {}),
+    ("POST", "/api/scenarios/convert", {}),
 ]
 
 
