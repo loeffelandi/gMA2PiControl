@@ -250,6 +250,15 @@ Erfolg (`200`):
 Bei geänderten Zugangsdaten wird vorher ein Verbindungstest ausgeführt. Reine
 Mapping-Änderungen lassen die laufende Session bestehen.
 
+**Szenario wechseln.** `{"scenario": {"active": "<id>"}}` aktiviert ein
+vorhandenes Szenario (optional mit `If-Match`). Die wirksame Belegung und
+Verdrahtung kommen danach nur noch aus dieser Datei. Gehaltene Tasten und
+Ausgänge des bisherigen Szenarios werden freigegeben, Engine, Graph-Laufzeit,
+Feedback-Ziele, MIDI-Remotes und LEDs werden neu aufgebaut. Eine unbekannte
+Kennung liefert `422` mit `field: "scenario.active"`; `active` und die Laufzeit
+bleiben unverändert. Zwei gleichzeitige Änderungen mit derselben Generation:
+eine gilt, die andere ist `412 stale_config`.
+
 **Veraltete Entwürfe (`If-Match`).** Ein `PUT` darf die Generation, auf der der
 Client aufgebaut hat, als `If-Match: "<generation>"` mitschicken. Hat sich die
 Konfiguration inzwischen geändert, antwortet der Daemon mit `412 stale_config`
@@ -538,6 +547,71 @@ gesichert); ein Einzeldatei-Backup aktiviert eine Konfiguration ohne
 Ein ungültiges Backup liefert `422` und verändert die aktive Konfiguration
 nicht.
 
+## Szenarien
+
+Szenarien sind komplette, austauschbare Belegungen und Verdrahtungen
+(`[mapping]`, `[graph]`, `[graphs]`, `[led]`). Genau eines ist aktiv.
+Schreibende Aufrufe brauchen `X-Ma2pi-Request: 1` und erhöhen die Generation;
+danach folgt ein `config`-Ereignis. Der Körper ist derselbe wie bei
+`GET /api/scenarios`.
+
+### `GET /api/scenarios`
+
+```json
+{
+  "managed": true,
+  "active": "standard",
+  "generation": 4,
+  "scenarios": [
+    {"id": "standard", "title": "Standard"},
+    {"id": "show", "title": "Show"}
+  ]
+}
+```
+
+`managed` ist `false`, solange kein `scenarios_dir` gesetzt ist; dann steht
+genau ein implizites Szenario `standard` in der Liste. `GET /api/config`
+enthält zusätzlich `scenario.active` und `scenarios_dir` (nur lesbar).
+
+### `POST /api/scenarios`
+
+Kopie eines vorhandenen Szenarios. Körper:
+`{"id": "<kennung>", "title": "<Text>", "copy_from": "<id>"}`. Fehlt
+`copy_from`, wird das aktive Szenario kopiert. Erfolg `201` mit dem
+`GET`-Körper. Die Kennung ist unveränderlich.
+
+### `PATCH /api/scenarios/{id}`
+
+Nur den Titel ändern: `{"title": "<Text>"}`. Erfolg `200`.
+
+### `DELETE /api/scenarios/{id}`
+
+Erfolg `200`. Das aktive Szenario und das letzte verbleibende sind nicht
+löschbar.
+
+### `POST /api/scenarios/standard/restore`
+
+Ersetzt die Szenariodatei `standard` durch die mitgelieferte Vorgabe
+(`ma2pi/defaults/standard.toml`), nach einem Backup. Andere Szenarien bleiben
+unberührt. Passt die Vorgabe nicht zu den Geräten, kommt `422` mit `field`;
+es wird nichts geschrieben. Ist `standard` aktiv, wirkt die Wiederherstellung
+sofort in der Laufzeit.
+
+### `POST /api/scenarios/convert`
+
+Wandelt eine Konfiguration ohne `scenarios_dir` um: Verzeichnis anlegen,
+Belegung nach `standard.toml` verschieben, `[scenario] active = "standard"`
+setzen. Mit Backup, alles oder nichts. Ist die Konfiguration schon aufgeteilt:
+`409 scenarios_managed`.
+
+| Status | `error` | Bedeutung |
+| --- | --- | --- |
+| 409 | `scenario_exists` | Kennung gibt es schon |
+| 409 | `scenario_active` | Aktives Szenario darf nicht gelöscht werden |
+| 409 | `scenario_last` | Letztes Szenario darf nicht gelöscht werden |
+| 409 | `scenarios_managed` | Konfiguration ist schon in Szenarien aufgeteilt |
+| 422 | `validation_error` | Ungültige Kennung, leerer Titel, unbekanntes Szenario; `field` nennt den Pfad |
+
 ## Netzwerk
 
 Die Netzwerk-API verwaltet genau eine kabelgebundene IPv4-Schnittstelle über
@@ -810,8 +884,9 @@ Toggle- und Modifier-Knoten fehlen, veraltete Bindungsfelder (`led.fine_control`
 
 Übernahme: den Graphen unter einer neuen Kennung und
 `graph.standard_scenarios = "off"` in **einem** `PUT /api/config` schreiben.
-Ohne das Abschalten lehnt die Validierung die Kopie ab (doppelte
-Status-Signal-Namen, doppelte LED-Noten).
+Der Patch landet in der Datei des **aktiven Szenarios**. Ohne das Abschalten
+lehnt die Validierung die Kopie ab (doppelte Status-Signal-Namen, doppelte
+LED-Noten).
 
 ### `POST /api/graph/watch`
 
@@ -945,6 +1020,10 @@ Fehler haben die Form:
 | 401 | `pin_invalid` | PIN falsch |
 | 403 | `missing_request_header` | `X-Ma2pi-Request: 1` fehlt |
 | 409 | `apply_busy` | Es läuft bereits ein Apply |
+| 409 | `scenario_exists` | Szenario-Kennung gibt es schon |
+| 409 | `scenario_active` | Aktives Szenario darf nicht gelöscht werden |
+| 409 | `scenario_last` | Letztes Szenario darf nicht gelöscht werden |
+| 409 | `scenarios_managed` | Konfiguration ist schon in Szenarien aufgeteilt |
 | 409 | `learn_busy` | Es läuft bereits eine Learn-Sitzung |
 | 409 | `midi_remote_disabled` | `[midi_remote] enabled = false` |
 | 409 | `midi_remote_sync_off` | `[midi_remote] sync = "off"` |
