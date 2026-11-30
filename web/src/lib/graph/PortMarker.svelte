@@ -17,14 +17,20 @@
 
   const style = $derived(SIGNAL_STYLES[type]);
   const Icon = $derived(iconForSignal(type));
-  const size = $derived(radius * 2 + 2);
+  const size = $derived(radius * 2 - 1);
   const on = $derived(active && !stale);
   const color = $derived(stale ? 'var(--text-muted)' : on ? 'var(--surface)' : style.color);
 </script>
 
-{#if on}
-  <circle data-on="true" cx={x} cy={y} r={radius + 3} fill={style.color} />
-{/if}
+<circle
+  cx={x}
+  cy={y}
+  r={radius + 3}
+  fill={on ? style.color : 'var(--surface-inset)'}
+  stroke={stale ? 'var(--text-muted)' : style.color}
+  stroke-width="1.5"
+  data-on={on ? 'true' : undefined}
+/>
 <Icon
   x={x - size / 2}
   y={y - size / 2}

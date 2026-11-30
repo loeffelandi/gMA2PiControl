@@ -173,7 +173,7 @@
       {#each Object.entries(SIGNAL_STYLES) as [type, style] (type)}
         {@const Icon = iconForSignal(type as keyof typeof SIGNAL_STYLES)}
         <li>
-          <Icon size={16} color={style.color} />
+          <span class="signal" style:color={style.color}><Icon size={13} /></span>
           {style.label}
         </li>
       {/each}
@@ -318,6 +318,18 @@
     gap: 0.4rem;
     align-items: center;
     min-width: 0;
+  }
+
+  .signal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background: var(--surface-inset);
+    border: 1.5px solid currentColor;
+    flex: none;
   }
 
   .visually-hidden {
