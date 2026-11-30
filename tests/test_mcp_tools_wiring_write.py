@@ -1,4 +1,4 @@
-"""MCP wiring tools that check or change graphs: validate, save, enable, delete."""
+"""MCP wiring tools that check or change graphs: validate, save, activate, delete."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ def _outside_graphs(store):
 
 def test_tools_in_fixed_order_with_read_only_flags(setup):
     _, _, tools = setup
-    assert list(tools) == ["wiring_validate", "wiring_save_graph", "wiring_set_enabled", "wiring_delete_graph"]
+    assert list(tools) == ["wiring_validate", "wiring_save_graph", "wiring_activate", "wiring_delete_graph"]
     assert [tool.read_only for tool in tools.values()] == [True, False, False, False]
 
 
@@ -81,7 +81,7 @@ async def test_validate_a_new_graph_writes_nothing(setup):
     assert result["valid"] is True and result["is_new"] is True and result["changed"] is True
     assert sorted(result["summary"]["nodes_added"]) == ["go", "key"]
     assert result["summary"]["wires_set"] == ["go.in"]
-    assert any("wiring_set_enabled" in note for note in result["notes"])
+    assert any("wiring_activate" in note for note in result["notes"])
     assert "enabled" not in result["patch"]["graphs"]["hold"]
     assert "hold" not in store.config.graphs
     assert store.generation == generation
@@ -136,8 +136,8 @@ async def test_save_creates_a_graph_switched_off_with_a_backup_and_an_event(setu
     before_backups = len(store.backups())
     events = client.app[BUS_KEY].subscribe()
     result = await tools["wiring_save_graph"].handler(_save(store, HOLD))
-    assert result["saved"] is True and result["created"] is True and result["enabled"] is False
-    assert "wiring_set_enabled" in result["next_step"]
+    assert result["saved"] is True and result["created"] is True and result["active"] is False
+    assert "wiring_activate" in result["next_step"]
     graph = store.config.graphs["hold"]
     assert store.config.graph.active != "hold"
     assert (graph.nodes["key"].x, graph.nodes["key"].y) == (10, 20)
@@ -153,12 +153,12 @@ async def test_save_leaves_everything_outside_graphs_alone(setup):
     assert _outside_graphs(store) == before
 
 
-async def test_save_keeps_enabled_and_positions_of_an_existing_graph(setup):
+async def test_save_keeps_active_and_positions_of_an_existing_graph(setup):
     _, store, tools = setup
     await _enable(store)
     await tools["wiring_save_graph"].handler(_save(store, HOLD))
-    await tools["wiring_set_enabled"].handler(
-        {"graph": "hold", "enabled": True, "expected_generation": store.generation}
+    await tools["wiring_activate"].handler(
+        {"graph": "hold", "expected_generation": store.generation}
     )
     changed = copy.deepcopy(HOLD)
     changed["wires"] = {"go.in": "key.held"}
@@ -166,7 +166,7 @@ async def test_save_keeps_enabled_and_positions_of_an_existing_graph(setup):
     changed["nodes"]["key"].pop("x"), changed["nodes"]["key"].pop("y")
     result = await tools["wiring_save_graph"].handler(_save(store, changed))
     graph = store.config.graphs["hold"]
-    assert result["created"] is False and result["enabled"] is True and store.config.graph.active == "hold"
+    assert result["created"] is False and result["active"] is True and store.config.graph.active == "hold"
     assert graph.nodes["go"].params["hardkey"] == "PAUSE"
     assert (graph.nodes["go"].x, graph.nodes["go"].y) == (300, 20)
     assert (graph.nodes["key"].x, graph.nodes["key"].y) == (10, 20)
@@ -238,57 +238,63 @@ async def test_save_writes_a_journal_line_with_the_graph(setup, caplog):
 
 
 # ---------------------------------------------------------------------------
-# wiring_set_enabled and wiring_delete_graph
+# wiring_activate and wiring_delete_graph
 
 
 async def _with_graph(store):
     await store.apply({"graphs": {"hold": HOLD}})
 
 
-async def test_set_enabled_is_refused_while_write_is_off_and_when_stale(setup):
+async def test_activate_is_refused_while_write_is_off_and_when_stale(setup):
     _, store, tools = setup
     await _with_graph(store)
-    arguments = {"graph": "hold", "enabled": True, "expected_generation": store.generation}
-    await _raises(tools["wiring_set_enabled"], arguments, "mcp.write")
+    arguments = {"graph": "hold", "expected_generation": store.generation}
+    await _raises(tools["wiring_activate"], arguments, "mcp.write")
     await _enable(store)
-    await _raises(tools["wiring_set_enabled"], {**arguments, "expected_generation": 0}, "Veraltet")
+    await _raises(tools["wiring_activate"], {**arguments, "expected_generation": 0}, "Veraltet")
     assert store.config.graph.active != "hold"
 
 
-async def test_set_enabled_switches_only_the_graph_and_announces_it(setup):
+async def test_activate_switches_only_the_graph_and_announces_it(setup):
     client, store, tools = setup
     await _with_graph(store)
     await _enable(store)
     before = _outside_graphs(store)
     events = client.app[BUS_KEY].subscribe()
-    result = await tools["wiring_set_enabled"].handler(
-        {"graph": "hold", "enabled": True, "expected_generation": store.generation}
+    result = await tools["wiring_activate"].handler(
+        {"graph": "hold", "expected_generation": store.generation}
     )
     assert result["saved"] is True and store.config.graph.active == "hold"
     assert _outside_graphs(store) == before
     assert events.get_nowait() == {"type": "config", "data": {"generation": store.generation}}
-    again = await tools["wiring_set_enabled"].handler(
-        {"graph": "hold", "enabled": True, "expected_generation": store.generation}
+    again = await tools["wiring_activate"].handler(
+        {"graph": "hold", "expected_generation": store.generation}
     )
     assert again["saved"] is False
-    await tools["wiring_set_enabled"].handler(
-        {"graph": "hold", "enabled": False, "expected_generation": store.generation}
+    await tools["wiring_activate"].handler(
+        {"graph": "standard", "expected_generation": store.generation}
     )
-    assert store.config.graph.active != "hold"
+    assert store.config.graph.active == "standard"
 
 
-async def test_set_enabled_rejects_standard_unknown_and_bad_values(setup):
+async def test_activate_rejects_unknown_and_empty(setup):
     _, store, tools = setup
     await _enable(store)
     base = {"expected_generation": store.generation}
-    await _raises(tools["wiring_set_enabled"], {**base, "graph": "standard", "enabled": True}, "standard")
-    await _raises(tools["wiring_set_enabled"], {**base, "graph": "nope", "enabled": True}, "nope")
+    await _raises(tools["wiring_activate"], {**base, "graph": "nope"}, "nope")
+    await _raises(tools["wiring_activate"], {**base, "graph": ""}, "graph")
+
+
+async def test_activate_writes_a_journal_line_with_the_graph(setup, caplog):
+    _, store, tools = setup
     await _with_graph(store)
-    await _raises(
-        tools["wiring_set_enabled"],
-        {"graph": "hold", "enabled": "yes", "expected_generation": store.generation},
-        "enabled",
-    )
+    await _enable(store)
+    with caplog.at_level(logging.INFO, logger="ma2pi.mcp"):
+        await tools["wiring_activate"].handler(
+            {"graph": "hold", "expected_generation": store.generation}
+        )
+    [line] = [record.getMessage() for record in caplog.records if record.name == "ma2pi.mcp"]
+    assert "wiring_activate" in line and "hold" in line
 
 
 async def test_delete_is_refused_while_write_is_off_and_when_stale(setup):
@@ -315,15 +321,24 @@ async def test_delete_removes_only_the_graph(setup):
     assert events.get_nowait() == {"type": "config", "data": {"generation": store.generation}}
 
 
-async def test_delete_rejects_standard_and_unknown(setup):
+async def test_delete_rejects_standard_unknown_and_the_active_graph(setup):
     _, store, tools = setup
     await _enable(store)
     base = {"expected_generation": store.generation}
     await _raises(tools["wiring_delete_graph"], {**base, "graph": "standard"}, "standard")
     await _raises(tools["wiring_delete_graph"], {**base, "graph": "nope"}, "nope")
+    await _with_graph(store)
+    await tools["wiring_activate"].handler({**base, "graph": "hold", "expected_generation": store.generation})
+    await _raises(
+        tools["wiring_delete_graph"],
+        {"graph": "hold", "expected_generation": store.generation},
+        "aktive Graph",
+        "wiring_activate",
+    )
+    assert "hold" in store.config.graphs
 
 
-async def test_save_and_enable_over_http_end_to_end(setup, monkeypatch):
+async def test_save_and_activate_over_http_end_to_end(setup, monkeypatch):
     from ma2pi.mcp import registry
 
     client, store, _ = setup
@@ -337,9 +352,9 @@ async def test_save_and_enable_over_http_end_to_end(setup, monkeypatch):
 
     saved = await call("wiring_save_graph", _save(store, HOLD), 1)
     assert saved["isError"] is False and saved["structuredContent"]["created"] is True
-    enabled = await call(
-        "wiring_set_enabled", {"graph": "hold", "enabled": True, "expected_generation": store.generation}, 2
+    activated = await call(
+        "wiring_activate", {"graph": "hold", "expected_generation": store.generation}, 2
     )
-    assert enabled["isError"] is False and store.config.graph.active == "hold"
+    assert activated["isError"] is False and store.config.graph.active == "hold"
     refused = await call("wiring_save_graph", {**_save(store, HOLD), "expected_generation": 0}, 3)
     assert refused["isError"] is True and "Veraltet" in refused["content"][0]["text"]

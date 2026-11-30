@@ -121,14 +121,14 @@ async def test_registry_lists_the_tools_in_order_and_one_runs_over_http(client):
         "wiring_validate",
         "wiring_observe",
         "wiring_save_graph",
-        "wiring_set_enabled",
+        "wiring_activate",
         "wiring_delete_graph",
     ]
     writers = {
         "mapping_assign",
         "mapping_clear",
         "wiring_save_graph",
-        "wiring_set_enabled",
+        "wiring_activate",
         "wiring_delete_graph",
     }
     assert {tool["name"] for tool in tools if not tool["annotations"]["readOnlyHint"]} == writers

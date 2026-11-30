@@ -44,9 +44,9 @@ def wiring_observe_tools(
             "für 0 bis 10 Sekunden (Standard 3) Impulse, Drehschritte und "
             "Wertänderungen. Fenster 0 gibt nur den aktuellen Stand der Ausgänge. "
             "Beobachtet über einen eigenen Listener; die Live-Ansicht des Editors "
-            "bleibt unberührt. Ausgeschaltete Graphen und standard sind nicht "
-            "beobachtbar. Aufrufen, um zu prüfen, ob Tasten und Encoder im Graphen "
-            "ankommen.",
+            "bleibt unberührt. Nur der aktive Graph liefert Signale; inaktive "
+            "Graphen mit wiring_activate aktivieren. Aufrufen, um zu prüfen, ob "
+            "Tasten und Encoder im Graphen ankommen.",
             _observe(ctx, sleep=sleep, now=now),
             {
                 "type": "object",
@@ -165,7 +165,7 @@ def _active_runtime_graph(ctx: ToolContext, gid: str) -> tuple[GraphRuntime, Gra
     if known and gid != ctx.config.graph.active and runtime_graph is None:
         raise ToolError(
             f"Graph {gid!r} ist nicht aktiv und liefert keine Signale. "
-            "Mit wiring_set_enabled den Graphen aktivieren."
+            "Mit wiring_activate aktivieren."
         )
     if watch is None:
         raise ToolError("Kein Graph-Laufzeitsystem aktiv.")

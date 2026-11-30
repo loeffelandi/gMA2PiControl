@@ -33,12 +33,12 @@
 - [x] 5.2 `wiring_examples` aus der Kopie `ma2pi/mcp/examples.json` mit den vorausgesetzten Controls je Vorlage. Test: Abweichung von `web/src/lib/graph/templates.fixture.json` scheitert; jede Vorlage besteht die Graph-Validierung mit einer Konfiguration, die ihre Controls enthält.
 - [x] 5.3 `wiring_get_graph` (inkl. `standard`) mit aufgelösten Ports und Generation. Test: bekannter Graph, Standard, unbekannte Kennung.
 - [x] 5.4 `wiring_validate` ohne Schreiben; Feldpfad bei Fehler; Hinweis bei neuem `ma.command` ohne `allow_commands`. Test: typfremde Leitung, gültiger Entwurf ändert die Config nicht.
-- [x] 5.5 `wiring_observe` mit eigenem Listener, Fenster 0–10 s, Impulse und Deltas; nur aktive Graphen. Test mit Uhr: Fenster 0 liefert Stand; simulierte Impulse erscheinen; paralleler `GraphWatch` erhält weiter Ereignisse; ausgeschalteter Graph und `standard` bei `standard_scenarios = "on"` nennen den Grund.
+- [x] 5.5 `wiring_observe` mit eigenem Listener, Fenster 0–10 s, Impulse und Deltas; nur aktive Graphen. Test mit Uhr: Fenster 0 liefert Stand; simulierte Impulse erscheinen; paralleler `GraphWatch` erhält weiter Ereignisse; inaktiver Graph nennt den Grund und `wiring_activate`.
 
 ## 6. Verdrahtung schreiben
 
-- [x] 6.1 Merge-Patch-Diff (Python-Gegenstück zu `diffTree`) und `wiring_save_graph`; Positionen bestehender Knoten erhalten; `enabled` unverändert, neue Graphen `false`. Test: veraltete Generation abgelehnt; Position bleibt; Backup entsteht; neuer Graph mit `enabled = true` im Entwurf landet ausgeschaltet; bestehender eingeschalteter bleibt an; neuer oder geänderter `ma.command` ohne `allow_commands` abgelehnt, unveränderter durch.
-- [x] 6.2 `wiring_set_enabled` und `wiring_delete_graph`; `standard` abgelehnt. Test: bei `write` aus Ablehnung mit Hinweis; veraltete Generation bei beiden abgelehnt; bei `write` an nur `graphs` geändert; `config`-Ereignis auf dem Bus.
+- [x] 6.1 Merge-Patch-Diff (Python-Gegenstück zu `diffTree`) und `wiring_save_graph`; Positionen bestehender Knoten erhalten; aktiver Graph unverändert, neue Graphen inaktiv. Test: veraltete Generation abgelehnt; Position bleibt; Backup entsteht; neuer Graph mit `enabled = true` im Entwurf landet inaktiv; bestehender aktiver bleibt aktiv; neuer oder geänderter `ma.command` ohne `allow_commands` abgelehnt, unveränderter durch.
+- [x] 6.2 `wiring_activate` und `wiring_delete_graph`; aktiver Graph nicht löschbar. Test: bei `write` aus Ablehnung mit Hinweis; veraltete Generation bei beiden abgelehnt; Journal enthält die Kennung; `config`-Ereignis auf dem Bus.
 
 ## 7. Oberfläche
 
@@ -52,8 +52,8 @@
 ## 9. Integration und Abnahme
 
 - [x] 9.1 Volle Suite: `pytest -q`, in `web/` `npm run check`, `npm run test`, `npm run check:offline`, `npm run build`; `openspec validate add-mcp-server --strict` fehlerfrei.
-- [x] 9.2 Smoke-Test: Daemon mit `--dry-run`, Cursor (oder vergleichbarer Client) gegen `http://…/mcp` – Discover/initialize, Lesewerkzeuge, `mapping_validate`, `wiring_validate`; mit Token und `write`; Verhalten bei fehlendem Token (401); Ergebnis (Protokollrevision, Header-Unterstützung, Anzeige bei 401) in `docs/mcp.md` nachziehen falls nötig. Erledigt per curl gegen `--dry-run` (401, discover, initialize, Lese- und Schreibwerkzeuge, Graph anlegen/einschalten/löschen); ein Lauf mit Cursor selbst steht noch aus.
-- [ ] 9.3 Abnahme auf dem Pi: Taste per Agent auf Hardkey und auf Executor legen, Wirkung an der MA prüfen, Bank-Override setzen und entfernen; Überblick und Live-Observe bei Tastendruck; optional Graph speichern und einschalten; Geräte-Tab und Editor laden nach `config`-Ereignis neu. Ergebnis dokumentieren.
+- [x] 9.2 Smoke-Test: Daemon mit `--dry-run`, Cursor (oder vergleichbarer Client) gegen `http://…/mcp` – Discover/initialize, Lesewerkzeuge, `mapping_validate`, `wiring_validate`; mit Token und `write`; Verhalten bei fehlendem Token (401); Ergebnis (Protokollrevision, Header-Unterstützung, Anzeige bei 401) in `docs/mcp.md` nachziehen falls nötig. Erledigt per curl gegen `--dry-run` (401, discover, initialize, Lese- und Schreibwerkzeuge, Graph anlegen/aktivieren/löschen); ein Lauf mit Cursor selbst steht noch aus.
+- [ ] 9.3 Abnahme auf dem Pi: Taste per Agent auf Hardkey und auf Executor legen, Wirkung an der MA prüfen, Bank-Override setzen und entfernen; Überblick und Live-Observe bei Tastendruck; optional Graph speichern und aktivieren; Geräte-Tab und Editor laden nach `config`-Ereignis neu. Ergebnis dokumentieren.
 
 ## Workflow follow-up
 

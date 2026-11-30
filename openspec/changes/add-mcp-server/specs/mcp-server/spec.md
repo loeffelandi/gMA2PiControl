@@ -160,7 +160,7 @@ Aufrufe bei ausgeschaltetem Schreiben ab.
 #### Scenario: Liste bei write aus
 
 - **WHEN** `mcp.write = false` gilt und der Client `tools/list` aufruft
-- **THEN** enthält die Liste auch `wiring_save_graph`, `wiring_set_enabled`, `wiring_delete_graph`, `mapping_assign` und `mapping_clear`
+- **THEN** enthält die Liste auch `wiring_save_graph`, `wiring_activate`, `wiring_delete_graph`, `mapping_assign` und `mapping_clear`
 
 #### Scenario: Reihenfolge stabil
 
@@ -203,7 +203,7 @@ Validierung akzeptiert. Beide Bereiche nutzen dieselben Angaben.
 ### Requirement: Überblick und Knotenkatalog
 
 `wiring_overview` SHALL Regeln in Kurzform, alle Graphen mit Zustand und
-Fehler, `standard_scenarios` und die Konfigurationsgeneration liefern.
+Fehler, die Kennung des aktiven Graphen und die Konfigurationsgeneration liefern.
 `wiring_node_types` SHALL dieselben Typbeschreibungen liefern, die Validierung
 und Laufzeit nutzen; ohne Argument eine Kurzliste, mit `types` die vollen
 Parameter und Anschlussregeln der genannten Typen.
@@ -211,12 +211,12 @@ Parameter und Anschlussregeln der genannten Typen.
 #### Scenario: Überblick
 
 - **WHEN** ein Agent `wiring_overview` aufruft
-- **THEN** sieht er je Graph Kennung, Titel, `enabled`, `active`, `fault`, dazu `standard_scenarios` und die Generation
+- **THEN** sieht er je Graph Kennung, Titel, `active`, `fault`, dazu die Kennung des aktiven Graphen und die Generation
 
 #### Scenario: Standard-Graph in der Liste
 
 - **WHEN** ein Agent `wiring_overview` aufruft
-- **THEN** steht `standard` als schreibgeschützte Zeile in der Graph-Liste, mit `enabled` und `active` gemäß `standard_scenarios`
+- **THEN** steht `standard` als schreibgeschützte Zeile in der Graph-Liste, mit `active` gemäß `graph.active`
 
 #### Scenario: Kurzliste der Typen
 
@@ -260,7 +260,7 @@ liefern. Ein unbekannter Graph MUST abgelehnt werden.
 #### Scenario: Gespeicherten Graphen lesen
 
 - **WHEN** der Graph `layers` existiert und `wiring_get_graph` mit dieser Kennung aufgerufen wird
-- **THEN** enthält die Antwort Titel, `enabled`, Knoten mit Typ und Parametern, Leitungen, aufgelöste Ports und die Generation
+- **THEN** enthält die Antwort Titel, `active`, Knoten mit Typ und Parametern, Leitungen, aufgelöste Ports und die Generation
 
 #### Scenario: Standard-Graph
 
@@ -299,9 +299,9 @@ erscheinen.
 `wiring_observe` SHALL den Live-Stand eines Graphen liefern und optional für
 ein Fenster von 0 bis 10 Sekunden Impulse und Drehschritte sammeln. Die
 Live-Ansicht des Editors MUST dadurch keine Ereignisse verlieren. Beobachtbar
-sind nur Graphen, die in der Laufzeit aktiv sind; für einen ausgeschalteten
-oder fehlerhaften Graphen und für `standard`, solange die Standard-Szenarien im
-Mapping laufen, MUST das Werkzeug den Grund nennen statt eines leeren Stands.
+sind nur Graphen, die in der Laufzeit aktiv sind; für einen inaktiven
+oder fehlerhaften Graphen MUST das Werkzeug den Grund nennen statt eines leeren Stands
+und auf `wiring_activate` verweisen.
 
 #### Scenario: Sofortiger Stand
 
@@ -320,8 +320,8 @@ Mapping laufen, MUST das Werkzeug den Grund nennen statt eines leeren Stands.
 
 #### Scenario: Graph nicht aktiv
 
-- **WHEN** `wiring_observe` für einen ausgeschalteten Graphen aufgerufen wird
-- **THEN** ist die Antwort ein Ergebnis mit `isError: true`, das `enabled = false` als Grund nennt
+- **WHEN** `wiring_observe` für einen inaktiven Graphen aufgerufen wird
+- **THEN** ist die Antwort ein Ergebnis mit `isError: true`, das den Graphen als nicht aktiv nennt und auf `wiring_activate` verweist
 
 ### Requirement: Belegung lesen
 
@@ -426,7 +426,7 @@ entfernen. Beide MUST dieselben Merge-Patches erzeugen wie der Geräte-Tab.
 
 ### Requirement: Schreibschalter
 
-`wiring_save_graph`, `wiring_set_enabled`, `wiring_delete_graph`,
+`wiring_save_graph`, `wiring_activate`, `wiring_delete_graph`,
 `mapping_assign` und `mapping_clear` SHALL bei `mcp.write = false` abgelehnt
 werden und die Einstellung nennen. Bei `mcp.write = true` MUST derselbe
 Apply-Pfad wie bei `PUT /api/config` greifen.
@@ -476,10 +476,10 @@ erlaubt. Prüfwerkzeuge MUST den Fall melden, ohne abzulehnen.
 
 ### Requirement: Schreibgrenze
 
-Schreibwerkzeuge SHALL ausschließlich `graphs.<id>` und die Belegung von
-Controls ändern (`keys`, `playbacks`, `modifiers`, `encoders` und
+Schreibwerkzeuge SHALL ausschließlich `graphs.<id>`, `graph.active` und die
+Belegung von Controls ändern (`keys`, `playbacks`, `modifiers`, `encoders` und
 `screen_encoders` unter `mapping`, global und je Bank). Alles andere,
-insbesondere der Graph `standard`, `[mcp]`, Bank-Einstellungen, Geräte,
+insbesondere das Speichern des Graphen `standard`, `[mcp]`, Bank-Einstellungen, Geräte,
 Profile und Zugangsdaten, MUST über MCP unerreichbar sein. Die Grenze ersetzt
 nicht die PIN als Schutz der übrigen API.
 
@@ -487,6 +487,11 @@ nicht die PIN als Schutz der übrigen API.
 
 - **WHEN** `wiring_save_graph` mit der Kennung `standard` aufgerufen wird
 - **THEN** lehnt das Werkzeug ab
+
+#### Scenario: Aktiven Graphen nicht löschen
+
+- **WHEN** `wiring_delete_graph` den aktiven Graphen löschen soll
+- **THEN** lehnt das Werkzeug ab und nennt, dass zuerst ein anderer Graph mit `wiring_activate` aktiviert werden muss
 
 #### Scenario: Patch nur im erlaubten Bereich
 
@@ -498,22 +503,22 @@ nicht die PIN als Schutz der übrigen API.
 - **WHEN** ein Agent über MCP Bankgröße oder Software-Bänke eines Geräts ändern will
 - **THEN** gibt es dafür kein Werkzeug, und kein Schreibwerkzeug erzeugt einen Patch auf diese Felder
 
-### Requirement: Neue Graphen ausgeschaltet
+### Requirement: Neue Graphen inaktiv
 
-`wiring_save_graph` SHALL `enabled` nicht verändern: Ein bestehender Graph
-behält seinen Schalter, ein neu angelegter Graph MUST mit `enabled = false`
-gespeichert werden, auch wenn der Entwurf etwas anderes angibt. Eingeschaltet
-wird ein Graph nur mit `wiring_set_enabled`.
+`wiring_save_graph` SHALL den aktiven Graphen nicht verändern: Ein bestehender
+Graph bleibt aktiv oder inaktiv, ein neu angelegter Graph MUST inaktiv
+gespeichert werden, auch wenn der Entwurf `enabled` enthält. Aktiviert
+wird ein Graph nur mit `wiring_activate`.
 
 #### Scenario: Neuer Graph
 
 - **WHEN** `wiring_save_graph` einen Graphen anlegt, der noch nicht existiert, und der Entwurf `enabled = true` enthält
-- **THEN** steht der Graph mit `enabled = false` in der Konfiguration und die Antwort nennt `wiring_set_enabled` als nächsten Schritt
+- **THEN** steht der Graph inaktiv in der Konfiguration und die Antwort nennt `wiring_activate` als nächsten Schritt
 
 #### Scenario: Bestehender Graph
 
-- **WHEN** ein eingeschalteter Graph mit geänderten Leitungen gespeichert wird
-- **THEN** bleibt er eingeschaltet
+- **WHEN** ein aktiver Graph mit geänderten Leitungen gespeichert wird
+- **THEN** bleibt er der aktive Graph
 
 ### Requirement: Speichern mit Generation und Positionen
 
