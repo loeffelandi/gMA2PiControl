@@ -31,9 +31,37 @@ class RecordingSinks:
 
 
 def graph_config(make_config, graphs: dict[str, Any], *, standard: str = "off", mutate=None):
+    """Build a config.  ``standard="on"|"off"`` is the old alias:
+
+    * ``on`` → ``graph.active = "standard"``
+    * ``off`` with graphs → ``active`` is the first graph that is not
+      ``enabled=False`` (that extra key is stripped; it is not stored)
+    """
+
     def apply(data):
-        data["graph"] = {"standard_scenarios": standard}
-        data["graphs"] = graphs
+        cleaned: dict[str, Any] = {}
+        enabled_ids: list[str] = []
+        for graph_id, item in graphs.items():
+            item = dict(item)
+            switched_on = item.pop("enabled", True)
+            cleaned[graph_id] = item
+            if switched_on:
+                enabled_ids.append(graph_id)
+        legal = [
+            graph_id
+            for graph_id in enabled_ids
+            if graph_id and graph_id.replace("_", "").replace("-", "").isalnum()
+            and graph_id == graph_id.lower()
+            and len(graph_id) <= 48
+        ]
+        if standard == "on":
+            active = "standard"
+        elif legal:
+            active = legal[0]
+        else:
+            active = "standard"
+        data["graph"] = {"active": active}
+        data["graphs"] = cleaned
         if mutate is not None:
             mutate(data)
 
@@ -41,7 +69,7 @@ def graph_config(make_config, graphs: dict[str, Any], *, standard: str = "off", 
 
 
 def make_graph(nodes: dict[str, dict], wires: dict[str, str], **extra) -> dict:
-    return {"title": "test", "nodes": nodes, "wires": wires, **extra}
+    return {"title": extra.pop("title", "test"), "nodes": nodes, "wires": wires, **extra}
 
 
 def runtime_for(config, sinks=None, clock=None) -> tuple[GraphRuntime, RecordingSinks]:

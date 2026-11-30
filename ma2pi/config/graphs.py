@@ -4,6 +4,11 @@ This module only reads the *shape*: ids, node tables and wires.  Whether a
 node type exists, its parameters are in range and the wires fit together is
 decided by ``ma2pi.graph.validate`` (called from the cross checks), because
 that needs the node registry.
+
+``[graph] active`` names the one graph that runs.  ``standard`` is reserved:
+without ``[graphs.standard]`` the built-in graph is used; with it, that stored
+graph replaces the built-in one.  ``enabled`` and ``standard_scenarios`` are
+gone; only the schema migration still reads them.
 """
 
 from __future__ import annotations
@@ -14,10 +19,9 @@ from typing import Any, Mapping
 
 from . import limits as lim
 from .errors import ConfigError
-from .fields import bool_, choice, float_, reject_unknown, string, table
+from .fields import float_, reject_unknown, string, table
 
 _ID = re.compile(r"^[a-z0-9_-]+$")
-STANDARD_SCENARIOS = ("on", "off")
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,16 +41,15 @@ class GraphConfig:
 
     id: str
     title: str = ""
-    enabled: bool = True
     nodes: Mapping[str, NodeConfig] = field(default_factory=dict)
     wires: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
 class GraphSettings:
-    """``[graph]``: ``standard_scenarios = "off"`` hands the standard wiring to the user."""
+    """``[graph]``: ``active`` names the one graph that runs (default ``standard``)."""
 
-    standard_scenarios: str = "on"
+    active: str = lim.GRAPH_STANDARD_ID
 
 
 def check_id(value: str, path: str) -> str:
@@ -61,9 +64,11 @@ def check_id(value: str, path: str) -> str:
 
 def parse_graph_settings(raw: Any) -> GraphSettings:
     data = table(raw, "graph")
-    reject_unknown(data, {"standard_scenarios"}, "graph")
-    value = data.get("standard_scenarios", "on")
-    return GraphSettings(choice(value, "graph.standard_scenarios", set(STANDARD_SCENARIOS)))
+    reject_unknown(data, {"active"}, "graph")
+    if "active" not in data:
+        return GraphSettings()
+    value = string(data["active"], "graph.active")
+    return GraphSettings(check_id(value, "graph.active"))
 
 
 def _scalar(value: Any, path: str) -> Any:
@@ -105,15 +110,50 @@ def _parse_wires(graph_id: str, raw: Any) -> dict[str, str]:
     return wires
 
 
+def check_graph_deletions(
+    old: Mapping[str, Any],
+    new: Mapping[str, Any],
+    *,
+    allow_remove_standard: bool = False,
+) -> None:
+    """Reject deleting the active graph or stored ``standard`` (except reset)."""
+
+    old_graphs = old.get("graphs") if isinstance(old.get("graphs"), Mapping) else {}
+    new_graphs = new.get("graphs") if isinstance(new.get("graphs"), Mapping) else {}
+    if not isinstance(old_graphs, Mapping) or not isinstance(new_graphs, Mapping):
+        return
+    old_graph = old.get("graph") if isinstance(old.get("graph"), Mapping) else {}
+    new_graph = new.get("graph") if isinstance(new.get("graph"), Mapping) else {}
+    active = (
+        new_graph.get("active", old_graph.get("active", lim.GRAPH_STANDARD_ID))
+        if isinstance(new_graph, Mapping)
+        else old_graph.get("active", lim.GRAPH_STANDARD_ID) if isinstance(old_graph, Mapping) else lim.GRAPH_STANDARD_ID
+    )
+    if (
+        lim.GRAPH_STANDARD_ID in old_graphs
+        and lim.GRAPH_STANDARD_ID not in new_graphs
+        and not allow_remove_standard
+    ):
+        raise ConfigError(
+            f"graphs.{lim.GRAPH_STANDARD_ID}",
+            "der Graph standard kann nicht gelöscht werden; "
+            "zum Zurücksetzen POST /api/graph/standard/reset verwenden",
+        )
+    if active != lim.GRAPH_STANDARD_ID and active in old_graphs and active not in new_graphs:
+        raise ConfigError(
+            f"graphs.{active}",
+            f"der aktive Graph {active!r} kann nicht gelöscht werden; "
+            "zuerst einen anderen Graphen aktivieren",
+        )
+
+
 def parse_graphs(raw: Any) -> dict[str, GraphConfig]:
     graphs: dict[str, GraphConfig] = {}
     for graph_id, item in table(raw, "graphs").items():
         path = f"graphs.{graph_id}"
         check_id(graph_id, path)
-        if graph_id == lim.GRAPH_STANDARD_ID:
-            raise ConfigError(path, f"die Kennung {graph_id!r} ist für den Standard-Graphen reserviert")
         data = table(item, path)
-        reject_unknown(data, {"title", "enabled", "nodes", "wires"}, path)
+        reject_unknown(data, {"title", "nodes", "wires"}, path)
         nodes = {
             node_id: _parse_node(graph_id, node_id, node)
             for node_id, node in table(data.get("nodes", {}), f"{path}.nodes").items()
@@ -121,7 +161,6 @@ def parse_graphs(raw: Any) -> dict[str, GraphConfig]:
         graphs[graph_id] = GraphConfig(
             graph_id,
             title=string(data["title"], f"{path}.title", allow_empty=True) if "title" in data else "",
-            enabled=bool_(data["enabled"], f"{path}.enabled") if "enabled" in data else True,
             nodes=nodes,
             wires=_parse_wires(graph_id, data.get("wires", {})),
         )

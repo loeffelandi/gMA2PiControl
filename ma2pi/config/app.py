@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import Mapping
 
 from .. import hardkeys
+from . import limits as lim
 from .connection import Ma2Settings, RateLimitSettings, ReconnectSettings
 from .devices import DeviceConfig
 from .errors import ConfigError
@@ -62,6 +63,15 @@ class AppConfig:
         if entry is None or entry.hardkey is None:
             return None
         return hardkeys.resolve(entry.hardkey)
+
+    @property
+    def uses_builtin_standard(self) -> bool:
+        """True while ``standard`` is active and no stored graph replaces it."""
+
+        return (
+            self.graph.active == lim.GRAPH_STANDARD_ID
+            and lim.GRAPH_STANDARD_ID not in self.graphs
+        )
 
 
 def check_power_controls(config: AppConfig) -> None:

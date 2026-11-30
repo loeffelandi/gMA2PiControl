@@ -81,7 +81,7 @@ async def test_stale_generation_names_the_current_one_and_changes_nothing(setup)
         {"web": {"pin_enabled": False}},
         {"ma2": {"host": "10.9.9.9"}},
         {"graph": {"standard_scenarios": "off"}},
-        {"graphs": {"standard": {"enabled": False}}},
+        {"graphs": {"standard": {"title": "x"}}},
         {"profiles": {"midicraft-enc": {}}},
         {"mapping": {"bank_select": {"modifier": "x"}}},
         {"mapping": {"device_banks": {"midicraft": {"bank_size": 3}}}},
@@ -152,7 +152,6 @@ async def test_command_node_in_a_graph_needs_the_switch(setup):
         "graphs": {
             "cmd": {
                 "title": "Befehl",
-                "enabled": False,
                 "nodes": {
                     "in": {"type": "input.control", "control": "asl_click_1", "consume": False},
                     "go": {"type": "ma.command", "text": "Go Exec 1.1"},
@@ -168,7 +167,7 @@ async def test_command_node_in_a_graph_needs_the_switch(setup):
 
 def test_violations_accepts_assignments_and_graphs():
     patch = {
-        "graphs": {"mine": {"enabled": True}},
+        "graphs": {"mine": {"title": "x"}},
         "mapping": {
             "keys": {"v1": None},
             "encoders": [],
@@ -187,7 +186,6 @@ async def test_commands_of_finds_keys_banks_and_graph_nodes(setup):
             "graphs": {
                 "cmd": {
                     "title": "Befehl",
-                    "enabled": False,
                     "nodes": {
                         "in": {"type": "input.control", "control": "asl_click_1", "consume": False},
                         "go": {"type": "ma.command", "text": "Off Exec 2"},

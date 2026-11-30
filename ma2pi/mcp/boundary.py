@@ -24,9 +24,20 @@ def violations(patch: Mapping[str, Any]) -> list[str]:
             _check_graphs(value, found)
         elif top == "mapping":
             _check_mapping(value, found)
+        elif top == "graph":
+            _check_graph_settings(value, found)
         else:
             found.append(top)
     return found
+
+
+def _check_graph_settings(value: Any, found: list[str]) -> None:
+    if not isinstance(value, Mapping):
+        found.append("graph")
+        return
+    for key in value:
+        if key != "active":
+            found.append(f"graph.{key}")
 
 
 def _check_graphs(value: Any, found: list[str]) -> None:

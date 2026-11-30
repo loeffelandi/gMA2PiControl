@@ -411,7 +411,7 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
             "allow_commands": config.mcp.allow_commands,
             "token_set": bool(config.mcp.token),
         },
-        "graph": {"standard_scenarios": config.graph.standard_scenarios},
+        "graph": {"active": config.graph.active},
         "graphs": {
             gid: serialize_graph(graph) for gid, graph in config.graphs.items()
         },
@@ -431,7 +431,6 @@ def serialize_graph(graph) -> dict[str, Any]:
         nodes[node_id] = item
     return {
         "title": graph.title,
-        "enabled": graph.enabled,
         "nodes": nodes,
         "wires": dict(graph.wires),
     }

@@ -44,7 +44,7 @@ def _first_playback(data: dict) -> dict:
 
 MUTATIONS: dict[str, Mutation] = {
     "top.unknown_key": lambda d: d.__setitem__("extra", 1),
-    "top.schema_version": lambda d: d.__setitem__("schema_version", 2),
+    "top.schema_version": lambda d: d.__setitem__("schema_version", 3),
     "ma2.unknown_key": lambda d: d["ma2"].__setitem__("nope", True),
     "ma2.port_range": lambda d: d["ma2"].__setitem__("port", 0),
     "ma2.keepalive": lambda d: d["ma2"].__setitem__("keepalive_interval", 10.0),

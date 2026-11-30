@@ -39,7 +39,8 @@ def software(*devices, modifier="ma", rows=None, standard="on", extra=None):
                 {"control": f"u{n}", "device": devices[0], "bank": n} for n in range(1, 5)
             ]
         data["mapping"]["bank_select"] = {"modifier": modifier, "assign": assign}
-        data["graph"] = {"standard_scenarios": standard}
+        if standard == "on":
+            data["graph"] = {"active": "standard"}
         if extra is not None:
             extra(data)
 
@@ -404,6 +405,7 @@ async def test_hardware_switch_sets_the_bank(make_config):
 
 async def test_graph_control_filter_sees_the_active_bank(make_config):
     def extra(data):
+        data["graph"] = {"active": "g"}
         data["graphs"] = {
             "g": make_graph(
                 {
@@ -469,8 +471,8 @@ async def test_taking_the_standard_graph_over_keeps_the_switch(make_config):
     taken = serialize_graph(compile_standard(base))
 
     def extra(data):
-        data["graph"] = {"standard_scenarios": "off"}
-        data["graphs"] = {"takeover": taken}
+        data["graph"] = {"active": "standard"}
+        data["graphs"] = {"standard": taken}
 
     s = Setup(make_config, software(ENC, standard="off", extra=extra))
     assert "standard_banks" not in s.graph.graphs

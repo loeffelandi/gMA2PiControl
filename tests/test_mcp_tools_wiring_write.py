@@ -16,7 +16,6 @@ from .mcp_helpers import context, make_store, rpc, start_client
 
 HOLD = {
     "title": "Halten",
-    "enabled": True,  # ignored: a new graph is saved switched off
     "nodes": {
         "key": {"type": "input.control", "control": "v1", "consume": True, "x": 10, "y": 20},
         "go": {"type": "ma.hardkey", "hardkey": "GO_PLUS", "x": 300, "y": 20},
@@ -61,6 +60,7 @@ def _save(store, draft, graph="hold", **extra):
 def _outside_graphs(store):
     data = redacted_config(store.config)
     data.pop("graphs", None)
+    data.pop("graph", None)
     return data
 
 
@@ -82,7 +82,7 @@ async def test_validate_a_new_graph_writes_nothing(setup):
     assert sorted(result["summary"]["nodes_added"]) == ["go", "key"]
     assert result["summary"]["wires_set"] == ["go.in"]
     assert any("wiring_set_enabled" in note for note in result["notes"])
-    assert result["patch"]["graphs"]["hold"]["enabled"] is False
+    assert "enabled" not in result["patch"]["graphs"]["hold"]
     assert "hold" not in store.config.graphs
     assert store.generation == generation
 
@@ -105,7 +105,7 @@ async def test_validate_rejects_standard_and_bad_arguments(setup):
 
 async def test_validate_reports_an_unchanged_graph(setup):
     _, store, tools = setup
-    await store.apply({"graphs": {"hold": {**HOLD, "enabled": False}}})
+    await store.apply({"graphs": {"hold": HOLD}})
     result = await tools["wiring_validate"].handler({"graph": "hold", "draft": HOLD})
     assert result["changed"] is False and result["is_new"] is False and "patch" not in result
 
@@ -139,7 +139,7 @@ async def test_save_creates_a_graph_switched_off_with_a_backup_and_an_event(setu
     assert result["saved"] is True and result["created"] is True and result["enabled"] is False
     assert "wiring_set_enabled" in result["next_step"]
     graph = store.config.graphs["hold"]
-    assert graph.enabled is False
+    assert store.config.graph.active != "hold"
     assert (graph.nodes["key"].x, graph.nodes["key"].y) == (10, 20)
     assert len(store.backups()) == before_backups + 1
     assert events.get_nowait() == {"type": "config", "data": {"generation": store.generation}}
@@ -166,7 +166,7 @@ async def test_save_keeps_enabled_and_positions_of_an_existing_graph(setup):
     changed["nodes"]["key"].pop("x"), changed["nodes"]["key"].pop("y")
     result = await tools["wiring_save_graph"].handler(_save(store, changed))
     graph = store.config.graphs["hold"]
-    assert result["created"] is False and result["enabled"] is True and graph.enabled is True
+    assert result["created"] is False and result["enabled"] is True and store.config.graph.active == "hold"
     assert graph.nodes["go"].params["hardkey"] == "PAUSE"
     assert (graph.nodes["go"].x, graph.nodes["go"].y) == (300, 20)
     assert (graph.nodes["key"].x, graph.nodes["key"].y) == (10, 20)
@@ -216,7 +216,7 @@ async def test_a_new_command_node_needs_allow_commands(setup):
 
 async def test_a_changed_command_needs_the_switch_but_an_unchanged_one_does_not(setup):
     _, store, tools = setup
-    await store.apply({"graphs": {"cmd": {**COMMAND, "enabled": False}}})
+    await store.apply({"graphs": {"cmd": COMMAND}})
     await _enable(store)
     renamed = copy.deepcopy(COMMAND)
     renamed["title"] = "Anderer Titel"
@@ -242,7 +242,7 @@ async def test_save_writes_a_journal_line_with_the_graph(setup, caplog):
 
 
 async def _with_graph(store):
-    await store.apply({"graphs": {"hold": {**HOLD, "enabled": False}}})
+    await store.apply({"graphs": {"hold": HOLD}})
 
 
 async def test_set_enabled_is_refused_while_write_is_off_and_when_stale(setup):
@@ -252,7 +252,7 @@ async def test_set_enabled_is_refused_while_write_is_off_and_when_stale(setup):
     await _raises(tools["wiring_set_enabled"], arguments, "mcp.write")
     await _enable(store)
     await _raises(tools["wiring_set_enabled"], {**arguments, "expected_generation": 0}, "Veraltet")
-    assert store.config.graphs["hold"].enabled is False
+    assert store.config.graph.active != "hold"
 
 
 async def test_set_enabled_switches_only_the_graph_and_announces_it(setup):
@@ -264,7 +264,7 @@ async def test_set_enabled_switches_only_the_graph_and_announces_it(setup):
     result = await tools["wiring_set_enabled"].handler(
         {"graph": "hold", "enabled": True, "expected_generation": store.generation}
     )
-    assert result["saved"] is True and store.config.graphs["hold"].enabled is True
+    assert result["saved"] is True and store.config.graph.active == "hold"
     assert _outside_graphs(store) == before
     assert events.get_nowait() == {"type": "config", "data": {"generation": store.generation}}
     again = await tools["wiring_set_enabled"].handler(
@@ -274,7 +274,7 @@ async def test_set_enabled_switches_only_the_graph_and_announces_it(setup):
     await tools["wiring_set_enabled"].handler(
         {"graph": "hold", "enabled": False, "expected_generation": store.generation}
     )
-    assert store.config.graphs["hold"].enabled is False
+    assert store.config.graph.active != "hold"
 
 
 async def test_set_enabled_rejects_standard_unknown_and_bad_values(setup):
@@ -340,6 +340,6 @@ async def test_save_and_enable_over_http_end_to_end(setup, monkeypatch):
     enabled = await call(
         "wiring_set_enabled", {"graph": "hold", "enabled": True, "expected_generation": store.generation}, 2
     )
-    assert enabled["isError"] is False and store.config.graphs["hold"].enabled is True
+    assert enabled["isError"] is False and store.config.graph.active == "hold"
     refused = await call("wiring_save_graph", {**_save(store, HOLD), "expected_generation": 0}, 3)
     assert refused["isError"] is True and "Veraltet" in refused["content"][0]["text"]

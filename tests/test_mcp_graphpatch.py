@@ -18,13 +18,9 @@ def _example(name: str) -> dict:
 
 def _end_state(stored: dict | None, draft: dict) -> dict:
     end = copy.deepcopy(draft)
+    end.pop("enabled", None)
     if stored is None:
-        end["enabled"] = False
         return end
-    if "enabled" in stored:
-        end["enabled"] = stored["enabled"]
-    else:
-        end.pop("enabled", None)
     stored_nodes = stored.get("nodes")
     nodes = end.get("nodes")
     if isinstance(stored_nodes, dict) and isinstance(nodes, dict):
@@ -45,6 +41,7 @@ def _assert_roundtrip(stored: dict, draft: dict) -> dict:
     assert draft == original
     assert patch is not None
     got = merge_patch(copy.deepcopy(stored), patch)
+    got.pop("enabled", None)
     assert got == _end_state(stored, original)
     return patch
 
@@ -103,11 +100,11 @@ def test_diff_tree_nested_partial_patch():
 # draft_patch
 
 
-def test_new_graph_forces_enabled_false():
+def test_new_graph_strips_enabled():
     draft = {"title": "Neu", "enabled": True, "nodes": {}, "wires": {}}
     snapshot = copy.deepcopy(draft)
     patch = draft_patch(None, draft)
-    assert patch == {"title": "Neu", "enabled": False, "nodes": {}, "wires": {}}
+    assert patch == {"title": "Neu", "nodes": {}, "wires": {}}
     assert draft == snapshot
     assert merge_patch({}, copy.deepcopy(patch)) == patch
 

@@ -40,7 +40,7 @@ def wiring_read_tools(ctx: ToolContext) -> list[Tool]:
             "Verdrahtung: Überblick",
             "Kurzer Überblick über die Verdrahtung: Regeln in Kurzform, alle Graphen "
             "mit Kennung, Titel, enabled, active und fault, der Schalter "
-            "standard_scenarios und die Konfigurationsgeneration. Zuerst aufrufen, "
+            "den aktiven Graphen und die Konfigurationsgeneration. Zuerst aufrufen, "
             "wenn ein Graph gelesen, geprüft oder geändert werden soll.",
             _overview(ctx),
         ),
@@ -125,7 +125,8 @@ def _overview(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str
         return {
             "rules": list(_OVERVIEW_RULES),
             "graphs": _graph_entries(ctx),
-            "standard_scenarios": config.graph.standard_scenarios,
+            "active": config.graph.active,
+            "standard_scenarios": "on" if config.uses_builtin_standard else "off",
             "generation": ctx.generation,
         }
 
@@ -134,7 +135,7 @@ def _overview(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str
 
 def _graph_entries(ctx: ToolContext) -> list[dict[str, Any]]:
     live = _runtime_graphs(ctx)
-    on = ctx.config.graph.standard_scenarios == "on"
+    on = ctx.config.graph.active == GRAPH_STANDARD_ID
     entries: list[dict[str, Any]] = [
         {
             "id": GRAPH_STANDARD_ID,
@@ -142,19 +143,22 @@ def _graph_entries(ctx: ToolContext) -> list[dict[str, Any]]:
             "enabled": on,
             "active": on,
             "fault": None,
-            "read_only": True,
+            "read_only": GRAPH_STANDARD_ID not in ctx.config.graphs,
         }
     ]
-    seen: set[str] = set()
+    seen: set[str] = {GRAPH_STANDARD_ID}
     for gid, graph in ctx.config.graphs.items():
+        if gid == GRAPH_STANDARD_ID:
+            continue
         seen.add(gid)
         status = live.get(gid)
+        active = gid == ctx.config.graph.active
         entries.append(
             {
                 "id": gid,
                 "title": graph.title,
-                "enabled": graph.enabled,
-                "active": status["active"] if status else False,
+                "enabled": active,
+                "active": status["active"] if status else active,
                 "fault": status["fault"] if status else None,
             }
         )
@@ -175,10 +179,11 @@ def _runtime_graphs(ctx: ToolContext) -> dict[str, dict[str, Any]]:
             "id": gid,
             "title": graph.title,
             "enabled": graph.enabled,
-            "active": status[gid]["active"],
-            "fault": status[gid]["fault"],
+            "active": (status[gid]["active"] if gid in status else False),
+            "fault": status[gid]["fault"] if gid in status else graph.fault,
         }
         for gid, graph in runtime.graphs.items()
+        if not graph.shadow
     }
 
 

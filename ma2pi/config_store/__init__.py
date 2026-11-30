@@ -20,7 +20,7 @@ from .backups import (
     rotate_backups,
 )
 from .install import install_profile_files
-from .migrate import config_paths, migrate
+from .migrate import config_paths, migrate, migrate_graph_schema
 from .patch import (
     PreparedConfig,
     apply_patch,
@@ -65,6 +65,7 @@ __all__ = [
     "load_backup",
     "merge_patch",
     "migrate",
+    "migrate_graph_schema",
     "prepare_patch",
     "prepare_restore",
     "rotate_backups",

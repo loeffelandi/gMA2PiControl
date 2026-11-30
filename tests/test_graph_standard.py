@@ -1,8 +1,8 @@
 """The standard graph does what the built-in implementation does (task 5.2).
 
 Both run the same input script: the built-in one with its hooks (engine, client
-mode state, LED output), the graph one with ``standard_scenarios = "off"`` and
-the compiled standard graph taken over as an ordinary graph.  They must agree on
+mode state, LED output), the graph one with the compiled standard graph stored as ``graphs.standard``.
+They must agree on
 the effective encoder mode at every encoder turn, on the LED states, and on the
 status signals.
 """
@@ -70,9 +70,9 @@ def _config(make_config, standard: str = "on", graph=None, mutate=None, **led):
     def apply(data):
         data["mapping"]["encoder_acceleration"]["curve"] = "none"
         data["led"].update(enabled=True, device=ASL, **led)
-        data["graph"] = {"standard_scenarios": standard}
+        data["graph"] = {"active": "standard"}
         if graph is not None:
-            data["graphs"] = {"takeover": graph}
+            data["graphs"] = {"standard": graph}
         if mutate is not None:
             mutate(data)
 
@@ -327,13 +327,13 @@ def test_status_modes_come_from_the_graph_signals_when_it_is_off(make_config):
     assert (snap["screen_mode"], snap["screen_modifier_held"], snap["screen_encoder_active"]) == (False, True, True)
     runtime.connection_lost(0.0)
     assert status_snapshot(client, graph=runtime)["screen_modifier_held"] is False  # loss lets go
-    assert snap["graphs"]["takeover"]["active"] is True
+    assert snap["graphs"]["standard"]["active"] is True
 
 
-def test_no_graph_publishes_the_mode_when_the_standard_is_off_and_no_graph_exists(make_config):
+def test_builtin_standard_fills_mode_from_the_client_when_no_graph_is_stored(make_config):
     from ma2pi.snapshots import status_snapshot
 
-    config = _config(make_config, standard="off")
+    config = _config(make_config)
     snap = status_snapshot(Ma2Client(config), graph=GraphRuntime(RecordingSinks()))
     assert (snap["screen_mode"], snap["screen_modifier_held"], snap["screen_encoder_active"]) == (False, False, False)
-    assert snap["signals"] == {}
+    assert snap["signals"]["screen_mode"] is False

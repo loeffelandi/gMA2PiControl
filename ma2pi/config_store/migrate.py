@@ -118,16 +118,38 @@ def migrate(
     return True
 
 
+def migrate_graph_schema(
+    paths: ConfigPaths,
+    *,
+    owner: str | None = None,
+    now: datetime | None = None,
+) -> bool:
+    """Rewrite ``enabled`` / ``standard_scenarios`` into ``graph.active`` if needed."""
+
+    from ..config.legacy import migrate_legacy_graph_file
+
+    if not paths.config.is_file():
+        return False
+    return migrate_legacy_graph_file(
+        paths.config, now=now, owner=owner, backups_dir=paths.backups
+    )
+
+
 def config_paths(config: "AppConfig") -> ConfigPaths:
     """Pick the writable state directory and migrate legacy ``/etc`` once."""
 
     source = Path(config.source_path) if config.source_path else None
     if source is not None and source.parent != DEFAULT_ETC_DIR:
-        return ConfigPaths(state_dir=source.parent, config_file=source.name)
-    paths = ConfigPaths(etc_dir=source.parent if source is not None else DEFAULT_ETC_DIR)
-    if source is not None and not paths.config.exists():
-        try:
-            migrate(paths)
-        except OSError as exc:
-            LOGGER.warning("Automatische Migration nach %s fehlgeschlagen: %s", paths.state_dir, exc)
+        paths = ConfigPaths(state_dir=source.parent, config_file=source.name)
+    else:
+        paths = ConfigPaths(etc_dir=source.parent if source is not None else DEFAULT_ETC_DIR)
+        if source is not None and not paths.config.exists():
+            try:
+                migrate(paths)
+            except OSError as exc:
+                LOGGER.warning("Automatische Migration nach %s fehlgeschlagen: %s", paths.state_dir, exc)
+    try:
+        migrate_graph_schema(paths)
+    except OSError as exc:
+        LOGGER.warning("Graph-Schemamigration von %s fehlgeschlagen: %s", paths.config, exc)
     return paths

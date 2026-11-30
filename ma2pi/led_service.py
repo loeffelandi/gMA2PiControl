@@ -106,7 +106,7 @@ def led_step(
     led.device_name = name
     led.open()
     led.enable()
-    if config.graph.standard_scenarios == "on":
+    if config.uses_builtin_standard:
         led.apply_mode(client.screen_encoder_active)
     if current is not None and on_release is not None:
         on_release(current.device_name)

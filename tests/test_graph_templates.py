@@ -62,14 +62,13 @@ def test_template_is_valid_next_to_the_standard_scenarios(make_config, template_
 
 
 @pytest.mark.parametrize("template_id", sorted(TEMPLATES))
-def test_template_twice_with_the_same_values_is_refused_for_shared_resources(make_config, template_id):
-    """Two copies claim the same LED note or status name, which the daemon must name."""
+def test_template_twice_with_the_same_values_is_ok_when_only_one_is_active(make_config, template_id):
+    """Two copies may share LED notes and status names; only the active graph is checked."""
     template = TEMPLATES[template_id]
     if [node for node in template["requires"] if node not in NODE_TYPES]:
         pytest.skip("Knotentyp fehlt noch")
     types = {node["type"] for node in template["graph"]["nodes"].values()}
     if not types & {"led.set", "status.signal"}:
         pytest.skip("teilt keine Ressource")
-    with pytest.raises(Exception) as caught:
-        graph_config(_software(make_config), {"a": template["graph"], "b": template["graph"]})
-    assert "graphs." in str(caught.value) or "belegt" in str(caught.value)
+    config = graph_config(_software(make_config), {"a": template["graph"], "b": template["graph"]})
+    assert config.graph.active == "a" and set(config.graphs) == {"a", "b"}

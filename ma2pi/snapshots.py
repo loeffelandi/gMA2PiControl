@@ -71,7 +71,7 @@ def status_snapshot(
 def _mode_status(client: Ma2Client, graph: GraphRuntime | None) -> dict[str, bool]:
     """The encoder mode: the built-in implementation, or the graph's signals when it is off."""
 
-    if client.config.graph.standard_scenarios == "on":
+    if client.config.uses_builtin_standard:
         return {
             "screen_mode": client.screen_mode,
             "screen_modifier_held": client.screen_modifier_held,
@@ -83,7 +83,7 @@ def _mode_status(client: Ma2Client, graph: GraphRuntime | None) -> dict[str, boo
 
 def _signals(client: Ma2Client, graph: GraphRuntime | None, modes: dict[str, bool]) -> dict:
     signals = dict(graph.signals) if graph is not None else {}
-    if client.config.graph.standard_scenarios == "on":
+    if client.config.uses_builtin_standard:
         signals.update(modes)  # the built-in implementation publishes the standard signals
     return signals
 

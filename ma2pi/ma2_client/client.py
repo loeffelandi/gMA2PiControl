@@ -181,7 +181,7 @@ class Ma2Client:
         if self._led is None:
             LOGGER.debug("Modus-LED: kein LED-Ausgang verbunden")
             return
-        if self.config.graph.standard_scenarios != "on":
+        if not self.config.uses_builtin_standard:
             return  # the signal graph shows the mode
         try:
             self._led.set_mode_color(self.screen_encoder_active)
@@ -472,7 +472,7 @@ class Ma2Client:
             if self._screen_modifier_held:
                 self._screen_modifier_held = False
                 self._refresh_mode_led()
-            if self._led is not None and self.config.graph.standard_scenarios == "on":
+            if self._led is not None and self.config.uses_builtin_standard:
                 with contextlib.suppress(Exception):
                     self._led.set_nipple(False)
             for callback in list(self._connection_lost_callbacks):
@@ -721,7 +721,7 @@ class Ma2Client:
             )
         self._screen_mode = not self._screen_mode
         LOGGER.info("Encoder-Modus: %s", "Screen" if self._screen_mode else "Attribut")
-        if self._led is not None and self.config.graph.standard_scenarios == "on":
+        if self._led is not None and self.config.uses_builtin_standard:
             self._led.set_mode_color(self.screen_encoder_active)
 
     def _schedule_page_refresh(self) -> None:

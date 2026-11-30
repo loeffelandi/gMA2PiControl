@@ -15,9 +15,10 @@ from .app import AppConfig, check_playback_transports, check_power_controls
 from .checks import check_graphs, check_led_note_owner, check_midi_address_space
 from .connection import parse_ma2, parse_rate_limit, parse_reconnect
 from .devices import DeviceConfig, parse_devices
+from . import limits as lim
 from .errors import ConfigError
-from .graphs import parse_graph_settings, parse_graphs
 from .fields import int_, reject_unknown, require, table
+from .graphs import parse_graph_settings, parse_graphs
 from .hardkey_codes import parse_hardkeys, require_hardkey_codes
 from .layouts import parse_layouts
 from .mapping.parse import parse_mapping
@@ -95,8 +96,11 @@ def parse_config(
     data = table(raw, "config")
     reject_unknown(data, _TOP_LEVEL_KEYS, "config")
     version = int_(require(data, "schema_version", "config"), "schema_version")
-    if version != 1:
-        raise ConfigError("schema_version", "wird nur Version 1 unterstützt")
+    if version not in lim.SCHEMA_VERSIONS:
+        raise ConfigError(
+            "schema_version",
+            "wird nur Version 1 oder 2 unterstützt",
+        )
 
     profiles_dir = None
     sources: dict[str, str] = {}
@@ -176,6 +180,18 @@ def load_config(path: str | Path) -> AppConfig:
         raise ConfigError(str(source), f"Datei nicht lesbar: {exc}") from exc
     except tomllib.TOMLDecodeError as exc:
         raise ConfigError(str(source), f"ungültiges TOML: {exc}") from exc
+    from .legacy import migrate_legacy_graph_file, needs_legacy_graph_migration
+
+    if needs_legacy_graph_migration(raw):
+        try:
+            migrate_legacy_graph_file(source)
+        except OSError as exc:
+            raise ConfigError(str(source), f"Schemamigration fehlgeschlagen: {exc}") from exc
+        try:
+            with source.open("rb") as handle:
+                raw = tomllib.load(handle)
+        except (OSError, tomllib.TOMLDecodeError) as exc:
+            raise ConfigError(str(source), f"nach der Migration nicht lesbar: {exc}") from exc
     try:
         return parse_config(
             raw, source_path=str(source), read_profile_files=fs_reader(source.parent)
