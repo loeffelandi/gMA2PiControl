@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Attachment } from 'svelte/attachments';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import LayoutTemplate from '@lucide/svelte/icons/layout-template';
 
   import type { ControlOption } from '../settings/types';
@@ -20,6 +21,7 @@
 
   const uid = $props.id();
   const menuId = `${uid}-templates`;
+  const picked = $derived(TEMPLATES.find((template) => template.id === open) ?? null);
 
   function close(): void {
     menuOpen = false;
@@ -90,66 +92,70 @@
 
   {#if menuOpen}
     <div id={menuId} class="menu" role="dialog" aria-label="Vorlagen" data-testid="wiring-template-menu">
-      <ul>
-        {#each TEMPLATES as template (template.id)}
-          {@const missing = missingTypes(template, editor.catalog)}
-          <li>
-            <button
-              type="button"
-              class="item"
-              disabled={editor.readOnly || missing.length > 0}
-              aria-expanded={open === template.id}
-              data-testid={`template-${template.id}`}
-              onclick={() => openTemplate(template)}
-            >
-              {template.title}
-            </button>
-            {#if missing.length}
-              <p class="muted small">Nicht verfügbar: Knotentyp {missing.join(', ')} fehlt im Dienst.</p>
-            {/if}
-            {#if open === template.id}
-              <form
-                class="template-form"
-                data-testid={`template-form-${template.id}`}
-                onsubmit={(event) => {
-                  event.preventDefault();
-                  insert(template);
+      {#if picked}
+        <button type="button" class="back" onclick={() => (open = null)}>
+          <ChevronLeft size={14} aria-hidden="true" />
+          {picked.title}
+        </button>
+        <form
+          class="template-form"
+          data-testid={`template-form-${picked.id}`}
+          onsubmit={(event) => {
+            event.preventDefault();
+            insert(picked);
+          }}
+        >
+          <p class="small">{picked.description}</p>
+          {#each picked.slots as slot (slot.id)}
+            <label>
+              <span>{slot.label}</span>
+              <input
+                type={slot.kind === 'integer' ? 'number' : 'text'}
+                list={slot.kind === 'control' ? `controls-${picked.id}` : undefined}
+                value={values[slot.id] ?? ''}
+                autocomplete="off"
+                spellcheck="false"
+                oninput={(event) => {
+                  const raw = event.currentTarget.value;
+                  values = {
+                    ...values,
+                    [slot.id]: slot.kind === 'integer' ? (raw.trim() === '' ? NaN : Number(raw)) : raw,
+                  };
                 }}
+              />
+            </label>
+          {/each}
+          <datalist id={`controls-${picked.id}`}>
+            {#each controls as option (option.id)}
+              <option value={option.id}>{option.label}</option>
+            {/each}
+          </datalist>
+          {#each errorsOf(picked) as message (message)}
+            <p class="error small" role="alert">{message}</p>
+          {/each}
+          <button type="submit" disabled={errorsOf(picked).length > 0}>Einfügen</button>
+        </form>
+      {:else}
+        <ul>
+          {#each TEMPLATES as template (template.id)}
+            {@const missing = missingTypes(template, editor.catalog)}
+            <li>
+              <button
+                type="button"
+                class="item"
+                disabled={editor.readOnly || missing.length > 0}
+                data-testid={`template-${template.id}`}
+                onclick={() => openTemplate(template)}
               >
-                <p class="small">{template.description}</p>
-                {#each template.slots as slot (slot.id)}
-                  <label>
-                    <span>{slot.label}</span>
-                    <input
-                      type={slot.kind === 'integer' ? 'number' : 'text'}
-                      list={slot.kind === 'control' ? `controls-${template.id}` : undefined}
-                      value={values[slot.id] ?? ''}
-                      autocomplete="off"
-                      spellcheck="false"
-                      oninput={(event) => {
-                        const raw = event.currentTarget.value;
-                        values = {
-                          ...values,
-                          [slot.id]: slot.kind === 'integer' ? (raw.trim() === '' ? NaN : Number(raw)) : raw,
-                        };
-                      }}
-                    />
-                  </label>
-                {/each}
-                <datalist id={`controls-${template.id}`}>
-                  {#each controls as option (option.id)}
-                    <option value={option.id}>{option.label}</option>
-                  {/each}
-                </datalist>
-                {#each errorsOf(template) as message (message)}
-                  <p class="error small" role="alert">{message}</p>
-                {/each}
-                <button type="submit" disabled={errorsOf(template).length > 0}>Einfügen</button>
-              </form>
-            {/if}
-          </li>
-        {/each}
-      </ul>
+                {template.title}
+              </button>
+              {#if missing.length}
+                <p class="muted small">Nicht verfügbar: Knotentyp {missing.join(', ')} fehlt im Dienst.</p>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </div>
   {/if}
 </div>
@@ -218,10 +224,22 @@
     color: var(--text);
   }
 
-  .item[aria-expanded='true'] {
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-muted);
+    padding: 0.35rem 0.45rem;
+  }
+
+  .back:hover:not(:disabled) {
     background: var(--surface);
     border-color: transparent;
-    color: var(--accent);
+    color: var(--text);
   }
 
   .template-form {
