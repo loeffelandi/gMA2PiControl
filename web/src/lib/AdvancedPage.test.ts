@@ -152,11 +152,12 @@ describe('AdvancedPage', () => {
     render(AdvancedPage, { props: { api: fakeApi() } });
 
     const about = await screen.findByTestId('about');
-    expect(about.textContent).toContain('Sustain – Andreas Schäfer');
+    expect(about.textContent).not.toContain('Sustain – Andreas Schäfer');
     expect(about.textContent).toContain('MIT');
 
     const site = screen.getByRole('link', { name: 'Sustain – Andreas Schäfer' });
     expect(site.getAttribute('href')).toBe('https://sustain-vt.de');
+    expect(site.querySelector('img')?.getAttribute('src')).toBe('/sustain-logo.webp');
 
     const repo = screen.getByRole('link', { name: 'GitHub, loeffelandi/gMA2PiControl' });
     expect(repo.getAttribute('href')).toBe('https://github.com/loeffelandi/gMA2PiControl');

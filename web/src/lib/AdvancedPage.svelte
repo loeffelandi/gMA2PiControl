@@ -547,7 +547,15 @@
           <div>
             <dt>{t('Gebaut von')}</dt>
             <dd>
-              <a href={sustainUrl} target="_blank" rel="noreferrer">Sustain – Andreas Schäfer</a>
+              <a
+                class="maker"
+                href={sustainUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Sustain – Andreas Schäfer"
+              >
+                <img src="/sustain-logo.webp" alt="" width="500" height="207" />
+              </a>
             </dd>
           </div>
           <div>
@@ -628,6 +636,16 @@
   .about a.repo,
   .about a.repo:hover {
     color: inherit;
+  }
+
+  .about a.maker {
+    display: inline-flex;
+  }
+
+  .about a.maker img {
+    display: block;
+    height: 3.25rem;
+    width: auto;
   }
 
   .button-row {

@@ -274,3 +274,5 @@ Thanks to the projects this is built on.
 ## License
 
 [MIT](LICENSE)
+
+<a href="https://sustain-vt.de"><img src="web/public/sustain-logo.webp" alt="Sustain – Andreas Schäfer" width="220"></a>
