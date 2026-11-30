@@ -7,7 +7,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 Ergänzt [8. Eingebettete Web-UI im Daemon-Prozess](0008-eingebettete-web-ui-im-daemon-prozess.md)
 

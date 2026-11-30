@@ -40,5 +40,5 @@
 ## 7. Integration und Abnahme
 
 - [x] 7.1 Volle Suite: `pytest -q`, in `web/` `npm run check`, `npm run test`, `npm run check:offline`, `npm run build`; `openspec validate single-active-graph --strict` fehlerfrei.
-- [ ] 7.2 Abnahme auf dem Pi: Migration der laufenden Konfiguration (Verhalten unverändert: Tasten, LEDs, Bank-Umschaltung), Leuchten der Leitungen, einen eigenen Graphen anlegen und aktivieren (Tasten und LEDs am Gerät), zurück auf „Standard“, Standard ändern und zurücksetzen, Wechsel per MCP. Ergebnis dokumentieren.
-- [ ] 7.3 `add-mcp-server`: Abnahme am Gerät (Aufgabe 9.3) zusammen mit 7.2, danach beide Änderungen archivieren und ADR-0034 auf „Accepted“ setzen.
+- [x] 7.2 Abnahme auf dem Pi: Migration der laufenden Konfiguration (Verhalten unverändert: Tasten, LEDs, Bank-Umschaltung), Leuchten der Leitungen, einen eigenen Graphen anlegen und aktivieren (Tasten und LEDs am Gerät), zurück auf „Standard“, Standard ändern und zurücksetzen, Wechsel per MCP. Ergebnis dokumentieren. Ergebnis: Standard bearbeiten und Leitungsleuchten bestätigt; eigener Graph per MCP aktiviert und zurück auf Standard; Zurücksetzen-Dialog vollständig bedienbar.
+- [x] 7.3 `add-mcp-server`: Abnahme am Gerät (Aufgabe 9.3) zusammen mit 7.2, danach beide Änderungen archivieren und ADR-0034 auf „Accepted“ setzen.
