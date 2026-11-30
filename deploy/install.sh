@@ -203,6 +203,91 @@ udevadm trigger --subsystem-match=input --subsystem-match=sound
 systemctl enable ma2pi.service
 systemctl enable --now ma2pi-http-redirect.service
 
+# The web server listens on IPv4 only. Avahi otherwise advertises every IPv6
+# address and the second interface (Wi-Fi beside Ethernet). Browsers try those
+# first; a dead address leaves http://gma2pi.local/ black and turns later
+# requests into "Failed to fetch". Publish the primary IPv4 interface only.
+ensure_avahi_addresses() {
+    local conf="/etc/avahi/avahi-daemon.conf" primary="" result=""
+    if [[ ! -f "${conf}" ]]; then
+        return 1
+    fi
+    primary="$(ip -4 route show default 2>/dev/null | awk 'NR==1 { for (i = 1; i <= NF; i++) if ($i == "dev") { print $(i + 1); exit } }')"
+    result="$(python3 - "${conf}" "${primary}" << 'PY'
+import sys
+from pathlib import Path
+
+path, primary = sys.argv[1], sys.argv[2]
+file = Path(path)
+original = file.read_text(encoding="utf-8")
+lines = original.splitlines()
+wanted = {
+    "server": {"use-ipv6": "no"},
+    "publish": {"publish-aaaa-on-ipv4": "no"},
+}
+if primary:
+    wanted["server"]["allow-interfaces"] = primary
+seen = {(section, key): False for section, keys in wanted.items() for key in keys}
+section = None
+out: list[str] = []
+for line in lines:
+    stripped = line.strip()
+    if stripped.startswith("[") and stripped.endswith("]") and len(stripped) > 2:
+        if section in wanted:
+            for key, value in wanted[section].items():
+                if not seen[(section, key)]:
+                    out.append(f"{key}={value}")
+                    seen[(section, key)] = True
+        section = stripped[1:-1].strip()
+        out.append(line)
+        continue
+    raw = stripped.split("#", 1)[0].strip()
+    if section in wanted and "=" in raw:
+        key = raw.split("=", 1)[0].strip()
+        if key in wanted[section]:
+            if not seen[(section, key)]:
+                out.append(f"{key}={wanted[section][key]}")
+                seen[(section, key)] = True
+            continue
+    out.append(line)
+if section in wanted:
+    for key, value in wanted[section].items():
+        if not seen[(section, key)]:
+            out.append(f"{key}={value}")
+            seen[(section, key)] = True
+for name, keys in wanted.items():
+    missing = [key for key in keys if not seen[(name, key)]]
+    if not missing:
+        continue
+    if out and out[-1] != "":
+        out.append("")
+    out.append(f"[{name}]")
+    for key in missing:
+        out.append(f"{key}={keys[key]}")
+text = "\n".join(out)
+if original.endswith("\n") or text:
+    text += "\n"
+if text == original:
+    print("unchanged")
+else:
+    backup = Path(f"{path}.ma2pi-backup")
+    if not backup.exists():
+        backup.write_text(original, encoding="utf-8")
+    file.write_text(text, encoding="utf-8")
+    print("changed")
+PY
+)"
+    if [[ "${result}" == "changed" ]]; then
+        if [[ -n "${primary}" ]]; then
+            echo "mDNS nennt nur ${primary} per IPv4. Tote IPv6-Adressen und weitere Schnittstellen entfallen."
+        else
+            echo "mDNS nennt keine IPv6-Adresse mehr."
+        fi
+        return 0
+    fi
+    return 1
+}
+
 # Short mDNS name. Avahi publishes <hostname>.local; the product title stays
 # the pretty hostname. A custom hostname other than the image default or the
 # previous product hostname is left alone.
@@ -222,6 +307,9 @@ ensure_mdns_hostname() {
             ;;
         *)
             echo "Hinweis: Hostname ist ${current}, nicht ${want}. ${want}.local wird nicht gesetzt." >&2
+            if ensure_avahi_addresses; then
+                systemctl try-restart avahi-daemon.service || true
+            fi
             return 0
             ;;
     esac
@@ -251,6 +339,9 @@ ensure_mdns_hostname() {
     fi
     if systemctl list-unit-files 'avahi-daemon.service' --no-legend 2>/dev/null | grep -q '^avahi-daemon\.service'; then
         systemctl enable --now avahi-daemon.service
+        if ensure_avahi_addresses; then
+            changed=1
+        fi
         if [[ "${changed}" -eq 1 ]]; then
             systemctl try-restart avahi-daemon.service
         fi
