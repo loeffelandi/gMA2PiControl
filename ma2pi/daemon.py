@@ -211,7 +211,7 @@ def build_services(config: AppConfig, dry_run: bool) -> Services:
     )
     store.set_banks(banks)
     engine.tick_hook = graph.tick
-    # With the standard scenarios off the graph decides when the screen encoders are addressed.
+    # With a stored graph replacing the standard logic, the graph decides when the screen encoders are addressed.
     engine.screen_provider = lambda: bool(graph.signals.get(SIGNAL_ACTIVE, False))
     store.set_graph(graph)
     sv = Services(
