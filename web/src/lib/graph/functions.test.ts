@@ -18,7 +18,6 @@ import type { GraphModel } from './model';
 function graphOf(nodes: Array<[string, string]>, wires: Array<[string, string]> = []): GraphModel {
   return {
     title: '',
-    enabled: true,
     nodes: Object.fromEntries(nodes.map(([id, type]) => [id, { type, params: {} }])),
     wires: Object.fromEntries(wires),
   };

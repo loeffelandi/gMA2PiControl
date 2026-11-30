@@ -50,6 +50,7 @@ export const GROUPS: Readonly<Record<string, GroupInfo>> = {
   'mapping.value_acceleration': { title: 'Wert-Beschleunigung' },
   web: { title: 'Weboberfläche' },
   mcp: { title: 'KI-Zugriff (MCP)' },
+  graph: { title: 'Aktiver Graph' },
 };
 
 /**
@@ -59,7 +60,7 @@ export const GROUPS: Readonly<Record<string, GroupInfo>> = {
  *   form, or the settings of the group the control belongs to),
  * - `feedback`: in the "Feedback" tab of a control with an LED,
  * - `device`: in the settings of the device ("Einstellungen" of the devices tab),
- * - `standard`: in the inspector of the node of the standard scenarios (the
+ * - `standard`: in the inspector of the node of the standard graph (the
  *   daemon names the fields of each node, see `GET /api/graph/standard`),
  * - `advanced`: on the page "Erweitert".
  *
@@ -82,6 +83,7 @@ export const PLACES: Readonly<Record<string, Place>> = {
   'mapping.value_acceleration': 'control',
   web: 'advanced',
   mcp: 'advanced',
+  graph: 'advanced',
 };
 
 /** Groups of the "Control" tab that apply to attribute encoders. */
@@ -112,6 +114,7 @@ export const MANAGED_ELSEWHERE: Readonly<Record<string, string>> = {
   'web.pin_enabled': 'Einstellungen → PIN-Sperre',
   'mcp.write': 'Erweitert → KI-Zugriff (MCP)',
   'mcp.allow_commands': 'Erweitert → KI-Zugriff (MCP)',
+  'graph.active': 'Verdrahtung → Graphenliste',
 };
 
 /**
@@ -176,12 +179,12 @@ export const GATES: readonly Gate[] = [
       'bis „LEDs am ASL schalten“ eingeschaltet ist.',
   },
   {
-    // The LED nodes of the standard scenarios are replaced by a graph.
-    field: 'graph.standard_scenarios',
-    off: (value) => value === 'off',
+    // A stored graphs.standard replaces the compiled default; simple fields rest.
+    field: 'graphs.standard',
+    off: (value) => value !== undefined && value !== null,
     covers: (spec) => placeOf(spec) === 'standard',
     note:
-      'Durch Graph ersetzt: Die Standard-Szenarien sind ausgeschaltet, die LEDs steuert ein Graph. ' +
+      'Durch Graph ersetzt: Ein gespeicherter Standard-Graph übernimmt diese Aufgaben. ' +
       'Die Werte hier bleiben gespeichert, haben aber keine Wirkung.',
   },
 ];

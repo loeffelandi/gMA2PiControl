@@ -1,7 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Copy from '@lucide/svelte/icons/copy';
-  import Lock from '@lucide/svelte/icons/lock';
   import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
@@ -9,9 +8,10 @@
 
   import type { ConfigStore } from '../configStore.svelte';
   import { notify } from '../notify.svelte';
+  import { STANDARD_ID, activeGraphId, customGraphIds, hasStoredStandard, isGraphActive } from './active';
   import { duplicateGraph } from './model';
 
-  /** Selected entry: a graph id, or `standard` for the built-in scenarios. */
+  /** Selected entry: a graph id, or `standard` for the built-in graph. */
   interface Props {
     store: ConfigStore;
     /** Run state per graph from the status event (`graphs`). */
@@ -24,15 +24,17 @@
 
   let title = $state('');
   let confirming = $state<string | null>(null);
+  let pendingActivate = $state<string | null>(null);
+  let pendingReset = $state(false);
   let busy = $state<string | null>(null);
 
-  const ids = $derived(store.wiring.ids);
-  const standardOn = $derived(
-    (store.config as { graph?: { standard_scenarios?: string } } | null)?.graph?.standard_scenarios !==
-      'off',
-  );
+  const ids = $derived(customGraphIds(store.wiring.ids));
+  const active = $derived(activeGraphId(store.config));
+  const storedStandard = $derived(hasStoredStandard(store.config));
+  const locked = $derived(busy !== null || store.saving);
 
   function titleOf(id: string): string {
+    if (id === STANDARD_ID) return 'Standard';
     return store.wiring.model(id)?.title || id;
   }
 
@@ -49,15 +51,44 @@
     });
   });
 
-  function enabled(id: string): boolean {
-    return store.wiring.storedModel(id)?.enabled ?? true;
+  function hasOpenDraft(): boolean {
+    return store.wiring.dirty() || store.drafts.dirty();
   }
 
-  /** On and off take effect at once: they write only that one field, never the open draft. */
-  async function setEnabled(id: string, next: boolean): Promise<void> {
+  function requestActivate(id: string): void {
+    if (isGraphActive(store.config, id) || locked) return;
+    if (hasOpenDraft()) {
+      pendingActivate = id;
+      return;
+    }
+    void activate(id);
+  }
+
+  async function confirmActivate(): Promise<void> {
+    const id = pendingActivate;
+    pendingActivate = null;
+    if (!id) return;
+    store.wiring.discard();
+    store.drafts.discard();
+    await activate(id);
+  }
+
+  async function activate(id: string): Promise<void> {
     busy = id;
     try {
-      await store.save({ graphs: { [id]: { enabled: next } } });
+      await store.save({ graph: { active: id } });
+    } catch {
+      // `ConfigStore` already raised a toast.
+    } finally {
+      busy = null;
+    }
+  }
+
+  async function resetStandard(): Promise<void> {
+    busy = STANDARD_ID;
+    try {
+      await store.resetStandard();
+      pendingReset = false;
     } catch {
       // `ConfigStore` already raised a toast.
     } finally {
@@ -66,6 +97,7 @@
   }
 
   async function remove(id: string): Promise<void> {
+    if (id === STANDARD_ID || id === active) return;
     busy = id;
     try {
       if (!store.wiring.isNew(id)) await store.save({ graphs: { [id]: null } });
@@ -91,33 +123,79 @@
     const copy = store.wiring.create(`${model.title || id} (Kopie)`, duplicateGraph(model, ''));
     onSelect(copy);
   }
+
+  function deleteHint(id: string): string | null {
+    if (id === STANDARD_ID) return 'Der Standard-Graph ist nicht löschbar.';
+    if (id === active) return 'Zuerst einen anderen Graphen aktivieren.';
+    return null;
+  }
 </script>
 
 <nav class="graphs" aria-label="Graphen">
   <h2>Graphen <span class="count">{ids.length + 1}</span></h2>
 
   <ul>
-    <li class={{ card: true, current: selected === 'standard' }}>
+    <li class={{ card: true, current: selected === STANDARD_ID }} data-testid="graph-standard">
       <button
         type="button"
         class="name"
-        aria-current={selected === 'standard' ? 'true' : undefined}
-        data-testid="graph-standard"
-        onclick={() => onSelect('standard')}
+        aria-current={selected === STANDARD_ID ? 'true' : undefined}
+        onclick={() => onSelect(STANDARD_ID)}
       >
-        <Lock size={16} aria-hidden="true" />
-        <span class="title">Standard-Szenarien</span>
+        <Workflow size={16} aria-hidden="true" />
+        <span class="title">Standard</span>
       </button>
       <div class="meta">
-        <span class={{ chip: true, on: standardOn, off: !standardOn }}>{standardOn ? 'aktiv' : 'aus'}</span>
-        <span class="muted">eingebaut, schreibgeschützt</span>
+        {#if active === STANDARD_ID}
+          <span class="chip on">aktiv</span>
+        {:else}
+          <button
+            type="button"
+            class="activate"
+            disabled={locked}
+            data-testid="activate-standard"
+            onclick={() => requestActivate(STANDARD_ID)}
+          >
+            Aktivieren
+          </button>
+        {/if}
+        {#if store.wiring.dirty(STANDARD_ID)}
+          <span class="chip draft" title="Ungespeicherte Änderungen">Entwurf</span>
+        {/if}
+        {#if storedStandard}
+          <button
+            type="button"
+            class="reset"
+            disabled={locked}
+            data-testid="reset-standard"
+            onclick={() => (pendingReset = true)}
+          >
+            Auf Standard zurücksetzen
+          </button>
+        {:else}
+          <span class="muted" data-testid="standard-default">Vorgabe gilt</span>
+        {/if}
       </div>
+      <p class="hint muted">{deleteHint(STANDARD_ID)}</p>
+      {#if pendingReset}
+        <div class="confirm" role="alertdialog" aria-label="Auf Standard zurücksetzen?" data-testid="reset-prompt">
+          <span>
+            Die eigenen Änderungen am Standard-Graphen gehen verloren. Andere Graphen bleiben
+            unberührt.
+          </span>
+          <button type="button" class="danger" disabled={locked} onclick={() => void resetStandard()}>
+            Zurücksetzen
+          </button>
+          <button type="button" disabled={locked} onclick={() => (pendingReset = false)}>Abbrechen</button>
+        </div>
+      {/if}
     </li>
 
     {#each ids as id (id)}
       {@const fault = runtime[id]?.fault ?? null}
       {@const draft = store.wiring.dirty(id)}
       {@const fresh = store.wiring.isNew(id)}
+      {@const blocked = deleteHint(id)}
       <li class={{ card: true, current: selected === id, faulty: fault !== null }} data-testid={`graph-${id}`}>
         <button
           type="button"
@@ -129,20 +207,20 @@
           <span class="title">{titleOf(id)}</span>
         </button>
         <div class="meta">
-          {#if !fresh}
-            <label class="switch" title={enabled(id) ? 'Graph ausschalten' : 'Graph einschalten'}>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={enabled(id)}
-                disabled={busy === id}
-                aria-label={`${titleOf(id)} aktiv`}
-                onchange={(event) => void setEnabled(id, event.currentTarget.checked)}
-              />
-              <span>{enabled(id) ? 'aktiv' : 'aus'}</span>
-            </label>
-          {:else}
+          {#if fresh}
             <span class="chip">neu</span>
+          {:else if id === active}
+            <span class="chip on">aktiv</span>
+          {:else}
+            <button
+              type="button"
+              class="activate"
+              disabled={locked}
+              data-testid={`activate-${id}`}
+              onclick={() => requestActivate(id)}
+            >
+              Aktivieren
+            </button>
           {/if}
           {#if draft}<span class="chip draft" title="Ungespeicherte Änderungen">Entwurf</span>{/if}
           <span class="actions">
@@ -155,15 +233,19 @@
             >
               <Copy size={15} aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              class="icon"
-              aria-label={`${titleOf(id)} löschen`}
-              title="Löschen"
-              onclick={() => (confirming = id)}
-            >
-              <Trash2 size={15} aria-hidden="true" />
-            </button>
+            {#if blocked}
+              <span class="muted hint-inline" title={blocked}>{blocked}</span>
+            {:else}
+              <button
+                type="button"
+                class="icon"
+                aria-label={`${titleOf(id)} löschen`}
+                title="Löschen"
+                onclick={() => (confirming = id)}
+              >
+                <Trash2 size={15} aria-hidden="true" />
+              </button>
+            {/if}
           </span>
         </div>
         {#if fault}
@@ -174,7 +256,7 @@
         {#if confirming === id}
           <div class="confirm" role="alertdialog" aria-label={`${titleOf(id)} löschen?`}>
             <span>Wirklich löschen?</span>
-            <button type="button" class="danger" disabled={busy === id} onclick={() => void remove(id)}>
+            <button type="button" class="danger" disabled={locked} onclick={() => void remove(id)}>
               Löschen
             </button>
             <button type="button" onclick={() => (confirming = null)}>Abbrechen</button>
@@ -185,6 +267,19 @@
       <li class="empty muted">Noch kein eigener Graph.</li>
     {/each}
   </ul>
+
+  {#if pendingActivate}
+    <div class="confirm ask" role="alertdialog" aria-label="Entwurf verwerfen?" data-testid="activate-draft-prompt">
+      <span>
+        Es gibt einen ungespeicherten Entwurf. Wechseln verwirft ihn. Abbrechen behält Entwurf und
+        aktiven Graphen.
+      </span>
+      <button type="button" class="danger" disabled={locked} onclick={() => void confirmActivate()}>
+        Verwerfen und aktivieren
+      </button>
+      <button type="button" disabled={locked} onclick={() => (pendingActivate = null)}>Abbrechen</button>
+    </div>
+  {/if}
 
   <form
     class="create"
@@ -310,22 +405,18 @@
     border-color: var(--accent);
   }
 
-  .chip.off {
-    color: var(--warning);
-    border-color: var(--warning);
-  }
-
-  .switch {
-    display: inline-flex;
-    gap: 0.3rem;
-    align-items: center;
-    color: var(--text-muted);
+  .activate,
+  .reset {
+    font-size: 0.8rem;
   }
 
   .actions {
     display: inline-flex;
     gap: 0.25rem;
     margin-left: auto;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .icon {
@@ -335,6 +426,16 @@
     width: 2rem;
     height: 2rem;
     padding: 0;
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 0.75rem;
+  }
+
+  .hint-inline {
+    font-size: 0.75rem;
+    max-width: 11rem;
   }
 
   .fault {
@@ -361,6 +462,12 @@
     gap: 0.4rem;
     align-items: center;
     font-size: 0.85rem;
+  }
+
+  .ask {
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--warning);
+    border-radius: var(--radius);
   }
 
   .danger {

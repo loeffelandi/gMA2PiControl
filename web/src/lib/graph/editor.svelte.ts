@@ -6,7 +6,7 @@
  * list or by the keyboard is the same model change, checked the same way.  The
  * class edits through `edit`, which is the draft of the shared `ConfigStore`
  * (undo, save, conflict handling live there); without `edit` the graph is
- * read-only, as the standard scenarios are.
+ * read-only.
  */
 
 import { indexTypes, paramValue, resolvePorts } from './catalog';

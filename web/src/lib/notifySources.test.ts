@@ -37,7 +37,7 @@ describe('converted error sources', () => {
       nodes: { key: { type: 'input.control', control: 'mc_click_1', x: 0, y: 0 } },
       wires: {},
     };
-    const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: live } }, [midicraft]);
+    const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: live }, graph: { active: 'w' } }, [midicraft]);
     (daemon.api.graphState as unknown as { mockRejectedValue(e: unknown): void }).mockRejectedValue(
       new Error('offline'),
     );

@@ -73,29 +73,30 @@ describe('ledOrigins', () => {
     expect(origin.kind).toBe('executor');
   });
 
-  it('finds the LED node of the standard scenarios by device and note', () => {
+  it('finds the LED node of the standard graph by device and note', () => {
     expect(origins({ standard: standard({ device: 'asl', note: 5 }) })).toEqual([
-      { kind: 'graph', graph: 'standard', graphTitle: 'Standard-Szenarien', node: 'led_x', standard: true },
+      { kind: 'graph', graph: 'standard', graphTitle: 'Standard-Graph', node: 'led_x', standard: true },
     ]);
   });
 
-  it('skips LED nodes of another device or note, and the standard scenarios once they are off', () => {
+  it('skips LED nodes of another device or note, and the compiled standard once another graph is active', () => {
     expect(origins({ standard: standard({ device: 'other', note: 5 }) })).toEqual([{ kind: 'none' }]);
     expect(origins({ standard: standard({ device: 'asl', note: 6 }) })).toEqual([{ kind: 'none' }]);
     expect(
       origins({
         standard: standard({ device: 'asl', note: 5 }),
-        config: { graph: { standard_scenarios: 'off' } },
+        config: { graph: { active: 'other' } },
       }),
     ).toEqual([{ kind: 'none' }]);
   });
 
-  it('finds LED nodes of enabled graphs and lists every source', () => {
+  it('finds LED nodes of the active graph and lists every source', () => {
     const config = {
       ...feedbackProfile(),
+      graph: { active: 'a' },
       graphs: {
         a: { title: 'Alpha', nodes: { n1: { type: 'led.set', device: 'asl', note: 5 } } },
-        b: { enabled: false, nodes: { n2: { type: 'led.set', device: 'asl', note: 5 } } },
+        b: { nodes: { n2: { type: 'led.set', device: 'asl', note: 5 } } },
       },
     };
     expect(origins({ config, assignment: button }).map((origin) => origin.kind)).toEqual(['graph', 'executor']);

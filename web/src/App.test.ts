@@ -191,7 +191,7 @@ describe('App navigation', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /Geräte/ }).querySelector('.unsaved')).toBeNull());
   });
 
-  describe('standard scenarios in the wiring tab', () => {
+  describe('standard graph in the wiring tab', () => {
     const standard = {
       active: true,
       notes: [],
@@ -246,7 +246,9 @@ describe('App navigation', () => {
       expect(screen.getByRole('button', { name: /Netzwerk/ }).querySelector('.unsaved')).toBeNull();
 
       await fireEvent.click(tab());
-      await fireEvent.click(await screen.findByRole('button', { name: 'Verwerfen' }));
+      await fireEvent.click(
+        within(await screen.findByTestId('unsaved-standard')).getByRole('button', { name: 'Verwerfen' }),
+      );
       await waitFor(() => expect(tab().querySelector('.unsaved')).toBeNull());
     });
 

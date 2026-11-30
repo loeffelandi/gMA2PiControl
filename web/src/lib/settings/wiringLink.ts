@@ -15,11 +15,10 @@ export function useOpenWiring(): OpenWiring | undefined {
 }
 
 /**
- * The graph that replaced the standard scenarios: the first enabled graph,
- * or the first one at all.  `null` when the configuration has no graphs.
+ * The stored standard graph that replaced the compiled default.
+ * `null` when the configuration has no `graphs.standard`.
  */
 export function replacingGraphId(config: unknown): string | null {
-  const graphs = (config as { graphs?: Record<string, { enabled?: boolean }> } | null)?.graphs;
-  const ids = Object.keys(graphs ?? {});
-  return ids.find((id) => graphs?.[id]?.enabled !== false) ?? ids[0] ?? null;
+  const graphs = (config as { graphs?: Record<string, unknown> } | null)?.graphs;
+  return graphs != null && graphs.standard != null ? 'standard' : null;
 }

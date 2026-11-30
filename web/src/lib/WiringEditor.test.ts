@@ -23,7 +23,7 @@ const wiring = {
 
 async function open(graph: Record<string, unknown> = wiring, devices: DeviceEntry[] = [midicraft]) {
   const live = fakeStatus();
-  const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: graph } }, devices);
+  const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: graph }, graph: { active: 'w' } }, devices);
   const configStore = new ConfigStore(daemon.api, live.status);
   render(WiringPage, {
     props: { api: daemon.api, configStore, status: live.status, selected: 'w', onSelect: () => undefined },

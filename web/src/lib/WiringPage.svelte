@@ -11,14 +11,14 @@
   import GraphWorkspace from './graph/GraphWorkspace.svelte';
   import StandardView from './graph/StandardView.svelte';
   import type { ControlOption } from './settings/types';
-  import { replacingGraphId } from './settings/wiringLink';
+  import { activeGraphId } from './graph/active';
   import type { StatusStore, StatusState } from './status';
 
   interface Props {
     api: ApiClient;
     configStore: ConfigStore;
     status: StatusStore;
-    /** Graph id from the address (`#/wiring/<id>`), `standard` for the built-in scenarios. */
+    /** Graph id from the address (`#/wiring/<id>`), `standard` for the built-in graph. */
     selected?: string | null;
     onSelect?: (id: string | null) => void;
     /** Node to select in the shown graph (a link from the devices tab). */
@@ -59,11 +59,9 @@
     return unsubscribe;
   });
 
-  /** The graph that does the work now: the standard scenarios, or the graph that replaced them. */
+  /** The graph that does the work now. */
   function activeGraph(): string {
-    const config = configStore.config as { graph?: { standard_scenarios?: string } } | null;
-    if (config?.graph?.standard_scenarios !== 'off') return 'standard';
-    return replacingGraphId(config) ?? 'standard';
+    return activeGraphId(configStore.config);
   }
 
   // Opening the tab without a graph in the address shows the active one.
@@ -107,7 +105,7 @@
       </aside>
       <div class="content">
         {#if selected === 'standard'}
-          <StandardView {api} store={configStore} {status} {controls} {devices} onTaken={select} focusNode={node} />
+          <StandardView {api} store={configStore} {status} {controls} {devices} focusNode={node} />
         {:else if selected !== null && known}
           {#key selected}
             <GraphWorkspace
@@ -125,8 +123,8 @@
           <p class="muted" data-testid="unknown-graph">Der Graph „{selected}“ existiert nicht (mehr).</p>
         {:else}
           <p class="muted">
-            Wähle links einen Graphen oder lege einen neuen an. Die Standard-Szenarien zeigen, was
-            der Dienst ohne eigene Graphen tut.
+            Wähle links einen Graphen oder lege einen neuen an. Der Standard-Graph zeigt, was der
+            Dienst ohne eigene Graphen tut.
           </p>
         {/if}
       </div>

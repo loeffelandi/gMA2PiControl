@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from './api';
 import WiringPage from './WiringPage.svelte';
 import { ConfigStore } from './configStore.svelte';
 import { baseConfig, fakeDaemon, fakeStatus, midicraft } from './testing';
@@ -29,7 +30,12 @@ async function mount(
 ) {
   const status = fakeStatus();
   const daemon = fakeDaemon(
-    { ...baseConfig(), graphs: { w: options.graph ?? live }, ...(options.extra ?? {}) },
+    {
+      ...baseConfig(),
+      graphs: { w: options.graph ?? live },
+      graph: { active: 'w' },
+      ...(options.extra ?? {}),
+    },
     [midicraft],
   );
   if (options.without) {
@@ -67,7 +73,7 @@ afterEach(() => {
 describe('live view', () => {
   it('marks a wire and a marker on, shows numbers, and flashes a pulse once per event', async () => {
     const status = fakeStatus();
-    const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: live } }, [midicraft]);
+    const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: live }, graph: { active: 'w' } }, [midicraft]);
     daemon.setGraphState({
       signals: {},
       graphs: {
@@ -124,9 +130,11 @@ describe('live view', () => {
   });
 
   it('keeps no live session for a graph that was never saved', async () => {
-    const { daemon, configStore } = await mount({ selected: null });
+    const { daemon, configStore } = await mount();
+    await screen.findByTestId('node-key');
+    const before = vi.mocked(daemon.api.graphWatch).mock.calls.length;
     configStore.wiring.create('Neu');
-    expect(daemon.api.graphWatch).not.toHaveBeenCalled();
+    expect(vi.mocked(daemon.api.graphWatch).mock.calls.length).toBe(before);
   });
 
   it('renews the lease while the tab is open and stops when it is left', async () => {
@@ -146,7 +154,7 @@ describe('live view', () => {
 
   it('marks the values stale when the live read fails', async () => {
     const status = fakeStatus();
-    const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: live } }, [midicraft]);
+    const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: live }, graph: { active: 'w' } }, [midicraft]);
     (daemon.api.graphState as unknown as { mockRejectedValue(e: unknown): void }).mockRejectedValue(new Error('offline'));
     const configStore = new ConfigStore(daemon.api, status.status);
     render(WiringPage, {
@@ -157,7 +165,7 @@ describe('live view', () => {
   });
 });
 
-describe('standard scenarios', () => {
+describe('standard graph', () => {
   const standard = {
     active: true,
     notes: ['2 Toggle-Tasten aus mapping.screen_mode'],
@@ -170,7 +178,7 @@ describe('standard scenarios', () => {
     },
   };
 
-  it('is read-only: no editing, no saving, no palette entries', async () => {
+  it('is editable and has no takeover button', async () => {
     const status = fakeStatus();
     const daemon = fakeDaemon({ ...baseConfig(), graphs: {} }, [midicraft]);
     daemon.setStandard(standard);
@@ -180,25 +188,16 @@ describe('standard scenarios', () => {
     });
     await screen.findByTestId('node-key');
     expect(screen.getByTestId('standard-notes').textContent).toContain('Toggle-Tasten');
-    expect(screen.getByRole('note').textContent).toContain('Struktur schreibgeschützt');
-    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Knoten löschen' })).toBeNull();
-    // clicking a port does not start a wire, dragging does not move
+    expect(screen.getByRole('note').textContent).toContain('Standard-Logik');
+    expect(screen.queryByRole('button', { name: 'Zum Bearbeiten übernehmen' })).toBeNull();
+    expect(screen.getByTestId('palette')).toBeTruthy();
     await fireEvent.click(port('key.held'));
-    expect(port('key.held').getAttribute('aria-pressed')).toBe('false');
-    await fireEvent.pointerDown(node('key'), { button: 0, clientX: 10, clientY: 10 });
-    await fireEvent.pointerMove(node('key'), { clientX: 200, clientY: 200 });
-    await fireEvent.pointerUp(node('key'));
-    expect(configStore.wiring.dirty()).toBe(false);
-    // no input has a source list that can be changed
-    for (const select of within(screen.getByTestId('inspector')).queryAllByRole('combobox')) {
-      expect((select as HTMLSelectElement).disabled).toBe(true);
-    }
+    expect(port('key.held').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('watches the standard graph itself and lights its wires when a key is pressed', async () => {
     const status = fakeStatus();
-    const daemon = fakeDaemon({ ...baseConfig(), graphs: {}, graph: { standard_scenarios: 'on' } }, [midicraft]);
+    const daemon = fakeDaemon({ ...baseConfig(), graphs: {}, graph: { active: 'standard' } }, [midicraft]);
     daemon.setStandard(standard);
     const configStore = new ConfigStore(daemon.api, status.status);
     render(WiringPage, {
@@ -214,37 +213,7 @@ describe('standard scenarios', () => {
     await waitFor(() => expect(screen.getByTestId('wire-sig.in').classList.contains('on')).toBe(true));
   });
 
-  it('explains the consequence and writes the graph plus the switch in one patch', async () => {
-    const status = fakeStatus();
-    const daemon = fakeDaemon({ ...baseConfig(), graphs: {}, graph: { standard_scenarios: 'on' } }, [midicraft]);
-    daemon.setStandard(standard);
-    const configStore = new ConfigStore(daemon.api, status.status);
-    const taken: (string | null)[] = [];
-    render(WiringPage, {
-      props: {
-        api: daemon.api, configStore, status: status.status, selected: 'standard',
-        onSelect: (id: string | null) => taken.push(id),
-      },
-    });
-    await screen.findByTestId('node-key');
-    await fireEvent.click(screen.getByRole('button', { name: 'Zum Bearbeiten übernehmen' }));
-    const prompt = screen.getByTestId('takeover-prompt');
-    expect(prompt.textContent).toContain('ausgeschaltet');
-    expect(prompt.textContent).toContain('standard-kopie');
-    expect(daemon.patches()).toEqual([]);
-    await fireEvent.click(within(prompt).getByRole('button', { name: 'Übernehmen' }));
-    await waitFor(() => expect(daemon.patches()).toHaveLength(1));
-    const patch = daemon.patches()[0];
-    expect(patch.graph).toEqual({ standard_scenarios: 'off' });
-    expect(Object.keys(patch.graphs)).toEqual(['standard-kopie']);
-    expect(patch.graphs['standard-kopie'].wires).toEqual({ 'sig.in': 'key.held' });
-    expect(patch.graphs['standard-kopie'].nodes.key).toMatchObject({ type: 'input.control', control: 'mc_click_1' });
-    expect(typeof patch.graphs['standard-kopie'].nodes.key.x).toBe('number');
-    await waitFor(() => expect(taken).toEqual(['standard-kopie']));
-    expect(configStore.wiring.ids).toEqual(['standard-kopie']);
-  });
-
-  it('leaves everything alone when the takeover is cancelled', async () => {
+  it('explains the consequence and writes graphs.standard after a structure change', async () => {
     const status = fakeStatus();
     const daemon = fakeDaemon({ ...baseConfig(), graphs: {} }, [midicraft]);
     daemon.setStandard(standard);
@@ -253,24 +222,147 @@ describe('standard scenarios', () => {
       props: { api: daemon.api, configStore, status: status.status, selected: 'standard', onSelect: () => undefined },
     });
     await screen.findByTestId('node-key');
-    await fireEvent.click(screen.getByRole('button', { name: 'Zum Bearbeiten übernehmen' }));
-    await fireEvent.click(within(screen.getByTestId('takeover-prompt')).getByRole('button', { name: 'Abbrechen' }));
-    expect(screen.queryByTestId('takeover-prompt')).toBeNull();
+    await fireEvent.click(await screen.findByTestId('add-logic.not'));
+    await waitFor(() => expect(screen.getByTestId('node-not')).toBeTruthy());
+    expect(configStore.wiring.dirty('standard')).toBe(true);
+    await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    const prompt = screen.getByTestId('takeover-prompt');
+    expect(prompt.textContent).toContain('ersetzt die Standard-Logik');
+    expect(prompt.textContent).toContain('einfachen Felder');
     expect(daemon.patches()).toEqual([]);
+    await fireEvent.click(within(prompt).getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(daemon.patches()).toHaveLength(1));
+    const patch = daemon.patches()[0];
+    expect(Object.keys(patch.graphs)).toEqual(['standard']);
+    expect(patch.graphs.standard.nodes.not).toMatchObject({ type: 'logic.not' });
+    expect(configStore.wiring.isNew('standard')).toBe(false);
   });
 
-  it('says so when the scenarios are already off', async () => {
+  it('leaves everything alone when the first save is cancelled', async () => {
     const status = fakeStatus();
-    const daemon = fakeDaemon({ ...baseConfig(), graphs: {}, graph: { standard_scenarios: 'off' } }, [midicraft]);
-    daemon.setStandard({ ...standard, active: false });
+    const daemon = fakeDaemon({ ...baseConfig(), graphs: {} }, [midicraft]);
+    daemon.setStandard(standard);
     const configStore = new ConfigStore(daemon.api, status.status);
     render(WiringPage, {
       props: { api: daemon.api, configStore, status: status.status, selected: 'standard', onSelect: () => undefined },
     });
     await screen.findByTestId('node-key');
-    expect(screen.getByTestId('graph-standard').parentElement!.textContent).toContain('aus');
-    await fireEvent.click(screen.getByRole('button', { name: 'Zum Bearbeiten übernehmen' }));
-    expect(screen.getByTestId('takeover-prompt').textContent).toContain('schon ausgeschaltet');
+    await fireEvent.click(await screen.findByTestId('add-logic.not'));
+    await waitFor(() => expect(screen.getByTestId('node-not')).toBeTruthy());
+    await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await fireEvent.click(within(screen.getByTestId('takeover-prompt')).getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByTestId('takeover-prompt')).toBeNull();
+    expect(daemon.patches()).toEqual([]);
+    expect(configStore.wiring.dirty('standard')).toBe(true);
+  });
+
+  it('shows a lasting error when the first standard save fails', async () => {
+    const status = fakeStatus();
+    const daemon = fakeDaemon({ ...baseConfig(), graphs: {} }, [midicraft]);
+    daemon.setStandard(standard);
+    vi.mocked(daemon.api.updateConfig).mockRejectedValueOnce(
+      new ApiError(500, 'io_error', 'Platte voll'),
+    );
+    const configStore = new ConfigStore(daemon.api, status.status);
+    render(WiringPage, {
+      props: { api: daemon.api, configStore, status: status.status, selected: 'standard', onSelect: () => undefined },
+    });
+    await screen.findByTestId('node-key');
+    await fireEvent.click(await screen.findByTestId('add-logic.not'));
+    await waitFor(() => expect(screen.getByTestId('node-not')).toBeTruthy());
+    await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await fireEvent.click(within(screen.getByTestId('takeover-prompt')).getByRole('button', { name: 'Speichern' }));
+    const toast = await screen.findByRole('alert');
+    expect(toast.textContent).toContain('Speichern fehlgeschlagen');
+    expect(toast.textContent).toContain('Platte voll');
+    expect(screen.getByRole('button', { name: 'Schließen' })).toBeTruthy();
+  });
+
+  it('offers reset only when a stored standard exists, and cancel keeps it', async () => {
+    const status = fakeStatus();
+    const daemon = fakeDaemon(
+      { ...baseConfig(), graphs: { standard: { title: 'Standard', nodes: {}, wires: {} } } },
+      [midicraft],
+    );
+    const configStore = new ConfigStore(daemon.api, status.status);
+    render(WiringPage, {
+      props: { api: daemon.api, configStore, status: status.status, selected: 'standard', onSelect: () => undefined },
+    });
+    await waitFor(() => expect(screen.getByTestId('reset-standard')).toBeTruthy());
+    expect(screen.queryByTestId('standard-default')).toBeNull();
+    await fireEvent.click(screen.getByTestId('reset-standard'));
+    const prompt = screen.getByTestId('reset-prompt');
+    await fireEvent.click(within(prompt).getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByTestId('reset-prompt')).toBeNull();
+    expect(daemon.config().graphs.standard).toBeTruthy();
+  });
+
+  it('resets the stored standard on confirmation', async () => {
+    const status = fakeStatus();
+    const daemon = fakeDaemon(
+      { ...baseConfig(), graphs: { standard: { title: 'Standard', nodes: {}, wires: {} } } },
+      [midicraft],
+    );
+    const configStore = new ConfigStore(daemon.api, status.status);
+    render(WiringPage, {
+      props: { api: daemon.api, configStore, status: status.status, selected: 'standard', onSelect: () => undefined },
+    });
+    await fireEvent.click(await screen.findByTestId('reset-standard'));
+    await fireEvent.click(within(screen.getByTestId('reset-prompt')).getByRole('button', { name: 'Zurücksetzen' }));
+    await waitFor(() => expect(daemon.config().graphs.standard).toBeUndefined());
+    await waitFor(() => expect(screen.getByTestId('standard-default').textContent).toContain('Vorgabe gilt'));
+  });
+
+  it('says the default applies when no stored standard exists', async () => {
+    const status = fakeStatus();
+    const daemon = fakeDaemon({ ...baseConfig(), graphs: {} }, [midicraft]);
+    daemon.setStandard(standard);
+    const configStore = new ConfigStore(daemon.api, status.status);
+    render(WiringPage, {
+      props: { api: daemon.api, configStore, status: status.status, selected: 'standard', onSelect: () => undefined },
+    });
+    await screen.findByTestId('node-key');
+    expect(screen.getByTestId('standard-default').textContent).toContain('Vorgabe gilt');
+    expect(screen.queryByTestId('reset-standard')).toBeNull();
+  });
+
+  it('shows a lasting error when activating fails', async () => {
+    const status = fakeStatus();
+    const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: live } }, [midicraft]);
+    vi.mocked(daemon.api.updateConfig).mockRejectedValueOnce(
+      new ApiError(422, 'validation_error', 'Graph unbekannt', 'graph.active'),
+    );
+    const configStore = new ConfigStore(daemon.api, status.status);
+    render(WiringPage, {
+      props: { api: daemon.api, configStore, status: status.status, selected: 'standard', onSelect: () => undefined },
+    });
+    await waitFor(() => expect(screen.getByTestId('activate-w')).toBeTruthy());
+    await fireEvent.click(screen.getByTestId('activate-w'));
+    const toast = await screen.findByRole('alert');
+    expect(toast.textContent).toContain('Speichern fehlgeschlagen');
+    expect(toast.textContent).toContain('Graph unbekannt');
+    expect(screen.getByRole('button', { name: 'Schließen' })).toBeTruthy();
+  });
+
+  it('shows a lasting error when reset fails', async () => {
+    const status = fakeStatus();
+    const daemon = fakeDaemon(
+      { ...baseConfig(), graphs: { standard: { title: 'Standard', nodes: {}, wires: {} } } },
+      [midicraft],
+    );
+    vi.mocked(daemon.api.resetStandardGraph).mockRejectedValueOnce(
+      new ApiError(500, 'io_error', 'Backup fehlgeschlagen'),
+    );
+    const configStore = new ConfigStore(daemon.api, status.status);
+    render(WiringPage, {
+      props: { api: daemon.api, configStore, status: status.status, selected: 'standard', onSelect: () => undefined },
+    });
+    await fireEvent.click(await screen.findByTestId('reset-standard'));
+    await fireEvent.click(within(screen.getByTestId('reset-prompt')).getByRole('button', { name: 'Zurücksetzen' }));
+    const toast = await screen.findByRole('alert');
+    expect(toast.textContent).toContain('Zurücksetzen fehlgeschlagen');
+    expect(toast.textContent).toContain('Backup fehlgeschlagen');
+    expect(screen.getByRole('button', { name: 'Schließen' })).toBeTruthy();
   });
 });
 

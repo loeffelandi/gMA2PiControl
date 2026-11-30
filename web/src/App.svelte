@@ -57,7 +57,7 @@
       'control-value-acceleration',
       'control-feedback',
     ],
-    // The inspector of the standard scenarios; graph drafts live in `ConfigStore.wiring`.
+    // The inspector of the standard graph; graph drafts live in `ConfigStore.wiring`.
     wiring: ['standard'],
   };
 

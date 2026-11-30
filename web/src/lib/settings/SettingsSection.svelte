@@ -115,7 +115,7 @@
     {#if gate}
       <p class="condition" role="note" data-testid={`gate-${section.group}`}>
         {gate.note}
-        {#if gate.field === 'graph.standard_scenarios'}<WiringLink config={form.store.config} />{/if}
+        {#if gate.field === 'graphs.standard'}<WiringLink config={form.store.config} />{/if}
       </p>
     {/if}
 

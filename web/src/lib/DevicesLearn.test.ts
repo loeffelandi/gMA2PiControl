@@ -422,7 +422,7 @@ describe('one session across devices and wiring', () => {
 
   async function both() {
     const live = fakeStatus();
-    const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: graph } }, [withLayout]);
+    const daemon = fakeDaemon({ ...baseConfig(), graphs: { w: graph }, graph: { active: 'w' } }, [withLayout]);
     const configStore = new ConfigStore(daemon.api, live.status);
     const wiring = render(WiringPage, {
       props: { api: daemon.api, configStore, status: live.status, selected: 'w', onSelect: () => undefined },

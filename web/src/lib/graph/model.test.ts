@@ -148,19 +148,15 @@ describe('patch', () => {
 
   it('writes a new graph whole and deletes a stored one with null', () => {
     expect(diffGraphs(stored, { fresh: emptyGraph('Neu') })).toEqual({
-      graphs: { fresh: { title: 'Neu', enabled: true, nodes: {}, wires: {} } },
+      graphs: { fresh: { title: 'Neu', nodes: {}, wires: {} } },
     });
     expect(patch(null)).toEqual({ graphs: { layers: null } });
     expect(diffGraphs(stored, { never: null })).toBeUndefined();
   });
 
-  it('treats a stored graph without title and enabled like the defaults', () => {
+  it('treats a stored graph without title like the default', () => {
     const bare = { g: { nodes: {}, wires: {} } };
     expect(diffGraphs(bare, { g: emptyGraph() })).toBeUndefined();
-  });
-
-  it('writes the switch of a graph off as one boolean', () => {
-    expect(patch({ ...layers, enabled: false })).toEqual({ graphs: { layers: { enabled: false } } });
   });
 });
 

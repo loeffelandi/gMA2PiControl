@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import WiringPage from './WiringPage.svelte';
 import { ConfigStore } from './configStore.svelte';
@@ -48,14 +48,13 @@ const node = (id: string) => screen.getByTestId(`node-${id}`);
 const port = (ref: string) => screen.getByTestId(`port-${ref}`);
 
 describe('graph list', () => {
-  it('opens on the standard scenarios while they are on', async () => {
+  it('opens on the standard graph while it is active', async () => {
     const { selected } = await mount();
     expect(selected).toEqual(['standard']);
   });
 
-  it('opens on the graph that replaced the standard scenarios', async () => {
-    const off = { ...layers, enabled: false };
-    const { selected } = await mount({ off, layers }, {}, { graph: { standard_scenarios: 'off' } });
+  it('opens on the active custom graph', async () => {
+    const { selected } = await mount({ layers }, {}, { graph: { active: 'layers' } });
     expect(selected).toEqual(['layers']);
   });
 
@@ -64,9 +63,9 @@ describe('graph list', () => {
     expect(selected).toEqual([]);
   });
 
-  it('lists the graphs with the standard scenarios and marks drafts', async () => {
+  it('lists the graphs with the standard graph first and marks drafts', async () => {
     const { configStore } = await mount();
-    expect(screen.getByTestId('graph-standard').textContent).toContain('Standard-Szenarien');
+    expect(screen.getByTestId('graph-standard').textContent).toContain('Standard');
     expect(within(screen.getByTestId('graph-layers')).getByText('Ebenen')).toBeTruthy();
     expect(screen.queryByText('Entwurf')).toBeNull();
     configStore.wiring.create('Neu');
@@ -82,11 +81,72 @@ describe('graph list', () => {
     expect(daemon.patches()).toEqual([]);
   });
 
-  it('turns a graph off with a patch of just that field', async () => {
+  it('activates another graph with a patch of graph.active', async () => {
+    const { daemon } = await mount();
+    expect(screen.getByTestId('graph-standard').textContent).toContain('aktiv');
+    await fireEvent.click(screen.getByTestId('activate-layers'));
+    await waitFor(() => expect(daemon.patches()).toEqual([{ graph: { active: 'layers' } }]));
+    await waitFor(() => expect(screen.getByTestId('graph-layers').textContent).toContain('aktiv'));
+    expect(screen.getByTestId('activate-standard')).toBeTruthy();
+  });
+
+  it('locks activate while the switch is in flight', async () => {
+    const { daemon } = await mount();
+    let finish!: (value: { generation: number; config: unknown }) => void;
+    const held = new Promise<{ generation: number; config: unknown }>((resolve) => {
+      finish = resolve;
+    });
+    vi.mocked(daemon.api.updateConfig).mockImplementationOnce(() => held);
+    await fireEvent.click(screen.getByTestId('activate-layers'));
+    await waitFor(() =>
+      expect((screen.getByTestId('activate-layers') as HTMLButtonElement).disabled).toBe(true),
+    );
+    finish({
+      generation: daemon.generation() + 1,
+      config: { ...daemon.config(), graph: { active: 'layers' } },
+    });
+    await waitFor(() => expect(screen.getByTestId('graph-layers').textContent).toContain('aktiv'));
+  });
+
+  it('asks before activating while a draft is open, and cancel keeps both', async () => {
     const { daemon, configStore } = await mount();
-    await fireEvent.click(screen.getByRole('switch', { name: 'Ebenen aktiv' }));
-    await waitFor(() => expect(daemon.patches()).toEqual([{ graphs: { layers: { enabled: false } } }]));
-    expect(configStore.wiring.storedModel('layers')!.enabled).toBe(false);
+    configStore.wiring.edit('layers', (model) => ({ ...model, title: 'Entwurf' }));
+    await fireEvent.click(screen.getByTestId('activate-layers'));
+    const prompt = screen.getByTestId('activate-draft-prompt');
+    expect(prompt.textContent).toContain('ungespeicherten Entwurf');
+    await fireEvent.click(within(prompt).getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByTestId('activate-draft-prompt')).toBeNull();
+    expect(daemon.patches()).toEqual([]);
+    expect(configStore.wiring.dirty('layers')).toBe(true);
+  });
+
+  it('discards the draft when activating is confirmed', async () => {
+    const { daemon, configStore } = await mount();
+    configStore.wiring.edit('layers', (model) => ({ ...model, title: 'Entwurf' }));
+    await fireEvent.click(screen.getByTestId('activate-layers'));
+    await fireEvent.click(screen.getByRole('button', { name: 'Verwerfen und aktivieren' }));
+    await waitFor(() => expect(daemon.patches()).toEqual([{ graph: { active: 'layers' } }]));
+    expect(configStore.wiring.dirty()).toBe(false);
+  });
+
+  it('reloads the active mark after another client writes', async () => {
+    const { daemon, push } = await mount();
+    daemon.externalWrite({ graph: { active: 'layers' } });
+    push('config', { generation: daemon.generation() });
+    await waitFor(() => expect(screen.getByTestId('graph-layers').textContent).toContain('aktiv'));
+    expect(screen.getByTestId('activate-standard')).toBeTruthy();
+  });
+
+  it('does not offer delete for the active graph, with a hint', async () => {
+    await mount({ layers }, {}, { graph: { active: 'layers' } });
+    expect(screen.queryByRole('button', { name: 'Ebenen löschen' })).toBeNull();
+    expect(screen.getByTestId('graph-layers').textContent).toContain('Zuerst einen anderen Graphen aktivieren');
+  });
+
+  it('does not offer delete for the standard graph, with a hint', async () => {
+    await mount();
+    expect(screen.queryByRole('button', { name: 'Standard löschen' })).toBeNull();
+    expect(screen.getByTestId('graph-standard').textContent).toContain('Der Standard-Graph ist nicht löschbar');
   });
 
   it('asks before deleting, then removes the graph with null', async () => {
