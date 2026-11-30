@@ -65,6 +65,25 @@ The TOML for a layer key is in [Configuration](#configuration). Node types,
 ports, and limits: [docs/configuration.md](docs/configuration.md#wiring-with-toml-signal-graphs)
 and `GET /api/graph/nodes`.
 
+## MCP server
+
+The same process serves an MCP endpoint at `POST /mcp`, so an agent can help
+with both jobs: the assignment of a control, and the wiring of a graph. It
+reads devices, controls and hardkey names, shows what a control does on a
+bank, and checks an assignment or a graph before anything is written. Reading
+and checking are always on. Saving stays off until you allow it.
+
+With saving on, the agent may set or clear a control's assignment, and may
+save, activate or delete a graph. It cannot replace the built-in standard
+graph, and it cannot change devices, profiles, banks or credentials through
+MCP. A free grandMA2 command line stays off until `mcp.allow_commands` is on
+as well.
+
+**Settings → AI access (MCP)** shows the URL and a Cursor snippet. A token of
+at least 16 characters is sent as `Authorization: Bearer …`. With the web PIN
+on and no token, `/mcp` answers 401. Tool list and the two workflows:
+[docs/mcp.md](docs/mcp.md).
+
 ## Hardware
 
 | Device | Backend | Notes |
