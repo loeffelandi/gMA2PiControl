@@ -78,12 +78,10 @@ neu öffnen.
 ### Requirement: Abschnitt osc.out
 
 Die Konfiguration SHALL `[osc.out]` akzeptieren: `enabled` (Default
-`false`), `port` (Default `6005`, nur 6000–6100), `mode` (`cue` oder
-`exec_page`), `protocols` aus `qlab` und `cue`, `[[osc.out.targets]]` mit
-`host` und `port` (1–65535, Broadcast-Host erlaubt) und
-`[[osc.out.messages]]` mit `executor` (`Seite.Executor`, etwa `11.2`) und
-`address` (beginnt mit `/`). `device` 0–111 (Default 0) und `group` 1–15
-(Default 1). Unbekannte Schlüssel und ein doppelter Executor MUST
+`false`), `port` (Default `6005`, 6000–6100), `mode` (`cue`, `exec_page`
+oder `addresses`), `protocols` aus `qlab` und `cue`, Ziele mit Host und
+Port, Nachrichten mit `executor` und `address`, `device` 0–111 und
+`group` 1–15. Unbekannte Schlüssel und ein doppelter Executor MUST
 abgelehnt werden.
 
 #### Scenario: Defaults

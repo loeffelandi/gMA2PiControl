@@ -21,7 +21,7 @@ Siehe proposal.md. `build_sysex` schreibt die Device-ID fest als `7F`. `parse_et
 
 1. **Ein Byte, drei Bedeutungen.** `all` ist `0x7F`. `device` `n` ist `n` (`0x00`–`0x6F`). `group` `n` ist `0x6F + n`, also Group 1 = `0x70` und Group 15 = `0x7E`. Dieselbe Funktion baut das Byte und prüft es. Alternative wäre, die ID als Rohbyte zu speichern. Die Konsole zeigt Device und Group getrennt, also bleiben es zwei Zahlen plus `send`.
 
-2. **`send` nur auf dem Weg zur Konsole.** `osc.msc.send` wählt, welches der drei Bytes `packet_for` schreibt. `osc.out` hat kein `send`: der Pi nimmt All, sein Device und seine Group gleichzeitig an, wie MSC In an der Konsole. Alternative wäre ein eigener Filtermodus `all`. Der würde das Trennen wieder ausschalten und widerspricht der Konsole.
+2. **`send` nur auf dem Weg zur Konsole.** `osc.msc.send` wählt, welches der drei Bytes `packet_for` schreibt. `osc.out` hat kein `send`: der Pi nimmt All, sein Device und seine Group gleichzeitig an, wie MSC In an der Konsole. Alternative wäre ein eigener Filtermodus `all`. Der würde das Trennen wieder ausschalten und widerspricht der Konsole. `osc.out.mode` bleibt `cue`, `exec_page` oder `addresses`. Dieser Change setzt `mode` nicht zurück.
 
 3. **Filtern nach dem Parsen.** `parse_ethernet` bleibt für kaputte Pakete und für Set, Timed Go und Fire zuständig und liefert die Device-ID am Ereignis mit. `OscOutput` verwirft danach eine fremde ID, bevor OSC entsteht. So bleibt „kaputt“ von „fremde Adresse“ in den Tests unterscheidbar.
 
