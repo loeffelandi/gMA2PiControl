@@ -93,6 +93,45 @@ function errorText(cause: unknown, fallback: string): string {
   return fallback;
 }
 
+/** One reload tries this many times when the browser could not reach the daemon. */
+const RELOAD_ATTEMPTS = 3;
+/** Pause between those attempts, long enough for a short burst to settle. */
+const RELOAD_RETRY_MS = 200;
+
+/**
+ * Browser messages that are nothing but a failed `fetch`.
+ * Chrome, Safari and Firefox each use their own sentence.
+ */
+const FETCH_FAILURE_MESSAGES = new Set([
+  'Failed to fetch',
+  'Load failed',
+  'Network request failed',
+  'NetworkError when attempting to fetch resource.',
+]);
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+/** A transport failure, not a daemon response. `ApiError` carries the browser text in `detail`. */
+function isFetchFailure(cause: unknown): boolean {
+  if (cause instanceof TypeError) return true;
+  const message = fetchFailureText(cause);
+  return message !== null && FETCH_FAILURE_MESSAGES.has(message);
+}
+
+function fetchFailureText(cause: unknown): string | null {
+  if (cause instanceof ApiError) {
+    if (cause.code !== 'network_error') return null;
+    return cause.detail.trim();
+  }
+  if (cause instanceof Error) return cause.message.trim();
+  if (typeof cause === 'string') return cause.trim();
+  return null;
+}
+
 export class ConfigStore {
   config = $state.raw<AnyConfig | null>(null);
   devices = $state.raw<DeviceEntry[]>([]);
@@ -129,6 +168,8 @@ export class ConfigStore {
 
   private readonly api: ApiClient;
   private unsubscribe: (() => void) | null = null;
+  /** External generation reloads share one flight; a newer generation waits for it. */
+  private externalReload: Promise<void> | null = null;
   private seenLearn: LearnResult | null = null;
   private seenDeviceLearn: DeviceLearnStatus | null = null;
   private deviceLearnRevision = 0;
@@ -145,24 +186,7 @@ export class ConfigStore {
       this.presence = status.state.status?.presence ?? {};
       this.adoptLearn(status.state.learn, status.state.deviceLearn);
       this.ensureSelection();
-      const external = status.state.configGeneration;
-      if (
-        external !== null &&
-        this.generation !== null &&
-        external !== this.generation &&
-        !this.saving &&
-        !this.loading &&
-        this.loaded
-      ) {
-        if (this.wiring.dirty() || this.drafts.dirty()) {
-          notify.warning({
-            key: 'wiring-stale',
-            title: 'Entwurf veraltet',
-            text: 'Die Konfiguration wurde an anderer Stelle geändert. Der offene Entwurf gilt als veraltet.',
-          });
-        }
-        void this.reload();
-      }
+      this.reloadIfGenerationMoved(status);
     };
     apply();
     this.unsubscribe = status.subscribe(apply);
@@ -233,13 +257,74 @@ export class ConfigStore {
   /** Re-read configuration and devices without a loading state. */
   async reload(): Promise<void> {
     try {
-      await this.fetchAll();
+      await this.fetchAllRetrying();
       this.error = null;
       notify.clearKey('config-load');
     } catch (cause) {
       this.error = errorText(cause, 'Laden fehlgeschlagen');
       notify.error({ key: 'config-load', title: 'Laden fehlgeschlagen', text: this.error });
     }
+  }
+
+  /**
+   * One reload for a burst of external generations. A flight already running
+   * is left alone; when it ends, a generation that moved again starts one more.
+   */
+  private reloadIfGenerationMoved(status: StatusStore): void {
+    if (!this.externalGenerationMoved(status) || this.externalReload) return;
+    this.externalReload = this.pumpExternalReload(status).finally(() => {
+      this.externalReload = null;
+    });
+  }
+
+  private externalGenerationMoved(status: StatusStore): boolean {
+    const external = status.state.configGeneration;
+    return (
+      external !== null &&
+      this.generation !== null &&
+      external !== this.generation &&
+      !this.saving &&
+      !this.loading &&
+      this.loaded
+    );
+  }
+
+  private async pumpExternalReload(status: StatusStore): Promise<void> {
+    while (this.externalGenerationMoved(status)) {
+      const seen = status.state.configGeneration;
+      const dirty = this.wiring.dirty() || this.drafts.dirty();
+      const before = this.generation;
+      await this.reload();
+      if (this.error !== null) {
+        // Retries already ran. Stop once this attempt's generation is still current.
+        if (status.state.configGeneration === seen) return;
+        continue;
+      }
+      if (this.generation === before) return;
+      if (dirty && (this.wiring.dirty() || this.drafts.dirty())) {
+        notify.warning({
+          key: 'wiring-stale',
+          title: 'Entwurf behalten',
+          text: 'Der offene Entwurf wurde behalten. Der gespeicherte Graph wurde darunter geändert.',
+        });
+      }
+    }
+  }
+
+  /** A failed fetch is retried; a daemon error is shown at once. */
+  private async fetchAllRetrying(): Promise<void> {
+    let cause: unknown;
+    for (let attempt = 1; attempt <= RELOAD_ATTEMPTS; attempt += 1) {
+      try {
+        await this.fetchAll();
+        return;
+      } catch (error) {
+        cause = error;
+        if (attempt >= RELOAD_ATTEMPTS || !isFetchFailure(error)) break;
+        await wait(RELOAD_RETRY_MS);
+      }
+    }
+    throw cause;
   }
 
   private async fetchAll(): Promise<void> {

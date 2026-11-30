@@ -245,6 +245,57 @@ def test_held_indicator_moves_with_the_bank(make_config):
     assert ENC in feedback._overlays
 
 
+def test_held_indicator_follows_software_banks_on_the_shown_channel(make_config):
+    """Desk: Nipple held, shown bank stays 1, the graph selects bank 2 then 3.
+
+    The column of the active bank lights in the indicator colour on the channel
+    of the shown bank, moves with the next bank, and the executor colours return
+    when the modifier is released. ``bank_indicator_ms`` stays armed (800) but
+    must not time the hold out.
+    """
+
+    def extra(data):
+        data["feedback"]["enabled"] = True
+        data["feedback"]["bank_indicator_ms"] = 800
+
+    feedback, banks, midi, clock = _setup(make_config, extra)
+    feedback._queue_dark()
+    drain(feedback, clock)
+    assert (banks.active(ENC), banks.shown(ENC)) == (1, 1)
+    encoder = feedback._encoders[ENC]
+    running = encoder.state(True, palette_index("red"), "dark", 0)
+    midi.sent.clear()
+
+    feedback.hold_bank_indicator("graph:standard_banks.bank_indicator1", ENC, True)
+    assert banks.set(ENC, 2)
+    drain(feedback, clock)
+    assert banks.shown(ENC) == 1
+    assert _lit(feedback, midi, COLUMN_2) == set(COLUMN_2)
+    assert encoder.frame(1, 65, encoder.off()) in _sent(midi)
+    assert feedback._overlays[ENC].until is None
+    midi.sent.clear()
+
+    assert banks.set(ENC, 3)
+    drain(feedback, clock)
+    assert banks.shown(ENC) == 1
+    assert _lit(feedback, midi, COLUMN_3) == set(COLUMN_3)
+    assert _lit(feedback, midi, COLUMN_2) == set()
+    assert feedback._overlays[ENC].until is None
+
+    keys = feedback._overlays[ENC].keys
+    assert {channel for channel, _note in keys} == {1}
+    for channel, note in keys:
+        feedback._set_led(ENC, channel, note, running)
+    midi.sent.clear()
+    feedback.hold_bank_indicator("graph:standard_banks.bank_indicator1", ENC, False)
+    drain(feedback, clock)
+    assert ENC not in feedback._overlays
+    assert {encoder.frame(1, note, running) for _channel, note in keys} <= set(_sent(midi))
+    clock.now += 10.0
+    feedback._expire_overlays()
+    assert ENC not in feedback._overlays
+
+
 def test_holding_turns_a_running_flash_into_a_held_indicator(make_config):
     feedback, banks, midi, clock = _setup(make_config)
     feedback._queue_dark()

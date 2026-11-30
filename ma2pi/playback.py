@@ -50,6 +50,8 @@ class PlaybackRouter:
         self._topology = topology
         self._midi = midi
         self._midi_warned: set[tuple[int | str, int, int]] = set()
+        #: Presses that left over the Web Remote because the MIDI remote was not synced yet.
+        self._midi_web: set[tuple[int | str, int, int]] = set()
         self._last_value: dict[tuple[str, int | str, int], float] = {}
         self._pressed: dict[tuple[str, str], PlaybackTarget] = {}
         self._warned: set[tuple[str, str]] = set()
@@ -186,13 +188,42 @@ class PlaybackRouter:
         if self._client_live():
             self._last_bank[event.device] = event.bank
 
+    def _remote_address(self, key: tuple[int | str, int, int]):
+        """The MIDI address of ``key``, or ``None`` when this remote has none."""
+
+        midi = self._midi
+        if midi is None:
+            return None
+        finder = getattr(midi, "address", None)
+        if not callable(finder):
+            return None
+        return finder(key)
+
     def _send_button(self, target: PlaybackTarget, pressed: bool) -> None:
         if target.transport != "midi":
             self._client.playback_button(target.page, target.executor, target.button, pressed)
             return
         key = (target.page, target.executor, target.button)
+        # The press went out over the Web Remote while sync was catching up;
+        # the release has to take the same path even if the table has caught up.
+        if not pressed and key in self._midi_web:
+            self._midi_web.discard(key)
+            self._client.playback_button(target.page, target.executor, target.button, pressed)
+            return
         if self._midi is not None and self._midi.press(key, pressed):
             self._midi_warned.discard(key)
+            self._midi_web.discard(key)
+            return
+        if (
+            pressed
+            and self._midi is not None
+            and self._midi.connected
+            and not self._midi.is_synced(key)
+            and self._remote_address(key) is not None
+        ):
+            self._midi_web.add(key)
+            self._midi_warned.discard(key)
+            self._client.playback_button(target.page, target.executor, target.button, pressed)
             return
         if key in self._midi_warned:
             return

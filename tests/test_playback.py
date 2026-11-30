@@ -800,9 +800,13 @@ class FakeMidi:
         self.connected = True
         self.synced: set[tuple] = set()
         self.notes: list[tuple] = []
+        self.addresses: dict[tuple, object] = {}
 
     def is_synced(self, key) -> bool:
         return key in self.synced
+
+    def address(self, key):
+        return self.addresses.get(key)
 
     def press(self, key, pressed: bool) -> bool:
         if not self.connected or key not in self.synced:
@@ -909,6 +913,55 @@ def test_unavailable_midi_target_is_dropped_with_one_warning(make_config, caplog
     with caplog.at_level("WARNING", logger="ma2pi.playback"):
         router.handle(InputEvent("key", "mc_click_1", 1, "midicraft"))
     assert midi.notes == [(2, 7, 1, True), (2, 7, 1, False)]
+    assert [record.getMessage() for record in caplog.records] == [
+        "Executor 2.7 Button 1 verworfen: MIDI-Remote in der MA nicht abgeglichen"
+    ]
+
+
+def test_unsynced_midi_button_goes_out_over_the_web_remote(make_config, caplog):
+    """The session is up and the address is known; the MA table has not caught up."""
+
+    router, client, midi = _midi_router(
+        make_config,
+        {"mc_click_1": {"page": 2, "executor": 7, "kind": "button"}},
+    )
+    midi.addresses[(2, 7, 1)] = object()
+    midi.synced = set()
+    with caplog.at_level("WARNING", logger="ma2pi.playback"):
+        router.handle(InputEvent("key", "mc_click_1", 1, "midicraft"))
+        # The table catches up before the release; the pair still stays on the web remote.
+        midi.synced = {(2, 7, 1)}
+        router.handle(InputEvent("key", "mc_click_1", 0, "midicraft"))
+    assert midi.notes == []
+    assert client.buttons == [(2, 7, 1, True), (2, 7, 1, False)]
+    assert [record.getMessage() for record in caplog.records] == []
+
+    # The next press, now synced, uses MIDI again.
+    router.handle(InputEvent("key", "mc_click_1", 1, "midicraft"))
+    router.handle(InputEvent("key", "mc_click_1", 0, "midicraft"))
+    assert midi.notes == [(2, 7, 1, True), (2, 7, 1, False)]
+    assert client.buttons == [(2, 7, 1, True), (2, 7, 1, False)]
+
+
+def test_midi_button_without_address_or_session_is_still_dropped(make_config, caplog):
+    entries = {"mc_click_1": {"page": 2, "executor": 7, "kind": "button"}}
+
+    router, client, midi = _midi_router(make_config, entries)
+    midi.addresses[(2, 7, 1)] = object()
+    midi.connected = False
+    with caplog.at_level("WARNING", logger="ma2pi.playback"):
+        router.handle(InputEvent("key", "mc_click_1", 1, "midicraft"))
+    assert client.buttons == []
+    assert midi.notes == []
+    assert [record.getMessage() for record in caplog.records] == [
+        "Executor 2.7 Button 1 verworfen: RTP-MIDI-Sitzung getrennt"
+    ]
+
+    router, client, midi = _midi_router(make_config, entries)
+    caplog.clear()
+    with caplog.at_level("WARNING", logger="ma2pi.playback"):
+        router.handle(InputEvent("key", "mc_click_1", 1, "midicraft"))
+    assert client.buttons == []
     assert [record.getMessage() for record in caplog.records] == [
         "Executor 2.7 Button 1 verworfen: MIDI-Remote in der MA nicht abgeglichen"
     ]

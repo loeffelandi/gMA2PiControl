@@ -266,8 +266,13 @@ bisherige Konfiguration vollständig aktiv.
 
 #### Scenario: LED-Note doppelt
 
-- **WHEN** zwei LED-Knoten, ein LED-Knoten und das Executor-Feedback oder ein LED-Knoten und eine feste `[led]`-Funktion dieselbe Note am selben Gerät belegen
-- **THEN** lehnt die Validierung ab und nennt beide Verwender
+- **WHEN** ein `led.set`-Knoten dieselbe Note am selben Gerät belegt wie ein Ziel des Executor-Feedbacks und der Graph die LED mit einem Pegel über 0 zeigt
+- **THEN** ist die Konfiguration gültig; die Farbe des Graphen erscheint und das Executor-Feedback überschreibt sie nicht, der Wunsch des Executors bleibt gespeichert; setzt der Graph den Pegel auf 0, wird die Note freigegeben und die gespeicherte Farbe des Executors (oder aus, wenn keine gespeichert ist) sofort wieder gesendet
+
+#### Scenario: LED-Note von zwei Verwendern
+
+- **WHEN** zwei `led.set`-Knoten dieselbe Note am selben Gerät belegen, oder ein `led.set`-Knoten eine Note belegt, die der eingebaute Standard als feste `[led]`-Funktion (Modus, Fine oder Nipple) hält
+- **THEN** lehnt die Validierung ab und nennt beide Verwender; die eigenen LED-Knoten des eingebauten Standard-Graphen bleiben ausgenommen
 
 ### Requirement: Tausch im Betrieb
 

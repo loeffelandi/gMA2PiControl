@@ -155,6 +155,11 @@ class MidiRemoteService:
     def is_synced(self, target: TargetKey) -> bool:
         return self._output.is_synced(target)
 
+    def address(self, target: TargetKey):
+        """The note assigned to ``target``, or ``None`` while it has no address."""
+
+        return self._output.address(target)
+
     def press(self, target: TargetKey, pressed: bool) -> bool:
         return self._output.press(target, pressed)
 

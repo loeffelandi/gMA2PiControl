@@ -526,7 +526,8 @@ Alle Schreibwerkzeuge MUST `expected_generation` verlangen und bei veraltetem
 Stand ablehnen. Vor dem Schreiben MUST ein Backup wie bei jedem Apply
 entstehen. Nach Erfolg MUST ein `config`-Ereignis über den Event-Bus gehen.
 Positionen bestehender Graph-Knoten MUST erhalten bleiben, wenn der Entwurf
-keine neuen angibt; Knoten ohne Position MAY ohne `x`/`y` gespeichert werden.
+keine neuen angibt. Knoten, die danach noch keine Position haben, MUST nach
+Requirement „Positionen beim Speichern anordnen“ gesetzt werden.
 
 #### Scenario: Veraltete Generation
 
@@ -542,6 +543,25 @@ keine neuen angibt; Knoten ohne Position MAY ohne `x`/`y` gespeichert werden.
 
 - **WHEN** das Speichern gelingt und eine Oberfläche verbunden ist
 - **THEN** erhält sie ein `config`-Ereignis mit der neuen Generation
+
+### Requirement: Positionen beim Speichern anordnen
+
+`wiring_save_graph` MUST jeden Knoten mit `x` und `y` speichern. Ein Knoten,
+der im Entwurf beide Koordinaten `x` und `y` enthält, MUST diese Werte
+behalten. Ein Knoten ohne `x` und ohne `y`, für den keine gespeicherte
+Position übernommen wird, MUST mit dem Anordnen-Algorithmus des Editors
+gesetzt werden: Spalten nach der Tiefe der Leitungen, Knoten an ihren Quellen
+ausgerichtet, Raster 20.
+
+#### Scenario: Mitgegebene Koordinaten bleiben
+
+- **WHEN** `wiring_save_graph` einen Knoten speichert, dessen Entwurf `x` und `y` enthält
+- **THEN** stehen genau diese Koordinaten am gespeicherten Knoten
+
+#### Scenario: Knoten ohne Position wird angeordnet
+
+- **WHEN** `wiring_save_graph` einen Knoten speichert, der weder `x` noch `y` hat und keine gespeicherte Position behält
+- **THEN** erhält er `x` und `y` aus der Anordnung (Spalten nach Tiefe, Raster 20), in einer Spalte rechts von den Knoten, die ihn speisen
 
 ### Requirement: Geheimnisse und Schreibprotokoll
 

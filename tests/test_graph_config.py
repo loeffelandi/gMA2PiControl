@@ -211,6 +211,8 @@ def test_led_node_fields_name_their_device():
 
 
 def test_led_note_taken_by_executor_feedback(make_config):
+    """A graph ``led.set`` may share a note with executor feedback."""
+
     base = make_config()
     from ma2pi.feedback.targets import build_feedback_targets
 
@@ -220,8 +222,9 @@ def test_led_note_taken_by_executor_feedback(make_config):
         "c": {"type": "input.constant"},
         "l": {"type": "led.set", "device": target.device, "note": target.note},
     }
-    with pytest.raises(ConfigError, match=r"graphs\.g\.nodes\.l\.note.*mapping\.playbacks\.%s" % target.control):
-        graph_config(make_config, {"g": make_graph(nodes, {"l.on": "c.out"})})
+    config = graph_config(make_config, {"g": make_graph(nodes, {"l.on": "c.out"})})
+    led = config.graphs["g"].nodes["l"]
+    assert (led.params["device"], led.params["note"]) == (target.device, target.note)
 
 
 def test_every_node_type_has_an_evaluation_or_is_passive():

@@ -13,7 +13,12 @@ Live-Werte, Entwurf und Speichern sowie der Umgang mit den Standard-Szenarien.
 Die Oberfläche SHALL einen Tab „Verdrahtung“ anbieten, der die Graphen der
 aktiven Konfiguration mit einer Zeichenfläche zeigt. Der Tab MUST ohne
 Neuladen den aktuellen Stand und die Generation der Konfiguration verwenden
-und über den gemeinsamen Konfigurationszustand speichern.
+und über den gemeinsamen Konfigurationszustand speichern. Ändert ein anderer
+Client die Konfigurationsgeneration, MUST der Tab den gespeicherten Graphen
+in einen Editor ohne lokalen Entwurf laden. Mehrere Generationen in kurzer
+Folge MUST NOT je eine eigene Anfrage auslösen. Schlägt das Neuladen wegen
+eines Netzwerkfehlers fehl, MUST es erneut versucht werden, bevor die Meldung
+„Laden fehlgeschlagen“ erscheint.
 
 #### Scenario: Tab öffnen
 
@@ -22,8 +27,23 @@ und über den gemeinsamen Konfigurationszustand speichern.
 
 #### Scenario: Konfiguration ändert sich anderswo
 
-- **WHEN** die Konfiguration über einen anderen Tab oder Client geändert wird
-- **THEN** aktualisiert der Tab den Stand oder meldet bei offenem Entwurf einen Konflikt
+- **WHEN** ein anderer Client die Konfigurationsgeneration ändert und weder ein Verdrahtungsentwurf noch ein Einstellungsentwurf offen ist
+- **THEN** zeigt der Tab den neu gespeicherten Graphen und meldet nicht „Entwurf veraltet“
+
+#### Scenario: Generationen in kurzer Folge
+
+- **WHEN** die Generation kurz hintereinander mehrfach steigt
+- **THEN** läuft höchstens ein Neuladen; ein weiteres folgt erst, wenn das laufende geendet hat und die Generation inzwischen weiter ist
+
+#### Scenario: Neuladen schlägt fehl
+
+- **WHEN** das Neuladen mit einem Netzwerkfehler fehlschlägt
+- **THEN** wird es erneut versucht, und „Laden fehlgeschlagen“ erscheint erst, wenn die Versuche fehlschlagen
+
+#### Scenario: Offener Entwurf bei fremder Änderung
+
+- **WHEN** ein Entwurf offen ist und die Generation sich extern ändert
+- **THEN** wird der gespeicherte Stand trotzdem neu geladen, der Entwurf bleibt erhalten und eine Warnung sagt, dass der gespeicherte Graph darunter geändert wurde
 
 ### Requirement: Palette und Knoten setzen
 

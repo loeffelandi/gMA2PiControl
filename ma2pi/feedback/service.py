@@ -134,7 +134,8 @@ class ExecutorFeedback(BankIndicatorMixin):
         self._unconsumed_since: dict[str, float] = {}
         self._pending_after_send: dict[str, int] = {}
         self._stalled: set[str] = set()
-        #: LEDs graph nodes drive: ``(device, note) -> (colour, level)``; re-sent after any reset.
+        #: LEDs a graph is showing (level > 0): ``(device, note) -> (colour, level)``.
+        #: Executor feedback keeps its wish and does not send while a note is here.
         self._graph_leds: dict[tuple[str, int], tuple[int, int]] = {}
         #: ``(page, executor)`` the graph reads, and who is told about them.
         self._graph_targets: set[tuple[int | str, int]] = set()
@@ -261,10 +262,26 @@ class ExecutorFeedback(BankIndicatorMixin):
         return MODE_BASE["dark" if level < 64 else "bright"] + index
 
     def set_graph_led(self, device: str, note: int, color: int, level: int) -> None:
-        """Show ``(colour, level)`` on one LED; the protocol of the device encodes it."""
+        """Show ``(colour, level)`` on one LED; the protocol of the device encodes it.
 
+        A level above 0 owns the note: executor feedback keeps its wish in
+        ``_desired`` but does not send. A level of 0 or below releases the
+        note and that wish (or off, when none is stored) is sent at once.
+        """
+
+        if level <= 0:
+            self._graph_leds.pop((device, note), None)
+            self._restore_graph_led(device, note)
+            return
         self._graph_leds[(device, note)] = (color, level)
         self._push_graph_led(device, note)
+
+    def _restore_graph_led(self, device: str, note: int) -> None:
+        """Send the stored executor or dark wish after a graph LED lets go."""
+
+        encoder = self._encoders.get(device, _MIDICRAFT)
+        state = self._desired.get(self._led_cache_key(device, 1, note), encoder.off())
+        self._send_led(device, 1, note, state, "Graph-Ende")
 
     def _push_graph_led(self, device: str, note: int) -> None:
         color, level = self._graph_leds[(device, note)]
@@ -456,13 +473,16 @@ class ExecutorFeedback(BankIndicatorMixin):
         """Want ``state`` on one LED; it is sent when it differs from what is lit.
 
         The wish is kept in ``_desired``, so the LED returns to it when a bank
-        indicator ends.  While an indicator holds the LED nothing is sent.
+        indicator or a graph LED ends.  While an indicator or a graph LED
+        (level above 0) holds the LED nothing is sent.
         """
 
         led = self._led_cache_key(device, channel, note)
         self._desired[led] = state
         overlay = self._overlays.get(device)
         if overlay is not None and (channel, note) in overlay.keys:
+            return
+        if channel == 1 and (device, note) in self._graph_leds:
             return
         self._send_led(device, channel, note, state, label)
 

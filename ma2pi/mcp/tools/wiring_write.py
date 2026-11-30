@@ -1,22 +1,27 @@
 """Wiring tools that check or change graphs: validate, save, activate, delete.
 
 A draft is the graph in the shape ``wiring_get_graph`` returns it.  Saving turns
-it into a merge patch below ``graphs.<id>`` (``graphpatch``): positions of known
-nodes stay, ``enabled`` in a draft is ignored, and a new graph starts inactive.
-Every write goes through the shared path in ``ma2pi.mcp.writing``.
+it into a merge patch below ``graphs.<id>`` (``graphpatch``): a node that already
+has ``x`` and ``y`` keeps them, a stored position fills a coordinate the draft
+omits, and every node that still has no position is placed with the editor's
+``arrange`` (columns by depth).  ``enabled`` in a draft is ignored, and a new
+graph starts inactive.  Every write goes through the shared path in
+``ma2pi.mcp.writing``.
 """
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
 from ...config import ConfigError
 from ...config.limits import GRAPH_STANDARD_ID
+from ...graph.arrange import arrange, has_position
 from ...web.serialize import serialize_graph
 from ..boundary import new_commands
 from ..context import ToolContext
-from ..graphpatch import draft_patch
+from ..graphpatch import _positions_kept, draft_patch
 from ..protocol import Tool, ToolError
 from ..writing import check_generation, check_write_allowed, commit, expected_generation_of
 
@@ -36,6 +41,8 @@ _DRAFT = {
         "Der gewünschte Endzustand des Graphen: title, nodes (Kennung → Knoten mit type und "
         "Parametern, optional x/y) und wires (Ziel-Port → Quell-Port, z. B. "
         '"base.in": "key.pressed"). Fehlende Knoten und Leitungen werden gelöscht. '
+        "Ein Knoten mit x und y behält diese Position; ohne beide Koordinaten setzt das "
+        "Speichern sie wie Anordnen (Spalten nach Tiefe, Raster 20). "
         "enabled im Entwurf wird ignoriert."
     ),
 }
@@ -70,8 +77,10 @@ def wiring_write_tools(ctx: ToolContext) -> list[Tool]:
             name="wiring_save_graph",
             title="Verdrahtung: Graph speichern",
             description=(
-                "Speichert einen Graph-Entwurf (braucht mcp.write). Positionen vorhandener Knoten "
-                "bleiben; ein neuer Graph wird inaktiv angelegt. Den Standard nicht überschreiben: "
+                "Speichert einen Graph-Entwurf (braucht mcp.write). Ein Knoten mit x und y behält "
+                "diese Position, ein vorhandener Knoten ohne neue Position seine gespeicherte; "
+                "ein Knoten ohne Position wird wie Anordnen gesetzt (Spalten nach Tiefe, Raster 20). "
+                "Ein neuer Graph wird inaktiv angelegt. Den Standard nicht überschreiben: "
                 "den Entwurf als Kopie unter neuer Kennung speichern. wiring_activate erst aufrufen, "
                 "nachdem der Benutzer gefragt wurde und zugestimmt hat. "
                 "Erst wiring_validate aufrufen und expected_generation aus wiring_overview übergeben."
@@ -185,12 +194,37 @@ def _failure(exc: ConfigError | ValueError) -> ToolError:
 # Plan
 
 
+def _layout(stored: Mapping[str, Any] | None, draft: Mapping[str, Any]) -> dict[str, Any]:
+    """Draft with a position on every node, without moving coordinates the caller set.
+
+    Stored ``x``/``y`` fill a coordinate the draft omits, so a layout already saved
+    stays put.  ``arrange`` then runs on the whole graph.  Nodes that have both
+    coordinates (from the draft or from that fill) keep them; the others take the
+    arranged position.  The caller's draft is not changed.
+    """
+
+    prepared: dict[str, Any] = copy.deepcopy(dict(draft))
+    if stored is not None:
+        _positions_kept(stored, prepared)
+    nodes = prepared.get("nodes")
+    if not isinstance(nodes, dict):
+        return prepared
+    wires = prepared.get("wires")
+    usable = {node_id: node for node_id, node in nodes.items() if isinstance(node, dict)}
+    positions = arrange(usable, wires if isinstance(wires, dict) else {})
+    for node_id, node in usable.items():
+        if has_position(node):
+            continue
+        node["x"], node["y"] = positions[node_id]
+    return prepared
+
+
 def _plan(ctx: ToolContext, arguments: Mapping[str, Any]) -> tuple[str, dict[str, Any] | None, dict[str, Any] | None]:
     """Graph id, stored graph (``None`` when new) and the patch for it (``None`` when unchanged)."""
 
     gid = _graph_id(arguments)
-    draft = _draft(arguments)
     stored = _stored(ctx, gid)
+    draft = _layout(stored, _draft(arguments))
     return gid, stored, draft_patch(stored, draft)
 
 

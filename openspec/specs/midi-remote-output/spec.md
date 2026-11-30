@@ -92,10 +92,13 @@ verworfen werden.
 
 ### Requirement: Kein stilles Ausweichen
 
-Ist die MIDI-Sitzung getrennt oder die Remote-Tabelle für ein Ziel nicht
-abgeglichen, SHALL `ma2pi` Eingaben auf dieses Ziel nicht über den Web Remote
-senden. Es MUST je Ziel höchstens einmal pro Ausfall eine Warnung loggen und den
-Grund im Status zeigen.
+Ist die MIDI-Sitzung getrennt oder für das Ziel keine Adresse bekannt, SHALL
+`ma2pi` Eingaben auf dieses Ziel nicht über den Web Remote senden. Es MUST je
+Ziel höchstens einmal pro Ausfall eine Warnung loggen und den Grund im Status
+zeigen. Ist die Sitzung verbunden und die Adresse bekannt, die Remote-Tabelle
+der MA aber noch nicht nachgezogen, SHALL `ma2pi` die Taste über den Web Remote
+zustellen, statt sie zu verwerfen. Der zugehörige Release MUST denselben Weg
+nehmen.
 
 #### Scenario: Sitzung getrennt
 
@@ -103,3 +106,11 @@ Grund im Status zeigen.
   `midi` gedrückt wird
 - **THEN** sendet `ma2pi` weder MIDI noch `playbacks_userInput` für diese Taste
   und loggt eine Warnung mit dem Ziel
+
+#### Scenario: Remote-Tabelle noch nicht nachgezogen
+
+- **WHEN** die MIDI-Sitzung verbunden ist, die Adresse des Ziels feststeht und
+  die Remote in der MA noch nicht abgeglichen ist, und eine Taste mit Transport
+  `midi` gedrückt und wieder losgelassen wird
+- **THEN** sendet `ma2pi` Press und Release als `playbacks_userInput` über den
+  Web Remote und verwirft die Taste nicht

@@ -256,12 +256,9 @@ def led_claims(config: "AppConfig", compiled: Mapping[str, CompiledGraph]) -> li
 
 
 def _check_led_notes(config: "AppConfig", compiled: Mapping[str, CompiledGraph]) -> None:
-    from ..feedback.targets import build_feedback_targets
-
+    # Playback targets are not owners: a graph ``led.set`` may share their note.
+    # ``[led]`` versus playback stays in ``check_led_note_owner``.
     owners: dict[tuple[str, int], str] = {}
-    targets, _ = build_feedback_targets(config)
-    for target in targets:
-        owners.setdefault((target.device, target.note), f"mapping.playbacks.{target.control}")
     if config.uses_builtin_standard and config.led.enabled:
         led = config.led
         device = led.device

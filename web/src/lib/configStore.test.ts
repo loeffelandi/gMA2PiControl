@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError, type ApiClient, type DeviceEntry } from './api';
 import { ConfigStore, SaveError } from './configStore.svelte';
 import { controlsOf } from './deviceControls';
+import { moveNodes } from './graph/model';
 import { language, onLanguageChange, setLanguage } from './locale.svelte';
 import { notify } from './notify.svelte';
 import { StatusStore, type WebSocketLike } from './status';
-import { baseConfig, loadedStore, midicraft } from './testing';
+import { baseConfig, fakeStatus, loadedStore, midicraft } from './testing';
 
 function entry(name: string, detected = true, banks = [1, 2]): DeviceEntry {
   return {
@@ -213,7 +214,126 @@ describe('ConfigStore', () => {
     await vi.waitFor(() => expect(store.generation).toBe(5));
     expect(store.config?.mapping.other).toBe(1);
   });
+
+  it('turns a burst of external generations into one reload and one follow-up', async () => {
+    const initial = layerGraph();
+    const latest = layerGraph({ x: 80, y: 10 });
+    let release: (value: { config: unknown; generation: number }) => void = () => undefined;
+    const snapshot = vi
+      .fn()
+      .mockResolvedValueOnce(snapshotOf(initial, 3))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          }),
+      )
+      .mockResolvedValue(snapshotOf(latest, 15));
+    const { store, push } = attachedStore(fakeApi({ configSnapshot: snapshot }));
+    await store.load();
+
+    for (let generation = 4; generation <= 15; generation += 1) push('config', { generation });
+    expect(snapshot).toHaveBeenCalledTimes(2);
+
+    release(snapshotOf(layerGraph({ x: 4, y: 4 }), 4));
+    await vi.waitFor(() => expect(store.generation).toBe(15));
+    expect(snapshot).toHaveBeenCalledTimes(3);
+    expect(store.wiring.dirty()).toBe(false);
+    expect(store.wiring.model('layers')!.nodes.key).toMatchObject({ x: 80, y: 10 });
+    expect(notify.open.some((notice) => notice.key === 'wiring-stale')).toBe(false);
+    expect(notify.open.some((notice) => notice.title === 'Entwurf veraltet')).toBe(false);
+  });
+
+  it('retries a failed fetch before showing Laden fehlgeschlagen, and a later success clears it', async () => {
+    const failure = new ApiError(0, 'network_error', 'Failed to fetch');
+    const saved = layerGraph({ x: 12, y: 8 });
+    const snapshot = vi
+      .fn()
+      .mockResolvedValueOnce(snapshotOf(layerGraph(), 3))
+      .mockRejectedValueOnce(failure)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockRejectedValueOnce(failure)
+      .mockResolvedValue(snapshotOf(saved, 8));
+    const { store, push } = attachedStore(fakeApi({ configSnapshot: snapshot }));
+    await store.load();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      push('config', { generation: 7 });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(snapshot).toHaveBeenCalledTimes(2);
+      expect(loadError()).toBeUndefined();
+
+      await vi.advanceTimersByTimeAsync(200);
+      expect(snapshot).toHaveBeenCalledTimes(3);
+      expect(loadError()).toBeUndefined();
+
+      await vi.advanceTimersByTimeAsync(200);
+      expect(snapshot).toHaveBeenCalledTimes(4);
+      expect(loadError()?.title).toBe('Laden fehlgeschlagen');
+
+      push('config', { generation: 8 });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.generation).toBe(8);
+      expect(store.wiring.model('layers')!.nodes.key).toMatchObject({ x: 12, y: 8 });
+      expect(loadError()).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reloads a dirty draft and warns that the stored graph changed underneath', async () => {
+    const snapshot = vi.fn().mockResolvedValue(snapshotOf(layerGraph(), 3));
+    const { store, push } = attachedStore(fakeApi({ configSnapshot: snapshot }));
+    await store.load();
+    store.wiring.edit('layers', (model) => moveNodes(model, { key: { x: 40, y: 20 } }));
+    snapshot.mockResolvedValue(
+      snapshotOf(
+        {
+          title: 'Anders',
+          nodes: {
+            key: { type: 'input.control', control: 'fix', x: 0, y: 0 },
+            extra: { type: 'meta.note', text: 'x', x: 10, y: 10 },
+          },
+          wires: {},
+        },
+        6,
+      ),
+    );
+
+    push('config', { generation: 6 });
+    await vi.waitFor(() => expect(store.generation).toBe(6));
+    const model = store.wiring.model('layers')!;
+    expect(model.title).toBe('Anders');
+    expect(model.nodes.key).toMatchObject({ x: 40, y: 20 });
+    expect(model.nodes.extra).toBeDefined();
+    expect(store.wiring.dirty('layers')).toBe(true);
+    expect(notify.open.find((notice) => notice.key === 'wiring-stale')).toMatchObject({
+      title: 'Entwurf behalten',
+      text: 'Der offene Entwurf wurde behalten. Der gespeicherte Graph wurde darunter geändert.',
+    });
+  });
 });
+
+function layerGraph(at: { x: number; y: number } = { x: 0, y: 0 }) {
+  return {
+    title: 'Ebenen',
+    nodes: { key: { type: 'input.control', control: 'fix', x: at.x, y: at.y } },
+    wires: {},
+  };
+}
+
+function snapshotOf(graph: ReturnType<typeof layerGraph> | Record<string, unknown>, generation: number) {
+  return { config: { mapping: { keys: {} }, graphs: { layers: graph } }, generation };
+}
+
+function attachedStore(api: ApiClient) {
+  const status = fakeStatus();
+  return { store: new ConfigStore(api, status.status), push: status.push };
+}
+
+function loadError() {
+  return notify.open.find((notice) => notice.key === 'config-load');
+}
 
 describe('ConfigStore priority', () => {
   const control = (id: string, bank = 1) => controlsOf(midicraft, bank).find((entry) => entry.id === id)!;
