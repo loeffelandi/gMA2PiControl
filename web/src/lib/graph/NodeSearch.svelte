@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import Search from '@lucide/svelte/icons/search';
 
@@ -40,6 +41,20 @@
   function jump(id: string): void {
     current = id;
     editor.focusMatch(id);
+    void tick().then(() => {
+      const row = document.getElementById(`${menuId}-${id}`);
+      row?.scrollIntoView?.({ block: 'nearest' });
+    });
+  }
+
+  function move(delta: number): void {
+    if (!matches?.length) return;
+    const at = current ? matches.indexOf(current) : -1;
+    const index =
+      at < 0 ? (delta > 0 ? 0 : matches.length - 1) : Math.min(matches.length - 1, Math.max(0, at + delta));
+    const next = matches[index];
+    if (!next || next === current) return;
+    jump(next);
   }
 
   function close(): void {
@@ -87,11 +102,18 @@
     placeholder="Knoten suchen"
     aria-label="Knoten im Graphen suchen"
     aria-controls={menuId}
+    aria-activedescendant={current ? `${menuId}-${current}` : undefined}
     value={query}
     autocomplete="off"
     oninput={(event) => {
       query = event.currentTarget.value;
       run();
+    }}
+    onkeydown={(event) => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      if (!matches?.length) return;
+      event.preventDefault();
+      move(event.key === 'ArrowDown' ? 1 : -1);
     }}
   />
   <button type="submit" class="icon only" aria-label="Suchen" data-tip="Suchen">
@@ -108,6 +130,7 @@
             <li>
               <button
                 type="button"
+                id={`${menuId}-${id}`}
                 class="hit"
                 aria-current={id === current}
                 onclick={() => jump(id)}

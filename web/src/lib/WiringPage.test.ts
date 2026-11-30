@@ -288,4 +288,19 @@ describe('canvas', () => {
     expect(node('second').getAttribute('aria-pressed')).toBe('true');
     expect(node('first').getAttribute('aria-pressed')).toBe('false');
   });
+
+  it('moves through the search hits with the arrow keys', async () => {
+    await mount({ layers }, { selected: 'layers' });
+    await screen.findByTestId('node-first');
+    const field = screen.getByLabelText('Knoten im Graphen suchen');
+    await fireEvent.input(field, { target: { value: 'hardkey' } });
+    expect(node('first').getAttribute('aria-pressed')).toBe('true');
+    await fireEvent.keyDown(field, { key: 'ArrowDown' });
+    expect(node('second').getAttribute('aria-pressed')).toBe('true');
+    expect(node('first').getAttribute('aria-pressed')).toBe('false');
+    await fireEvent.keyDown(field, { key: 'ArrowDown' });
+    expect(node('second').getAttribute('aria-pressed')).toBe('true');
+    await fireEvent.keyDown(field, { key: 'ArrowUp' });
+    expect(node('first').getAttribute('aria-pressed')).toBe('true');
+  });
 });
