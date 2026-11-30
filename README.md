@@ -8,7 +8,7 @@ make Store/Assign work like console keys. OSC runs both ways: incoming
 messages become MSC or a command line, and the console's MSC goes back out
 as OSC.
 
-![Status page](docs/screenshots/ui-status.png)
+![Status page](docs/screenshots/status.png)
 
 ## How it works
 
@@ -66,7 +66,7 @@ matching setting. Changing nodes or wires saves the graph as `standard`, and
 that stored graph replaces the built-in logic. Resetting it brings the built-in
 graph back.
 
-![Wiring editor, standard graph filtered to screen mode](docs/screenshots/ui-wiring.png)
+![Wiring editor, standard graph filtered to screen mode](docs/screenshots/wiring.png)
 
 The TOML for a layer key is in [Configuration](#configuration). Node types,
 ports, and limits: [docs/configuration.md](docs/configuration.md#wiring-with-toml-signal-graphs)
@@ -110,7 +110,7 @@ Go, Stop and Off is translated into the QLab or cue dialect. A row can
 replace Go on one executor with a single address, for example Executor 11.2
 sends `/panic`.
 
-![OSC page: input becomes MSC or a command line, console MSC becomes OSC](docs/screenshots/ui-osc.png)
+![OSC page: input becomes MSC or a command line, console MSC becomes OSC](docs/screenshots/osc.png)
 
 ## Hardware
 
@@ -246,7 +246,7 @@ hardkey = "SET"
 English or German at `http://<pi>:8080/` (language menu, top right). PIN
 optional (`[web]`). Same-origin, offline build, no CDN.
 
-![Devices page, Cherry G86 surface](docs/screenshots/ui-devices.png)
+![Devices page, Cherry G86 surface](docs/screenshots/devices.png)
 
 | Page | Role |
 | --- | --- |
