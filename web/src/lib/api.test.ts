@@ -64,17 +64,19 @@ describe('ApiClient', () => {
   });
 
   it('sends the active language as Accept-Language', async () => {
-    const fetchImpl = vi.fn(async () => response({ connected: true, session: 1, generation: 1 }));
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      response({ connected: true, session: 1, generation: 1 }),
+    );
     const client = new ApiClient({ fetchImpl });
 
     await client.status();
-    const first = (fetchImpl.mock.calls[0] as [string, RequestInit])[1];
+    const first = fetchImpl.mock.calls[0][1] as RequestInit;
     expect((first.headers as Record<string, string>)['Accept-Language']).toBe('de');
 
     setLanguage('en');
     try {
       await client.status();
-      const second = (fetchImpl.mock.calls[1] as [string, RequestInit])[1];
+      const second = fetchImpl.mock.calls[1][1] as RequestInit;
       expect((second.headers as Record<string, string>)['Accept-Language']).toBe('en');
     } finally {
       setLanguage('de');

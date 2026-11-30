@@ -47,8 +47,8 @@
     }
     if (session?.active) {
       return tFill('Es läuft bereits eine Noten-Sitzung für {device}, Bank {bank}.', {
-        device: session.device,
-        bank: session.bank,
+        device: session.device ?? '',
+        bank: session.bank ?? '',
       });
     }
     return null;
@@ -183,8 +183,8 @@
 {:else if session?.active}
   <p class="learn-bar" role="status" data-testid="note-learn-active">
     {tFill('Noten-Anlernen läuft für {device}, Bank {bank}', {
-      device: session.device,
-      bank: session.bank,
+      device: session.device ?? '',
+      bank: session.bank ?? '',
     })}
     {#if session.current}
       · {t('aktiv:')} <strong>{session.current}</strong>
