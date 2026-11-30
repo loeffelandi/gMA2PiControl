@@ -17,7 +17,7 @@ import logging
 import time
 from typing import Any, Awaitable, Callable, Mapping
 
-from .config import AppConfig, Ma2Settings, parse_config
+from .config import AppConfig, parse_config
 from .config_store import (
     PASSWORD_MODE,
     ConfigPaths,
@@ -54,13 +54,6 @@ class StaleConfig(RuntimeError):
         )
 
 
-def _secret(ma2: Ma2Settings) -> str | None:
-    try:
-        return ma2.read_password()
-    except Exception:
-        return None
-
-
 def credentials_changed(current: AppConfig, candidate: AppConfig) -> bool:
     """True when applying ``candidate`` needs a reconnect."""
 
@@ -73,7 +66,7 @@ def credentials_changed(current: AppConfig, candidate: AppConfig) -> bool:
         new.username,
     ):
         return True
-    return _secret(old) != _secret(new)
+    return old.password_or_none() != new.password_or_none()
 
 
 class ConfigStore:
@@ -244,7 +237,7 @@ class ConfigStore:
         candidate = prepared.candidate
         changed = credentials_changed(self._config, candidate)
         if password is not None:
-            changed = changed or _secret(self._config.ma2) != password
+            changed = changed or self._config.ma2.password_or_none() != password
         if test and changed:
             # Test before freezing or writing; a slow or failed check leaves
             # live inputs and the current session completely uninterrupted.
@@ -294,10 +287,23 @@ class ConfigStore:
                 self._banks.set_config(candidate)
             if self._graph is not None:
                 self._graph.load_config(candidate)
+            activation_error: Exception | None = None
             for hook in self._activate_hooks:
-                hook(candidate)
+                try:
+                    hook(candidate)
+                except Exception as exc:
+                    LOGGER.exception("Activate-Hook nach dem Konfigurationswechsel fehlgeschlagen")
+                    if activation_error is None:
+                        activation_error = exc
             if self._client is not None:
-                self._client.apply_config(candidate)
+                try:
+                    self._client.apply_config(candidate)
+                except Exception as exc:
+                    LOGGER.exception("Client hat die neue Konfiguration nicht übernommen")
+                    if activation_error is None:
+                        activation_error = exc
+            if activation_error is not None:
+                raise activation_error
             LOGGER.info("Konfiguration angewendet, Generation %d", self._generation)
         finally:
             if self._graph is not None:

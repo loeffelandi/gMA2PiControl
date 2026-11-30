@@ -342,6 +342,11 @@ def _invalid_arguments(schema: Mapping[str, Any], arguments: Any) -> str | None:
         missing = [name for name in required if not isinstance(name, str) or name not in arguments]
         if missing:
             return f"Invalid arguments: missing required argument {missing[0]!r}"
+    properties = schema.get("properties") if isinstance(schema, Mapping) else None
+    if isinstance(properties, dict):
+        unknown = [name for name in arguments if name not in properties]
+        if unknown:
+            return f"Invalid arguments: unknown argument {unknown[0]!r}"
     return None
 
 

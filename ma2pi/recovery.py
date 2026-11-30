@@ -290,7 +290,7 @@ class RecoveryService:
     def settings(self) -> RecoverySettings:
         return self._settings
 
-    def _emit(self) -> None:
+    def _emit(self, active: bool) -> None:
         if self.publish is not None:
             self.publish(
                 {
@@ -298,10 +298,18 @@ class RecoveryService:
                     "data": {
                         "enabled": self._settings.enabled,
                         "ssid": self._settings.ssid,
-                        "active": self._settings.enabled,
+                        "active": active,
                     },
                 }
             )
+
+    async def _emit_actual(self) -> None:
+        try:
+            active = await self._backend.active()
+        except Exception:
+            LOGGER.exception("Rettungs-WLAN-Zustand nicht lesbar")
+            active = False
+        self._emit(active)
 
     async def resume(self) -> None:
         async with self._lock:
@@ -400,6 +408,7 @@ class RecoveryService:
                 await self._backend.disable()
         except Exception as exc:
             self._settings = previous
+            await self._emit_actual()
             raise RecoveryError(f"Rettungs-WLAN nicht anwendbar: {exc}") from exc
 
         try:
@@ -416,10 +425,11 @@ class RecoveryService:
                     "Rettungs-WLAN-Rollback nach Speicherfehler fehlgeschlagen: %s",
                     rollback_exc,
                 )
+            await self._emit_actual()
             raise RecoveryError(f"Rettungs-Einstellungen nicht schreibbar: {exc}") from exc
 
         self._settings = candidate
-        self._emit()
+        await self._emit_actual()
 
     async def save(self, payload: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(payload, Mapping):

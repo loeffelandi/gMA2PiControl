@@ -572,7 +572,7 @@ class MidiManager:
     async def reconcile(self, queue: "asyncio.Queue[InputEvent | DeviceLost]") -> None:
         async with self._lock:
             try:
-                infos = self._source.list_devices()
+                infos = await asyncio.to_thread(self._source.list_devices)
             except Exception as exc:
                 LOGGER.error("MIDI-Enumeration fehlgeschlagen: %s", exc)
                 return

@@ -544,6 +544,53 @@ describe('ConfigStore', () => {
     expect(notify.open.some((item) => item.key === 'wiring-overlap:other')).toBe(true);
   });
 
+  it('holds an overlapping draft when the standard is reset', async () => {
+    const snapshot = vi.fn().mockResolvedValue({
+      config: {
+        mapping: { keys: {} },
+        graphs: { layers: layerGraph(), standard: { title: 'Standard', nodes: {}, wires: {} } },
+      },
+      generation: 3,
+    });
+    const api = fakeApi({
+      configSnapshot: snapshot,
+      resetStandardGraph: vi.fn().mockResolvedValue({
+        generation: 4,
+        config: { mapping: { keys: {} }, graphs: { layers: layerGraph({ x: 8, y: 4 }) } },
+      }),
+    });
+    const { store } = attachedStore(api);
+    await store.load();
+    store.wiring.edit('layers', (model) => moveNodes(model, { key: { x: 40, y: 20 } }));
+    await store.resetStandard();
+    expect(store.wiring.model('layers')!.nodes.key).toMatchObject({ x: 40, y: 20 });
+    expect(store.wiring.dirty('layers')).toBe(true);
+    expect(notify.open.some((item) => item.key === 'wiring-overlap:layers')).toBe(true);
+  });
+
+  it('adopts a clean graph when the standard is reset', async () => {
+    const snapshot = vi.fn().mockResolvedValue({
+      config: {
+        mapping: { keys: {} },
+        graphs: { layers: layerGraph(), standard: { title: 'Standard', nodes: {}, wires: {} } },
+      },
+      generation: 3,
+    });
+    const api = fakeApi({
+      configSnapshot: snapshot,
+      resetStandardGraph: vi.fn().mockResolvedValue({
+        generation: 4,
+        config: { mapping: { keys: {} }, graphs: { layers: layerGraph({ x: 8, y: 4 }) } },
+      }),
+    });
+    const { store } = attachedStore(api);
+    await store.load();
+    await store.resetStandard();
+    expect(store.wiring.model('layers')!.nodes.key).toMatchObject({ x: 8, y: 4 });
+    expect(store.wiring.dirty('layers')).toBe(false);
+    expect(notify.open.some((item) => item.key === 'wiring-overlap:layers')).toBe(false);
+  });
+
   it('closes the question when the draft is discarded', async () => {
     const snapshot = vi.fn().mockResolvedValue(snapshotOf(layerGraph(), 3));
     const { store, push } = attachedStore(fakeApi({ configSnapshot: snapshot }));

@@ -17,6 +17,8 @@ PULSE = "pulse"
 DELTA = "delta"
 NUMBER = "number"
 SIGNALS = (BOOL, PULSE, DELTA, NUMBER)
+#: Last resort when a count parameter has no declared maximum.
+_PORT_COUNT_CAP = 64
 
 SOURCE = "source"
 LOGIC = "logic"
@@ -119,10 +121,12 @@ class PortRule:
     def text(self) -> str:
         return self.label or PORT_LABELS.get(self.name) or self.name
 
-    def expand(self, params: Mapping[str, Any]) -> tuple[Port, ...]:
+    def expand(
+        self, params: Mapping[str, Any], *, limits: Mapping[str, int] | None = None
+    ) -> tuple[Port, ...]:
         if self.when is not None and params.get(self.when[0]) != self.when[1]:
             return ()
-        count = params.get(self.count[1:]) if isinstance(self.count, str) else self.count
+        count = self._bounded_count(params, limits)
         signal = params.get(self.type[1:]) if self.type.startswith("$") else self.type
         if not isinstance(count, int) or signal not in SIGNALS:
             return ()
@@ -137,6 +141,23 @@ class PortRule:
             )
             for index in range(self.start, self.start + count)
         )
+
+    def _bounded_count(
+        self, params: Mapping[str, Any], limits: Mapping[str, int] | None
+    ) -> Any:
+        raw = params.get(self.count[1:]) if isinstance(self.count, str) else self.count
+        if isinstance(raw, bool) or not isinstance(raw, int):
+            return raw
+        high = _PORT_COUNT_CAP
+        if isinstance(self.count, str) and limits is not None:
+            declared = limits.get(self.count[1:])
+            if declared is not None:
+                high = declared
+        if raw > high:
+            return high
+        if raw < 0:
+            return 0
+        return raw
 
     def to_payload(self) -> dict[str, Any]:
         data: dict[str, Any] = {
@@ -173,9 +194,14 @@ class NodeType:
     extra: Mapping[str, Any] = field(default_factory=dict)
 
     def ports_for(self, params: Mapping[str, Any]) -> tuple[Port, ...]:
+        limits = {
+            spec.path: int(spec.max)
+            for spec in self.params
+            if spec.max is not None and spec.type == "integer"
+        }
         found: list[Port] = []
         for rule in self.ports:
-            found.extend(rule.expand(params))
+            found.extend(rule.expand(params, limits=limits))
         return tuple(found)
 
     def defaults(self) -> dict[str, Any]:

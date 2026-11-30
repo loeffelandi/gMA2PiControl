@@ -21,6 +21,33 @@ JOURNALD_DIR="/etc/systemd/journald.conf.d"
 JOURNALD_FILE="${JOURNALD_DIR}/50-ma2pi-volatile.conf"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# Reinstall the local tree without PyPI. setuptools is not left in the venv
+# by a build-isolated install, and the service imports /opt/ma2pi/app directly.
+install_local_package() {
+    local python="$1"
+    local app_dir="$2"
+    if "${python}" -c "import setuptools" >/dev/null 2>&1; then
+        if ! "${python}" -m pip install --quiet --disable-pip-version-check \
+            --no-index --no-build-isolation --no-deps "${app_dir}"; then
+            echo "Lokale Installation ohne Netz fehlgeschlagen." >&2
+            return 1
+        fi
+    else
+        echo "setuptools fehlt im venv. Paketmetadaten in site-packages wurden nicht aktualisiert." >&2
+    fi
+    if ! "${python}" -c "import aiohttp, tomlkit, websockets"; then
+        echo "Python-Abhängigkeiten fehlen im venv und werden nicht aus dem Netz geholt." >&2
+        echo "Einmalig, mit Internetzugang:" >&2
+        echo "    ${python} -m pip install \"${app_dir}\" \"setuptools>=68\"" >&2
+        return 1
+    fi
+}
+
+# Sourced by tests so they can call install_local_package. A real run falls through.
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
+    return 0
+fi
+
 if [[ "${EUID}" -ne 0 ]]; then
     echo "install.sh muss als root laufen (sudo deploy/install.sh)." >&2
     exit 1
@@ -85,8 +112,9 @@ chown -R root:root "${APP_DIR}"
 if [[ ! -x "${VENV_DIR}/bin/python" ]]; then
     /usr/bin/python3 -m venv "${VENV_DIR}"
 fi
-"${VENV_DIR}/bin/python" -m pip install --quiet --upgrade pip
-"${VENV_DIR}/bin/python" -m pip install --quiet "${APP_DIR}"
+# Updates must not contact PyPI: the show network often has no internet.
+# Dependencies stay in the venv from the one-time bootstrap below.
+install_local_package "${VENV_DIR}/bin/python" "${APP_DIR}"
 chmod -R u+rwX,go+rX "${VENV_DIR}"
 chown -R root:root "${VENV_DIR}"
 
@@ -201,7 +229,8 @@ fi
 udevadm control --reload-rules
 udevadm trigger --subsystem-match=input --subsystem-match=sound
 systemctl enable ma2pi.service
-systemctl enable --now ma2pi-http-redirect.service
+systemctl enable ma2pi-http-redirect.service
+systemctl restart ma2pi-http-redirect.service
 
 # The web server listens on IPv4 only. Avahi otherwise advertises every IPv6
 # address and the second interface (Wi-Fi beside Ethernet). Browsers try those

@@ -192,6 +192,67 @@ async def test_failed_credential_test_does_not_freeze_live_input(tmp_path):
     assert store.generation == 0
 
 
+async def test_failing_activate_hook_does_not_skip_the_next(tmp_path, caplog):
+    import logging
+
+    _, store, _, _ = _setup(tmp_path)
+    seen: list[str] = []
+
+    class Client:
+        dry_run = True
+        authenticated = False
+
+        def apply_config(self, _config) -> None:
+            seen.append("client")
+
+    def boom(_config):
+        seen.append("boom")
+        raise RuntimeError("hook")
+
+    def later(_config):
+        seen.append("later")
+
+    store._client = Client()
+    store.add_activate_hook(boom)
+    store.add_activate_hook(later)
+    with caplog.at_level(logging.ERROR), pytest.raises(RuntimeError, match="hook"):
+        await store.apply({"logging": {"level": "DEBUG"}})
+    assert seen == ["boom", "later", "client"]
+    assert store.generation == 1
+    assert "hook" in caplog.text
+
+
+async def test_failing_apply_config_runs_hooks_and_skips_reconnect(tmp_path):
+    _, store, _, _ = _setup(tmp_path)
+    seen: list[str] = []
+
+    class Client:
+        dry_run = False
+        authenticated = False
+        queue: list[object] = []
+
+        def apply_config(self, _config) -> None:
+            seen.append("client")
+            raise RuntimeError("client")
+
+        async def reconnect(self) -> None:
+            seen.append("reconnect")
+
+    async def ready(_candidate, _password):
+        return None
+
+    def later(_config) -> None:
+        seen.append("later")
+
+    store._client = Client()
+    store._tester = ready
+    store.add_activate_hook(later)
+    with pytest.raises(RuntimeError, match="client"):
+        await store.apply({"ma2": {"host": "10.0.0.8"}})
+    assert seen == ["later", "client"]
+    assert "reconnect" not in seen
+
+
 async def test_password_rolls_back_when_commit_prepared_fails(tmp_path, monkeypatch):
     import asyncio
     import ma2pi.runtime as rt

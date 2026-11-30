@@ -255,6 +255,43 @@ def test_rotate_backups_keeps_newest(tmp_path):
     assert remaining[-1] == "config-20260101-000024.toml"
 
 
+def test_password_copies_do_not_displace_config_backups(tmp_path):
+    from ma2pi.config_store import rotate_backups
+
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir()
+    configs = [f"config-20260101-{index:06d}.toml" for index in range(20)]
+    passwords = [f"ma2pi-20260102-{index:06d}.password" for index in range(21)]
+    for name in configs:
+        (backup_dir / name).write_text("x", encoding="utf-8")
+    for name in passwords:
+        (backup_dir / name).write_text("secret", encoding="utf-8")
+
+    rotate_backups(backup_dir, keep=20)
+
+    remaining_configs = sorted(path.name for path in backup_dir.glob("config-*.toml"))
+    remaining_passwords = sorted(path.name for path in backup_dir.glob("*.password"))
+    assert remaining_configs == configs
+    assert remaining_passwords == passwords[1:]
+
+
+def test_rotate_backups_drops_old_password_copies(tmp_path):
+    from ma2pi.config_store import rotate_backups
+
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir()
+    for index in range(3):
+        (backup_dir / f"ma2pi-20260101-00000{index}.password").write_text("secret", encoding="utf-8")
+
+    rotate_backups(backup_dir, keep=2)
+
+    remaining = sorted(path.name for path in backup_dir.iterdir())
+    assert remaining == [
+        "ma2pi-20260101-000001.password",
+        "ma2pi-20260101-000002.password",
+    ]
+
+
 def test_rotate_backups_orders_same_second_suffixes_chronologically(tmp_path):
     from ma2pi.config_store import rotate_backups
 

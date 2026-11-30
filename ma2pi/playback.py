@@ -16,6 +16,11 @@ from .topology import FLOATING_START, ExecutorTopology
 
 LOGGER = logging.getLogger("ma2pi.playback")
 
+#: Encoder steps kept per fader while its value is still unknown.
+WAITING_MOVES_MAX = 256
+#: Drop a wait the console has not answered, so requests do not continue forever.
+WAITING_TIMEOUT_S = 30.0
+
 
 @dataclass
 class _Wait:
@@ -24,6 +29,7 @@ class _Wait:
     anchor: float | None
     moves: list[tuple[float, float]]
     target: PlaybackTarget
+    started: float
 
 
 class PlaybackRouter:
@@ -67,6 +73,9 @@ class PlaybackRouter:
         #: ``(response page, executor)`` -> ``fader.v`` from the Web Remote.
         self._reported: dict[tuple[int, int], float] = {}
         self._waiting: dict[tuple[str, int, str], _Wait] = {}
+        #: Encoders whose unanswered wait expired. They stay silent until a
+        #: console value arrives or a bank change adopts the target again.
+        self._quiet: set[tuple[str, int, str]] = set()
         self._swallow: set[str] = set()
         self._input_depth = 0
         self._fader_requests: set[tuple[int | str, int]] = set()
@@ -164,8 +173,12 @@ class PlaybackRouter:
         self._release_waiting(page)
         present = {int(executor) for executor in faders}
         seen_ids = {int(executor) for executor in seen}
-        for waiting in self._waiting.values():
+        for key, waiting in list(self._waiting.items()):
             if self._page_key(waiting.target.page) != page:
+                continue
+            if self._wait_expired(waiting):
+                self._waiting.pop(key, None)
+                self._quiet.add(key)
                 continue
             executor = waiting.target.executor
             if executor in present:
@@ -317,6 +330,9 @@ class PlaybackRouter:
         self._last_bank.clear()
         self._last_value.clear()
         self._fader_requests.clear()
+        self._waiting.clear()
+        self._quiet.clear()
+        self._reported.clear()
 
     def handle(self, event: InputEvent) -> bool:
         if getattr(self._engine, "frozen", False):
@@ -331,6 +347,7 @@ class PlaybackRouter:
             self._event_bank.clear()
             self._reported.clear()
             self._waiting.clear()
+            self._quiet.clear()
             self._swallow.clear()
             self._fader_requests.clear()
             self._config_id = id(config)
@@ -430,12 +447,24 @@ class PlaybackRouter:
             return True
         waiting = self._waiting.get(key)
         if waiting is not None:
-            if waiting.anchor is None:
-                waiting.anchor = raw
+            if self._wait_expired(waiting):
+                self._waiting.pop(key, None)
+                self._quiet.add(key)
             else:
-                waiting.moves.append((raw, self._clock()))
-            self._request_fader(waiting.target)
-            return True
+                if waiting.anchor is None:
+                    waiting.anchor = raw
+                else:
+                    self._remember_move(waiting, raw)
+                self._request_fader(waiting.target)
+                return True
+        if key in self._quiet:
+            reported = self._reported_for(target)
+            if reported is None:
+                return True
+            self._quiet.discard(key)
+            if not self._accelerator.has_baseline(key):
+                self._accelerator.seed(key, raw, reported)
+                return True
         if self._accelerator.needs_anchor(key):
             self._accelerator.anchor(key, raw)
             return True
@@ -472,9 +501,10 @@ class PlaybackRouter:
             self._adopt((device, bank, control), self._physical.get((device, control)), target)
 
     def _adopt(self, key: tuple[str, int, str], raw: float | None, target: PlaybackTarget) -> None:
+        self._quiet.discard(key)
         reported = self._reported_for(target)
         if reported is None:
-            self._waiting[key] = _Wait(raw, [], target)
+            self._waiting[key] = _Wait(raw, [], target, self._clock())
             self._request_fader(target)
             return
         self._waiting.pop(key, None)
@@ -498,6 +528,15 @@ class PlaybackRouter:
             self._fader_requests.discard((waiting.target.page, start))
             if waiting.moves:
                 self._emit_fader(key[2], waiting.target, value)
+
+    def _remember_move(self, waiting: _Wait, raw: float) -> None:
+        waiting.moves.append((raw, self._clock()))
+        extra = len(waiting.moves) - WAITING_MOVES_MAX
+        if extra > 0:
+            del waiting.moves[:extra]
+
+    def _wait_expired(self, waiting: _Wait) -> bool:
+        return self._clock() - waiting.started > WAITING_TIMEOUT_S
 
     def _request_fader(self, target: PlaybackTarget) -> None:
         start = ((target.executor - 1) // 5) * 5

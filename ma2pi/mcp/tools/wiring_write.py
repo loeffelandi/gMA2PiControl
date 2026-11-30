@@ -1,12 +1,11 @@
 """Wiring tools that check or change graphs: validate, save, activate, delete.
 
 A draft is the graph in the shape ``wiring_get_graph`` returns it.  Saving turns
-it into a merge patch below ``graphs.<id>`` (``graphpatch``): a node that already
-has ``x`` and ``y`` keeps them, a stored position fills a coordinate the draft
-omits, and every node that still has no position is placed with the editor's
-``arrange`` (columns by depth).  ``enabled`` in a draft is ignored, and a new
-graph starts inactive.  Every write goes through the shared path in
-``ma2pi.mcp.writing``.
+it into a merge patch below ``graphs.<id>`` (``graphpatch``).  The server sets
+``x`` and ``y`` on every node the way the editor's Anordnen button does
+(columns by wire depth, grid 20); a ``y`` already in the draft only orders the
+first column.  ``enabled`` in a draft is ignored, and a new graph starts
+inactive.  Every write goes through the shared path in ``ma2pi.mcp.writing``.
 """
 
 from __future__ import annotations
@@ -18,6 +17,8 @@ from typing import Any
 from ...config import ConfigError
 from ...config.limits import GRAPH_STANDARD_ID
 from ...graph.arrange import arrange
+from ...graph.nodes import node_type
+from ...graph.params import resolve_params
 from ...web.keys import PRESENCE_KEY
 from ...web.presence import Touch
 from ...web.serialize import serialize_graph
@@ -85,9 +86,9 @@ def wiring_write_tools(ctx: ToolContext) -> list[Tool]:
             name="wiring_save_graph",
             title="Verdrahtung: Graph speichern",
             description=(
-                "Speichert einen Graph-Entwurf (braucht mcp.write). Ein Knoten mit x und y behält "
-                "diese Position, ein vorhandener Knoten ohne neue Position seine gespeicherte; "
-                "ein Knoten ohne Position wird wie Anordnen gesetzt (Spalten nach Tiefe, Raster 20). "
+                "Speichert einen Graph-Entwurf (braucht mcp.write). Der Server setzt x und y "
+                "neu, wie die Schaltfläche Anordnen: Spalten nach der Tiefe der Leitungen, "
+                "Raster 20. Ein y im Entwurf ordnet nur die erste Spalte. "
                 "Ein neuer Graph wird inaktiv angelegt. Den Standard nicht überschreiben: "
                 "den Entwurf als Kopie unter neuer Kennung speichern. wiring_activate erst aufrufen, "
                 "nachdem der Benutzer gefragt wurde und zugestimmt hat. "
@@ -202,6 +203,22 @@ def _failure(exc: ConfigError | ValueError) -> ToolError:
 # Plan
 
 
+def _check_draft_params(gid: str, draft: Mapping[str, Any]) -> None:
+    """Reject parameter values before ``arrange`` expands ports from them."""
+
+    nodes = draft.get("nodes")
+    if not isinstance(nodes, dict):
+        return
+    for node_id, node in nodes.items():
+        if not isinstance(node_id, str) or not isinstance(node, dict):
+            continue
+        kind = node_type(str(node.get("type") or ""))
+        if kind is None:
+            continue
+        raw = {key: value for key, value in node.items() if key not in {"type", "x", "y"}}
+        resolve_params(kind.params, raw, f"graphs.{gid}.nodes.{node_id}")
+
+
 def _layout(stored: Mapping[str, Any] | None, draft: Mapping[str, Any]) -> dict[str, Any]:
     """Draft whose every node sits where the editor's Anordnen would put it.
 
@@ -229,8 +246,12 @@ def _plan(ctx: ToolContext, arguments: Mapping[str, Any]) -> tuple[str, dict[str
 
     gid = _graph_id(arguments)
     stored = _stored(ctx, gid)
-    draft = _layout(stored, _draft(arguments))
-    return gid, stored, draft_patch(stored, draft)
+    draft = _draft(arguments)
+    try:
+        _check_draft_params(gid, draft)
+    except (ConfigError, ValueError) as exc:
+        raise _failure(exc) from exc
+    return gid, stored, draft_patch(stored, _layout(stored, draft))
 
 
 def _pieces(summary: Mapping[str, Any], *keys: str, kind: str) -> list[Touch]:

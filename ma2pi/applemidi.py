@@ -111,6 +111,14 @@ class AppleMidiSession:
     def start(self) -> None:
         if self._task is None or self._task.done():
             self._task = asyncio.create_task(self._run(), name="applemidi")
+            self._task.add_done_callback(self._task_done)
+
+    def _task_done(self, task: "asyncio.Task[None]") -> None:
+        if task.cancelled():
+            return
+        exc = task.exception()
+        if exc is not None:
+            LOGGER.error("RTP-MIDI-Task beendet: %s", exc)
 
     async def close(self) -> None:
         task, self._task = self._task, None
@@ -149,6 +157,9 @@ class AppleMidiSession:
                 raise
             except (OSError, ConnectionError, asyncio.TimeoutError) as exc:
                 self._set_state("disconnected", str(exc) or type(exc).__name__)
+            except Exception:
+                LOGGER.exception("RTP-MIDI-Sitzung abgebrochen")
+                self._set_state("disconnected", "Fehler")
             self._say_goodbye()
             self._close_endpoints()
             await asyncio.sleep(backoff)
@@ -245,10 +256,20 @@ class AppleMidiSession:
 
     # -- packets --------------------------------------------------------------
 
+    def _from_peer(self, addr) -> bool:
+        peer = self._address
+        if peer is None or not isinstance(addr, tuple) or not addr:
+            return False
+        return addr[0] == peer[0]
+
     def _on_control(self, data: bytes, addr) -> None:
+        if not self._from_peer(addr):
+            return
         self._on_command("control", data)
 
     def _on_data(self, data: bytes, addr) -> None:
+        if not self._from_peer(addr):
+            return
         if data[:4] == SIGNATURE + b"CK" and len(data) >= 36:
             ssrc, count, t1, t2, _ = struct.unpack(">IB3xQQQ", data[4:36])
             if count == 0:

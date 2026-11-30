@@ -249,14 +249,6 @@ class Ma2Client:
             return
         self._session_task = asyncio.create_task(self._session_loop(), name="ma2pi-session")
 
-    async def run(self) -> None:
-        """Run until shutdown is requested."""
-
-        await self.start()
-        assert self._session_task is not None
-        with contextlib.suppress(asyncio.CancelledError):
-            await self._session_task
-
     async def shutdown(self, timeout: float = 5.0) -> None:
         if self._shutting_down:
             return

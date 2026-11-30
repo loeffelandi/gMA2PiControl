@@ -87,6 +87,11 @@ class ValueAccelerator:
             max(0.0, min(1.0, raw)), value, deque(), anchored=True, home=False
         )
 
+    def has_baseline(self, key: object) -> bool:
+        """True once ``seed`` or ``apply`` has stored a value for ``key``."""
+
+        return key in self._states
+
     def needs_anchor(self, key: object) -> bool:
         state = self._states.get(key)
         return state is not None and not state.anchored

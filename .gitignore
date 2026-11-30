@@ -42,3 +42,7 @@ web/vite.config.local.ts
 
 # Runtime output
 *.log
+/backups/
+network-pending.json
+recovery.json
+coverage.json

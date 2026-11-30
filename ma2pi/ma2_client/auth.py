@@ -106,13 +106,6 @@ class ConnectionCheck:
     reused: bool = False
 
 
-def _secret(ma2: Ma2Settings) -> str | None:
-    try:
-        return ma2.read_password()
-    except Exception:
-        return None
-
-
 async def check_connection(
     config: AppConfig,
     *,
@@ -135,7 +128,7 @@ async def check_connection(
     if active is not None and active.authenticated and active.session is not None:
         current = active.config.ma2
         if ma2_uri(current) == target and current.username == ma2.username:
-            if _secret(current) == secret:
+            if current.password_or_none() == secret:
                 return ConnectionCheck(
                     session=active.session,
                     username=ma2.username,

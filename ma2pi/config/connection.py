@@ -46,6 +46,12 @@ class Ma2Settings:
             return value
         raise ConfigError("ma2", "keine Passwortquelle konfiguriert")
 
+    def password_or_none(self) -> str | None:
+        try:
+            return self.read_password()
+        except Exception:
+            return None
+
 
 @dataclass(frozen=True, slots=True)
 class ReconnectSettings:

@@ -57,6 +57,15 @@ jobs:
       - name: Offline build check
         run: npm run check:offline
 
+      - name: Dist matches committed build
+        working-directory: ${{ github.workspace }}
+        run: |
+          drift="$(git status --porcelain --untracked-files=all -- web/dist)"
+          if [[ -n "${drift}" ]]; then
+            printf '%s\n' "${drift}"
+            exit 1
+          fi
+
   # Single required check for branch protection — stays stable if jobs are added/renamed.
   ci:
     name: ci

@@ -6,9 +6,11 @@ import copy
 
 import pytest
 
+from ma2pi.config.limits import LOGIC_INPUTS_MAX, SWITCH_OUTPUTS_MAX
 from ma2pi.graph.arrange import COLUMN_GAP, GRID, NODE_WIDTH, arrange, node_height
 from ma2pi.graph.nodes import node_type
 from ma2pi.graph.types import IN, OUT
+from ma2pi.mcp.protocol import ToolError
 from ma2pi.mcp.tools.wiring_write import wiring_write_tools
 
 from .mcp_helpers import context, make_store, start_client
@@ -27,6 +29,15 @@ def _overlaps(a: tuple[int, int, int], b: tuple[int, int, int]) -> bool:
     ax, ay, ah = a
     bx, by, bh = b
     return ay < by + bh and by < ay + ah and ax < bx + NODE_WIDTH and bx < ax + NODE_WIDTH
+
+
+def test_huge_port_count_stays_at_the_field_maximum():
+    kind = node_type("logic.and")
+    assert kind is not None
+    ports = kind.ports_for({**kind.defaults(), "inputs": 10**9})
+    assert sum(port.direction == IN for port in ports) == LOGIC_INPUTS_MAX
+    positions = arrange({"gate": {"type": "logic.and", "inputs": 10**9}}, {})
+    assert "gate" in positions
 
 
 def test_chain_uses_deeper_columns_without_overlapping_rows():
@@ -90,3 +101,32 @@ async def test_save_arranges_every_node_including_ones_with_coordinates(setup):
     assert (graph.nodes["gate"].x, graph.nodes["gate"].y) == expected["gate"]
     assert graph.nodes["gate"].x > graph.nodes["key"].x
     assert (graph.nodes["key"].x, graph.nodes["key"].y) != (10, 20)
+
+
+async def test_huge_output_count_is_rejected_before_layout(setup):
+    store, tools = setup
+    with pytest.raises(ToolError, match="outputs") as error:
+        await tools["wiring_save_graph"].handler(
+            {
+                "graph": "wide",
+                "draft": {
+                    "nodes": {"sw": {"type": "route.switch", "outputs": 10**9}},
+                    "wires": {},
+                },
+                "expected_generation": store.generation,
+            }
+        )
+    assert "outputs" in str(error.value)
+    assert "wide" not in store.config.graphs
+
+
+def test_valid_input_count_is_unchanged():
+    kind = node_type("logic.and")
+    assert kind is not None
+    ports = kind.ports_for({**kind.defaults(), "inputs": LOGIC_INPUTS_MAX})
+    assert sum(port.direction == IN for port in ports) == LOGIC_INPUTS_MAX
+    switch = node_type("route.switch")
+    assert switch is not None
+    outs = switch.ports_for({**switch.defaults(), "outputs": 2, "selector": "bool"})
+    assert sum(port.direction == OUT for port in outs) == 2
+    assert SWITCH_OUTPUTS_MAX >= 2

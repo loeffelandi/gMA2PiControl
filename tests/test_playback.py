@@ -9,7 +9,7 @@ from ma2pi.banks import BankState
 from ma2pi.pipeline import process_input
 from ma2pi.events import InputEvent
 from ma2pi.mapping import MappingEngine
-from ma2pi.playback import PlaybackRouter
+from ma2pi.playback import WAITING_MOVES_MAX, WAITING_TIMEOUT_S, PlaybackRouter
 
 
 class FakeClient:
@@ -547,6 +547,135 @@ def test_answer_without_the_executor_asks_for_the_block_again(make_config):
     router.handle(InputEvent("value", "mc_encoder_1", 0.9 + 1 / 127, "midicraft-enc", bank=2))
     assert len(client.requests) == 1
     assert [value for _, _, value in client.faders] == pytest.approx([0.4])
+
+
+def test_connection_loss_drops_waiting_fader_moves(make_config):
+    router, _, _client, _clock = _accelerated_router(make_config)
+    router.handle(InputEvent("value", "mc_encoder_1", 0.4, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.9, "midicraft-enc", bank=2))
+    router.note_snapshot(_Levels(1, {9: 0.2}))
+    assert router._waiting
+    assert router._reported
+    router.on_connection_lost()
+    assert router._waiting == {}
+    assert router._reported == {}
+
+
+def test_unreported_executor_keeps_a_bounded_move_list(make_config):
+    router, _, client, clock = _accelerated_router(make_config)
+    router.handle(InputEvent("value", "mc_encoder_1", 0.2, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.4, "midicraft-enc", bank=2))
+    key = ("midicraft-enc", 2, "mc_encoder_1")
+    assert key in router._waiting
+    for step in range(WAITING_MOVES_MAX + 40):
+        clock.now += 0.02
+        raw = min(0.99, 0.4 + (step + 1) / 10000)
+        router.handle(InputEvent("value", "mc_encoder_1", raw, "midicraft-enc", bank=2))
+    assert len(router._waiting[key].moves) == WAITING_MOVES_MAX
+    router.note_snapshot(_Levels(1, {1: 0.35}))
+    assert key not in router._waiting
+    assert client.faders
+
+
+def test_unanswered_fader_wait_expires(make_config):
+    class RecordingClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self.requests: list[tuple] = []
+
+        def request_playbacks(self, page, start, count, items_type, view) -> None:
+            self.requests.append((page, start, count, items_type, view))
+
+    config = _config(
+        make_config,
+        {
+            "mc_encoder_1": {
+                "page": 1,
+                "executor": 1,
+                "kind": "fader",
+                "accelerated": True,
+            }
+        },
+    )
+    client = RecordingClient()
+    clock = FakeClock()
+    router = PlaybackRouter(MappingEngine(config, client), client, clock=clock)
+    router.handle(InputEvent("value", "mc_encoder_1", 0.4, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.9, "midicraft-enc", bank=2))
+    assert len(client.requests) == 1
+    clock.now += WAITING_TIMEOUT_S + 0.1
+    router.note_snapshot(_Levels(1, {9: 0.2}))
+    assert router._waiting == {}
+    assert len(client.requests) == 1
+
+
+def _recording_router(make_config, clock=None):
+    class RecordingClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self.requests: list[tuple] = []
+
+        def request_playbacks(self, page, start, count, items_type, view) -> None:
+            self.requests.append((page, start, count, items_type, view))
+
+    config = _config(
+        make_config,
+        {
+            "mc_encoder_1": {
+                "page": 1,
+                "executor": 1,
+                "kind": "fader",
+                "accelerated": True,
+            }
+        },
+    )
+    client = RecordingClient()
+    router = PlaybackRouter(MappingEngine(config, client), client, clock=clock)
+    return router, client
+
+
+def test_turn_after_expired_wait_sends_nothing_and_does_not_ask_again(make_config):
+    clock = FakeClock()
+    router, client = _recording_router(make_config, clock)
+    router.handle(InputEvent("value", "mc_encoder_1", 0.4, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.9, "midicraft-enc", bank=2))
+    sent = list(client.faders)
+    clock.now += WAITING_TIMEOUT_S + 0.1
+    router.handle(InputEvent("value", "mc_encoder_1", 0.95, "midicraft-enc", bank=2))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.2, "midicraft-enc", bank=2))
+    assert client.faders == sent
+    assert len(client.requests) == 1
+
+
+def test_value_after_expired_wait_is_the_baseline(make_config):
+    clock = FakeClock()
+    router, client = _recording_router(make_config, clock)
+    router.handle(InputEvent("value", "mc_encoder_1", 0.4, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.9, "midicraft-enc", bank=2))
+    clock.now += WAITING_TIMEOUT_S + 0.1
+    router.handle(InputEvent("value", "mc_encoder_1", 0.95, "midicraft-enc", bank=2))
+    router.note_snapshot(_Levels(1, {1: 0.35}))
+    before = len(client.faders)
+    router.handle(InputEvent("value", "mc_encoder_1", 0.95, "midicraft-enc", bank=2))
+    assert len(client.faders) == before
+    router.handle(
+        InputEvent("value", "mc_encoder_1", 0.95 + 1 / 127, "midicraft-enc", bank=2)
+    )
+    assert client.faders[-1][2] == pytest.approx(0.35 + 1 / 127)
+
+
+def test_value_before_timeout_replays_kept_moves(make_config):
+    clock = FakeClock()
+    router, client = _recording_router(make_config, clock)
+    router.handle(InputEvent("value", "mc_encoder_1", 1.0, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.2, "midicraft-enc", bank=2))
+    clock.now += 0.5
+    router.handle(
+        InputEvent("value", "mc_encoder_1", 0.2 + 1 / 127, "midicraft-enc", bank=2)
+    )
+    assert [value for _, _, value in client.faders] == pytest.approx([1.0])
+    router.note_snapshot(_Levels(1, {1: 0.35}))
+    assert client.faders[-1][2] == pytest.approx(0.35 + 1 / 127)
 
 
 def test_slow_step_from_a_distant_knob_stays_one_detent(make_config):

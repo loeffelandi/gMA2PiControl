@@ -15,6 +15,9 @@ from typing import Any
 _SECRET_KEYS = re.compile(
     r"""(?i)(?P<prefix>["']?(?:password|passwd|pwd|password_hash|md5|pin|psk|wifi-sec\.psk|token|ma2pi_pin)["']?\s*[=:]\s*)(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|[^\s,;\}\]]+)"""
 )
+_LOGIN_SECRET = re.compile(
+    r'(?i)(?P<prefix>login\s+"[^"]*"\s+")[^"]*(?P<suffix>")'
+)
 _MD5 = re.compile(r"\b[0-9a-fA-F]{32}\b")
 
 
@@ -22,6 +25,9 @@ def redact_text(text: str) -> str:
     """Replace secret values and 32-hex MD5 digests in ``text`` with ``***``."""
 
     redacted = _SECRET_KEYS.sub(lambda match: f"{match.group('prefix')}***", text)
+    redacted = _LOGIN_SECRET.sub(
+        lambda match: f"{match.group('prefix')}***{match.group('suffix')}", redacted
+    )
     return _MD5.sub("***", redacted)
 
 

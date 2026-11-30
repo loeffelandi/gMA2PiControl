@@ -63,6 +63,21 @@ def test_mcp_token_dict_is_redacted():
     assert "***" in output
 
 
+def test_positional_login_is_redacted_including_the_traceback():
+    stream = io.StringIO()
+    setup_logging("INFO", stream)
+    logger = logging.getLogger("ma2pi.test")
+    secret = "geheim"
+    logger.info('Telnet >> login "svt" "%s"', secret)
+    try:
+        raise RuntimeError(f'login "svt" "{secret}"')
+    except RuntimeError:
+        logger.exception("traceback")
+    output = stream.getvalue()
+    assert secret not in output
+    assert 'login "svt" "***"' in output
+
+
 def test_escaped_quotes_inside_secret_are_fully_redacted():
     stream = io.StringIO()
     setup_logging("INFO", stream)

@@ -19,6 +19,7 @@ JSON API: [api.md](api.md). See [Device profile files](#device-profile-files-pro
 | `password_env` | string | — | Environment variable containing the password. |
 | `keepalive_interval` | float | `5.0` | Seconds between keepalives, `0 < x < 10`. |
 | `login_timeout` | float | `10.0` | Seconds to wait for each handshake message, `> 0`. |
+| `page_refresh_interval` | float | `1.0` | Accepted for old files. It has no effect; the daemon no longer polls preset types on this interval. |
 | `hardkey_press_value` | float | `1.0` | Press value, must be `> 0.9`. |
 | `hardkey_release_value` | float | `0.0` | Release value, must be `< 0.9`. |
 
@@ -1104,9 +1105,10 @@ on the network page under **Recovery WiFi** (*Rettungs-WLAN*):
   intentional.
 
 Permissions are defined in `/etc/polkit-1/rules.d/50-ma2pi-network.rules`. The
-user `ma2pi` may change system profiles, activate connections and share WiFi in
-access-point mode only (`wifi.share.open`, `wifi.share.protected`, required for
-the recovery hotspot). WiFi scans and other NetworkManager actions remain
+user `ma2pi` may change system profiles, activate connections and share WiFi as
+a protected access point (`wifi.share.protected`, required for the recovery
+hotspot). Unencrypted `wifi.share.open` is deliberately not granted. WiFi scans
+and other NetworkManager actions remain
 blocked. The service still runs unprivileged; `ProtectSystem=strict` and
 `NoNewPrivileges` stay active.
 

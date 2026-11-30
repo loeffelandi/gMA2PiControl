@@ -701,7 +701,10 @@ export class ConfigStore {
         this.config = next;
         this.drafts.prune(next);
         this.wiring.discard(['standard']);
-        this.wiring.prune();
+        const hold = this.heldIds();
+        hold.delete('standard');
+        this.wiring.prune(hold);
+        this.syncCanvasQuestion(hold);
         if (typeof generation === 'number') this.generation = generation;
         await this.refreshDevices();
       } else {

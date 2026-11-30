@@ -7,7 +7,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 Ergänzt [31. Verdrahtungsgraph als Logikschicht über dem Mapping](0031-verdrahtungsgraph-als-logikschicht-ueber-dem-mapping.md)
 

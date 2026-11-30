@@ -14,6 +14,7 @@ from typing import Any, Awaitable, Callable
 
 from .applemidi import AppleMidiSession
 from .config import AppConfig, ConfigError
+from .logging_setup import redact_text
 from .ma2_telnet import Ma2Telnet, MidiRemoteTable, TelnetError
 from .midi_remote import MidiAddress, MidiRemoteOutput, TargetKey, assign_addresses
 from .midi_remote_sync import SyncResult, failed_result, sync_table
@@ -239,8 +240,8 @@ class MidiRemoteService:
             self._syncing = True
             try:
                 result = await self._sync_runner(config, desired)
-            except (TelnetError, ConfigError, OSError) as exc:
-                message = str(exc)
+            except (TelnetError, ConfigError, OSError, ValueError) as exc:
+                message = redact_text(str(exc))
                 if self._result is None or self._result.error != message:
                     LOGGER.error("MIDI-Remote-Abgleich fehlgeschlagen: %s", message)
                 result = failed_result(config.midi_remote.sync, len(desired), message)

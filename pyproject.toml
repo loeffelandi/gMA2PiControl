@@ -8,10 +8,10 @@ version = "0.1.0"
 description = "gMA2PiControl: Cherry POS keyboard, ASL encoders and MIDICRAFT controllers to grandMA2 onPC via Web Remote"
 requires-python = ">=3.13"
 dependencies = [
-    "websockets>=13",
+    "websockets==17.4",
     "evdev>=1.7; sys_platform == 'linux'",
-    "aiohttp>=3.10",
-    "tomlkit>=0.13",
+    "aiohttp==3.14.5",
+    "tomlkit==0.15.3",
 ]
 
 [project.optional-dependencies]

@@ -25,7 +25,7 @@ class WebSettings:
 
     ``bind``/``port`` changes only take effect after a service restart; the
     running server keeps its listener.  ``pin`` protects the API and UI with a
-    simple numeric code; it is on by default.
+    simple numeric code; it is off by default.
     """
 
     bind: str = "0.0.0.0"

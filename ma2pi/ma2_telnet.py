@@ -19,6 +19,7 @@ PROMPT_END = b">\x1b[K"
 SETTLE = 0.05
 _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 _ERROR = re.compile(r"^Error #(\d+):\s*(.*)$")
+_LOGIN_PUBLIC = re.compile(r'^(login\s+"[^"]*"\s+)"[^"]*"\s*$')
 _LIST_COLUMNS = (
     "Name", "Note", "Channel", "Type", "Page", "Executor", "Button", "Keycode", "CMD", "Info",
 )
@@ -121,9 +122,18 @@ def _header_positions(line: str) -> list[int] | None:
     return positions
 
 
+def public_command(command: str) -> str:
+    """Command text safe for logs and errors. A login password becomes ``***``."""
+
+    match = _LOGIN_PUBLIC.match(command)
+    if match is None:
+        return command
+    return f'{match.group(1)}"***"'
+
+
 def quote(value: str) -> str:
     if '"' in value:
-        raise ValueError(f"Anführungszeichen sind in MA-Befehlen nicht möglich: {value!r}")
+        raise ValueError("Anführungszeichen sind im MA-Befehl nicht möglich")
     return f'"{value}"'
 
 
@@ -156,17 +166,22 @@ class Ma2Telnet:
     async def connect(self) -> None:
         await self.close()
         try:
+            user = quote(self.username)
+            password = quote(self.password)
+        except ValueError as exc:
+            raise TelnetError(str(exc)) from None
+        try:
             self._reader, self._writer = await asyncio.wait_for(
                 asyncio.open_connection(self.host, self.port), self.timeout
             )
             await self._read_until_prompt()
-            await self.command(f"login {quote(self.username)} {quote(self.password)}")
+            await self.command(f"login {user} {password}")
         except (OSError, asyncio.TimeoutError, TelnetError) as exc:
             await self.close()
             if isinstance(exc, CommandError):
-                raise TelnetError(f"Telnet-Anmeldung als {self.username!r} abgelehnt") from exc
+                raise TelnetError(f"Telnet-Anmeldung als {self.username!r} abgelehnt") from None
             if isinstance(exc, TelnetError):
-                raise
+                raise TelnetError(str(exc)) from None
             raise TelnetError(
                 f"Telnet {self.host}:{self.port} nicht erreichbar: {exc or type(exc).__name__}"
             ) from exc
@@ -186,24 +201,25 @@ class Ma2Telnet:
 
         if "\r" in command or "\n" in command:
             raise ValueError("Ein Telnet-Befehl darf keinen Zeilenumbruch enthalten")
+        shown = public_command(command)
         async with self._lock:
             if self._writer is None:
                 raise TelnetError("Telnet nicht verbunden")
-            LOGGER.debug("Telnet >> %s", command)
+            LOGGER.debug("Telnet >> %s", shown)
             try:
                 self._writer.write(command.encode("utf-8") + b"\r\n")
                 await self._writer.drain()
                 raw = await self._read_until_prompt()
             except (OSError, asyncio.TimeoutError) as exc:
                 await self.close()
-                raise TelnetError(f"Telnet abgebrochen bei {command!r}: {exc}") from exc
+                raise TelnetError(f"Telnet abgebrochen bei {shown!r}: {exc}") from exc
         lines = clean(raw)
         if lines and lines[-1].endswith(">"):
             self.prompt = lines.pop()[:-1].strip()
         found = errors(lines)
         if found:
             code, message = found[0]
-            raise CommandError(command, code, message)
+            raise CommandError(shown, code, message)
         return lines
 
     async def _read_until_prompt(self) -> str:

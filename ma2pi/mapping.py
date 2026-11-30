@@ -28,6 +28,9 @@ from .events import InputEvent
 
 LOGGER = logging.getLogger("ma2pi.mapping")
 
+#: Linear acceleration reaches ``max_multiplier`` at this many detents in the window.
+_LINEAR_FULL_RATE = 10
+
 ENCODER_PREFIX = "encoder."
 
 
@@ -686,9 +689,9 @@ class MappingEngine:
             return 1.0
         maximum = settings.max_multiplier
         if settings.curve == "linear":
-            value = 1.0 + (rate - 1) * (maximum - 1.0) / 9.0
+            value = 1.0 + (rate - 1) * (maximum - 1.0) / (_LINEAR_FULL_RATE - 1)
         else:
-            value = rate ** (math.log(maximum) / math.log(10.0))
+            value = rate ** math.log10(maximum)
         return max(1.0, min(maximum, value))
 
     @property

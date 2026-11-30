@@ -75,7 +75,7 @@ fi
 git push "${push_args[@]}"
 unset MA2PI_SUDO_PASSWORD
 # post-receive cannot reject the push. The stamp is written only after health passes.
-installed="$(ssh_pi "${PI_HOST}" "cat ${PI_WORK}/.deployed-rev")"
+installed="$(ssh_pi "${PI_HOST}" "cat ${PI_WORK}/.deployed-rev" || true)"
 if [[ "${installed}" != "${expected}" ]]; then
     echo "Hook hat ${expected} nicht fertig installiert (Stamp: ${installed:-fehlt})." >&2
     exit 1

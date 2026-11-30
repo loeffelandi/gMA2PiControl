@@ -37,7 +37,7 @@ LAST_GOOD_SET = "last-good"
 SET_MAIN = "config.toml"
 
 _BACKUP_RE = re.compile(
-    r"^(?P<stem>.+)-(?P<stamp>\d{8}-\d{6})(?:-(?P<seq>\d+))?(?P<ext>\.toml)?$"
+    r"^(?P<stem>.+)-(?P<stamp>\d{8}-\d{6})(?:-(?P<seq>\d+))?(?P<ext>\.(?:toml|password))?$"
 )
 _SET_ID_RE = re.compile(r"^(?:config-\d{8}-\d{6}(?:-\d+)?|last-good)$")
 
@@ -162,20 +162,30 @@ def _is_backup(path: Path) -> bool:
     return path.is_file() if match.group("ext") else path.is_dir()
 
 
-def rotate_backups(backup_dir: Path, keep: int = MAX_BACKUPS) -> None:
-    """Keep the newest ``keep`` timestamped backups (files or sets), delete the rest."""
-
-    if not backup_dir.is_dir() or keep <= 0:
-        return
-    entries = sorted(
-        (path for path in backup_dir.iterdir() if _is_backup(path)),
-        key=_backup_sort_key,
-    )
-    for old in entries[:-keep]:
+def _drop_oldest(entries: list[Path], keep: int) -> None:
+    for old in sorted(entries, key=_backup_sort_key)[:-keep]:
         if old.is_dir():
             shutil.rmtree(old, ignore_errors=True)
         else:
             old.unlink(missing_ok=True)
+
+
+def rotate_backups(backup_dir: Path, keep: int = MAX_BACKUPS) -> None:
+    """Keep the newest ``keep`` config backups and the newest ``keep`` password copies."""
+
+    if not backup_dir.is_dir() or keep <= 0:
+        return
+    passwords: list[Path] = []
+    configs: list[Path] = []
+    for path in backup_dir.iterdir():
+        if not _is_backup(path):
+            continue
+        if path.is_file() and path.suffix == ".password":
+            passwords.append(path)
+        else:
+            configs.append(path)
+    _drop_oldest(passwords, keep)
+    _drop_oldest(configs, keep)
 
 
 def _backup_entries(backup_dir: Path) -> list[Path]:

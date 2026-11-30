@@ -233,3 +233,50 @@ async def test_peer_clock_sync_is_answered(fast):
     assert received, "no CK1 answer"
     _, count, t1, _, _ = struct.unpack(">IB3xQQQ", received[0][4:36])
     assert (count, t1) == (1, 777)
+
+
+def test_foreign_address_is_ignored():
+    session = AppleMidiSession("10.0.0.5")
+    session._address = ("10.0.0.5", 5004)
+    loop = asyncio.new_event_loop()
+    try:
+        session._clock_reply = loop.create_future()
+        packet = applemidi._clock_sync(1, 1, 1, 2, 0)
+        session._on_data(packet, ("10.9.9.9", 5005))
+        session._on_control(applemidi._command(b"BY", 1, 1), ("10.9.9.9", 5004))
+        assert not session._clock_reply.done()
+        assert not session._peer_bye.is_set()
+        session._on_data(packet, ("10.0.0.5", 5005))
+        assert session._clock_reply.done()
+    finally:
+        loop.close()
+
+
+async def test_unexpected_session_error_is_logged_and_retried(monkeypatch, caplog):
+    real_sleep = asyncio.sleep
+
+    async def fast(_delay: float = 0) -> None:
+        await real_sleep(0)
+
+    monkeypatch.setattr(applemidi.asyncio, "sleep", fast)
+    session = AppleMidiSession("127.0.0.1", 9)
+    calls = 0
+
+    async def boom() -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("kaputt")
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(session, "_connect", boom)
+    monkeypatch.setattr(session, "_say_goodbye", lambda: None)
+    monkeypatch.setattr(session, "_close_endpoints", lambda: None)
+    session.start()
+    try:
+        for _ in range(5):
+            await real_sleep(0)
+        assert calls >= 2
+        assert "kaputt" in caplog.text
+    finally:
+        await session.close()

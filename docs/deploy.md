@@ -20,12 +20,20 @@ Runtime config stays on the Pi. `install.sh` never overwrites
 
 SSH user `svt`, host `192.168.178.21`, key `~/.ssh/ma2pi_pi_ed25519`.
 Override with `MA2PI_HOST`, `MA2PI_SSH_KEY`, `MA2PI_BARE`, `MA2PI_WORKTREE`.
-`svt` can run `sudo` without a password; the hook uses
-`sudo --non-interactive`.
+The hook runs `sudo --non-interactive`. On this Pi that is passwordless. If
+sudo asks for a password, set `MA2PI_SUDO_PASSWORD` for that one run; the
+section below says how. Passwordless sudo does not need the variable.
 
 ## Update from the dev machine
 
-The web build is committed (`web/dist`). The Pi does not run Node.
+The web build is committed (`web/dist`). The Pi does not run Node, and
+`install.sh` does not contact PyPI. It reinstalls the local package into the
+existing virtualenv (`--no-index --no-deps`) when that venv can import
+setuptools. Without setuptools the copied tree under `/opt/ma2pi/app` is what
+the service runs, and the installer leaves the package metadata in
+site-packages unchanged. A brand-new venv without `aiohttp`, `tomlkit` and
+`websockets` stops and prints the one-time command
+`pip install "<app>" "setuptools>=68"`, which needs a network.
 
 ```bash
 cd web && npm run build && npm run check:offline

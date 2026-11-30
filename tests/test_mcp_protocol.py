@@ -285,6 +285,37 @@ async def test_invalid_arguments_are_error_result() -> None:
     assert "text" in result["content"][0]["text"]
 
 
+async def test_unknown_argument_is_an_error_result() -> None:
+    response = await handle(
+        _legacy_body(
+            "tools/call",
+            PROTOCOL_2025_11,
+            name="beta",
+            arguments={"text": "ok", "replace_override_in": 1},
+        ),
+        {"MCP-Protocol-Version": PROTOCOL_2025_11},
+        TOOLS,
+    )
+    assert response.status == 200
+    assert isinstance(response.body, dict)
+    result = response.body["result"]
+    assert result["isError"] is True
+    assert "replace_override_in" in result["content"][0]["text"]
+
+
+async def test_known_argument_still_runs() -> None:
+    response = await handle(
+        _legacy_body("tools/call", PROTOCOL_2025_11, name="beta", arguments={"text": "ok"}),
+        {"MCP-Protocol-Version": PROTOCOL_2025_11},
+        TOOLS,
+    )
+    assert response.status == 200
+    assert isinstance(response.body, dict)
+    result = response.body["result"]
+    assert result["isError"] is False
+    assert "ok" in result["content"][0]["text"]
+
+
 async def test_tools_list_order_is_stable() -> None:
     headers = _modern_headers("tools/list")
     first = await handle(_modern_body("tools/list"), headers, TOOLS)

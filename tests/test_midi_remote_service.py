@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -8,7 +10,7 @@ import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from ma2pi import midi_remote_service
-from ma2pi.ma2_telnet import TelnetError
+from ma2pi.ma2_telnet import TelnetError, quote
 from ma2pi.midi_remote_service import MidiRemoteService
 from ma2pi.midi_remote_sync import SyncResult
 from ma2pi.web import create_app
@@ -41,6 +43,7 @@ class FakeSync:
     def __init__(self) -> None:
         self.calls: list[dict] = []
         self.fail: str | None = None
+        self.quote: str | None = None
         self.gate: asyncio.Event | None = None
         self.result: SyncResult | None = None
 
@@ -48,6 +51,8 @@ class FakeSync:
         self.calls.append(dict(desired))
         if self.gate is not None:
             await self.gate.wait()
+        if self.quote is not None:
+            quote(self.quote)
         if self.fail:
             raise TelnetError(self.fail)
         if self.result is not None:
@@ -240,6 +245,60 @@ async def test_failed_sync_reports_and_retries(make_config, fast):
     assert service.status()["sync"]["error"] is None
     assert service.is_synced((1, 5, 1))
     await service.close()
+
+
+async def test_quote_error_retries_without_the_password(make_config, fast, caplog):
+    secret = 'quote"secret'
+    sync = FakeSync()
+    sync.quote = secret
+    service = MidiRemoteService(
+        _config(make_config, A), sync_runner=sync, session_factory=FakeSession
+    )
+    service.start()
+    with caplog.at_level(logging.ERROR, logger="ma2pi.midi_remote"):
+        service.request_sync()
+        await asyncio.sleep(0.05)
+    status = service.status()["sync"]
+    assert secret not in (status["error"] or "")
+    assert "Anführungszeichen" in (status["error"] or "")
+    assert len(sync.calls) >= 2
+    logged = [record.getMessage() for record in caplog.records if "fehlgeschlagen" in record.getMessage()]
+    assert len(logged) == 1
+    assert secret not in logged[0]
+    await service.close()
+
+
+async def test_status_and_events_hide_the_telnet_password(make_config, fast):
+    secret = "geheim"
+    sync = FakeSync()
+    sync.fail = f'login "svt" "{secret}"'
+    service = MidiRemoteService(
+        _config(make_config, A), sync_runner=sync, session_factory=FakeSession
+    )
+    service.start()
+    service.request_sync()
+    await asyncio.sleep(0.05)
+    client = TestClient(
+        TestServer(
+            create_app(
+                _config(make_config, A),
+                dist_dir=Path("/nonexistent"),
+                status_provider=lambda: {"midi_remote": service.status()},
+            )
+        )
+    )
+    await client.start_server()
+    try:
+        body = await (await client.get("/api/status")).json()
+        assert secret not in json.dumps(body)
+        assert "***" in json.dumps(body["midi_remote"]["sync"]["error"])
+        ws = await client.ws_connect("/api/events")
+        initial = await ws.receive_json()
+        assert secret not in json.dumps(initial)
+        await ws.close()
+    finally:
+        await client.close()
+        await service.close()
 
 
 async def test_request_sync_runs_again(make_config):

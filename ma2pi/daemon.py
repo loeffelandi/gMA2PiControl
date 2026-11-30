@@ -9,7 +9,6 @@ objects, ``start_tasks`` brings the connection and the background tasks up and
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
 import signal
 from collections.abc import Callable
@@ -294,6 +293,15 @@ async def start_tasks(sv: Services) -> Tasks:
         ),
         name="ma2pi-led",
     )
+    try:
+        return await _start_remaining(sv, led_task)
+    except BaseException:
+        led_task.cancel()
+        await _cancel(led_task)
+        raise
+
+
+async def _start_remaining(sv: Services, led_task: "asyncio.Task[None]") -> Tasks:
     _install_modifier_hooks(sv)
     sv.web = await start_web(
         sv.config,
@@ -344,8 +352,15 @@ async def start_tasks(sv: Services) -> Tasks:
 
 async def _cancel(*tasks: "asyncio.Task[None]") -> None:
     for task in tasks:
-        with contextlib.suppress(asyncio.CancelledError, Exception):
+        if task.done():
+            continue
+        task.cancel()
+        try:
             await task
+        except asyncio.CancelledError:
+            pass
+        except Exception:
+            LOGGER.exception("Task %s beim Beenden fehlgeschlagen", task.get_name())
 
 
 async def shutdown(sv: Services, tasks: Tasks) -> None:
@@ -370,8 +385,9 @@ async def shutdown(sv: Services, tasks: Tasks) -> None:
         tasks.encoder,
     )
     # Send ASL LED DISABLE before cancelling the midi task (whose finally closes handles).
-    if sv.led_holder.get("led") is not None:
-        sv.led_holder["led"].close()
+    led = sv.led_holder.get("led")
+    if led is not None:
+        await asyncio.to_thread(led.close)
         client.set_led(None)
     tasks.midi.cancel()
     await _cancel(tasks.midi)
@@ -390,6 +406,17 @@ async def shutdown(sv: Services, tasks: Tasks) -> None:
     await sv.midi.close()
 
 
+async def _abort_start(sv: Services) -> None:
+    """Close what ``start_tasks`` opened when it raises before returning."""
+
+    if sv.web is not None:
+        await sv.web.stop()
+    await sv.midi_remote.close()
+    await sv.hid.close()
+    await sv.midi.close()
+    await sv.client.shutdown()
+
+
 async def run_daemon(config: AppConfig, dry_run: bool) -> int:
     setup_logging(config.logging.level)
     LOGGER.info("%s %s startet (dry_run=%s)", PRODUCT_NAME, __version__, dry_run)
@@ -403,26 +430,29 @@ async def run_daemon(config: AppConfig, dry_run: bool) -> int:
         except (NotImplementedError, RuntimeError):  # pragma: no cover
             pass
 
-    tasks = await start_tasks(sv)
+    tasks: Tasks | None = None
     failure: list[BaseException] = []
-
-    def watch(task: "asyncio.Task[None]") -> None:
-        if task.cancelled():
-            return
-        exc = task.exception()
-        if exc is not None:
-            failure.append(exc)
-            LOGGER.error("Hintergrund-Task %s fehlgeschlagen: %s", task.get_name(), exc)
-            stop.set()
-
-    for task in tasks.watched():
-        task.add_done_callback(watch)
-
     try:
+        tasks = await start_tasks(sv)
+
+        def watch(task: "asyncio.Task[None]") -> None:
+            if task.cancelled():
+                return
+            exc = task.exception()
+            if exc is not None:
+                failure.append(exc)
+                LOGGER.error("Hintergrund-Task %s fehlgeschlagen: %s", task.get_name(), exc)
+                stop.set()
+
+        for task in tasks.watched():
+            task.add_done_callback(watch)
         await stop.wait()
     finally:
         LOGGER.info("Shutdown angefordert")
-        await shutdown(sv, tasks)
+        if tasks is not None:
+            await shutdown(sv, tasks)
+        else:
+            await _abort_start(sv)
     if failure:
         LOGGER.error("%s wegen Fehler beendet: %s", PRODUCT_NAME, failure[0])
         return 1

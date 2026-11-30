@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections import defaultdict, deque
 from pathlib import Path
 
@@ -197,8 +198,48 @@ async def test_unreachable_host_is_a_telnet_error():
 
 
 def test_quotes_and_newlines_are_refused():
-    with pytest.raises(ValueError):
-        ma2_telnet.quote('a"b')
+    secret = 'a"b'
+    with pytest.raises(ValueError, match="Anführungszeichen") as error:
+        ma2_telnet.quote(secret)
+    assert secret not in str(error.value)
     telnet = Ma2Telnet("127.0.0.1", 1, username="svt")
     with pytest.raises(ValueError):
         asyncio.run(telnet.command("list\r\ndelete 1"))
+
+
+async def test_login_timeout_omits_the_password():
+    server = FakeMa()
+    await server.start()
+    server.mute_after = 0
+    password = "s3cret-telnet"
+    telnet = Ma2Telnet("127.0.0.1", server.port, username="svt", password=password, timeout=0.2)
+    try:
+        with pytest.raises(TelnetError, match="abgebrochen") as error:
+            await telnet.connect()
+        assert password not in str(error.value)
+        assert "login" in str(error.value)
+        cause = error.value.__cause__
+        assert cause is None or password not in str(cause)
+        assert not telnet.connected
+    finally:
+        await server.stop()
+
+
+async def test_debug_log_masks_the_login_password(fake_ma, caplog):
+    password = "s3cret-telnet"
+    caplog.set_level(logging.DEBUG, logger="ma2pi.ma2_telnet")
+    telnet = Ma2Telnet("127.0.0.1", fake_ma.port, username="svt", password=password)
+    await telnet.connect()
+    await telnet.close()
+    assert password not in caplog.text
+    assert 'login "svt" "***"' in caplog.text
+    assert fake_ma.received[0] == f'login "svt" "{password}"'
+
+
+async def test_quoted_password_fails_without_the_secret():
+    secret = 'a"b'
+    telnet = Ma2Telnet("127.0.0.1", 1, username="svt", password=secret, timeout=0.2)
+    with pytest.raises(TelnetError, match="Anführungszeichen") as error:
+        await telnet.connect()
+    assert secret not in str(error.value)
+    assert error.value.__cause__ is None
