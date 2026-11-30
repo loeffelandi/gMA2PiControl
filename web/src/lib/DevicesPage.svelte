@@ -1,6 +1,9 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from 'svelte';
 
+  import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+  import List from '@lucide/svelte/icons/list';
+
   import ActivityLeds from './ActivityLeds.svelte';
   import type { ActivityDevice, ApiClient, BankInfo } from './api';
   import BankBadge from './BankBadge.svelte';
@@ -392,12 +395,14 @@
             </div>
             <div class="head-controls">
               {#if device.layout}
-                <div class="view-toggle" role="group" aria-label={t('Ansicht')}>
+                <div class="view-toggle" role="group" aria-label={t('Ansicht')} data-view={shownAs}>
+                  <span class="thumb" aria-hidden="true"></span>
                   <button
                     type="button"
                     aria-pressed={shownAs === 'surface'}
                     onclick={() => showAs('surface')}
                   >
+                    <LayoutGrid size={16} aria-hidden="true" />
                     {t('Fläche')}
                   </button>
                   <button
@@ -405,6 +410,7 @@
                     aria-pressed={shownAs === 'list'}
                     onclick={() => showAs('list')}
                   >
+                    <List size={16} aria-hidden="true" />
                     {t('Liste')}
                   </button>
                 </div>
@@ -633,13 +639,69 @@
   }
 
   .view-toggle {
-    display: flex;
+    --pad: 3px;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-self: end;
+    padding: var(--pad);
+    background: var(--surface-inset);
+    border: 1px solid var(--border);
+    border-radius: 999px;
   }
 
-  .view-toggle button[aria-pressed='true'] {
+  .view-toggle .thumb {
+    position: absolute;
+    z-index: 0;
+    top: var(--pad);
+    bottom: var(--pad);
+    left: var(--pad);
+    width: calc(50% - var(--pad));
+    border-radius: 999px;
     background: var(--accent);
-    border-color: var(--accent);
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .view-toggle[data-view='list'] .thumb {
+    transform: translateX(100%);
+  }
+
+  .view-toggle button {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 0;
+    min-height: 2rem;
+    padding: 0.3rem 0.9rem;
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .view-toggle button:hover:not(:disabled) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text);
+  }
+
+  .view-toggle button[aria-pressed='true'],
+  .view-toggle button[aria-pressed='true']:hover:not(:disabled) {
+    background: transparent;
+    border-color: transparent;
     color: var(--on-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .view-toggle .thumb {
+      transition: none;
+    }
   }
 
   .surface-head h2,
