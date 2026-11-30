@@ -552,7 +552,7 @@ sein.
 
 ### Requirement: Produktname in der Oberfläche
 
-Die Oberfläche SHALL den Produktnamen `gMA2PiControl` im Browser-Titel, in der
+Die Oberfläche SHALL den Produktnamen `GrannyPI` im Browser-Titel, in der
 Topbar und im PIN-Gate anzeigen. Die CLI MUST denselben Namen in `--version`,
 `--help` und der Startzeile verwenden, die API-Dokumentation und die
 systemd-Beschreibung MUST ihn nennen. Der Browser-Tab MUST ein lokales Favicon
@@ -563,12 +563,12 @@ API-Routen — MUST unverändert bleiben.
 #### Scenario: Oberfläche zeigt den Produktnamen
 
 - **WHEN** die Web-Oberfläche geöffnet wird
-- **THEN** zeigt der Browser-Tab `gMA2PiControl`, die Topbar den zweifarbigen Produktnamen und das PIN-Gate eine Überschrift mit demselben Namen
+- **THEN** zeigt der Browser-Tab `GrannyPI`, die Topbar den zweifarbigen Produktnamen und das PIN-Gate eine Überschrift mit demselben Namen
 
 #### Scenario: CLI nennt den Produktnamen
 
 - **WHEN** `python -m ma2pi --version` ausgeführt wird
-- **THEN** beginnt die Ausgabe mit `gMA2PiControl` gefolgt von der Version
+- **THEN** beginnt die Ausgabe mit `GrannyPI` gefolgt von der Version
 
 #### Scenario: Favicon wird ausgeliefert
 
