@@ -661,7 +661,8 @@ def test_value_acceleration_defaults(make_config):
         settings.slow_rate,
         settings.fast_rate,
         settings.max_multiplier,
-    ) == ("linear", 0.12, 2, 10, 8.0)
+        settings.max_speed,
+    ) == ("linear", 0.12, 2, 10, 8.0, 2.0)
 
 
 def test_value_acceleration_partial_section_keeps_defaults(make_config):
@@ -674,6 +675,7 @@ def test_value_acceleration_partial_section_keeps_defaults(make_config):
     assert settings.slow_rate == 2
     assert settings.fast_rate == 10
     assert settings.max_multiplier == 4
+    assert settings.max_speed == 2.0
 
 
 def test_value_acceleration_parses_custom_values(make_config):
@@ -684,6 +686,7 @@ def test_value_acceleration_parses_custom_values(make_config):
             "slow_rate": 3,
             "fast_rate": 12,
             "max_multiplier": 6,
+            "max_speed": 3.5,
         }
 
     settings = make_config(mutate).mapping.value_acceleration
@@ -692,6 +695,7 @@ def test_value_acceleration_parses_custom_values(make_config):
     assert settings.slow_rate == 3
     assert settings.fast_rate == 12
     assert settings.max_multiplier == 6
+    assert settings.max_speed == 3.5
 
 
 @pytest.mark.parametrize(
@@ -701,6 +705,7 @@ def test_value_acceleration_parses_custom_values(make_config):
         ("max_multiplier", 0.5, "max_multiplier"),
         ("slow_rate", 0, "slow_rate"),
         ("fast_rate", 2, "fast_rate"),
+        ("max_speed", 0, "max_speed"),
     ],
 )
 def test_value_acceleration_rejects_invalid_values(make_config, key, value, message):

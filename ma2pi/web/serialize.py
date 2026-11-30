@@ -341,6 +341,7 @@ def redacted_config(config: AppConfig) -> dict[str, Any]:
                 "slow_rate": vacc.slow_rate,
                 "fast_rate": vacc.fast_rate,
                 "max_multiplier": vacc.max_multiplier,
+                "max_speed": vacc.max_speed,
             },
             "encoder_resolution": {
                 "wheel": {

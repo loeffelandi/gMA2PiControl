@@ -37,6 +37,10 @@ class _State:
     #: Homing pulls toward the knob. A value taken from the Web Remote does not
     #: share the knob's coordinate frame, so it stays off until a fresh raw adopt.
     home: bool = True
+    #: Travel still allowed before the next refill. ``None`` means no event has
+    #: spent from it yet, so the first step may use one full window.
+    last_move: float | None = None
+    budget: float = 0.0
 
 
 class ValueAccelerator:
@@ -100,7 +104,7 @@ class ValueAccelerator:
         raw = max(0.0, min(1.0, raw))
         state = self._states.get(key)
         if state is None:
-            self._states[key] = _State(raw, raw, deque([now]))
+            self._states[key] = _State(raw, raw, deque([now]), last_move=now)
             return raw
 
         prev_raw = state.last_raw
@@ -110,6 +114,7 @@ class ValueAccelerator:
             return state.value
 
         if not accelerate:
+            state.last_move = now
             state.value = max(0.0, min(1.0, state.value + delta))
             return state.value
 
@@ -120,22 +125,47 @@ class ValueAccelerator:
 
         rate = len(state.times)
         step = delta * multiplier(self._settings, rate)
-        if not state.home:
-            state.value = max(0.0, min(1.0, state.value + step))
-            return state.value
         # Smooth proportional catch-up toward the physical stop so a slow
         # return reaches 0.0 / 1.0 cleanly without a sudden final-click snap.
-        if delta < 0 and prev_raw > 0.0 and state.value > prev_raw:
+        if state.home and delta < 0 and prev_raw > 0.0 and state.value > prev_raw:
             homing_step = -state.value * (-delta / prev_raw)
             step = min(step, homing_step)
-        elif delta > 0 and prev_raw < 1.0 and (1.0 - state.value) > (1.0 - prev_raw):
+        elif (
+            state.home
+            and delta > 0
+            and prev_raw < 1.0
+            and (1.0 - state.value) > (1.0 - prev_raw)
+        ):
             homing_step = (1.0 - state.value) * (delta / (1.0 - prev_raw))
             step = max(step, homing_step)
 
+        step = self._limit(state, step, delta, now)
         value = state.value + step
-        if raw <= 0.0 and delta < 0:
+        if state.home and raw <= 0.0 and delta < 0:
             value = 0.0
-        elif raw >= 1.0 and delta > 0:
+        elif state.home and raw >= 1.0 and delta > 0:
             value = 1.0
         state.value = max(0.0, min(1.0, value))
         return state.value
+
+    def _limit(self, state: _State, step: float, raw_delta: float, now: float) -> float:
+        """Keep amplified travel at ``max_speed``, never below the raw delta.
+
+        The budget refills with time and never holds more than one window, so a
+        pause cannot be spent as one jump. Anything the cap removes is dropped.
+        """
+
+        settings = self._settings
+        capacity = settings.max_speed * settings.window
+        if state.last_move is None:
+            state.budget = capacity
+        else:
+            elapsed = max(0.0, now - state.last_move)
+            state.budget = min(capacity, state.budget + elapsed * settings.max_speed)
+        state.last_move = now
+        allowed = max(abs(raw_delta), state.budget)
+        taken = min(abs(step), allowed)
+        state.budget = max(0.0, state.budget - min(taken, state.budget))
+        if step < 0:
+            return -taken
+        return taken

@@ -465,6 +465,7 @@ window = 0.12
 slow_rate = 2
 fast_rate = 10
 max_multiplier = 8.0
+max_speed = 2.0           # volle Skala in 0,5 s; der Knopf selbst ist die Untergrenze
 
 # ASL-Taste 2 halten + Encoder-Klick = Auflösung des Slots
 # Normal -> Fine -> Ultra -> Normal (in der onPC umgeschaltet, nicht fuer Screen-Encoder).

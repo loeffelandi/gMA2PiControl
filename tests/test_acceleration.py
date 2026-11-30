@@ -67,11 +67,11 @@ def test_accelerator_ignores_unchanged_values_for_rate():
     assert accelerator.apply("encoder", 0.51, 0.02) == pytest.approx(0.51)
 
 
-def test_accelerator_clamps_to_full_range():
+def test_accelerator_full_raw_sweep_still_reaches_the_end():
     accelerator = ValueAccelerator(ValueAccelerationSettings(max_multiplier=8))
     accelerator.apply("encoder", 0.0, 0.0)
     value = 0.0
-    for index in range(1, 100):
+    for index in range(1, 128):
         value = accelerator.apply("encoder", index / 127, index * 0.001)
     assert value == 1.0
 
@@ -159,10 +159,12 @@ def test_unaccelerated_step_is_one_to_one_and_raw_zero_does_not_snap():
     accelerator.apply("encoder", 0.0, 0.0)
     now = 0.0
     value = 0.0
-    for step in range(1, 11):
-        now += 0.001
+    step = 0
+    while value <= 0.3:
+        step += 1
+        now += 0.01
         value = accelerator.apply("encoder", step / 127, now)
-    assert value > 10 / 127
+    assert value > step / 127
     accelerator.reanchor("encoder", 0.2)
     assert accelerator.apply("encoder", 0.2, 1.0, accelerate=False) == pytest.approx(value)
     stepped = accelerator.apply("encoder", 0.2 - 1 / 127, 1.5, accelerate=False)
@@ -176,16 +178,79 @@ def test_accelerator_smooth_return_avoids_large_final_snap():
     accelerator = ValueAccelerator(ValueAccelerationSettings(max_multiplier=8))
     accelerator.apply("encoder", 0.0, 0.0)
     now = 0.0
-    for step in range(1, 22):
+    top = 0
+    for step in range(1, 128):
         now += 0.005
         value = accelerator.apply("encoder", step / 127, now)
+        top = step
+        if value >= 1.0 - 1e-9:
+            break
     assert value == pytest.approx(1.0)
 
-    # Now slowly step back down from 21/127 to 0/127: no single step jumps > 10%.
+    # Slow return to raw 0: no single step jumps more than 10%.
     prev = value
-    for step in range(20, -1, -1):
+    for step in range(top - 1, -1, -1):
         now += 0.3
         cur = accelerator.apply("encoder", step / 127, now)
         assert prev - cur < 0.10
         prev = cur
     assert prev == pytest.approx(0.0)
+
+
+def test_fast_turn_stays_under_the_speed_cap_and_keeps_moving():
+    settings = ValueAccelerationSettings(max_multiplier=8, max_speed=2.0)
+    accelerator = ValueAccelerator(settings)
+    accelerator.apply("encoder", 0.0, 0.0)
+    steps = 40
+    interval = 0.01
+    for index in range(1, steps + 1):
+        value = accelerator.apply("encoder", index / 127, index * interval)
+    assert value < 1.0
+    assert value <= settings.max_speed * steps * interval + 1e-9
+    # Uncapped, the same gesture would already have hit the top.
+    assert steps * settings.max_multiplier / 127 > 1.0
+    nxt = accelerator.apply("encoder", (steps + 1) / 127, (steps + 1) * interval)
+    assert nxt > value
+
+
+def test_raw_jump_larger_than_the_budget_is_kept():
+    accelerator = ValueAccelerator(ValueAccelerationSettings(max_speed=2.0))
+    accelerator.apply("encoder", 0.2, 0.0)
+    value = accelerator.apply("encoder", 0.7, 1.0)
+    assert value == pytest.approx(0.7)
+
+
+def test_value_stays_when_the_turn_stops():
+    accelerator = ValueAccelerator(ValueAccelerationSettings())
+    accelerator.apply("encoder", 0.0, 0.0)
+    value = accelerator.apply("encoder", 4 / 127, 0.01)
+    assert accelerator.apply("encoder", 4 / 127, 5.0) == pytest.approx(value)
+
+
+def test_step_after_a_pause_is_bounded_by_one_window():
+    settings = ValueAccelerationSettings(max_multiplier=8, max_speed=2.0)
+    accelerator = ValueAccelerator(settings)
+    accelerator.apply("encoder", 0.0, 0.0)
+    now = 0.0
+    raw = 0.0
+    value = 0.0
+    while value < 1.0 - 1e-9 and raw < 1.0:
+        now += 0.01
+        raw = min(1.0, raw + 1 / 127)
+        value = accelerator.apply("encoder", raw, now)
+    assert value == pytest.approx(1.0)
+    now += 1.0
+    raw_delta = 0.2
+    cur = accelerator.apply("encoder", raw - raw_delta, now)
+    capacity = settings.max_speed * settings.window
+    assert value - cur <= max(raw_delta, capacity) + 1e-9
+    assert value - cur < 0.5
+
+
+def test_movement_slower_than_max_speed_is_still_amplified():
+    settings = ValueAccelerationSettings(max_speed=2.0)
+    accelerator = ValueAccelerator(settings)
+    accelerator.apply("encoder", 0.0, 0.0)
+    accelerator.apply("encoder", 1 / 127, 0.01)
+    value = accelerator.apply("encoder", 2 / 127, 0.02)
+    assert value > 2 / 127

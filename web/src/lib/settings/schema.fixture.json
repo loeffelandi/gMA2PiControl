@@ -729,6 +729,19 @@
       "step": 0.5
     },
     {
+      "path": "mapping.value_acceleration.max_speed",
+      "group": "mapping.value_acceleration",
+      "scope": "mapping",
+      "type": "number",
+      "default": 2.0,
+      "label": "Höchstgeschwindigkeit",
+      "help": "Größter Faderweg pro Sekunde. Darüber hinaus verfällt die Verstärkung; der Knopf selbst bleibt die Untergrenze.",
+      "min": 0,
+      "step": 0.1,
+      "unit": "1/s",
+      "min_exclusive": true
+    },
+    {
       "path": "web.bind",
       "group": "web",
       "scope": "global",

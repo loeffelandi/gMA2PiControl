@@ -81,6 +81,12 @@ ACCELERATION_FIELDS: tuple[FieldSpec, ...] = (
         "Maximaler Faktor (Wertencoder)", "Größter Beschleunigungsfaktor.",
         min=lim.ACCELERATION_MULTIPLIER_MIN, step=0.5,
     ),
+    FieldSpec(
+        "mapping.value_acceleration.max_speed", "mapping.value_acceleration", _MAP, "number", _V.max_speed,
+        "Höchstgeschwindigkeit",
+        "Größter Faderweg pro Sekunde. Darüber hinaus verfällt die Verstärkung; der Knopf selbst bleibt die Untergrenze.",
+        min=0, min_exclusive=True, step=0.1, unit="1/s",
+    ),
 )
 
 SCREEN_ENCODER_FIELDS: tuple[FieldSpec, ...] = (

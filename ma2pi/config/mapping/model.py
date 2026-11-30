@@ -11,6 +11,7 @@ class ValueAccelerationSettings:
     slow_rate: int = 2
     fast_rate: int = 10
     max_multiplier: float = 8.0
+    max_speed: float = 2.0
 
 
 @dataclass(frozen=True, slots=True)

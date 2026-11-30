@@ -35,7 +35,9 @@ def parse_value_acceleration(raw: Any) -> ValueAccelerationSettings:
     path = "mapping.value_acceleration"
     data = table(raw, path)
     reject_unknown(
-        data, {"curve", "window", "slow_rate", "fast_rate", "max_multiplier"}, path
+        data,
+        {"curve", "window", "slow_rate", "fast_rate", "max_multiplier", "max_speed"},
+        path,
     )
     curve = choice(data.get("curve", defaults.curve), f"{path}.curve", _CURVES)
     if curve == "exponentiell":
@@ -54,4 +56,9 @@ def parse_value_acceleration(raw: Any) -> ValueAccelerationSettings:
     )
     if maximum < lim.ACCELERATION_MULTIPLIER_MIN:
         raise ConfigError(f"{path}.max_multiplier", "muss mindestens 1 sein")
-    return ValueAccelerationSettings(curve, window, slow_rate, fast_rate, maximum)
+    speed = float_(data.get("max_speed", defaults.max_speed), f"{path}.max_speed")
+    if speed <= 0:
+        raise ConfigError(f"{path}.max_speed", "muss größer 0 sein")
+    return ValueAccelerationSettings(
+        curve, window, slow_rate, fast_rate, maximum, speed
+    )

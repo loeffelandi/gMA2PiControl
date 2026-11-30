@@ -129,6 +129,8 @@ ENGLISH: dict[str, str] = {
     "Helligkeit im Zustand an": "Brightness while on",
     "Helligkeit im Zustand aus": "Brightness while off",
     "Hält einen Pegel, der bei jedem toggle-Impuls wechselt; reset hat Vorrang vor set.": "Holds a level that flips on every toggle pulse; reset wins over set.",
+    "Höchstgeschwindigkeit": "Maximum speed",
+    "Größter Faderweg pro Sekunde. Darüber hinaus verfällt die Verstärkung; der Knopf selbst bleibt die Untergrenze.": "Largest fader travel per second. Amplification beyond it is dropped; the knob itself stays the lower bound.",
     "Impulse pro Sekunde, ab denen der volle Faktor gilt; größer als die langsame Rate.": "Pulses per second at which the full factor applies; greater than the slow rate.",
     "Impulse pro Sekunde, unterhalb derer nicht beschleunigt wird.": "Pulses per second below which there is no acceleration.",
     "Index beim Start und bei reset": "Index at start and on reset",

@@ -859,11 +859,12 @@ Rate-based acceleration for absolute encoders on fader playback targets:
 | `slow_rate` | int | `2` | Up to this many changes per window stay 1:1, `>= 1`. |
 | `fast_rate` | int | `10` | At this rate the maximum is reached, `> slow_rate`. |
 | `max_multiplier` | float | `8.0` | Maximum acceleration, `>= 1`. |
+| `max_speed` | float | `2.0` | Maximum virtual travel per second, `> 0`. A faster knob is never slowed below its own movement. |
 
 Only controls with `accelerated = true` on their fader playback target use this
 section; everything else is unaffected. The router keeps a virtual value per
 control and bank. The first event of a bank adopts the raw value; later events
-add the raw change multiplied by the rate factor and clamp to `0.0`–`1.0`.
+add the raw change multiplied by the rate factor, then limit that step to `max_speed` per second, and clamp to `0.0`–`1.0`. Amplification above the limit is dropped. The step is never smaller than the raw change, so a sweep across the whole knob still reaches the end.
 A bank change adopts that executor's `fader.v` from the Web Remote and sends
 nothing. The next turn adds only the movement since the change, with the same
 curve, window and multiplier. Slow turns stay fine, while a fast turn covers
