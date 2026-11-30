@@ -33,6 +33,10 @@ class _State:
     last_raw: float
     value: float
     times: deque[float] = field(default_factory=deque)
+    anchored: bool = True
+    #: Homing pulls toward the knob. A value taken from the Web Remote does not
+    #: share the knob's coordinate frame, so it stays off until a fresh raw adopt.
+    home: bool = True
 
 
 class ValueAccelerator:
@@ -49,7 +53,50 @@ class ValueAccelerator:
     def reset(self) -> None:
         self._states.clear()
 
-    def apply(self, key: object, raw: float, now: float) -> float:
+    def reanchor(self, key: object, raw: float) -> None:
+        """Move the raw baseline without changing the stored value.
+
+        A key that has no value yet is left alone, so its first event still
+        adopts the raw position.
+        """
+
+        state = self._states.get(key)
+        if state is None:
+            return
+        state.last_raw = max(0.0, min(1.0, raw))
+        state.anchored = True
+
+    def seed(self, key: object, raw: float | None, value: float) -> None:
+        """Store ``value`` and, when ``raw`` is known, use it as the baseline.
+
+        The rate window starts empty. Homing stays off: the stored value came
+        from the console, not from the knob.
+        """
+
+        value = max(0.0, min(1.0, value))
+        if raw is None:
+            self._states[key] = _State(0.0, value, deque(), anchored=False, home=False)
+            return
+        self._states[key] = _State(
+            max(0.0, min(1.0, raw)), value, deque(), anchored=True, home=False
+        )
+
+    def needs_anchor(self, key: object) -> bool:
+        state = self._states.get(key)
+        return state is not None and not state.anchored
+
+    def anchor(self, key: object, raw: float) -> None:
+        """Set the raw baseline of an existing value without changing it."""
+
+        state = self._states.get(key)
+        if state is None:
+            return
+        state.last_raw = max(0.0, min(1.0, raw))
+        state.anchored = True
+
+    def apply(
+        self, key: object, raw: float, now: float, *, accelerate: bool = True
+    ) -> float:
         raw = max(0.0, min(1.0, raw))
         state = self._states.get(key)
         if state is None:
@@ -62,6 +109,10 @@ class ValueAccelerator:
         if delta == 0:
             return state.value
 
+        if not accelerate:
+            state.value = max(0.0, min(1.0, state.value + delta))
+            return state.value
+
         state.times.append(now)
         cutoff = now - self._settings.window
         while state.times and state.times[0] < cutoff:
@@ -69,6 +120,9 @@ class ValueAccelerator:
 
         rate = len(state.times)
         step = delta * multiplier(self._settings, rate)
+        if not state.home:
+            state.value = max(0.0, min(1.0, state.value + step))
+            return state.value
         # Smooth proportional catch-up toward the physical stop so a slow
         # return reaches 0.0 / 1.0 cleanly without a sudden final-click snap.
         if delta < 0 and prev_raw > 0.0 and state.value > prev_raw:

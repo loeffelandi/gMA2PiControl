@@ -5,6 +5,7 @@ import dataclasses
 
 import pytest
 
+from ma2pi.banks import BankState
 from ma2pi.pipeline import process_input
 from ma2pi.events import InputEvent
 from ma2pi.mapping import MappingEngine
@@ -388,15 +389,227 @@ def test_playback_button_release_after_bank_switch_and_device_lost(make_config):
     assert client.buttons == [(1, 10, 2, True), (1, 10, 2, False)]
 
 
+class _Levels:
+    def __init__(self, page: int, faders: dict[int, float], seen: set[int] = frozenset()) -> None:
+        self.page = page
+        self.faders = faders
+        self.seen_executors = seen
+
+
 def test_acceleration_separates_banks_and_emits_no_info_log(make_config, caplog):
     router, _, client, clock = _accelerated_router(make_config)
+    router.note_snapshot(_Levels(1, {1: 0.35}))
     with caplog.at_level("INFO", logger="ma2pi.playback"):
-        router.handle(InputEvent("value", "mc_encoder_1", 1.0, "midicraft", bank=1))
+        router.handle(InputEvent("value", "mc_encoder_1", 1.0, "midicraft-enc", bank=1))
         clock.now += 0.01
-        router.handle(InputEvent("value", "mc_encoder_1", 0.2, "midicraft", bank=2))
-    # Bank 2 starts cleanly at 0.2 instead of amplifying -0.8 against Bank 1!
-    assert client.faders[-1][2] == pytest.approx(0.2)
+        router.handle(InputEvent("value", "mc_encoder_1", 0.2, "midicraft-enc", bank=2))
+    assert [value for _, _, value in client.faders] == pytest.approx([1.0])
+    clock.now += 0.5
+    router.handle(
+        InputEvent("value", "mc_encoder_1", 0.2 + 1 / 127, "midicraft-enc", bank=2)
+    )
+    assert client.faders[-1][2] == pytest.approx(0.35 + 1 / 127)
     assert caplog.records == []
+
+
+def test_fast_turn_after_takeover_starts_at_reported_fader(make_config):
+    router, _, client, clock = _accelerated_router(make_config)
+    router.note_snapshot(_Levels(1, {1: 0.35}))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.2, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.9, "midicraft-enc", bank=2))
+    raw = 0.9
+    for _ in range(4):
+        clock.now += 0.01
+        raw += 1 / 127
+        router.handle(InputEvent("value", "mc_encoder_1", raw, "midicraft-enc", bank=2))
+    assert client.faders[-1][2] > 0.35 + 4 / 127
+
+
+def test_return_to_a_bank_continues_from_the_adopted_fader(make_config):
+    config = _config(
+        make_config,
+        {
+            "mc_encoder_2": {"page": 1, "executor": 7, "kind": "fader"},
+        },
+    )
+    client = FakeClient()
+    clock = FakeClock()
+    router = PlaybackRouter(MappingEngine(config, client), client, clock=clock)
+    router.note_snapshot(_Levels(1, {7: 0.4}))
+    router.handle(InputEvent("value", "mc_encoder_2", 0.9, "midicraft-enc", bank=2))
+    clock.now += 0.5
+    router.handle(InputEvent("value", "mc_encoder_2", 0.9, "midicraft-enc", bank=1))
+    clock.now += 0.5
+    router.handle(
+        InputEvent("value", "mc_encoder_2", 0.9 + 1 / 127, "midicraft-enc", bank=1)
+    )
+    assert client.faders[-1] == pytest.approx((1, 7, 0.4 + 1 / 127))
+
+
+def test_fader_and_pot_send_raw_position_on_the_new_bank(make_config):
+    config = _config(
+        make_config,
+        {
+            "mc_fader_1": {"page": 1, "executor": 1, "kind": "fader"},
+            "mcm_poti_1": {"page": 1, "executor": 1, "kind": "fader"},
+        },
+    )
+    client = FakeClient()
+    router = PlaybackRouter(MappingEngine(config, client), client)
+    router.note_snapshot(_Levels(1, {1: 0.35}))
+    router.handle(InputEvent("value", "mc_fader_1", 0.2, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_fader_1", 0.8, "midicraft-enc", bank=2))
+    router.handle(InputEvent("value", "mcm_poti_1", 0.1, "midicraft-mix", bank=1))
+    router.handle(InputEvent("value", "mcm_poti_1", 0.8, "midicraft-mix", bank=2))
+    assert [value for _, _, value in client.faders] == pytest.approx([0.2, 0.8, 0.1, 0.8])
+
+
+def test_missing_fader_sends_nothing_until_the_value_arrives(make_config):
+    class RecordingClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self.requests: list[tuple] = []
+
+        def request_playbacks(self, page, start, count, items_type, view) -> None:
+            self.requests.append((page, start, count, items_type, view))
+
+    config = _config(
+        make_config,
+        {
+            "mc_encoder_1": {
+                "page": 1,
+                "executor": 1,
+                "kind": "fader",
+                "accelerated": True,
+            }
+        },
+    )
+    client = RecordingClient()
+    clock = FakeClock()
+    router = PlaybackRouter(MappingEngine(config, client), client, clock=clock)
+    router.handle(InputEvent("value", "mc_encoder_1", 1.0, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.2, "midicraft-enc", bank=2))
+    clock.now += 0.5
+    router.handle(
+        InputEvent("value", "mc_encoder_1", 0.2 + 1 / 127, "midicraft-enc", bank=2)
+    )
+    assert [value for _, _, value in client.faders] == pytest.approx([1.0])
+    assert client.requests
+    router.note_snapshot(_Levels(1, {1: 0.35}))
+    assert client.faders[-1][2] == pytest.approx(0.35 + 1 / 127)
+
+
+def test_answer_without_the_executor_asks_for_the_block_again(make_config):
+    class RecordingClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self.requests: list[tuple] = []
+
+        def request_playbacks(self, page, start, count, items_type, view) -> None:
+            self.requests.append((page, start, count, items_type, view))
+
+    config = _config(
+        make_config,
+        {
+            "mc_encoder_1": {
+                "page": 1,
+                "executor": 1,
+                "kind": "fader",
+                "accelerated": True,
+            }
+        },
+    )
+    client = RecordingClient()
+    router = PlaybackRouter(MappingEngine(config, client), client)
+    router.handle(InputEvent("value", "mc_encoder_1", 0.4, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.9, "midicraft-enc", bank=2))
+    assert len(client.requests) == 1
+    router.note_snapshot(_Levels(1, {9: 0.2}))
+    assert len(client.requests) == 2
+    assert [value for _, _, value in client.faders] == pytest.approx([0.4])
+
+    client.requests.clear()
+    router.note_snapshot(_Levels(1, {}, seen={1}))
+    assert client.requests == []
+    router.handle(InputEvent("value", "mc_encoder_1", 0.9 + 1 / 127, "midicraft-enc", bank=2))
+    assert len(client.requests) == 1
+    assert [value for _, _, value in client.faders] == pytest.approx([0.4])
+
+
+def test_slow_step_from_a_distant_knob_stays_one_detent(make_config):
+    router, _, client, clock = _accelerated_router(make_config)
+    router.note_snapshot(_Levels(1, {1: 0.35}))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.2, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.9, "midicraft-enc", bank=2))
+    clock.now += 0.5
+    router.handle(
+        InputEvent("value", "mc_encoder_1", 0.9 + 1 / 127, "midicraft-enc", bank=2)
+    )
+    assert client.faders[-1][2] == pytest.approx(0.35 + 1 / 127)
+
+
+def _software_enc(data):
+    data["mapping"]["playbacks"]["mc_encoder_1"]["page"] = 1
+    data["mapping"].setdefault("device_banks", {})["midicraft-enc"] = {
+        "software_banks": True,
+        "bank_size": 10,
+    }
+
+
+def test_software_bank_change_sends_nothing_and_the_next_turn_is_a_delta(make_config):
+    config = make_config(_software_enc)
+    client = FakeClient()
+    clock = FakeClock()
+    router = PlaybackRouter(MappingEngine(config, client), client, clock=clock)
+    banks = BankState(config)
+    banks.add_listener(router.bank_changed)
+    router.note_snapshot(_Levels(1, {16: 0.35}))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.5, "midicraft-enc", bank=1))
+    assert banks.set("midicraft-enc", 2)
+    assert [value for _, _, value in client.faders] == pytest.approx([0.5])
+    clock.now += 0.5
+    router.handle(
+        InputEvent("value", "mc_encoder_1", 0.5 + 1 / 127, "midicraft-enc", bank=2)
+    )
+    assert client.faders[-1][2] == pytest.approx(0.35 + 1 / 127)
+
+
+async def test_hardware_bank_message_is_the_anchor_and_is_not_sent(make_config):
+    config = make_config(_software_enc)
+    client = FakeClient()
+    clock = FakeClock()
+    engine = MappingEngine(config, client)
+    router = PlaybackRouter(engine, client, clock=clock)
+    banks = BankState(config)
+    banks.add_listener(router.bank_changed)
+    router.note_snapshot(_Levels(1, {16: 0.4}))
+
+    class StubLearn:
+        active = False
+
+    queue: asyncio.Queue = asyncio.Queue()
+    task = asyncio.create_task(
+        process_input(queue, engine, StubLearn(), None, router, banks=banks)
+    )
+    try:
+        await queue.put(InputEvent("value", "mc_encoder_1", 0.9, "midicraft-enc", bank=2))
+        for _ in range(50):
+            if banks.active("midicraft-enc") == 2:
+                break
+            await asyncio.sleep(0.01)
+        assert banks.active("midicraft-enc") == 2
+        assert client.faders == []
+        clock.now += 0.5
+        await queue.put(
+            InputEvent("value", "mc_encoder_1", 0.9 + 1 / 127, "midicraft-enc", bank=2)
+        )
+        for _ in range(50):
+            if client.faders:
+                break
+            await asyncio.sleep(0.01)
+        assert client.faders[-1][2] == pytest.approx(0.4 + 1 / 127)
+    finally:
+        task.cancel()
 
 
 def test_unpaired_key_up_after_connection_loss_sends_no_orphan_release(make_config):

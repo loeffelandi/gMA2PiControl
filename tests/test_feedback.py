@@ -167,6 +167,35 @@ def test_parse_playbacks_reads_state_and_colour():
     assert snapshot.executors[3].color is None
 
 
+def test_parse_playbacks_keeps_fader_position():
+    payload = playbacks_payload(
+        1,
+        2,
+        [
+            {
+                "iExec": 0,
+                "isRun": True,
+                "executorBlocks": [{"fader": {"v": 0.35, "vT": "35%"}}],
+            },
+            {
+                "iExec": 5,
+                "isRun": False,
+                "executorBlocks": [{"fader": {"v": "100%"}}],
+            },
+        ],
+    )
+    snapshot = parse_playbacks(payload)
+    assert snapshot is not None
+    assert snapshot.faders[1] == pytest.approx(0.35)
+    assert 6 not in snapshot.faders
+
+    wide = parse_playbacks(_fixture("page3_fader_wide.json"))
+    assert wide is not None
+    assert wide.page == 3
+    assert wide.faders[3] == pytest.approx(0)
+    assert wide.faders[4] == pytest.approx(1)
+
+
 def test_parse_playbacks_handles_nested_bottom_buttons():
     payload = {
         "responseType": "playbacks",

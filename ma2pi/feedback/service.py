@@ -90,6 +90,7 @@ class ExecutorFeedback(BankIndicatorMixin):
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         timeout: float | None = None,
         topology: "ExecutorTopology | None" = None,
+        on_faders: Callable[[PlaybackSnapshot], None] | None = None,
     ) -> None:
         from ..poller import PlaybackPoller
         from ..topology import ExecutorTopology
@@ -107,6 +108,7 @@ class ExecutorFeedback(BankIndicatorMixin):
             self.topology,
             on_answer=self._apply,
             on_graph_answer=self._apply_graph,
+            on_faders=on_faders,
             clock=clock,
             timeout=timeout,
         )
@@ -139,6 +141,11 @@ class ExecutorFeedback(BankIndicatorMixin):
         self._graph_listener: Callable[..., None] | None = None
         self._wake = asyncio.Event()
         self.set_config(config)
+
+    def request_fader_block(self, page: int | str, executor: int) -> None:
+        """Queue a playbacks request for the fader block of ``executor``."""
+
+        self._poller.want_fader(page, executor)
 
     def set_config(self, config: "AppConfig") -> None:
         """Adopt a new configuration and drop all cached LED states."""
