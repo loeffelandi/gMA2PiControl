@@ -32,19 +32,17 @@ describe('AdvancedPage', () => {
         '25',
       );
     });
-    await fireEvent.input(screen.getByLabelText('Frames pro Sekunde'), {
+    await fireEvent.change(screen.getByLabelText('Frames pro Sekunde'), {
       target: { value: '40' },
     });
-    await fireEvent.click(screen.getByText('Einstellungen speichern'));
 
     await waitFor(() => {
       expect(api.updateConfig).toHaveBeenCalledWith({
         rate_limit: { messages_per_second: 40, burst: 10 },
-        logging: { level: 'INFO' },
-        web: { pin_enabled: true },
-        mcp: { write: false, allow_commands: false },
       });
     });
+    expect(screen.queryByRole('button', { name: 'Einstellungen speichern' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'PIN speichern' })).toBeNull();
   });
 
   it('shows PIN and rate/logging settings', async () => {
@@ -58,7 +56,7 @@ describe('AdvancedPage', () => {
     expect(screen.queryByText('Konfigurations-Backups')).toBeNull();
   });
 
-  it('exposes rate bounds 5..40, CRITICAL log level and notifies onAuthChange', async () => {
+  it('exposes rate bounds 5..40 and saves the log level on change', async () => {
     const api = fakeApi();
     const onAuthChange = vi.fn();
     render(AdvancedPage, { props: { api, onAuthChange } });
@@ -73,14 +71,29 @@ describe('AdvancedPage', () => {
 
     const levelSelect = screen.getByLabelText('Log-Level') as HTMLSelectElement;
     await fireEvent.change(levelSelect, { target: { value: 'CRITICAL' } });
-    await fireEvent.click(screen.getByText('Einstellungen speichern'));
 
     await waitFor(() => {
-      expect(api.updateConfig).toHaveBeenCalledWith(
-        expect.objectContaining({ logging: { level: 'CRITICAL' } }),
-      );
+      expect(api.updateConfig).toHaveBeenCalledWith({ logging: { level: 'CRITICAL' } });
+    });
+    expect(onAuthChange).not.toHaveBeenCalled();
+  });
+
+  it('saves a new PIN from its own card and refreshes auth', async () => {
+    const api = fakeApi();
+    const onAuthChange = vi.fn();
+    render(AdvancedPage, { props: { api, onAuthChange } });
+
+    await screen.findByLabelText('Neue PIN');
+    expect(screen.queryByRole('button', { name: 'PIN speichern' })).toBeNull();
+    await fireEvent.input(screen.getByLabelText('Neue PIN'), { target: { value: '1234' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'PIN speichern' }));
+
+    await waitFor(() => {
+      expect(api.updateConfig).toHaveBeenCalledWith({ web: { pin_enabled: true, pin: '1234' } });
     });
     expect(onAuthChange).toHaveBeenCalledOnce();
+    expect((screen.getByLabelText('Neue PIN') as HTMLInputElement).value).toBe('');
+    expect(screen.queryByRole('button', { name: 'PIN speichern' })).toBeNull();
   });
 
   it('asks twice before shutting the Pi down', async () => {
@@ -205,13 +218,11 @@ describe('AdvancedPage MCP', () => {
     expect(screen.getByTestId('mcp-client-snippet').textContent).toContain(token);
     expect(screen.getByTestId('mcp-client-snippet').textContent).toContain('/mcp');
 
-    await fireEvent.click(screen.getByText('Einstellungen speichern'));
+    await fireEvent.click(screen.getByRole('button', { name: 'Token speichern' }));
     await waitFor(() => {
-      expect(api.updateConfig).toHaveBeenCalledWith(
-        expect.objectContaining({
-          mcp: { write: true, allow_commands: true, token },
-        }),
-      );
+      expect(api.updateConfig).toHaveBeenCalledWith({
+        mcp: { write: true, allow_commands: true, token },
+      });
     });
     expect(screen.queryByTestId('mcp-generated-token')).toBeNull();
     expect(screen.getByTestId('mcp-token-status').textContent).toBe('gesetzt');
@@ -282,7 +293,7 @@ describe('AdvancedPage MCP', () => {
     render(AdvancedPage, { props: { api } });
     await screen.findByTestId('mcp-token-status');
     await fireEvent.click(screen.getByRole('button', { name: 'Token entfernen' }));
-    await fireEvent.click(screen.getByText('Einstellungen speichern'));
+    await fireEvent.click(screen.getByRole('button', { name: 'Token speichern' }));
     await waitFor(() => {
       expect(api.updateConfig).toHaveBeenCalledWith(
         expect.objectContaining({ mcp: { write: false, allow_commands: false, token: '' } }),

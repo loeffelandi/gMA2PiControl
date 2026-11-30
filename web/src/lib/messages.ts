@@ -361,6 +361,8 @@ export const english: Record<string, string> = {
   'Frames pro Sekunde': 'Frames per second',
   'Log-Level': 'Log level',
   'Einstellungen speichern': 'Save settings',
+  'PIN speichern': 'Save PIN',
+  'Token speichern': 'Save token',
   'Raspberry Pi': 'Raspberry Pi',
   'Der Pi fährt herunter. Den Strom erst trennen, wenn die grüne LED am Pi aus ist (etwa 20 Sekunden).':
     'The Pi is shutting down. Disconnect power only when the green LED on the Pi is off (about 20 seconds).',

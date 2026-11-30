@@ -19,7 +19,8 @@
   } = $props();
 
   let loading = $state(true);
-  let busy = $state(false);
+  let pinBusy = $state(false);
+  let tokenBusy = $state(false);
 
   let rate = $state(25);
   let burst = $state(10);
@@ -27,9 +28,15 @@
   let pinEnabled = $state(false);
   let pin = $state('');
   let pinSet = $state(false);
+  let savedPinEnabled = $state(false);
+  let savedRate = $state(25);
+  let savedBurst = $state(10);
+  let savedLevel = $state('INFO');
 
   let mcpWrite = $state(false);
   let mcpAllowCommands = $state(false);
+  let savedMcpWrite = $state(false);
+  let savedMcpAllow = $state(false);
   let tokenSet = $state(false);
   let tokenDraft = $state('');
   let tokenCleared = $state(false);
@@ -88,6 +95,22 @@
   );
   const tokenWillBeSet = $derived(tokenCleared ? false : tokenSet || tokenDraft.length > 0);
   const showPinTokenHint = $derived(pinEnabled && pinSet && !tokenWillBeSet);
+  const pinDirty = $derived(pinEnabled !== savedPinEnabled || pin.length > 0);
+  const tokenDirty = $derived(tokenDraft.length > 0 || tokenCleared);
+
+  // One config write at a time, so a fast second change cannot finish before the first.
+  let saveTail: Promise<void> = Promise.resolve();
+
+  function enqueue(task: () => Promise<void>): void {
+    saveTail = saveTail.then(task, task).then(
+      () => undefined,
+      () => undefined,
+    );
+  }
+
+  function savedNotice(): void {
+    notify.success({ title: 'Gespeichert', text: t('Einstellungen gespeichert.') });
+  }
 
   function generateMcpToken(): void {
     const bytes = new Uint8Array(32);
@@ -106,14 +129,135 @@
     tokenCleared = true;
   }
 
-  function mcpPatch(): Record<string, unknown> {
-    const mcp: Record<string, unknown> = {
-      write: mcpWrite,
-      allow_commands: mcpAllowCommands,
-    };
-    if (tokenCleared) mcp.token = '';
-    else if (tokenDraft) mcp.token = tokenDraft;
-    return mcp;
+  function saveMcpSwitches(): void {
+    const write = mcpWrite;
+    const allow = mcpAllowCommands;
+    if (write === savedMcpWrite && allow === savedMcpAllow) return;
+    enqueue(async () => {
+      try {
+        await api.updateConfig({ mcp: { write, allow_commands: allow } });
+        savedMcpWrite = write;
+        savedMcpAllow = allow;
+        savedNotice();
+      } catch (error) {
+        if (mcpWrite === write) mcpWrite = savedMcpWrite;
+        if (mcpAllowCommands === allow) mcpAllowCommands = savedMcpAllow;
+        notify.error({ title: 'Speichern fehlgeschlagen', text: errorText(error) });
+      }
+    });
+  }
+
+  function saveRate(raw: string): void {
+    const next = Number(raw);
+    if (!Number.isInteger(next) || next < 5 || next > 40) {
+      rate = savedRate;
+      return;
+    }
+    rate = next;
+    if (next === savedRate) return;
+    const burstValue = savedBurst;
+    enqueue(async () => {
+      try {
+        await api.updateConfig({ rate_limit: { messages_per_second: next, burst: burstValue } });
+        savedRate = next;
+        savedNotice();
+      } catch (error) {
+        if (Number(rate) === next) rate = savedRate;
+        notify.error({ title: 'Speichern fehlgeschlagen', text: errorText(error) });
+      }
+    });
+  }
+
+  function saveBurst(raw: string): void {
+    const next = Number(raw);
+    if (!Number.isFinite(next) || next < 1) {
+      burst = savedBurst;
+      return;
+    }
+    burst = next;
+    if (next === savedBurst) return;
+    const rateValue = savedRate;
+    enqueue(async () => {
+      try {
+        await api.updateConfig({ rate_limit: { messages_per_second: rateValue, burst: next } });
+        savedBurst = next;
+        savedNotice();
+      } catch (error) {
+        if (Number(burst) === next) burst = savedBurst;
+        notify.error({ title: 'Speichern fehlgeschlagen', text: errorText(error) });
+      }
+    });
+  }
+
+  function saveLevel(): void {
+    const next = level;
+    if (next === savedLevel) return;
+    enqueue(async () => {
+      try {
+        await api.updateConfig({ logging: { level: next } });
+        savedLevel = next;
+        savedNotice();
+      } catch (error) {
+        if (level === next) level = savedLevel;
+        notify.error({ title: 'Speichern fehlgeschlagen', text: errorText(error) });
+      }
+    });
+  }
+
+  function savePin(): void {
+    const enabled = pinEnabled;
+    const nextPin = pin;
+    pinBusy = true;
+    enqueue(async () => {
+      try {
+        await api.updateConfig({
+          web: {
+            pin_enabled: enabled,
+            ...(nextPin ? { pin: nextPin } : {}),
+          },
+        });
+        savedPinEnabled = enabled;
+        if (nextPin) {
+          pinSet = true;
+          pin = '';
+        }
+        savedNotice();
+        onAuthChange?.();
+      } catch (error) {
+        notify.error({ title: 'Speichern fehlgeschlagen', text: errorText(error) });
+      } finally {
+        pinBusy = false;
+      }
+    });
+  }
+
+  function saveToken(): void {
+    const draft = tokenDraft;
+    const cleared = tokenCleared;
+    if (!draft && !cleared) return;
+    tokenBusy = true;
+    enqueue(async () => {
+      try {
+        const write = mcpWrite;
+        const allow = mcpAllowCommands;
+        const mcp: Record<string, unknown> = { write, allow_commands: allow };
+        if (cleared) mcp.token = '';
+        else mcp.token = draft;
+        await api.updateConfig({ mcp });
+        savedMcpWrite = write;
+        savedMcpAllow = allow;
+        tokenSet = cleared ? false : true;
+        tokenDraft = '';
+        revealedToken = '';
+        tokenCleared = false;
+        savedNotice();
+        onAuthChange?.();
+      } catch (error) {
+        notify.error({ title: 'Speichern fehlgeschlagen', text: errorText(error) });
+      } finally {
+        tokenBusy = false;
+      }
+    });
   }
 
   async function copyText(text: string, what: 'url' | 'snippet' | 'token'): Promise<void> {
@@ -142,9 +286,15 @@
       burst = Number(rateLimit.burst ?? 10);
       level = String(logging.level ?? 'INFO');
       pinEnabled = Boolean(web.pin_enabled ?? false);
+      savedPinEnabled = pinEnabled;
       pinSet = Boolean(web.pin_set ?? false);
       mcpWrite = Boolean(mcp.write ?? false);
       mcpAllowCommands = Boolean(mcp.allow_commands ?? false);
+      savedMcpWrite = mcpWrite;
+      savedMcpAllow = mcpAllowCommands;
+      savedRate = rate;
+      savedBurst = burst;
+      savedLevel = level;
       tokenSet = Boolean(mcp.token_set ?? false);
       powerEnabled = Boolean(power.enabled ?? true);
       powerCombo = Boolean(power.combo ?? true);
@@ -159,39 +309,6 @@
       loading = false;
     }
   });
-
-  async function saveSettings(): Promise<void> {
-    busy = true;
-    try {
-      await api.updateConfig({
-        rate_limit: {
-          messages_per_second: Number(rate),
-          burst: Number(burst),
-        },
-        logging: { level },
-        web: {
-          pin_enabled: pinEnabled,
-          ...(pin ? { pin } : {}),
-        },
-        mcp: mcpPatch(),
-      });
-      if (pin) {
-        pinSet = true;
-        pin = '';
-      }
-      if (tokenCleared) tokenSet = false;
-      else if (tokenDraft) tokenSet = true;
-      tokenDraft = '';
-      revealedToken = '';
-      tokenCleared = false;
-      notify.success({ title: 'Gespeichert', text: t('Einstellungen gespeichert.') });
-      onAuthChange?.();
-    } catch (error) {
-      notify.error({ title: 'Speichern fehlgeschlagen', text: errorText(error) });
-    } finally {
-      busy = false;
-    }
-  }
 
   async function shutdown(): Promise<void> {
     powerBusy = true;
@@ -237,6 +354,11 @@
             <p class="hint">
               {t('Die PIN schützt Oberfläche und API. Sie wird nur geschrieben und nie zurückgegeben. Ohne PIN ist die Oberfläche im LAN offen; die Oberfläche warnt oben, solange keine PIN gesetzt ist.')}
             </p>
+            {#if pinDirty}
+              <div class="button-row">
+                <button type="button" onclick={savePin} disabled={pinBusy}>{t('PIN speichern')}</button>
+              </div>
+            {/if}
           </div>
         </section>
 
@@ -244,18 +366,30 @@
           <h2>{t('KI-Zugriff (MCP)')}</h2>
           <div class="form">
             <label for="mcp-write">{t('KI darf speichern')}</label>
-            <input id="mcp-write" type="checkbox" bind:checked={mcpWrite} />
+            <input
+              id="mcp-write"
+              type="checkbox"
+              bind:checked={mcpWrite}
+              onchange={(event) => {
+                mcpWrite = event.currentTarget.checked;
+                saveMcpSwitches();
+              }}
+            />
             <p class="hint">
               {t('Standard aus. Lesen und Prüfen geht immer; Speichern von Belegungen und Verdrahtung nur, wenn dieser Schalter an ist.')}
             </p>
 
             <label for="mcp-allow-commands">{t('Freie MA-Befehle')}</label>
-            <input
-              id="mcp-allow-commands"
-              type="checkbox"
-              bind:checked={mcpAllowCommands}
-              disabled={!mcpWrite}
-            />
+              <input
+                id="mcp-allow-commands"
+                type="checkbox"
+                bind:checked={mcpAllowCommands}
+                disabled={!mcpWrite}
+                onchange={(event) => {
+                  mcpAllowCommands = event.currentTarget.checked;
+                  saveMcpSwitches();
+                }}
+              />
             <p class="hint">
               {hole('Eine Taste kann eine frei getippte Befehlszeile wie {example} an die grandMA2 senden. Das ist mächtiger als Hardkeys oder Executoren und bleibt deshalb ein eigener Schalter.', 'example')[0]}<code>Go Exec 1.1</code>{hole('Eine Taste kann eine frei getippte Befehlszeile wie {example} an die grandMA2 senden. Das ist mächtiger als Hardkeys oder Executoren und bleibt deshalb ein eigener Schalter.', 'example')[1]}
               {#if !mcpWrite}
@@ -284,6 +418,9 @@
               <button type="button" onclick={clearMcpToken} disabled={!tokenSet && !tokenDraft && !tokenCleared}>
                 {t('Token entfernen')}
               </button>
+              {#if tokenDirty}
+                <button type="button" onclick={saveToken} disabled={tokenBusy}>{t('Token speichern')}</button>
+              {/if}
             </div>
           </div>
 
@@ -332,23 +469,32 @@
           <h2>{t('Rate & Logging')}</h2>
           <div class="form">
             <label for="rate">{t('Frames pro Sekunde')}</label>
-            <input id="rate" type="number" min="5" max="40" bind:value={rate} />
+            <input
+              id="rate"
+              type="number"
+              min="5"
+              max="40"
+              bind:value={rate}
+              onchange={(event) => saveRate(event.currentTarget.value)}
+            />
 
             <label for="burst">{t('Burst')}</label>
-            <input id="burst" type="number" min="1" bind:value={burst} />
+            <input
+              id="burst"
+              type="number"
+              min="1"
+              bind:value={burst}
+              onchange={(event) => saveBurst(event.currentTarget.value)}
+            />
 
             <label for="level">{t('Log-Level')}</label>
-            <select id="level" bind:value={level}>
+            <select id="level" bind:value={level} onchange={saveLevel}>
               <option value="DEBUG">DEBUG</option>
               <option value="INFO">INFO</option>
               <option value="WARNING">WARNING</option>
               <option value="ERROR">ERROR</option>
               <option value="CRITICAL">CRITICAL</option>
             </select>
-
-            <div class="button-row">
-              <button type="button" onclick={saveSettings} disabled={busy}>{t('Einstellungen speichern')}</button>
-            </div>
           </div>
         </section>
       </form>
