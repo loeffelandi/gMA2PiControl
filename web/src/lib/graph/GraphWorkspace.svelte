@@ -277,16 +277,16 @@
     </label>
 
     <div class="group" role="group" aria-label="Bearbeiten">
-      <button type="button" class="icon only" disabled={!store.wiring.canUndo(graphId)} onclick={undo} aria-label="Rückgängig" title="Rückgängig">
+      <button type="button" class="icon only" disabled={!store.wiring.canUndo(graphId)} onclick={undo} aria-label="Rückgängig" data-tip="Rückgängig">
         <Undo2 size={16} aria-hidden="true" />
       </button>
-      <button type="button" class="icon only" disabled={!store.wiring.canRedo(graphId)} onclick={redo} aria-label="Wiederholen" title="Wiederholen">
+      <button type="button" class="icon only" disabled={!store.wiring.canRedo(graphId)} onclick={redo} aria-label="Wiederholen" data-tip="Wiederholen">
         <Redo2 size={16} aria-hidden="true" />
       </button>
-      <button type="button" class="icon only" disabled={editor.selection.length === 0} onclick={() => editor.copy()} aria-label="Kopieren" title="Kopieren">
+      <button type="button" class="icon only" disabled={editor.selection.length === 0} onclick={() => editor.copy()} aria-label="Kopieren" data-tip="Kopieren">
         <Copy size={16} aria-hidden="true" />
       </button>
-      <button type="button" class="icon only" disabled={editor.clip === null} onclick={() => editor.paste()} aria-label="Einfügen" title="Einfügen">
+      <button type="button" class="icon only" disabled={editor.clip === null} onclick={() => editor.paste()} aria-label="Einfügen" data-tip="Einfügen">
         <ClipboardPaste size={16} aria-hidden="true" />
       </button>
       <button
@@ -295,17 +295,17 @@
         disabled={editor.selection.length === 0 && editor.selectedWire === null}
         onclick={() => editor.removeSelection()}
         aria-label="Löschen"
-        title="Löschen"
+        data-tip="Löschen"
       >
         <Trash2 size={16} aria-hidden="true" />
       </button>
     </div>
 
     <div class="group" role="group" aria-label="Ansicht">
-      <button type="button" class="icon only" aria-pressed={mode === 'canvas'} onclick={() => (mode = 'canvas')} aria-label="Fläche" title="Fläche">
+      <button type="button" class="icon only" aria-pressed={mode === 'canvas'} onclick={() => (mode = 'canvas')} aria-label="Fläche" data-tip="Fläche">
         <LayoutGrid size={16} aria-hidden="true" />
       </button>
-      <button type="button" class="icon only" aria-pressed={mode === 'list'} onclick={() => (mode = 'list')} aria-label="Liste" title="Liste">
+      <button type="button" class="icon only" aria-pressed={mode === 'list'} onclick={() => (mode = 'list')} aria-label="Liste" data-tip="Liste">
         <List size={16} aria-hidden="true" />
       </button>
       <button
@@ -315,7 +315,7 @@
         data-testid="palette-toggle"
         onclick={() => (showPalette = !showPalette)}
         aria-label="Palette"
-        title="Palette"
+        data-tip="Palette"
       >
         <PanelLeft size={16} aria-hidden="true" />
       </button>
@@ -325,18 +325,18 @@
         aria-pressed={showInspector}
         onclick={() => (showInspector = !showInspector)}
         aria-label="Inspektor"
-        title="Inspektor"
+        data-tip="Inspektor"
       >
         <PanelRight size={16} aria-hidden="true" />
       </button>
       {#if mode === 'canvas'}
-        <button type="button" class="icon only" aria-label="Verkleinern" title="Verkleinern" onclick={() => editor.zoomBy(1 / 1.2)}>
+        <button type="button" class="icon only" aria-label="Verkleinern" data-tip="Verkleinern" onclick={() => editor.zoomBy(1 / 1.2)}>
           <ZoomOut size={16} aria-hidden="true" />
         </button>
-        <button type="button" class="icon only" aria-label="Vergrößern" title="Vergrößern" onclick={() => editor.zoomBy(1.2)}>
+        <button type="button" class="icon only" aria-label="Vergrößern" data-tip="Vergrößern" onclick={() => editor.zoomBy(1.2)}>
           <ZoomIn size={16} aria-hidden="true" />
         </button>
-        <button type="button" class="icon only" onclick={() => editor.fit()} aria-label="Einpassen" title="Einpassen">
+        <button type="button" class="icon only" onclick={() => editor.fit()} aria-label="Einpassen" data-tip="Einpassen">
           <Scan size={16} aria-hidden="true" />
         </button>
         <button
@@ -345,7 +345,7 @@
           disabled={!model || Object.keys(model.nodes).length === 0}
           onclick={() => editor.arrangeAll()}
           aria-label="Anordnen"
-          title="Alle Knoten neu anordnen, ohne Überlappung"
+          data-tip="Alle Knoten neu anordnen, ohne Überlappung"
         >
           <WandSparkles size={16} aria-hidden="true" />
         </button>
@@ -368,7 +368,7 @@
         bind:value={search}
         autocomplete="off"
       />
-      <button type="submit" class="icon only" aria-label="Suchen" title="Suchen">
+      <button type="submit" class="icon only" aria-label="Suchen" data-tip="Suchen">
         <Search size={16} aria-hidden="true" />
       </button>
       {#if found !== null}
@@ -378,10 +378,10 @@
 
     <div class="group save" role="group" aria-label="Speichern">
       {#if dirty}<span class="badge">Ungespeichert</span>{:else if saved}<span class="muted" role="status">Gespeichert</span>{/if}
-      <button type="button" class="primary icon only" disabled={!canSave} onclick={() => void save()} aria-label="Speichern" title="Speichern">
+      <button type="button" class="primary icon only" disabled={!canSave} onclick={() => void save()} aria-label="Speichern" data-tip="Speichern">
         <Save size={16} aria-hidden="true" />
       </button>
-      <button type="button" class="icon only" disabled={!dirty} onclick={discard} aria-label="Verwerfen" title="Verwerfen">
+      <button type="button" class="icon only" disabled={!dirty} onclick={discard} aria-label="Verwerfen" data-tip="Verwerfen">
         <X size={16} aria-hidden="true" />
       </button>
     </div>
@@ -542,6 +542,45 @@
 
   .icon.only {
     padding-inline: 0.5rem;
+  }
+
+  .toolbar button[data-tip] {
+    position: relative;
+  }
+
+  .toolbar button[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    padding: 0.25rem 0.5rem;
+    background: var(--surface-raised, var(--surface));
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-size: 0.75rem;
+    font-weight: 400;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s 0.25s;
+  }
+
+  .toolbar button[data-tip]:hover::after,
+  .toolbar button[data-tip]:focus-visible::after {
+    opacity: 1;
+  }
+
+  .toolbar button[data-tip]:disabled::after {
+    opacity: 0;
+  }
+
+  .save button[data-tip]::after {
+    left: auto;
+    right: 0;
+    transform: none;
   }
 
   .group button[aria-pressed='true'] {

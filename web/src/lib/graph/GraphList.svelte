@@ -229,7 +229,7 @@
               type="button"
               class="icon"
               aria-label={`${titleOf(id)} duplizieren`}
-              title="Duplizieren"
+              data-tip="Duplizieren"
               onclick={() => duplicate(id)}
             >
               <Copy size={15} aria-hidden="true" />
@@ -241,7 +241,7 @@
                 type="button"
                 class="icon"
                 aria-label={`${titleOf(id)} löschen`}
-                title="Löschen"
+                data-tip="Löschen"
                 onclick={() => (confirming = id)}
               >
                 <Trash2 size={15} aria-hidden="true" />
@@ -419,6 +419,33 @@
     align-items: center;
     flex-wrap: wrap;
     justify-content: flex-end;
+  }
+
+  .icon[data-tip] {
+    position: relative;
+  }
+
+  .icon[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    right: 0;
+    z-index: 30;
+    padding: 0.25rem 0.5rem;
+    background: var(--surface-raised, var(--surface));
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s 0.25s;
+  }
+
+  .icon[data-tip]:hover::after,
+  .icon[data-tip]:focus-visible::after {
+    opacity: 1;
   }
 
   .icon {
