@@ -1,5 +1,6 @@
 * /.well-known/{tail}
 * /mcp
+DELETE /api/scenarios/{scenario_id}
 GET /
 GET /api/auth/status
 GET /api/backups
@@ -15,6 +16,7 @@ GET /api/health
 GET /api/network
 GET /api/power
 GET /api/recovery
+GET /api/scenarios
 GET /api/status
 GET /api/version
 GET /assets
@@ -34,10 +36,12 @@ HEAD /api/health
 HEAD /api/network
 HEAD /api/power
 HEAD /api/recovery
+HEAD /api/scenarios
 HEAD /api/status
 HEAD /api/version
 HEAD /assets
 HEAD /{tail}
+PATCH /api/scenarios/{scenario_id}
 POST /api/auth/login
 POST /api/auth/logout
 POST /api/backups
@@ -56,6 +60,9 @@ POST /api/network/confirm
 POST /api/network/rollback
 POST /api/network/validate
 POST /api/power/shutdown
+POST /api/scenarios
+POST /api/scenarios/convert
+POST /api/scenarios/standard/restore
 POST /api/test-connection
 POST /mcp
 PUT /api/config

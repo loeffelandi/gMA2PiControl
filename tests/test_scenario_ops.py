@@ -7,7 +7,7 @@ import copy
 import pytest
 import tomlkit
 
-from ma2pi.config import load_config
+from ma2pi.config import ConfigError, load_config
 from ma2pi.config_store import (
     ConfigPaths,
     ScenarioConflict,
@@ -157,6 +157,32 @@ def test_restore_standard_from_package_resets_standard_only(tmp_path, raw_config
     assert (paths.config.parent / "scenarios.d" / "standard.toml").read_text(
         encoding="utf-8"
     ) == packaged_standard()
+
+
+def test_restore_standard_rejects_unknown_controls_without_writing(tmp_path, raw_config):
+    paths = _fileset(tmp_path, raw_config, {"show.toml": _show_file(raw_config)})
+    apply_patch(
+        paths,
+        {"mapping": {"topology_interval_ms": 5000}},
+        owner=None,
+        validate=_validate(paths),
+    )
+    before = {
+        name: (paths.config.parent / "scenarios.d" / name).read_text(encoding="utf-8")
+        for name in ("standard.toml", "show.toml")
+    }
+    bad = (
+        '[scenario]\ntitle = "Standard"\n\n'
+        '[mapping.keys.gibt_es_nicht]\nhardkey = "Fix"\n'
+    )
+    with pytest.raises(ConfigError) as caught:
+        prepare_restore_standard(paths, validate=_validate(paths), source=bad)
+    assert caught.value.path == "mapping.keys.gibt_es_nicht"
+    after = {
+        name: (paths.config.parent / "scenarios.d" / name).read_text(encoding="utf-8")
+        for name in ("standard.toml", "show.toml")
+    }
+    assert after == before
 
 
 def test_restore_standard_replaces_only_that_file(tmp_path, raw_config):

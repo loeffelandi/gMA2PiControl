@@ -277,6 +277,18 @@ def test_key_held_during_swap_is_not_pressed_again(make_config):
     assert sinks.take() == []  # nothing was pressed, so nothing is released
 
 
+def test_load_without_carry_does_not_keep_toggle_state(make_config):
+    nodes = {"k": ctrl(), "t": {"type": "state.toggle"}, "l": {"type": "debug.log"}}
+    config = graph_config(make_config, {"g": make_graph(nodes, {"t.toggle": "k.pressed", "l.in": "t.out"})})
+    runtime, _ = runtime_for(config)
+    runtime.on_event(key("fix", 1), 0.0)
+    runtime.on_event(key("fix", 0), 0.0)
+    assert out(runtime, "t", "out") is True
+    runtime.load(config, validate_config(config), 1.0, carry=False)
+    assert out(runtime, "t", "out") is False
+    assert runtime.register == {}
+
+
 def test_swap_keeps_an_unchanged_toggle_and_resets_a_changed_one(make_config):
     def config(initial):
         nodes = {"k": ctrl(), "t": {"type": "state.toggle", "initial": initial}, "l": {"type": "debug.log"}}

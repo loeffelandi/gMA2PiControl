@@ -17,6 +17,7 @@ from . import (
     network,
     power,
     recovery,
+    scenarios,
     static,
     system,
 )
@@ -29,6 +30,7 @@ def register_routes(app: web.Application) -> None:
     auth.register(app)
     system.register_status(app)
     config.register(app)
+    scenarios.register(app)
     devices.register(app)
     graph.register(app)
     learn.register(app)

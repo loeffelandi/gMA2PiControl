@@ -15,10 +15,10 @@
 
 ## 3. Verwalten und Aktivieren
 
-- [ ] 3.1 Endpunkte `GET /api/scenarios`, `POST /api/scenarios` (Kopie), `PATCH /api/scenarios/<id>` (Titel), `DELETE /api/scenarios/<id>`; aktives und letztes Szenario nicht löschbar; Kennung unveränderlich. Test: je Fall inklusive Ablehnungen und `config`-Ereignis.
-- [ ] 3.2 Aktivieren über `PUT /api/config` mit `scenario.active`: Laufzeit gibt gehaltene Tasten und Ausgänge frei, baut Engine, Graph-Laufzeit, Feedback-Ziele auf, gleicht MIDI-Remotes ab, sendet LEDs neu; Bänke bleiben, soweit vorhanden. Test: gehaltene Taste mit Executor-Taster wird beim Wechsel freigegeben; Modifier und Graph-Zustände beginnen neu; fehlgeschlagener Wechsel lässt `active` und Laufzeit unverändert; zwei gleichzeitige Änderungen, eine wird als veraltet abgelehnt.
-- [ ] 3.3 „Standard wiederherstellen“: Vorgabe aus `ma2pi/defaults/standard.toml` ersetzt die Szenariodatei `standard` nach Backup; unpassende Vorgabe (unbekannte Controls) mit Feldpfaden abgelehnt; andere Szenarien unberührt. Test: verändertes Standard-Szenario zurückgesetzt, Backup vorhanden, anderes Szenario unverändert, Ablehnung ohne Teilschreibung.
-- [ ] 3.4 „Zum Bearbeiten übernehmen“ arbeitet innerhalb des aktiven Szenarios (Graph unter neuer Kennung speichern und `standard_scenarios = "off"` in einer Szenariodatei, ein Patch). Test: Übernahme ohne Verhaltensänderung im Szenario; übernommener Graph liegt nur im aktiven Szenario.
+- [x] 3.1 Endpunkte `GET /api/scenarios`, `POST /api/scenarios` (Kopie), `PATCH /api/scenarios/<id>` (Titel), `DELETE /api/scenarios/<id>`; aktives und letztes Szenario nicht löschbar; Kennung unveränderlich. Test: je Fall inklusive Ablehnungen und `config`-Ereignis.
+- [x] 3.2 Aktivieren über `PUT /api/config` mit `scenario.active`: Laufzeit gibt gehaltene Tasten und Ausgänge frei, baut Engine, Graph-Laufzeit, Feedback-Ziele auf, gleicht MIDI-Remotes ab, sendet LEDs neu; Bänke bleiben, soweit vorhanden. Test: gehaltene Taste mit Executor-Taster wird beim Wechsel freigegeben; Modifier und Graph-Zustände beginnen neu; fehlgeschlagener Wechsel lässt `active` und Laufzeit unverändert; zwei gleichzeitige Änderungen, eine wird als veraltet abgelehnt.
+- [x] 3.3 „Standard wiederherstellen“: Vorgabe aus `ma2pi/defaults/standard.toml` ersetzt die Szenariodatei `standard` nach Backup; unpassende Vorgabe (unbekannte Controls) mit Feldpfaden abgelehnt; andere Szenarien unberührt. Test: verändertes Standard-Szenario zurückgesetzt, Backup vorhanden, anderes Szenario unverändert, Ablehnung ohne Teilschreibung.
+- [x] 3.4 „Zum Bearbeiten übernehmen“ arbeitet innerhalb des aktiven Szenarios (Graph unter neuer Kennung speichern und `standard_scenarios = "off"` in einer Szenariodatei, ein Patch). Test: Übernahme ohne Verhaltensänderung im Szenario; übernommener Graph liegt nur im aktiven Szenario.
 
 ## 4. Mitgelieferte Dateien
 
