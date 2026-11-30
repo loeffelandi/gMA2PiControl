@@ -522,10 +522,11 @@ h2 {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-inset);
-  overflow: hidden;
 }
 
 .terminal header {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -533,6 +534,7 @@ h2 {
   gap: 1rem;
   padding: 0.55rem 0.8rem;
   border-bottom: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
   background: var(--surface);
   font-size: 0.72rem;
   letter-spacing: var(--tracking-label);
@@ -552,14 +554,91 @@ h2 {
 }
 
 .log-device-filter {
-  font: inherit;
-  letter-spacing: normal;
+  position: relative;
+}
+
+.log-device-filter .trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  min-width: 8.5rem;
+  padding: 0.15rem 0.5rem 0.15rem 0.65rem;
+  font-size: inherit;
+  line-height: 1.4;
+  letter-spacing: 0;
   text-transform: none;
-  color: inherit;
   background: var(--surface-inset);
+}
+
+.log-device-filter .trigger span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-device-filter .trigger svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.log-device-filter .trigger[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.log-device-filter .trigger[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+  color: currentColor;
+}
+
+.log-device-filter .menu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 0.3rem);
+  z-index: 5;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 100%;
+  padding: 0.3rem;
+  background: var(--surface-raised);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  padding: 0.2rem 0.4rem;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.5);
+}
+
+.log-device-filter .menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  white-space: nowrap;
+  background: transparent;
+  border-color: transparent;
+}
+
+.log-device-filter .menu button svg {
+  opacity: 0;
+}
+
+.log-device-filter .menu button[aria-checked='true'] {
+  color: var(--accent);
+}
+
+.log-device-filter .menu button[aria-checked='true'] svg {
+  opacity: 1;
+}
+
+.log-device-filter .menu button:hover:not(:disabled) {
+  background: var(--surface-inset);
+  border-color: transparent;
 }
 
 .log-direction-filter {
@@ -592,6 +671,7 @@ h2 {
   max-height: 22rem;
   overflow-x: auto;
   overflow-y: auto;
+  border-radius: 0 0 var(--radius) var(--radius);
   font-family: var(--font-mono);
   font-size: 0.78rem;
   line-height: 1.6;
@@ -641,6 +721,7 @@ h2 {
 .log-empty {
   margin: 0;
   padding: 0.75rem 0.8rem;
+  border-radius: 0 0 var(--radius) var(--radius);
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 0.8rem;

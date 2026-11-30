@@ -891,16 +891,18 @@ describe('StatusPage', () => {
         Array.from(container.querySelectorAll('.log-summary')).map((node) =>
           node.textContent?.trim(),
         );
-      const select = screen.getByRole('combobox', {
-        name: 'Gerätefilter',
-      }) as HTMLSelectElement;
-      return { store, socket, summaries, select };
+      const deviceFilter = () => screen.getByRole('button', { name: 'Gerätefilter' });
+      async function chooseDevice(name: string) {
+        await fireEvent.click(deviceFilter());
+        await fireEvent.click(screen.getByRole('menuitemradio', { name: name }));
+      }
+      return { store, socket, summaries, deviceFilter, chooseDevice };
     }
 
     it('shows only entries of the chosen device, also for new ones', async () => {
-      const { store, socket, summaries, select } = await renderLog(mixedLog);
+      const { store, socket, summaries, chooseDevice } = await renderLog(mixedLog);
 
-      await fireEvent.change(select, { target: { value: 'midicraft-enc' } });
+      await chooseDevice('midicraft-enc');
       expect(summaries()).toEqual(['midicraft-enc tx 2', 'midicraft-enc rx 3']);
 
       socket.emitMessage({
@@ -932,9 +934,9 @@ describe('StatusPage', () => {
     });
 
     it('combines device and direction filter', async () => {
-      const { store, summaries, select } = await renderLog(mixedLog);
+      const { store, summaries, chooseDevice } = await renderLog(mixedLog);
 
-      await fireEvent.change(select, { target: { value: 'midicraft-enc' } });
+      await chooseDevice('midicraft-enc');
       await fireEvent.click(screen.getByRole('button', { name: 'TX' }));
       expect(summaries()).toEqual(['midicraft-enc tx 2']);
 
@@ -942,21 +944,21 @@ describe('StatusPage', () => {
     });
 
     it('offers every device from the log and the device list', async () => {
-      const { store, select } = await renderLog([entry(1, 'tx', 'ma2')]);
+      const { store, deviceFilter } = await renderLog([entry(1, 'tx', 'ma2')]);
 
+      await fireEvent.click(deviceFilter());
       await waitFor(() => {
-        const options = Array.from(select.options).map((option) => option.value);
-        expect(options).toEqual(['', 'cherry', 'ma2']);
+        const options = screen.getAllByRole('menuitemradio').map((option) => option.textContent?.trim());
+        expect(options).toEqual(['Alle', 'cherry', 'ma2']);
       });
-      expect(select.options[0].textContent?.trim()).toBe('Alle');
 
       store.disconnect();
     });
 
     it('keeps the chosen device when its entries leave the ring', async () => {
-      const { store, socket, summaries, select } = await renderLog(mixedLog);
+      const { store, socket, summaries, deviceFilter, chooseDevice } = await renderLog(mixedLog);
 
-      await fireEvent.change(select, { target: { value: 'midicraft-enc' } });
+      await chooseDevice('midicraft-enc');
       socket.emitMessage({
         type: 'status',
         data: {
@@ -969,10 +971,9 @@ describe('StatusPage', () => {
         expect(screen.getByText('Keine Einträge für diesen Filter.')).toBeTruthy();
       });
       expect(summaries()).toEqual([]);
-      expect(select.value).toBe('midicraft-enc');
-      expect(Array.from(select.options).map((option) => option.value)).toContain(
-        'midicraft-enc',
-      );
+      expect(deviceFilter().textContent).toContain('midicraft-enc');
+      await fireEvent.click(deviceFilter());
+      expect(screen.getByRole('menuitemradio', { name: 'midicraft-enc' })).toBeTruthy();
       expect(screen.queryByText('Noch keine Aktivität.')).toBeNull();
 
       store.disconnect();
@@ -985,7 +986,7 @@ describe('StatusPage', () => {
         ...Array.from({ length: 150 }, (_, idx) => entry(idx + 1, 'rx', 'cherry')),
         ...Array.from({ length: 150 }, (_, idx) => entry(idx + 151, 'rx', 'ma2')),
       ];
-      const { store, select } = await renderLog(log.slice(-100));
+      const { store, chooseDevice } = await renderLog(log.slice(-100));
       // Only 100 are shown unfiltered; load the full ring through the store.
       store.receive(
         JSON.stringify({
@@ -995,7 +996,7 @@ describe('StatusPage', () => {
       );
       await waitFor(() => expect(screen.getAllByText(/^ma2 rx/)).toHaveLength(100));
 
-      await fireEvent.change(select, { target: { value: 'cherry' } });
+      await chooseDevice('cherry');
       await waitFor(() => expect(screen.getAllByText(/^cherry rx/)).toHaveLength(100));
       expect(screen.getByText('cherry rx 150')).toBeTruthy();
       expect(screen.queryByText('cherry rx 50')).toBeNull();
@@ -1004,9 +1005,9 @@ describe('StatusPage', () => {
     });
 
     it('leaves the ring untouched while filtering', async () => {
-      const { store, socket, summaries, select } = await renderLog(mixedLog);
+      const { store, socket, summaries, chooseDevice } = await renderLog(mixedLog);
 
-      await fireEvent.change(select, { target: { value: 'ma2' } });
+      await chooseDevice('ma2');
       await fireEvent.click(screen.getByRole('button', { name: 'RX' }));
       expect(summaries()).toEqual([]);
 
@@ -1014,7 +1015,7 @@ describe('StatusPage', () => {
         type: 'activity',
         data: { devices: {}, entries: [entry(6, 'rx', 'cherry')] },
       });
-      await fireEvent.change(select, { target: { value: '' } });
+      await chooseDevice('Alle');
       await fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
 
       await waitFor(() => expect(summaries()).toHaveLength(6));

@@ -1,5 +1,8 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
+  import Check from '@lucide/svelte/icons/check';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
   import ActivityLeds from './ActivityLeds.svelte';
   import BankBadge from './BankBadge.svelte';
@@ -242,7 +245,34 @@
   ];
 
   let deviceFilter = $state('');
+  let deviceMenuOpen = $state(false);
   let directionFilter = $state<LogDirection>('');
+
+  const dismissDeviceMenu: Attachment<HTMLElement> = (element) => {
+    const onPointer = (event: PointerEvent) => {
+      if (!deviceMenuOpen) return;
+      const target = event.target;
+      if (target instanceof Node && element.contains(target)) return;
+      deviceMenuOpen = false;
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (!deviceMenuOpen || event.key !== 'Escape') return;
+      event.stopPropagation();
+      deviceMenuOpen = false;
+      element.querySelector('button')?.focus();
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  };
+
+  function chooseDevice(name: string): void {
+    deviceFilter = name;
+    deviceMenuOpen = false;
+  }
 
   // The chosen device stays selectable after its entries left the ring, so
   // the filter never switches on its own.
@@ -556,16 +586,44 @@
     <header>
       <span>{t('Log')}</span>
       <div class="log-filters">
-        <select
-          class="log-device-filter"
-          aria-label={t('Gerätefilter')}
-          bind:value={deviceFilter}
-        >
-          <option value="">{t('Alle')}</option>
-          {#each deviceOptions as name (name)}
-            <option value={name}>{name}</option>
-          {/each}
-        </select>
+        <div class="log-device-filter" {@attach dismissDeviceMenu}>
+          <button
+            type="button"
+            class="trigger"
+            aria-label={t('Gerätefilter')}
+            aria-haspopup="menu"
+            aria-expanded={deviceMenuOpen}
+            aria-controls="log-device-menu"
+            onclick={() => (deviceMenuOpen = !deviceMenuOpen)}
+          >
+            <span>{deviceFilter || t('Alle')}</span>
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
+          {#if deviceMenuOpen}
+            <div id="log-device-menu" class="menu" role="menu" aria-label={t('Gerätefilter')}>
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={deviceFilter === ''}
+                onclick={() => chooseDevice('')}
+              >
+                <Check size={14} aria-hidden="true" />
+                {t('Alle')}
+              </button>
+              {#each deviceOptions as name (name)}
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={deviceFilter === name}
+                  onclick={() => chooseDevice(name)}
+                >
+                  <Check size={14} aria-hidden="true" />
+                  {name}
+                </button>
+              {/each}
+            </div>
+          {/if}
+        </div>
         <div class="log-direction-filter" role="group" aria-label={t('Richtungsfilter')}>
           {#each directionOptions as option (option.value)}
             <button
