@@ -81,3 +81,19 @@ def test_set_is_a_fader_float_in_either_mode():
         payloads = osc_payloads(event, _out(protocols=("qlab",), mode=mode))
         assert payloads == (("/exec/3.2/fader", (0.45,)),)
         assert osc_addresses(event, _out(protocols=(), mode=mode)) == ("/exec/3.2/fader",)
+
+
+def test_addresses_mode_sends_only_a_mapped_go():
+    settings = _out(
+        mode="addresses",
+        protocols=("qlab",),
+        messages=(OscOutMessage(page="11", exec="2", address="/panic"),),
+    )
+    mapped = _event("go", cue="7.000", exec="2", page="11")
+    other = _event("go", cue="7.000", exec="5", page="1")
+    assert osc_payloads(mapped, settings) == (("/panic", ()),)
+    assert osc_addresses(other, settings) == ()
+    assert osc_addresses(_event("stop", cue="7.000", exec="2", page="11"), settings) == ()
+    assert osc_addresses(_event("go"), settings) == ()
+    fader = MscEvent(command="set", cue="", exec="2", page="11", value=1.0)
+    assert osc_addresses(fader, settings) == ()

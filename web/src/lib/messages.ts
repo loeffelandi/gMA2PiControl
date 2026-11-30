@@ -785,8 +785,9 @@ export const english: Record<string, string> = {
   'Lauschport und MSC-Port sind gleich. Die Konfiguration bleibt gültig, aber die Konsole sollte MSC Out nicht auf den Port legen, an den der Pi MSC schickt.':
     'The listen port and the MSC port are the same. The configuration stays valid, but the console should not send MSC Out to the port the Pi uses for MSC.',
   Dialekt: 'Dialect',
-  'Jedes Go der Konsole wird in den Dialekt übersetzt. Eine Zeile gilt zusätzlich: Go auf Executor 11.2 schickt nur diese OSC-Adresse. Dafür steht MSC Out auf Exec.Page.':
-    'Every Go from the console is translated into the dialect. A row adds to that: Go on Executor 11.2 sends only this OSC address. MSC Out on the console is set to Exec.Page.',
+  'Go, Stop und Off gehen in den Dialekt. Fader gehen zusätzlich als /exec/Executor.Seite/fader raus. Eine Zeile ersetzt nur das Go: Executor 11.2 schickt nur diese Adresse. Dafür steht MSC Out auf Exec.Page.':
+    'Go, stop and off go into the dialect. Faders also go out as /exec/executor.page/fader. A row replaces only the Go: Executor 11.2 sends only this address. MSC Out on the console is set to Exec.Page.',
+  'Executor Go': 'Executor Go',
   'Ziel-Host': 'Target host',
   'Ziel-Port': 'Target port',
   'Ziel hinzufügen': 'Add target',
@@ -827,6 +828,9 @@ export const english: Record<string, string> = {
   'All wird angenommen. Eine fremde Device-ID wird verworfen.':
     'All is accepted. A foreign device ID is dropped.',
   'Nur Cue': 'Cue only',
+  'Nur Adressen': 'Addresses only',
+  'Nur Adressen schickt ausschließlich Go auf einem Executor mit Zeile. Alles andere von der Konsole wird verworfen.':
+    'Addresses only sends Go on an executor that has a row. Everything else from the console is dropped.',
   'Exec.Page aus der Nachricht': 'Exec.Page from the message',
   'In QLab schickst du /exec/5.1/cue/12/start. 5.1 ist Executor.Seite und wird so ins MSC-Paket geschrieben. Die Konsole steht auf Exec.Page.':
     'In QLab you send /exec/5.1/cue/12/start. 5.1 is executor.page and is written into the MSC packet that way. The console is set to Exec.Page.',

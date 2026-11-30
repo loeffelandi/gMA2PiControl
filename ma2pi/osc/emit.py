@@ -18,8 +18,16 @@ def osc_addresses(event: MscEvent, settings: OscOutSettings) -> tuple[str, ...]:
 def osc_payloads(
     event: MscEvent, settings: OscOutSettings
 ) -> tuple[tuple[str, tuple[object, ...]], ...]:
-    """OSC messages for one MSC event.  A fader carries one float, 0..1."""
+    """OSC messages for one MSC event.  A fader carries one float, 0..1.
 
+    ``addresses`` sends only Go on an executor that has a stored address.
+    """
+
+    if settings.mode == "addresses":
+        if event.command != "go":
+            return ()
+        address = _mapped_go(event, settings.messages)
+        return ((address, ()),) if address else ()
     if event.command == "set":
         if event.value is None or not event.exec or event.page is None:
             return ()

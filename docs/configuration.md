@@ -120,7 +120,7 @@ matching this device or group. The Pi does not change that.
 [osc.out]
 enabled = true
 port = 6005            # 6000–6100, default 6005
-mode = "cue"           # cue | exec_page
+mode = "cue"           # cue | exec_page | addresses
 protocols = ["qlab"]   # qlab, cue
 device = 0             # 0–111, this Pi
 group = 1              # 1–15, this Pi
@@ -138,7 +138,7 @@ address = "/panic"
 | --- | --- | --- | --- |
 | `enabled` | bool | `false` | Opens the MSC listen socket and sends OSC. |
 | `port` | int | `6005` | Listen port, 6000–6100. Not `osc.port` and not `osc.msc.port`. |
-| `mode` | string | `cue` | `cue` emits `/cue/12/…`. `exec_page` prefixes `/exec/5.1`. |
+| `mode` | string | `cue` | `cue` emits `/cue/12/…`. `exec_page` prefixes `/exec/5.1`. `addresses` sends only a stored address. |
 | `protocols` | list | `[]` | `qlab` and/or `cue`. Both selected means both messages. |
 | `targets` | list | `[]` | `{host, port}`. Port 1–65535. Empty sends nothing. Broadcast hosts are sent. |
 | `messages` | list | `[]` | `{executor, address}`. `executor` is `page.executor` (`11.2`). Address starts with `/`. One row per executor. |
@@ -147,16 +147,17 @@ address = "/panic"
 
 QLab Go/Stop/Resume become `/cue/{cue}/start`, `/stop` and `/resume`. The cue
 dialect becomes `/go`, `/stop` and `/off`. Resume is QLab only. Off is the cue
-dialect only. Set becomes `/exec/{executor}.{page}/fader` with one float from
-0 to 1 (0 is down, 1 is 100 %), in both modes and for every protocol. Timed Go
-and Fire are ignored. There is no `/pause` on this path.
+dialect only. In `cue` and `exec_page`, Set becomes `/exec/{executor}.{page}/fader`
+with one float from 0 to 1 (0 is down, 1 is 100 %). Timed Go and Fire are
+ignored. There is no `/pause` on this path.
 
-Every Go, Stop and Off is translated. A row in `messages` replaces that
-translation only for **Go** on that executor: `executor = "11.2"` is
-`Executor 11.2` on the console (page 11, executor 2) and sends the stored
-address with no arguments. Stop and Off on the same executor stay on the
-dialect. A packet without an executor never consults the list, so MSC Out
-has to be **Exec.Page**.
+Every Go, Stop and Off is translated in `cue` and `exec_page`. A row in
+`messages` replaces that translation only for **Go** on that executor:
+`executor = "11.2"` is `Executor 11.2` on the console (page 11, executor 2)
+and sends the stored address with no arguments. Stop and Off on the same
+executor stay on the dialect. A packet without an executor never consults
+the list, so MSC Out has to be **Exec.Page**. `addresses` sends only that
+stored Go and drops every other command, including faders.
 
 ### `[reconnect]`
 

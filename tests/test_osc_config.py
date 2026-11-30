@@ -66,6 +66,13 @@ def test_qlab_protocol_accepts_exec_page(make_config):
 def test_unknown_msc_mode_is_rejected(make_config):
     with pytest.raises(ConfigError, match="osc.msc.mode"):
         make_config(lambda data: data.__setitem__("osc", {"msc": {"mode": "broadcast"}}))
+    with pytest.raises(ConfigError, match="osc.msc.mode"):
+        make_config(lambda data: data.__setitem__("osc", {"msc": {"mode": "addresses"}}))
+
+
+def test_output_addresses_mode_is_accepted(make_config):
+    config = make_config(lambda data: data.__setitem__("osc", {"out": {"mode": "addresses"}}))
+    assert config.osc.out.mode == "addresses"
 
 
 def test_unknown_protocol_is_rejected(make_config):

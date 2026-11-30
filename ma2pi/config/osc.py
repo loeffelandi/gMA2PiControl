@@ -19,6 +19,8 @@ Via = Literal["msc", "command"]
 MSC_PROTOCOLS = frozenset({"qlab", "cue"})
 #: ``cue`` sends the cue alone.  ``exec_page`` reads ``exec.page`` from the address.
 MSC_MODES = frozenset({"cue", "exec_page"})
+#: Output adds ``addresses``: only a stored executor address, nothing else.
+OSC_OUT_MODES = MSC_MODES | {"addresses"}
 #: Which Device-ID byte ``[osc.msc]`` writes.  ``all`` is 0x7F.
 MSC_SENDS = frozenset({"all", "device", "group"})
 MSC_DEVICE_MIN = 0
@@ -211,7 +213,7 @@ def _parse_out(raw: Any) -> OscOutSettings:
     return OscOutSettings(
         enabled=bool_(data.get("enabled", False), f"{path}.enabled"),
         port=port,
-        mode=choice(data.get("mode", "cue"), f"{path}.mode", set(MSC_MODES)),
+        mode=choice(data.get("mode", "cue"), f"{path}.mode", set(OSC_OUT_MODES)),
         protocols=_parse_protocols(data.get("protocols", []), f"{path}.protocols"),
         targets=_parse_targets(data.get("targets", [])),
         messages=_parse_messages(data.get("messages", [])),

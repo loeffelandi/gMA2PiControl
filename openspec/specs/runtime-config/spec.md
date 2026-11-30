@@ -548,8 +548,8 @@ Ein Wechsel von Bind oder Port MUST den Socket schließen und neu öffnen.
 ### Requirement: Abschnitt osc.out
 
 Die Konfiguration SHALL `[osc.out]` akzeptieren: `enabled` (Default
-`false`), `port` (Default `6005`, nur 6000–6100), `mode` (`cue` oder
-`exec_page`), `protocols` aus `qlab` und `cue`, `[[osc.out.targets]]` mit
+`false`), `port` (Default `6005`, nur 6000–6100), `mode` (`cue`,
+`exec_page` oder `addresses`), `protocols` aus `qlab` und `cue`, `[[osc.out.targets]]` mit
 `host` und `port` (1–65535, Broadcast-Host erlaubt) und
 `[[osc.out.messages]]` mit `executor` (`Seite.Executor`, etwa `11.2`) und
 `address` (beginnt mit `/`). Unbekannte Schlüssel und ein doppelter

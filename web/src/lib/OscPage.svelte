@@ -51,7 +51,7 @@
   let extraMsc = $state<OscRoute[]>([]);
   let outEnabled = $state(false);
   let outPort = $state(6005);
-  let outMode = $state<'cue' | 'exec_page'>('cue');
+  let outMode = $state<'cue' | 'exec_page' | 'addresses'>('cue');
   let outDevice = $state(0);
   let outGroup = $state(1);
   let outDialect = $state<'qlab' | 'cue' | 'both'>('qlab');
@@ -155,7 +155,7 @@
     const protocols = Array.isArray(out.protocols) ? (out.protocols as MscProtocolId[]) : [];
     outEnabled = Boolean(out.enabled);
     outPort = Number(out.port ?? 6005);
-    outMode = out.mode === 'exec_page' ? 'exec_page' : 'cue';
+    outMode = out.mode === 'exec_page' || out.mode === 'addresses' ? out.mode : 'cue';
     outDevice = Number(out.device ?? 0);
     outGroup = Number(out.group ?? 1);
     outDialect = dialectFor(protocols);
@@ -463,7 +463,15 @@
           </p>
         {/if}
 
-        <label id="osc-out-mode-label" for="osc-out-mode">{t('Art')}</label>
+        <span class="label-with-help">
+          <label id="osc-out-mode-label" for="osc-out-mode">{t('Art')}</label>
+          {@render helpTip(
+            t('Art'),
+            t(
+              'Nur Adressen schickt ausschließlich Go auf einem Executor mit Zeile. Alles andere von der Konsole wird verworfen.',
+            ),
+          )}
+        </span>
         <ChoiceMenu
           id="osc-out-mode"
           labelledby="osc-out-mode-label"
@@ -471,15 +479,17 @@
           options={[
             { value: 'cue', label: t('Nur Cue') },
             { value: 'exec_page', label: t('Exec.Page aus der Nachricht') },
+            { value: 'addresses', label: t('Nur Adressen') },
           ]}
         />
 
+        {#if outMode !== 'addresses'}
         <span class="label-with-help">
           <label id="osc-out-dialect-label" for="osc-out-dialect">{t('Dialekt')}</label>
           {@render helpTip(
             t('Dialekt'),
             t(
-              'Jedes Go der Konsole wird in den Dialekt übersetzt. Eine Zeile gilt zusätzlich: Go auf Executor 11.2 schickt nur diese OSC-Adresse. Dafür steht MSC Out auf Exec.Page.',
+              'Go, Stop und Off gehen in den Dialekt. Fader gehen zusätzlich als /exec/Executor.Seite/fader raus. Eine Zeile ersetzt nur das Go: Executor 11.2 schickt nur diese Adresse. Dafür steht MSC Out auf Exec.Page.',
             ),
           )}
         </span>
@@ -493,6 +503,7 @@
             { value: 'both', label: t('QLab und Cue-Nummer') },
           ]}
         />
+        {/if}
       </div>
 
       {#each targets as row (row.key)}
@@ -517,7 +528,7 @@
       {#each messages as row (row.key)}
         <div class="osc-command">
           <label class="osc-field osc-match">
-            <span>{t('Executor')}</span>
+            <span>{t(outMode === 'addresses' ? 'Executor Go' : 'Executor')}</span>
             <input bind:value={row.executor} autocomplete="off" placeholder="11.2" />
           </label>
           <label class="osc-field osc-match">
@@ -703,6 +714,11 @@
   .osc-warn {
     color: var(--warning, inherit);
     font-weight: 600;
+  }
+
+  .form + .osc-command,
+  .actions + .osc-command {
+    margin-top: 1.25rem;
   }
 
   .osc-command {

@@ -52,12 +52,12 @@ verworfen werden, ohne den Daemon zu stören.
 
 ### Requirement: Dialekt
 
-`protocols` SHALL `qlab` und `cue` akzeptieren, `mode` SHALL `cue` oder
-`exec_page` sein. Go, Stop und Off MUST in diese Adressen. Resume MUST nur
-bei `qlab` gesendet werden. Set MUST `/exec/{Executor}.{Page}/fader` mit
-einem Float von 0 bis 1 senden, unabhängig von Modus und Protokoll.
-Timed-Go-Zeiten und Fire MUST NOT OSC werden. Pixera, disguise und Resolume
-MUST NOT mitgeliefert werden.
+`protocols` SHALL `qlab` und `cue` akzeptieren, `mode` SHALL `cue`,
+`exec_page` oder `addresses` sein. In `cue` und `exec_page` MUST Go, Stop
+und Off in diese Adressen. Resume MUST nur bei `qlab` gesendet werden.
+In diesen beiden Modi MUST Set `/exec/{Executor}.{Page}/fader` mit einem
+Float von 0 bis 1 senden. Timed-Go-Zeiten und Fire MUST NOT OSC werden.
+Pixera, disguise und Resolume MUST NOT mitgeliefert werden.
 
 #### Scenario: QLab Go nur Cue
 
@@ -96,7 +96,7 @@ MUST NOT mitgeliefert werden.
 
 #### Scenario: Fader wird OSC
 
-- **WHEN** MSC Set für Fader 3 auf Seite 2 bei 45 % ankommt
+- **WHEN** `mode` `cue` oder `exec_page` ist und MSC Set für Fader 3 auf Seite 2 bei 45 % ankommt
 - **THEN** geht `/exec/3.2/fader` mit dem Float 0.45 an jedes Ziel
 
 ### Requirement: Ziele
@@ -157,6 +157,23 @@ Executor im Paket MUST die Liste unbenutzt bleiben.
 
 - **WHEN** MSC Go ohne Executor-Seite ankommt
 - **THEN** bleibt die Liste unbenutzt und es gilt der Dialekt
+
+### Requirement: Nur Adressen
+
+`mode` `addresses` MUST nur Go auf einem Executor mit gespeicherter Adresse
+senden, und zwar diese Adresse ohne Argumente. Jeder andere MSC-Befehl MUST
+verworfen werden, einschließlich Fader, Stop, Off, Go ohne Zeile und Go ohne
+Executor. Dialekt und Protokoll MUST in diesem Modus unbenutzt bleiben.
+
+#### Scenario: Gemappter Go
+
+- **WHEN** `mode` `addresses` ist, Executor 11.2 auf `/panic` zeigt und MSC Go für Executor 2, Seite 11 ankommt
+- **THEN** geht nur `/panic` raus
+
+#### Scenario: Alles andere bleibt liegen
+
+- **WHEN** `mode` `addresses` ist und ein Fader, ein Stop oder ein Go ohne Zeile ankommt
+- **THEN** geht kein OSC raus
 
 ### Requirement: Dry-Run
 

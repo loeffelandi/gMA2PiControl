@@ -1707,10 +1707,11 @@ Konfigurations-API laufen.
 
 Die OSC-Seite SHALL Eingang und Ausgang getrennt zeigen, jeden mit eigenem
 An-Schalter und einem Untertitel zur Richtung. Der Ausgang zeigt Lauschport,
-Dialekt, Art, Ziele aus Host und Port und Sonderzeilen aus Executor und
-OSC-Adresse. Speichern MUST über die Konfigurations-API laufen. Der Eingang
-behält Schalter, MSC-Ziel und Befehlszeilen. Der Status einer Faltung ist
-ein Ein/Aus-Icon ohne Text, direkt am Titel.
+Art, Ziele aus Host und Port und Sonderzeilen aus Executor und OSC-Adresse.
+Dialekt erscheint bei `cue` und `exec_page`. Speichern MUST über die
+Konfigurations-API laufen. Der Eingang behält Schalter, MSC-Ziel und
+Befehlszeilen. Der Status einer Faltung ist ein Ein/Aus-Icon ohne Text,
+direkt am Titel.
 
 #### Scenario: Getrennte Schalter
 
@@ -1729,11 +1730,17 @@ ein Ein/Aus-Icon ohne Text, direkt am Titel.
 
 ### Requirement: Hinweis zur Konsole
 
-Der Ausgang SHALL erklären, dass jedes Go in den Dialekt übersetzt wird und
-eine Zeile Go auf diesem Executor durch die gespeicherte Adresse ersetzt.
-MSC Out MUST als Exec.Page genannt werden, und der Port MUST zum Lauschport
-passen. Stimmen Lauschport und MSC-Zielport überein, MUST die Oberfläche
-warnen. Die Konfiguration MUST gültig bleiben.
+In `cue` und `exec_page` SHALL der Dialekt-Hinweis Go, Stop, Off und Fader
+nennen und dass eine Zeile nur das Go ersetzt. MSC Out MUST als Exec.Page
+genannt werden. Im Modus `addresses` MUST das Feld „Executor Go“ heißen und
+der Hinweis an der Art sagen, dass nur diese Gos rausgehen. Stimmen
+Lauschport und MSC-Zielport überein, MUST die Oberfläche warnen. Die
+Konfiguration MUST gültig bleiben.
+
+#### Scenario: Nur Adressen
+
+- **WHEN** die Art `addresses` gewählt ist
+- **THEN** heißt die Zeile „Executor Go“ und der Dialekt ist ausgeblendet
 
 #### Scenario: Gleiche Ports
 

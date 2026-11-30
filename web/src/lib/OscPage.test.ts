@@ -79,7 +79,10 @@ describe('OscPage', () => {
     expect(screen.getByText('OSC wird in MSC gewandelt')).toBeTruthy();
     expect(screen.getByText('MSC wird in OSC gewandelt')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Hilfe zu Dialekt' }).dataset.tip).toMatch(
-      /Executor 11\.2/,
+      /Fader gehen zusätzlich/,
+    );
+    expect(screen.getByRole('button', { name: 'Hilfe zu Art' }).dataset.tip).toMatch(
+      /ausschließlich Go/,
     );
     expect(screen.queryByLabelText('Seite')).toBeNull();
 
@@ -94,6 +97,11 @@ describe('OscPage', () => {
     await fireEvent.input(screen.getByLabelText('Lauschport'), { target: { value: '6004' } });
     expect(screen.getByRole('status').textContent).toMatch(/Lauschport und MSC-Port/);
 
+    await fireEvent.click(screen.getByLabelText('Art'));
+    await fireEvent.click(screen.getByRole('option', { name: 'Nur Adressen' }));
+    expect(screen.queryByRole('button', { name: 'Hilfe zu Dialekt' })).toBeNull();
+    expect(screen.getByText('Executor Go')).toBeTruthy();
+
     await fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(api.updateConfig).toHaveBeenCalled());
     const payload = vi.mocked(api.updateConfig).mock.calls[0][0] as {
@@ -102,12 +110,14 @@ describe('OscPage', () => {
           port: number;
           targets: { host: string; port: number }[];
           messages: { executor: string; address: string }[];
+          mode: string;
         };
       };
     };
     expect(payload.osc.out.port).toBe(6004);
     expect(payload.osc.out.targets).toEqual([{ host: '255.255.255.255', port: 53000 }]);
     expect(payload.osc.out.messages).toEqual([{ executor: '11.2', address: '/panic' }]);
+    expect(payload.osc.out.mode).toBe('addresses');
     expect(payload.osc.out).not.toHaveProperty('free_page');
 
     for (const key of [
@@ -118,7 +128,8 @@ describe('OscPage', () => {
       'MSC wird in OSC gewandelt',
       'Ziel hinzufügen',
       'Speichert Eingang und Ausgang.',
-      'Senden an',
+      'Nur Adressen',
+      'Nur Adressen schickt ausschließlich Go auf einem Executor mit Zeile. Alles andere von der Konsole wird verworfen.',
       'Alle',
       'Device',
       'Group',
