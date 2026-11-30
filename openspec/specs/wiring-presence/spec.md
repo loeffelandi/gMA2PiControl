@@ -8,22 +8,37 @@ Sitzungen von Browsern und MCP auf einem Verdrahtungsgraphen, damit die Fläche 
 
 ### Requirement: Sitzung ohne Konto
 
-Ein offener Verdrahtungs-Tab und ein MCP-Schreibvorgang an einem Graphen MUST jeweils eine Sitzung anmelden. Eine Sitzung MUST eine Kennung, einen Anzeigenamen, eine Farbe und den Graphen nennen. Die Kennung MUST ohne Benutzerkonto entstehen. Der Daemon MUST einer anwesenden Sitzung eine Farbe aus einer festen Palette geben und zwei gleichzeitig anwesenden Sitzungen nicht dieselbe Farbe geben. Ein wiederkehrender Tab MUST Name und Farbe behalten, solange seine Kennung gleich bleibt.
+Ein offener Verdrahtungs-Tab und ein MCP-Schreibvorgang MUST je eine Sitzung ohne Benutzerkonto anmelden. Eine Sitzung MUST Kennung, Anzeigenamen, Farbe und Graph nennen. Der Daemon MUST Browser `User 1`, `User 2` und MCP `MCP1`, `MCP2` nennen, einen mitgeschickten Namen verwerfen und gleichzeitigen Sitzungen derselben Art verschiedene Nummern sowie verschiedene Farben aus einer festen Palette geben. Nummer und Farbe MUST bleiben, solange die Sitzung lebt, und nach dem Abgang wieder frei sein.
 
 #### Scenario: Tab öffnet einen Graphen
 
-- **WHEN** ein Browser den Verdrahtungs-Tab auf einem Graphen öffnet
-- **THEN** ist eine Sitzung für diesen Graphen sichtbar, mit Namen und Farbe, ohne Anmeldung
+- **WHEN** ein Browser den Verdrahtungs-Tab auf einem Graphen öffnet und keine andere Browser-Sitzung lebt
+- **THEN** ist eine Sitzung für diesen Graphen sichtbar, mit dem Namen `User 1` und einer Farbe, ohne Anmeldung und ohne Namensfeld
 
 #### Scenario: Zwei Tabs
 
-- **WHEN** zwei Browser denselben Graphen offen haben
-- **THEN** haben ihre Sitzungen verschiedene Farben
+- **WHEN** ein zweiter Browser denselben Graphen öffnet, während der erste noch lebt
+- **THEN** heißen die Sitzungen `User 1` und `User 2` und haben verschiedene Farben
 
 #### Scenario: MCP schreibt
 
-- **WHEN** ein MCP-Werkzeug einen Graphen speichert, aktiviert oder löscht
-- **THEN** erscheint eine Sitzung mit dem Namen „MCP“ und dem Werkzeugnamen für diesen Graphen, und sie führt die Knoten und Leitungen dieses Schreibvorgangs mit
+- **WHEN** ein MCP-Werkzeug einen Graphen speichert, aktiviert oder löscht und keine andere MCP-Sitzung lebt
+- **THEN** erscheint eine Sitzung mit dem Namen `MCP1` für diesen Graphen, ohne den Werkzeugnamen, und sie führt die Knoten und Leitungen dieses Schreibvorgangs mit
+
+#### Scenario: Mitgeschickter Name
+
+- **WHEN** ein Browser einen Herzschlag mit einem eigenen Namen sendet
+- **THEN** trägt die Sitzung den vergebenen Namen `User N` und nicht den mitgeschickten
+
+#### Scenario: Nummer bleibt
+
+- **WHEN** dieselbe Sitzung sich erneut meldet
+- **THEN** behält sie Nummer und Farbe
+
+#### Scenario: Nummer wird frei
+
+- **WHEN** die Sitzung `User 1` abgegangen ist, `User 2` noch lebt und ein neuer Browser einen Graphen öffnet
+- **THEN** heißt die neue Sitzung `User 1` und `User 2` behält den Namen
 
 #### Scenario: Kein Geheimnis
 
@@ -32,12 +47,17 @@ Ein offener Verdrahtungs-Tab und ein MCP-Schreibvorgang an einem Graphen MUST je
 
 ### Requirement: Anzeige auf der Fläche
 
-Die Fläche eines Graphen MUST die anderen Sitzungen zeigen, die denselben Graphen offen haben, mit Name und Farbe. Hat eine Sitzung zuletzt einen Knoten oder eine Leitung dieses Graphen angefasst, MUST die Fläche dieses Stück in ihrer Farbe kennzeichnen. Die eigene Sitzung MUST nicht als fremde Sitzung gezeichnet werden. Sitzungen anderer Graphen MUST auf dieser Fläche fehlen.
+Die Fläche eines Graphen MUST dessen Sitzungen mit Name und Farbe listen, die eigene eingeschlossen, und nur solange noch eine andere Sitzung denselben Graphen offen hat. Allein MUST sie weder Liste noch Namensfeld zeigen. Eine fremde Berührung eines Knotens oder einer Leitung MUST dieses Stück in der Farbe der Sitzung kennzeichnen, mit dem Namen daneben. Die eigene Sitzung MUST dabei keine fremde Markierung bekommen. Sitzungen anderer Graphen MUST fehlen.
+
+#### Scenario: Allein auf dem Graphen
+
+- **WHEN** nur dieser Tab den Graphen offen hat
+- **THEN** zeigt die Fläche weder eine Sitzungsliste noch ein Namensfeld
 
 #### Scenario: Jemand ist auf demselben Graphen
 
 - **WHEN** eine fremde Sitzung denselben Graphen offen hat und noch nichts angefasst hat
-- **THEN** zeigt die Fläche ihren Namen und ihre Farbe, ohne einen Knoten zu markieren
+- **THEN** listet die Fläche die eigene Sitzung und die fremde mit Name und Farbe und markiert keinen Knoten
 
 #### Scenario: Zuletzt angefasster Knoten
 
@@ -52,7 +72,12 @@ Die Fläche eines Graphen MUST die anderen Sitzungen zeigen, die denselben Graph
 #### Scenario: Markierung außerhalb des Filters
 
 - **WHEN** eine fremde Sitzung einen Knoten angefasst hat, den der Filter ausblendet
-- **THEN** bleibt ihr Name sichtbar und der Knoten wird nicht eingeblendet
+- **THEN** bleibt ihr Name in der Liste sichtbar und der Knoten wird nicht eingeblendet
+
+#### Scenario: Eigene Markierung
+
+- **WHEN** dieser Tab einen Knoten anfasst und eine andere Sitzung denselben Graphen offen hat
+- **THEN** steht der eigene Name in der Liste und der Knoten ist nicht als fremde Sitzung gekennzeichnet
 
 ### Requirement: Sitzung läuft ab
 
