@@ -1671,3 +1671,76 @@ ausliefern.
 
 - **WHEN** eine `web/src`-Datei geändert wird (auch verhaltensgleich)
 - **THEN** wird `web/dist` im selben Commit neu gebaut und mit-committed
+
+
+### Requirement: OSC-Tab
+
+Die Oberfläche SHALL einen Tab „OSC“ (`#/osc`) anbieten: Schalter `enabled`,
+Lausch-Port, Schalter `msc.enabled`, MSC-Host und -Port, MSC-Art `cue` oder
+`exec_page`, eine Auswahl QLab, Cue-Nummer oder beides, `allow_commands` und
+nur Befehlszeilen. Ein festes Executor/Seite-Feld MUST NOT abgefragt werden.
+Der Tab MUST NOT im Einstellungskatalog erscheinen. Speichern MUST über die
+Konfigurations-API laufen.
+
+#### Scenario: Tab sichtbar
+
+- **WHEN** der Tab „OSC“ geöffnet wird
+- **THEN** erscheint die OSC-Seite mit Schalter, Port, MSC-Ziel, Protokollen und Befehlszeilen
+
+#### Scenario: Nicht im Katalog
+
+- **WHEN** die Einstellungsseite den Feldkatalog lädt
+- **THEN** enthält der Katalog keine Felder unter dem Pfad `osc.*`
+
+#### Scenario: Protokoll speichern
+
+- **WHEN** QLab gespeichert wird
+- **THEN** enthält die geladene Konfiguration `protocols` mit `qlab`, ohne Executor, ohne Seite und ohne eine Zeile pro QLab-Befehl
+
+#### Scenario: Befehlsschalter Hinweis
+
+- **WHEN** eine Befehlszeile eingetragen ist und `allow_commands` aus ist
+- **THEN** weist die Oberfläche darauf hin, dass die Zeile so abgelehnt wird
+
+
+### Requirement: OSC-Ausgang im Tab
+
+Die OSC-Seite SHALL Eingang und Ausgang getrennt zeigen, jeden mit eigenem
+An-Schalter und einem Untertitel zur Richtung. Der Ausgang zeigt Lauschport,
+Dialekt, Art, Ziele aus Host und Port und Sonderzeilen aus Executor und
+OSC-Adresse. Speichern MUST über die Konfigurations-API laufen. Der Eingang
+behält Schalter, MSC-Ziel und Befehlszeilen. Der Status einer Faltung ist
+ein Ein/Aus-Icon ohne Text, direkt am Titel.
+
+#### Scenario: Getrennte Schalter
+
+- **WHEN** der Tab OSC geöffnet wird
+- **THEN** gibt es einen An-Schalter für den Eingang und einen für den Ausgang
+
+#### Scenario: Ziel eintragen
+
+- **WHEN** ein Host und ein Port als Ziel gespeichert werden
+- **THEN** enthält `osc.out.targets` diesen Host und diesen Port
+
+#### Scenario: Sonderzeile
+
+- **WHEN** Executor `11.2` mit Adresse `/panic` gespeichert wird
+- **THEN** enthält `osc.out.messages` diese Zuordnung
+
+### Requirement: Hinweis zur Konsole
+
+Der Ausgang SHALL erklären, dass jedes Go in den Dialekt übersetzt wird und
+eine Zeile Go auf diesem Executor durch die gespeicherte Adresse ersetzt.
+MSC Out MUST als Exec.Page genannt werden, und der Port MUST zum Lauschport
+passen. Stimmen Lauschport und MSC-Zielport überein, MUST die Oberfläche
+warnen. Die Konfiguration MUST gültig bleiben.
+
+#### Scenario: Gleiche Ports
+
+- **WHEN** der Lauschport und der MSC-Port zur Konsole denselben Wert haben
+- **THEN** erscheint ein Hinweis und Speichern bleibt möglich
+
+#### Scenario: Executor-Hinweis
+
+- **WHEN** der Ausgang geöffnet wird
+- **THEN** nennt der Hinweis `Executor 11.2` und `Exec.Page`

@@ -1,12 +1,12 @@
-# Spec Delta
+# osc-output Specification
 
 ## Purpose
 
 Nimmt grandMA2-Ethernet-MSC an und schickt daraus OSC an selbst gewählte
-Ziele. Eingang und Ausgang haben getrennte Schalter. Eine reservierte
-Executor-Seite trägt freie OSC-Adressen, die ein Makro per Goto auslöst.
+Ziele. Eingang und Ausgang haben getrennte Schalter. Go auf einem
+eingetragenen Executor schickt nur die gespeicherte Adresse.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Ausgang aus und an
 
