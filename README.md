@@ -212,6 +212,14 @@ python3.13 -m venv .venv
 * [MCP server for AI agents](docs/mcp.md)
 * [Architecture decisions](docs/adr/README.md)
 
+## Acknowledgements
+
+Thanks to the projects this is built on.
+
+* [Lucide](https://lucide.dev) — icons in the web UI ([@lucide/svelte](https://github.com/lucide-icons/lucide))
+* [Svelte](https://svelte.dev) and [Vite](https://vite.dev) — the interface
+* [aiohttp](https://docs.aiohttp.org/), [websockets](https://websockets.readthedocs.io/), [evdev](https://python-evdev.readthedocs.io/) and [tomlkit](https://github.com/python-poetry/tomlkit) — the daemon
+
 ## License
 
 [MIT](LICENSE)
