@@ -518,6 +518,7 @@
     flex-wrap: wrap;
     gap: 0.5rem;
     align-items: center;
+    min-width: 0;
     font-size: 0.85rem;
   }
 
@@ -526,9 +527,14 @@
     flex: 1 0 100%;
   }
 
+  /* Gleich hoch, aber nicht schmaler als die Beschriftung. Sonst schneidet
+     die Karte „Zurücksetzen“ ab; passt die Zeile nicht, rutscht der zweite Knopf um. */
   .confirm > button {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: max-content;
+    max-width: 100%;
+    white-space: nowrap;
+    text-align: center;
   }
 
   .ask {
