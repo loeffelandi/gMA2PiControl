@@ -38,6 +38,10 @@ describe('OscPage', () => {
     await waitFor(() => screen.getByRole('button', { name: 'Speichern' }));
 
     expect(screen.queryByRole('checkbox', { name: /QLab/ })).toBeNull();
+    expect(document.querySelector('select')).toBeNull();
+    await fireEvent.click(screen.getByLabelText('MSC-Art'));
+    await fireEvent.click(screen.getByRole('option', { name: 'Exec.Page aus der Nachricht' }));
+    expect(screen.getByText(/5\.1 ist Executor\.Seite/)).toBeTruthy();
     const msc = screen.getByRole('checkbox', { name: 'MSC aktiv' });
     await fireEvent.click(msc);
     expect(screen.queryByLabelText('Executor')).toBeNull();
@@ -56,7 +60,7 @@ describe('OscPage', () => {
     };
     expect(payload.osc.msc.enabled).toBe(true);
     expect(payload.osc.msc.protocols).toEqual(['qlab']);
-    expect(payload.osc.msc.mode).toBe('cue');
+    expect(payload.osc.msc.mode).toBe('exec_page');
     expect(payload.osc.msc).not.toHaveProperty('exec');
     expect(payload.osc.msc).not.toHaveProperty('page');
     expect(payload.osc.routes).toEqual([{ match: '/cmd', via: 'command', text: '$1' }]);

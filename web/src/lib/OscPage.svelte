@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
 
   import type { ApiClient } from './api';
+  import ChoiceMenu from './ChoiceMenu.svelte';
   import { t } from './locale.svelte';
   import { errorMessage, notify } from './notify.svelte';
   import { classifyRoutes, type MscProtocolId, type OscRoute } from './oscTemplates';
@@ -160,11 +161,16 @@
       <label for="osc-msc-enabled">{t('MSC aktiv')}</label>
       <input id="osc-msc-enabled" bind:checked={mscEnabled} type="checkbox" />
 
-      <label for="osc-msc-mode">{t('MSC-Art')}</label>
-      <select id="osc-msc-mode" bind:value={mscMode}>
-        <option value="cue">{t('Nur Cue')}</option>
-        <option value="exec_page">{t('Exec.Page aus der Nachricht')}</option>
-      </select>
+      <label id="osc-msc-mode-label" for="osc-msc-mode">{t('MSC-Art')}</label>
+      <ChoiceMenu
+        id="osc-msc-mode"
+        labelledby="osc-msc-mode-label"
+        bind:value={mscMode}
+        options={[
+          { value: 'cue', label: t('Nur Cue') },
+          { value: 'exec_page', label: t('Exec.Page aus der Nachricht') },
+        ]}
+      />
       <p class="hint osc-wide">
         {#if mscMode === 'exec_page'}
           {t(
@@ -198,12 +204,17 @@
         {t('MSC geht an die Konsole auf diesem Port. grandMA2 nimmt 6000 bis 6100.')}
       </p>
 
-      <label for="osc-dialect">{t('OSC-Befehle')}</label>
-      <select id="osc-dialect" bind:value={dialect}>
-        <option value="qlab">{t('QLab')}</option>
-        <option value="cue">{t('Cue-Nummer')}</option>
-        <option value="both">{t('QLab und Cue-Nummer')}</option>
-      </select>
+      <label id="osc-dialect-label" for="osc-dialect">{t('OSC-Befehle')}</label>
+      <ChoiceMenu
+        id="osc-dialect"
+        labelledby="osc-dialect-label"
+        bind:value={dialect}
+        options={[
+          { value: 'qlab', label: t('QLab') },
+          { value: 'cue', label: t('Cue-Nummer') },
+          { value: 'both', label: t('QLab und Cue-Nummer') },
+        ]}
+      />
       <p class="hint osc-wide">
         {#if dialect === 'cue'}
           {t(
