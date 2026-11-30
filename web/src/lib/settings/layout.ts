@@ -50,7 +50,6 @@ export const GROUPS: Readonly<Record<string, GroupInfo>> = {
   'mapping.value_acceleration': { title: 'Wert-Beschleunigung' },
   web: { title: 'Weboberfläche' },
   mcp: { title: 'KI-Zugriff (MCP)' },
-  graph: { title: 'Aktiver Graph' },
 };
 
 /**
@@ -83,7 +82,6 @@ export const PLACES: Readonly<Record<string, Place>> = {
   'mapping.value_acceleration': 'control',
   web: 'advanced',
   mcp: 'advanced',
-  graph: 'advanced',
 };
 
 /** Groups of the "Control" tab that apply to attribute encoders. */
@@ -114,7 +112,6 @@ export const MANAGED_ELSEWHERE: Readonly<Record<string, string>> = {
   'web.pin_enabled': 'Einstellungen → PIN-Sperre',
   'mcp.write': 'Erweitert → KI-Zugriff (MCP)',
   'mcp.allow_commands': 'Erweitert → KI-Zugriff (MCP)',
-  'graph.active': 'Verdrahtung → Graphenliste',
 };
 
 /**

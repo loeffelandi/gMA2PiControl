@@ -109,16 +109,13 @@ def test_new_graph_strips_enabled():
     assert merge_patch({}, copy.deepcopy(patch)) == patch
 
 
-def test_existing_enabled_graph_keeps_enabled_out_of_patch():
+def test_stored_graph_without_enabled_patches_only_the_change():
     stored = _example("layer-key")
-    assert stored["enabled"] is True
+    assert "enabled" not in stored
     draft = copy.deepcopy(stored)
-    draft["enabled"] = False
     draft["wires"]["switch.in"] = "key.pressed"
     patch = _assert_roundtrip(stored, draft)
-    assert "enabled" not in patch
     assert patch == {"wires": {"switch.in": "key.pressed"}}
-    assert merge_patch(copy.deepcopy(stored), patch)["enabled"] is True
 
 
 def test_position_kept_when_draft_omits_it():

@@ -779,15 +779,6 @@
       "default": false,
       "label": "Freie MA-Befehle",
       "help": "Damit darf eine KI selbst geschriebene grandMA2-Befehlszeilen auf Tasten und in Verdrahtungs-Graphen legen. Wirkt nur, wenn „KI darf speichern“ eingeschaltet ist."
-    },
-    {
-      "path": "graph.active",
-      "group": "graph",
-      "scope": "global",
-      "type": "text",
-      "default": "standard",
-      "label": "Aktiver Graph",
-      "help": "Kennung des Graphen, der wirkt: „standard“ oder die ID eines gespeicherten Graphen. Wird in der Verdrahtung gesetzt."
     }
   ]
 }

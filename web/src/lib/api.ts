@@ -877,8 +877,8 @@ export class ApiClient {
 
   /**
    * Remove a stored `graphs.standard` so the compiled default applies again.
-   * Body is `{}`; the daemon answers with the new configuration when it changed,
-   * or `{ already_default: true }` when there was nothing to remove.
+   * Body is `{}`; the daemon answers `{ reset: true, generation, config }` when it changed,
+   * or `{ reset: false, generation, detail }` when there was nothing to remove.
    */
   resetStandardGraph(): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>('POST', '/api/graph/standard/reset', {});

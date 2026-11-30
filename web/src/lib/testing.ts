@@ -75,7 +75,7 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
     graphStandard: vi.fn(async () => structuredClone(standard)),
     resetStandardGraph: vi.fn(async () => {
       if (config.graphs?.[STANDARD_ID] == null) {
-        return { already_default: true };
+        return { reset: false, generation: 1, detail: 'Es gilt bereits die Vorgabe' };
       }
       const graphs = { ...config.graphs };
       delete graphs[STANDARD_ID];
