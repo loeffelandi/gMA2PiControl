@@ -94,9 +94,6 @@
             >
               <span class="ports" aria-hidden="true">
                 <Icon size={16} color={tone} />
-                <svg width="14" height="14" viewBox="0 0 14 14">
-                  <PortMarker type={leadSignal(type)} x={7} y={7} radius={4} />
-                </svg>
               </span>
               <span class="name">{type.label}</span>
               <span class="id">{type.id}</span>
