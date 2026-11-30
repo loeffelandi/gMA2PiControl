@@ -52,7 +52,7 @@ Der Playback-Router SHALL je Gerät, Bank und beschleunigtem Control einen
 virtuellen Wert führen. Das erste Wertereignis für dieses Tripel nach Start oder
 Konfigurationswechsel MUST ihn auf den Rohwert setzen; jedes weitere Ereignis
 desselben Tripels MUST die Differenz zum letzten Rohwert mit dem Multiplikator
-verstärken und addieren.
+verstärken und addieren, soweit die Höchstgeschwindigkeit das zulässt.
 
 #### Scenario: Langsame Drehung bleibt 1:1
 
@@ -62,7 +62,8 @@ verstärken und addieren.
 
 #### Scenario: Schnelle Drehung wird verstärkt
 
-- **WHEN** mehrere Wertänderungen innerhalb von `window` eintreffen
+- **WHEN** mehrere Wertänderungen innerhalb von `window` eintreffen und die
+  Rohgeschwindigkeit unter `max_speed` liegt
 - **THEN** ist die Änderung des gesendeten Werts größer als die Rohwertänderung
 
 #### Scenario: Erster Wert nach dem Start
@@ -182,9 +183,9 @@ normierten Fortschritt, `none` ist immer 1.0.
 
 ### Requirement: Validierung der Beschleunigung
 
-`max_multiplier` MUST mindestens 1, `slow_rate` mindestens 1 und `fast_rate`
-größer als `slow_rate` sein. Verstöße MUST die Konfiguration mit Angabe des
-Feldes ablehnen.
+`max_multiplier` MUST mindestens 1, `slow_rate` mindestens 1, `fast_rate`
+größer als `slow_rate` und `max_speed` größer als 0 sein. Verstöße MUST die
+Konfiguration mit Angabe des Feldes ablehnen.
 
 #### Scenario: Ungültige Multiplikatorgrenze
 
@@ -196,12 +197,18 @@ Feldes ablehnen.
 - **WHEN** `slow_rate < 1` oder `fast_rate <= slow_rate` konfiguriert ist
 - **THEN** lehnt `ma2pi` die Konfiguration ab und nennt das fehlerhafte Feld
 
+#### Scenario: Ungültige Höchstgeschwindigkeit
+
+- **WHEN** `max_speed <= 0` konfiguriert ist
+- **THEN** lehnt `ma2pi` die Konfiguration ab und nennt `max_speed`
+
 ### Requirement: Standardwerte
 
 Ohne eigenen Abschnitt MUST `curve = "linear"`, `window = 0.12`,
-`slow_rate = 2`, `fast_rate = 10` und `max_multiplier = 8.0` gelten. Die
-Standardwerte MUST auch dann greifen, wenn ein Control `accelerated = true`
-setzt, ohne dass `[mapping.value_acceleration]` existiert.
+`slow_rate = 2`, `fast_rate = 10`, `max_multiplier = 8.0` und
+`max_speed = 2.0` gelten. Die Standardwerte MUST auch dann greifen, wenn ein
+Control `accelerated = true` setzt, ohne dass `[mapping.value_acceleration]`
+existiert.
 
 #### Scenario: Nur das Control ist eingeschaltet
 
@@ -212,8 +219,8 @@ setzt, ohne dass `[mapping.value_acceleration]` existiert.
 #### Scenario: Abschnitt ohne einzelne Felder
 
 - **WHEN** der Abschnitt nur `max_multiplier = 4` setzt
-- **THEN** bleiben `curve`, `window`, `slow_rate` und `fast_rate` auf ihren
-  Standardwerten
+- **THEN** bleiben `curve`, `window`, `slow_rate`, `fast_rate` und `max_speed`
+  auf ihren Standardwerten
 
 ### Requirement: Kein Log-Aufkommen im Normalbetrieb
 
@@ -231,3 +238,52 @@ erzeugen.
 
 - **WHEN** das Log-Level `DEBUG` ist
 - **THEN** protokolliert der Router je Wert Rohwert und virtuellen Wert
+
+### Requirement: Höchstgeschwindigkeit des virtuellen Werts
+
+Bei eingeschalteter Beschleunigung MUST der virtuelle Wert pro Sekunde höchstens `max_speed` Faderanteile zurücklegen. Ein Schritt, dessen Rohdifferenz betragsmäßig größer ist, MUST diese Differenz vollständig übernehmen. Verstärkung über diesem Limit MUST verfallen und MUST nach dem Loslassen nicht nachlaufen.
+
+#### Scenario: Schnelle Drehung bleibt unter der Höchstgeschwindigkeit
+
+- **WHEN** ein beschleunigter Encoder vom Rohwert 0 aus viele kleine Schritte so schnell liefert, dass der unverminderte Faktor den Fader mehrfach über den vollen Bereich treiben würde, und die verstrichene Zeit mal `max_speed` kleiner als 1 ist
+- **THEN** liegt der gesendete Wert unter 1.0 und der Zuwachs über die ganze Geste ist höchstens `max_speed` mal die verstrichene Zeit
+
+#### Scenario: Weiterdrehen bewegt den Fader weiter
+
+- **WHEN** der virtuelle Wert nach einer schnellen Drehung unter 1.0 liegt und der Rohwert in derselben Richtung weitersteigt
+- **THEN** steigt der gesendete Wert weiter, bis er 1.0 erreicht
+
+#### Scenario: Knopf ist schneller als die Höchstgeschwindigkeit
+
+- **WHEN** die Rohdifferenz eines Schritts betragsmäßig größer ist als das, was `max_speed` in der seit dem letzten Schritt verstrichenen Zeit erlaubt
+- **THEN** ändert sich der virtuelle Wert um mindestens diese Rohdifferenz
+
+#### Scenario: Kein Nachlaufen
+
+- **WHEN** eine schnelle Drehung aufhört und kein weiteres Wertereignis eintrifft
+- **THEN** bleibt der virtuelle Wert auf dem zuletzt gesendeten Stand stehen
+
+#### Scenario: Einzelner Schritt nach einer Pause
+
+- **WHEN** nach einer Pause länger als `window` ein einzelner Rohwertsprung eintrifft
+- **THEN** ist die Änderung des virtuellen Werts höchstens das Maximum aus dem Betrag der Rohdifferenz und `max_speed` mal `window`
+
+### Requirement: Bankwechsel setzt den virtuellen Wert aus der Web-Remote
+
+Ein Wechsel der aktiven Bank SHALL den virtuellen Wert eines beschleunigten
+Encoders auf den Faderwert setzen, den die Web-Remote für sein Executor-Ziel
+meldet, und den letzten Rohwert auf die aktuelle Rohposition. Dabei MUST kein
+Wert gesendet werden. Kurve, Fenster und Multiplikator MUST unverändert bleiben.
+
+#### Scenario: Übernommener Wert
+
+- **WHEN** die aktive Bank wechselt, die Web-Remote für das Ziel `fader.v` 0.35
+  meldet und der Rohwert 0.9 ist
+- **THEN** wird der virtuelle Wert 0.35, 0.9 der letzte Rohwert, und es entsteht
+  kein gesendeter Wert
+
+#### Scenario: Drehverhalten nach der Übernahme
+
+- **WHEN** nach dieser Übernahme mehrere Rohänderungen innerhalb von `window`
+  eintreffen
+- **THEN** ist die Änderung größer als die Rohdifferenz und startet bei 0.35

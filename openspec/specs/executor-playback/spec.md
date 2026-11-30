@@ -155,9 +155,11 @@ ohne Playback-Ziel MUST unverändert an die bestehende Zuordnung gehen.
 
 Der Playback-Router SHALL bei einem Fader-Ziel mit `accelerated = true` den
 virtuellen Wert nach der Wert-Beschleunigung vor Klemmung und Deduplizierung
-senden; ohne `accelerated` MUST der Rohwert unverändert gehen, und Button-Ziele
-MUST unberührt bleiben. Der Zustand MUST je Gerät, Bank und Control getrennt
-geführt werden.
+senden. Ein Control mit `kind = "fader"` oder `kind = "poti"` MUST den
+Rohwert senden, auch beim Bankwechsel. Ein absoluter Encoder ohne
+`accelerated` MUST den Rohwert senden, solange diese Bank keinen
+übernommenen Wert hat. Button-Ziele MUST unberührt bleiben. Der
+Zustand MUST je Gerät, Bank und Control getrennt geführt werden.
 
 #### Scenario: Zwei Encoder mit unterschiedlicher Geschwindigkeit
 
@@ -179,7 +181,9 @@ geführt werden.
 
 #### Scenario: Fader ohne Opt-in
 
-- **WHEN** ein Fader-Ziel kein `accelerated` setzt
+- **WHEN** ein Fader oder ein Potentiometer auf einer anderen Bank einen
+  Rohwert sendet, oder ein absoluter Encoder ohne `accelerated` in derselben
+  Bank von 0 auf 2/127 gedreht wird
 - **THEN** entspricht der gesendete Wert dem normalisierten Rohwert
 
 #### Scenario: Button-Ziel
@@ -190,9 +194,10 @@ geführt werden.
 
 #### Scenario: Bankwechsel verursacht keinen Fader-Sprung
 
-- **WHEN** `mc_encoder_1` auf Bank 1 bei Rohwert `1.0` steht und danach auf
-  Bank 2 mit Rohwert `0.2` bewegt wird
-- **THEN** startet Bank 2 ohne Differenzsprung aus Bank 1
+- **WHEN** `mc_encoder_1` auf Bank 1 bei Rohwert `1.0` steht, die Bank auf 2
+  wechselt, die Web-Remote für das Ziel der Bank 2 `0.35` meldet und der
+  Encoder mit Rohwert `0.2` ankommt
+- **THEN** wird `0.2` nicht gesendet und der Wert der Bank 2 ist `0.35`
 
 ### Requirement: Zielbindung gehaltener Playback-Buttons
 
@@ -345,3 +350,47 @@ Buttons und eigenem Fader bereitstellt.
 
 - **WHEN** ein Fader-Ziel auf den überdeckten Slot Exec 4 zeigt und bewegt wird
 - **THEN** enthält der Frame `execIndex = 3` und den Wert des Ziels
+
+### Requirement: Übernahme absoluter Encoder beim Bankwechsel
+
+Ein absoluter Encoder (`kind = "encoder"`) mit Fader-Ziel SHALL beim Wechsel
+der aktiven Bank den Faderwert der Web-Remote für dieses Executor-Ziel
+übernehmen und keinen Frame senden. Die Rohposition MUST der Nullpunkt werden.
+Die nächste Änderung MUST nur die Differenz seit dem Nullpunkt auf diesen Wert
+addieren, mit dem bestehenden Multiplikator oder 1:1.
+
+#### Scenario: Bankwechsel sendet nichts
+
+- **WHEN** die aktive Bank wechselt und kein neuer Rohwert eintrifft
+- **THEN** sendet `ma2pi` keinen Fader-Frame für den Encoder
+
+#### Scenario: Rückkehr läuft vom übernommenen Wert weiter
+
+- **WHEN** die Web-Remote für Bank 1 den Wert 0.4 meldet, der Encoder auf
+  Bank 2 bis Rohwert 0.9 gedreht wurde und auf Bank 1 der Rohwert um 1/127 steigt
+- **THEN** liegt der gesendete Wert bei 0.4 plus dieser einen Schritt und nicht
+  bei 0.9
+
+#### Scenario: Encoder ohne Beschleunigung übernimmt ebenfalls
+
+- **WHEN** ein absoluter Encoder ohne `accelerated` auf Bank 1 den Wert 0.4
+  gespeichert hat und nach einem Bankwechsel der Rohwert um 1/127 steigt
+- **THEN** ist der gesendete Wert 0.4 plus 1/127
+
+#### Scenario: Nachricht des Bankwechsels setzt den Fader nicht
+
+- **WHEN** die Nachricht, die den Wechsel auf eine Bank mit gespeichertem Wert
+  0.4 auslöst, selbst den Rohwert 0.9 trägt
+- **THEN** wird 0.9 nicht gesendet und 0.9 ist der neue Nullpunkt
+
+#### Scenario: Wert noch nicht gemeldet
+
+- **WHEN** die Bank wechselt und die Web-Remote für das Executor-Ziel noch
+  keinen Faderwert geliefert hat
+- **THEN** sendet der Encoder keine Knopfposition
+
+#### Scenario: Fader und Poti behalten die Position
+
+- **WHEN** ein Fader oder ein Potentiometer nach einem Bankwechsel den Rohwert
+  0.8 sendet und die vorige Bank einen anderen Wert hatte
+- **THEN** ist der gesendete Wert 0.8
