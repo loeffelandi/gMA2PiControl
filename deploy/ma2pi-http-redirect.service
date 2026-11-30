@@ -1,0 +1,15 @@
+[Unit]
+Description=gMA2PiControl HTTP on port 80
+Documentation=file:/opt/ma2pi/app/README.md
+After=network-online.target
+Wants=network-online.target
+Before=ma2pi.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/ma2pi-http-redirect
+ExecStop=-/usr/sbin/nft delete table inet ma2pi-http
+
+[Install]
+WantedBy=multi-user.target

@@ -12,6 +12,8 @@ CONFIG_DIR="/etc/ma2pi"
 STATE_DIR="/var/lib/ma2pi"
 BACKUP_DIR="${STATE_DIR}/backups"
 SERVICE_FILE="/etc/systemd/system/ma2pi.service"
+HTTP_REDIRECT_BIN="/usr/local/sbin/ma2pi-http-redirect"
+HTTP_REDIRECT_UNIT="/etc/systemd/system/ma2pi-http-redirect.service"
 UDEV_FILE="/etc/udev/rules.d/99-ma2pi.rules"
 POLKIT_FILE="/etc/polkit-1/rules.d/50-ma2pi-network.rules"
 POLKIT_POWER_FILE="/etc/polkit-1/rules.d/50-ma2pi-power.rules"
@@ -89,6 +91,9 @@ chmod -R u+rwX,go+rX "${VENV_DIR}"
 chown -R root:root "${VENV_DIR}"
 
 install -m 0644 "${REPO_DIR}/deploy/ma2pi.service" "${SERVICE_FILE}"
+install -d -o root -g root -m 0755 /usr/local/sbin
+install -m 0755 "${REPO_DIR}/deploy/ma2pi-http-redirect.sh" "${HTTP_REDIRECT_BIN}"
+install -m 0644 "${REPO_DIR}/deploy/ma2pi-http-redirect.service" "${HTTP_REDIRECT_UNIT}"
 install -m 0644 "${REPO_DIR}/deploy/99-ma2pi.rules" "${UDEV_FILE}"
 install -m 0644 -o root -g root "${REPO_DIR}/deploy/50-ma2pi-network.rules" "${POLKIT_FILE}"
 install -m 0644 -o root -g root "${REPO_DIR}/deploy/50-ma2pi-power.rules" "${POLKIT_POWER_FILE}"
@@ -196,6 +201,69 @@ fi
 udevadm control --reload-rules
 udevadm trigger --subsystem-match=input --subsystem-match=sound
 systemctl enable ma2pi.service
+systemctl enable --now ma2pi-http-redirect.service
+
+# Short mDNS name. Avahi publishes <hostname>.local; the product title stays
+# the pretty hostname. A custom hostname other than the image default or the
+# previous product hostname is left alone.
+ensure_mdns_hostname() {
+    local want="gma2pi" pretty="gMA2PiControl" hosts="/etc/hosts"
+    local current="" pretty_now="" tmp changed=0
+    current="$(hostnamectl --static 2>/dev/null || hostname)"
+    case "${current}" in
+        raspberrypi|gMA2PiControl|gma2picontrol|"")
+            if [[ "${current}" != "${want}" ]]; then
+                hostnamectl set-hostname "${want}"
+                echo "Hostname: ${current:-<leer>} → ${want}."
+                changed=1
+            fi
+            ;;
+        "${want}")
+            ;;
+        *)
+            echo "Hinweis: Hostname ist ${current}, nicht ${want}. ${want}.local wird nicht gesetzt." >&2
+            return 0
+            ;;
+    esac
+    pretty_now="$(hostnamectl --pretty 2>/dev/null || true)"
+    if [[ "${pretty_now}" != "${pretty}" ]]; then
+        hostnamectl set-hostname --pretty "${pretty}" || true
+    fi
+    if [[ -f "${hosts}" ]]; then
+        tmp="$(mktemp)"
+        awk -v name="${want}" '
+            BEGIN { found = 0 }
+            /^127\.0\.1\.1[[:space:]]/ {
+                print "127.0.1.1 " name
+                found = 1
+                next
+            }
+            { print }
+            END { if (!found) print "127.0.1.1 " name }
+        ' "${hosts}" > "${tmp}"
+        if ! cmp -s "${hosts}" "${tmp}"; then
+            cp -a "${hosts}" "${hosts}.ma2pi-backup"
+            cat "${tmp}" > "${hosts}"
+            echo "127.0.1.1 ${want} in ${hosts} gesetzt (Backup: ${hosts}.ma2pi-backup)."
+            changed=1
+        fi
+        rm -f "${tmp}"
+    fi
+    if systemctl list-unit-files 'avahi-daemon.service' --no-legend 2>/dev/null | grep -q '^avahi-daemon\.service'; then
+        systemctl enable --now avahi-daemon.service
+        if [[ "${changed}" -eq 1 ]]; then
+            systemctl try-restart avahi-daemon.service
+        fi
+    else
+        echo "Hinweis: avahi-daemon fehlt. Für http://${want}.local/ bitte avahi-daemon installieren." >&2
+    fi
+    if systemctl is-active --quiet ma2pi-http-redirect.service; then
+        echo "Weboberfläche im LAN: http://${want}.local/"
+    else
+        echo "Weboberfläche im LAN: http://${want}.local:8080/"
+    fi
+}
+ensure_mdns_hostname
 
 echo
 echo "Installation abgeschlossen."
@@ -204,5 +272,9 @@ echo "2. ${STATE_DIR}/ma2pi.password befüllen."
 echo "3. sudo -u ${APP_USER} ${VENV_DIR}/bin/python -m ma2pi \\"
 echo "       --config ${STATE_DIR}/config.toml --check-config"
 echo "4. sudo systemctl restart ma2pi.service && journalctl -u ma2pi -f"
-echo "5. Weboberfläche im LAN öffnen: http://<pi-adresse>:8080/"
+if systemctl is-active --quiet ma2pi-http-redirect.service; then
+    echo "5. Weboberfläche im LAN öffnen: http://gma2pi.local/"
+else
+    echo "5. Weboberfläche im LAN öffnen: http://gma2pi.local:8080/"
+fi
 echo "6. Pi ausschalten: Erweitert > Pi herunterfahren oder am Cherry MA + Off halten, dann 2x Please."
