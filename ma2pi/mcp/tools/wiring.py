@@ -15,7 +15,6 @@ from ...web.routes.graph import nodes_payload, standard_payload
 from ...web.serialize import serialize_graph
 from ..context import ToolContext
 from ..protocol import Tool, ToolError
-from .common import with_scenario
 
 _NO_ARGS: dict[str, Any] = {
     "type": "object",
@@ -52,7 +51,7 @@ def wiring_read_tools(ctx: ToolContext) -> list[Tool]:
             "Argument eine Kurzliste (id, category, kind, label, help). Mit types die "
             "vollen Parameter und Anschlussregeln der genannten Typen. Aufrufen, bevor "
             "Knoten angelegt oder Leitungen gezogen werden.",
-            _node_types(ctx),
+            _node_types(),
             {
                 "type": "object",
                 "properties": {
@@ -75,7 +74,7 @@ def wiring_read_tools(ctx: ToolContext) -> list[Tool]:
             "jede Vorlage voraussetzt. Enthält unter anderem „Zweitbelegung per "
             "Ebenen-Taste“. Aufrufen, um einen gültigen Ausgangspunkt für einen neuen "
             "Graphen zu bekommen; Controls müssen auf die echten Geräte angepasst werden.",
-            _examples(ctx),
+            _examples(),
         ),
         _tool(
             "wiring_get_graph",
@@ -123,15 +122,12 @@ def _tool(
 def _overview(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
     async def handle(_arguments: dict[str, Any]) -> dict[str, Any]:
         config = ctx.config
-        return with_scenario(
-            ctx,
-            {
-                "rules": list(_OVERVIEW_RULES),
-                "graphs": _graph_entries(ctx),
-                "standard_scenarios": config.graph.standard_scenarios,
-                "generation": ctx.generation,
-            },
-        )
+        return {
+            "rules": list(_OVERVIEW_RULES),
+            "graphs": _graph_entries(ctx),
+            "standard_scenarios": config.graph.standard_scenarios,
+            "generation": ctx.generation,
+        }
 
     return handle
 
@@ -186,26 +182,23 @@ def _runtime_graphs(ctx: ToolContext) -> dict[str, dict[str, Any]]:
     }
 
 
-def _node_types(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
+def _node_types() -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
     async def handle(arguments: dict[str, Any]) -> dict[str, Any]:
         catalog = nodes_payload()
         wanted = arguments.get("types")
         if wanted is None:
-            return with_scenario(
-                ctx,
-                {
-                    "types": [
-                        {
-                            "id": item["id"],
-                            "category": item["category"],
-                            "kind": item["kind"],
-                            "label": item["label"],
-                            "help": item["help"],
-                        }
-                        for item in catalog["types"]
-                    ]
-                },
-            )
+            return {
+                "types": [
+                    {
+                        "id": item["id"],
+                        "category": item["category"],
+                        "kind": item["kind"],
+                        "label": item["label"],
+                        "help": item["help"],
+                    }
+                    for item in catalog["types"]
+                ]
+            }
         if not isinstance(wanted, list) or any(not isinstance(name, str) for name in wanted):
             raise ToolError("types muss eine Liste von Knotentyp-Kennungen sein.")
         by_id = {item["id"]: item for item in catalog["types"]}
@@ -215,21 +208,14 @@ def _node_types(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[s
             if item is None:
                 raise ToolError(f"Unbekannter Knotentyp {name!r}.")
             selected.append(item)
-        return with_scenario(ctx, {**catalog, "types": selected})
+        return {**catalog, "types": selected}
 
     return handle
 
 
-def _examples(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
+def _examples() -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
     async def handle(_arguments: dict[str, Any]) -> dict[str, Any]:
-        return with_scenario(
-            ctx,
-            {
-                "examples": [
-                    _example_entry(eid, template) for eid, template in _load_examples().items()
-                ]
-            },
-        )
+        return {"examples": [_example_entry(eid, template) for eid, template in _load_examples().items()]}
 
     return handle
 
@@ -269,16 +255,13 @@ def _get_graph(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[st
         if gid == GRAPH_STANDARD_ID:
             payload = standard_payload(config)
             compiled = compile_graph(config, compile_standard(config), "graph.standard")
-            return with_scenario(
-                ctx,
-                {
-                    **payload,
-                    "id": GRAPH_STANDARD_ID,
-                    "read_only": True,
-                    "generation": ctx.generation,
-                    "ports": _resolved_ports(compiled),
-                },
-            )
+            return {
+                **payload,
+                "id": GRAPH_STANDARD_ID,
+                "read_only": True,
+                "generation": ctx.generation,
+                "ports": _resolved_ports(compiled),
+            }
         stored = config.graphs.get(gid)
         if stored is None:
             raise ToolError(f"Graph {gid!r} ist nicht geladen.")
@@ -286,15 +269,12 @@ def _get_graph(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[st
             compiled = compile_graph(config, stored, f"graphs.{gid}")
         except ConfigError as exc:
             raise ToolError(str(exc)) from exc
-        return with_scenario(
-            ctx,
-            {
-                "id": gid,
-                "generation": ctx.generation,
-                "graph": serialize_graph(stored),
-                "ports": _resolved_ports(compiled),
-            },
-        )
+        return {
+            "id": gid,
+            "generation": ctx.generation,
+            "graph": serialize_graph(stored),
+            "ports": _resolved_ports(compiled),
+        }
 
     return handle
 

@@ -130,8 +130,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Konfiguration gültig: {config.source_path}")
         if config.profiles_dir is not None:
             print(f"Profildateien geladen: {len(config.profile_files)} ({config.profiles_dir})")
-        if config.scenarios_dir is not None:
-            print(f"Szenariodateien geladen: {len(config.scenario_files)} ({config.scenarios_dir})")
         return 0
 
     if args.split_config:

@@ -70,10 +70,9 @@ Zugriffsschutz:
 
 Schreibwerkzeuge ändern ausschließlich `graphs.<id>` und die Belegung von Controls
 (`keys`, `playbacks`, `modifiers`, `encoders`, `screen_encoders` unter `mapping`,
-global und je Bank) **des aktiven Szenarios**. Der Graph `standard`, `[mcp]`,
-Bank-Einstellungen, Geräte, Profile, Zugangsdaten und `scenario.active` sind über
-die Mapping-/Verdrahtungswerkzeuge nicht erreichbar. `scenario.active` setzt nur
-`scenario_activate`. Die Grenze gilt nur für MCP; die übrige API schützt die PIN.
+global und je Bank). Der Graph `standard`, `[mcp]`, Bank-Einstellungen, Geräte,
+Profile und Zugangsdaten sind über MCP nicht erreichbar. Die Grenze gilt nur für MCP;
+die übrige API schützt die PIN.
 
 Jedes Speichern nutzt denselben Pfad wie `PUT /api/config`: Prüfung, Backup,
 `expected_generation`, `config`-Ereignis an verbundene Oberflächen. Jeder Schreibvorgang
@@ -81,7 +80,7 @@ steht im Journal (`ma2pi.mcp`), freie Befehle samt Text; nie das Token.
 
 ## Werkzeuge
 
-`tools/list` liefert immer dieselben 18 Werkzeuge in derselben Reihenfolge, unabhängig
+`tools/list` liefert immer dieselben 16 Werkzeuge in derselben Reihenfolge, unabhängig
 von den Schaltern. Schreibwerkzeuge bleiben sichtbar und lehnen bei `mcp.write = false` ab.
 
 ### Gemeinsames (`ma2pi_`)
@@ -92,20 +91,11 @@ von den Schaltern. Schreibwerkzeuge bleiben sichtbar und lehnen bei `mcp.write =
 | `ma2pi_controls` | Geräte mit Profil, Bänken und Bankgröße; Controls mit Art, Encoder-Kennung, Ports und LED-Noten. |
 | `ma2pi_hardkeys` | Gültige Hardkey-Namen und Aliase. |
 
-### Szenarien (`scenario_`)
-
-| Werkzeug | Zweck |
-|---|---|
-| `scenario_list` | Liste der Szenarien mit Kennung, Titel, aktivem Szenario und Generation. Immer erlaubt. |
-| `scenario_activate` | Aktiviert ein vorhandenes Szenario. Schreibt. Argument `scenario` ist die Kennung. |
-
-`scenario_activate` braucht `mcp.write` und `expected_generation`. Die Antwort nennt die neue Generation. Anlegen, Kopieren, Umbenennen, Löschen und „Standard wiederherstellen“ sind über MCP nicht möglich. `scenario.active` ist nur über dieses Werkzeug schreibbar.
-
 ### Belegung (`mapping_`)
 
 | Werkzeug | Zweck |
 |---|---|
-| `mapping_get` | Effektive Belegung je Control für ein Gerät und eine Bank: Aktion, Ziel, Herkunft, Bank-Offset, Konflikt, aktives Szenario. Dieselbe Auflösung wie im Geräte-Tab. |
+| `mapping_get` | Effektive Belegung je Control für ein Gerät und eine Bank: Aktion, Ziel, Herkunft, Bank-Offset, Konflikt. Dieselbe Auflösung wie im Geräte-Tab. |
 | `mapping_validate` | Prüft eine Belegung ohne zu schreiben: vorher, nachher, ersetzter Eintrag, verdeckende Bänke, Patch. |
 | `mapping_assign` | Setzt eine Belegung (global oder eine Bank). Schreibt. |
 | `mapping_clear` | Entfernt den eigenen Eintrag eines Controls in einem Scope. Schreibt. |

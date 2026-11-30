@@ -12,7 +12,7 @@ from typing import Any
 
 from ...palette import COLOR_INDICES
 from .feedback import FEEDBACK_FIELDS
-from .general import MCP_FIELDS, SCENARIO_FIELDS, WEB_FIELDS
+from .general import MCP_FIELDS, WEB_FIELDS
 from .led import LED_FIELDS
 from .mapping import MAPPING_FIELDS
 from .profiles import PROFILE_FIELDS
@@ -27,7 +27,6 @@ CATALOG: tuple[FieldSpec, ...] = (
     *MAPPING_FIELDS,
     *WEB_FIELDS,
     *MCP_FIELDS,
-    *SCENARIO_FIELDS,
 )
 
 

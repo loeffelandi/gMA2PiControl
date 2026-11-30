@@ -19,7 +19,6 @@ from ..context import ToolContext
 from ..graphpatch import draft_patch
 from ..protocol import Tool, ToolError
 from ..writing import check_generation, check_write_allowed, commit, expected_generation_of
-from .common import with_scenario
 
 _GENERATION = {
     "type": "integer",
@@ -218,18 +217,15 @@ def _validate(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str
             )
         if not ctx.config.mcp.write:
             notes.append("mcp.write ist aus: gespeichert wird erst nach dem Einschalten.")
-        result: dict[str, Any] = with_scenario(
-            ctx,
-            {
-                "valid": True,
-                "graph": gid,
-                "is_new": stored is None,
-                "changed": patch is not None,
-                "generation": ctx.generation,
-                "summary": _summary(stored, patch),
-                "notes": notes,
-            },
-        )
+        result: dict[str, Any] = {
+            "valid": True,
+            "graph": gid,
+            "is_new": stored is None,
+            "changed": patch is not None,
+            "generation": ctx.generation,
+            "summary": _summary(stored, patch),
+            "notes": notes,
+        }
         if patch is None:
             return result
         full = {"graphs": {gid: patch}}
@@ -257,15 +253,12 @@ def _save(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, An
         gid, stored, patch = _plan(ctx, arguments)
         if patch is None:
             check_generation(ctx, generation)
-            return with_scenario(
-                ctx,
-                {
-                    "saved": False,
-                    "graph": gid,
-                    "generation": ctx.generation,
-                    "note": f"Graph {gid!r} ist unverändert: nichts gespeichert.",
-                },
-            )
+            return {
+                "saved": False,
+                "graph": gid,
+                "generation": ctx.generation,
+                "note": f"Graph {gid!r} ist unverändert: nichts gespeichert.",
+            }
         result = await commit(
             ctx,
             tool="wiring_save_graph",
@@ -275,17 +268,14 @@ def _save(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, An
         )
         created = stored is None
         saved = ctx.config.graphs.get(gid)
-        response: dict[str, Any] = with_scenario(
-            ctx,
-            {
-                "saved": True,
-                "graph": gid,
-                "created": created,
-                "enabled": bool(saved.enabled) if saved is not None else False,
-                "generation": result["generation"],
-                "summary": _summary(stored, patch),
-            },
-        )
+        response: dict[str, Any] = {
+            "saved": True,
+            "graph": gid,
+            "created": created,
+            "enabled": bool(saved.enabled) if saved is not None else False,
+            "generation": result["generation"],
+            "summary": _summary(stored, patch),
+        }
         if created:
             response["next_step"] = (
                 f"Der Graph ist ausgeschaltet. Mit wiring_set_enabled (graph={gid!r}, "
@@ -308,16 +298,13 @@ def _set_enabled(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[
         if bool(stored["enabled"]) == enabled:
             check_generation(ctx, generation)
             state = "eingeschaltet" if enabled else "ausgeschaltet"
-            return with_scenario(
-                ctx,
-                {
-                    "saved": False,
-                    "graph": gid,
-                    "enabled": enabled,
-                    "generation": ctx.generation,
-                    "note": f"Graph {gid!r} ist schon {state}: nichts geändert.",
-                },
-            )
+            return {
+                "saved": False,
+                "graph": gid,
+                "enabled": enabled,
+                "generation": ctx.generation,
+                "note": f"Graph {gid!r} ist schon {state}: nichts geändert.",
+            }
         result = await commit(
             ctx,
             tool="wiring_set_enabled",
@@ -325,15 +312,12 @@ def _set_enabled(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[
             patch={"graphs": {gid: {"enabled": enabled}}},
             expected_generation=generation,
         )
-        return with_scenario(
-            ctx,
-            {
-                "saved": True,
-                "graph": gid,
-                "enabled": enabled,
-                "generation": result["generation"],
-            },
-        )
+        return {
+            "saved": True,
+            "graph": gid,
+            "enabled": enabled,
+            "generation": result["generation"],
+        }
 
     return handle
 
@@ -351,14 +335,6 @@ def _delete(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, 
             patch={"graphs": {gid: None}},
             expected_generation=generation,
         )
-        return with_scenario(
-            ctx,
-            {
-                "saved": True,
-                "graph": gid,
-                "deleted": True,
-                "generation": result["generation"],
-            },
-        )
+        return {"saved": True, "graph": gid, "deleted": True, "generation": result["generation"]}
 
     return handle

@@ -12,7 +12,6 @@ from .hardkey_codes import HardkeyCode
 from .layouts import DeviceLayout
 from .mapping.model import MappingSettings
 from .profiles.model import ProfileConfig
-from .scenarios.model import IMPLICIT_SCENARIO, ScenarioInfo, ScenarioSettings
 from .services import FeedbackSettings, LedSettings, LoggingSettings, McpSettings, MidiRemoteSettings, PowerSettings, ScreenHelperSettings, WebSettings
 
 
@@ -41,10 +40,6 @@ class AppConfig:
     # Not serialised: where the profiles come from (``profiles_dir`` and file per profile).
     profiles_dir: str | None = None
     profile_files: Mapping[str, str] = field(default_factory=dict)
-    scenario: ScenarioSettings = field(default_factory=ScenarioSettings)
-    scenarios: tuple[ScenarioInfo, ...] = field(default_factory=lambda: (IMPLICIT_SCENARIO,))
-    scenarios_dir: str | None = None
-    scenario_files: Mapping[str, str] = field(default_factory=dict)
 
     def profile_for_device(self, name: str) -> ProfileConfig:
         return self.profiles[self.devices[name].profile]

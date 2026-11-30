@@ -5429,16 +5429,6 @@
     "login_failure_delay": 10.0,
     "max_delay": 30.0
   },
-  "scenario": {
-    "active": "standard"
-  },
-  "scenarios": [
-    {
-      "id": "standard",
-      "title": "Standard"
-    }
-  ],
-  "scenarios_dir": "scenarios.d",
   "schema_version": 1,
   "screen_helper": {
     "enabled": true,

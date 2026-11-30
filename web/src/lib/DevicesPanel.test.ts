@@ -742,7 +742,7 @@ describe('the Feedback tab', () => {
       standard: standardGraph,
     });
     const origin = await screen.findByTestId('led-origin-graph');
-    expect(origin.textContent).toContain('Die Nipple-LED der eingebauten Standard-Logik leuchtet, solange die Taste gedrückt ist.');
+    expect(origin.textContent).toContain('Die Nipple-LED der Standard-Szenarien leuchtet, solange die Taste gedrückt ist.');
     await fireEvent.click(within(origin).getByTestId('open-led-node'));
     expect(wiring).toHaveBeenCalledWith('standard', 'led_nipple');
   });

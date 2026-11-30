@@ -224,12 +224,6 @@ describe('standard scenarios: text', () => {
     await open();
     expect(screen.getByRole('note').textContent).toContain('Struktur schreibgeschützt, Werte im Inspektor änderbar');
   });
-
-  it('calls the built-in graph Eingebaute Standard-Logik, not Standard-Szenarien', async () => {
-    await open();
-    expect(document.body.textContent).toContain('Eingebaute Standard-Logik');
-    expect(document.body.textContent).not.toContain('Standard-Szenarien');
-  });
 });
 
 describe('standard scenarios: a link names a node', () => {

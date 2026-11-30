@@ -40,7 +40,7 @@
   {#if drivesLeds}
     <div class="led" data-testid="device-led-settings">
       <p class="hint">
-        {device.name} bekommt die LEDs der eingebauten Standard-Logik. Hier stehen der Schalter für die
+        {device.name} bekommt die LEDs der Standard-Szenarien. Hier stehen der Schalter für die
         LED-Ausgabe und die MIDI-Kanäle. Note, Farben und Helligkeit der Modus-, Fine- und Nipple-LED
         stellst du in der Verdrahtung am jeweiligen Knoten ein.
         {#if openWiring}

@@ -34,7 +34,7 @@ from ..boundary import new_commands
 from ..context import ToolContext
 from ..protocol import Tool, ToolError
 from ..writing import check_generation, check_write_allowed, commit, expected_generation_of
-from .common import device_summaries, with_scenario
+from .common import device_summaries
 
 _KINDS = frozenset({"button", "fader", "poti", "encoder", "relative-encoder"})
 
@@ -340,16 +340,13 @@ def _get(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any
             _ref(device, arguments)  # unknown control: error with the known names
         data = redacted_config(ctx.config)
         controls = [wanted] if wanted is not None else list(device.controls)
-        return with_scenario(
-            ctx,
-            {
-                "device": device.name,
-                "bank": bank,
-                "bank_size": device.bank_size,
-                "generation": ctx.generation,
-                "controls": [_row(data, scope, device, control) for control in controls],
-            },
-        )
+        return {
+            "device": device.name,
+            "bank": bank,
+            "bank_size": device.bank_size,
+            "generation": ctx.generation,
+            "controls": [_row(data, scope, device, control) for control in controls],
+        }
 
     return handle
 
@@ -443,22 +440,19 @@ def _validate(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str
                 f"Bank {banks} hat für dieses Control einen eigenen Eintrag und verdeckt die "
                 "globale Belegung. replace_override_in ersetzt den Eintrag einer Bank."
             )
-        return with_scenario(
-            ctx,
-            {
-                "valid": True,
-                "generation": ctx.generation,
-                "device": plan.device.name,
-                "control": plan.ref.control,
-                "scope": _scope_view(plan.scope),
-                "before": _effective(plan.data, plan.scope, plan.ref),
-                "replaces_entry": has_entry_in(plan.data, plan.scope, plan.ref),
-                "after": _effective(redacted_config(candidate), plan.scope, plan.ref),
-                "hidden_by_banks": hidden,
-                "notes": notes,
-                "patch": plan.patch,
-            },
-        )
+        return {
+            "valid": True,
+            "generation": ctx.generation,
+            "device": plan.device.name,
+            "control": plan.ref.control,
+            "scope": _scope_view(plan.scope),
+            "before": _effective(plan.data, plan.scope, plan.ref),
+            "replaces_entry": has_entry_in(plan.data, plan.scope, plan.ref),
+            "after": _effective(redacted_config(candidate), plan.scope, plan.ref),
+            "hidden_by_banks": hidden,
+            "notes": notes,
+            "patch": plan.patch,
+        }
 
     return handle
 
@@ -491,20 +485,14 @@ def _clear(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, A
         plan = _Plan(data, device, ref, scope, build_delete_patch(data, scope, ref), "clear", None)
         if not has_entry_in(data, scope, ref):
             check_generation(ctx, generation)
-            return with_scenario(
-                ctx,
-                {
-                    "saved": False,
-                    "generation": ctx.generation,
-                    "device": device.name,
-                    "control": ref.control,
-                    "scope": _scope_view(scope),
-                    "note": (
-                        f"Kein eigener Eintrag für {ref.control} ({_scope_text(scope)}): "
-                        "nichts entfernt."
-                    ),
-                },
-            )
+            return {
+                "saved": False,
+                "generation": ctx.generation,
+                "device": device.name,
+                "control": ref.control,
+                "scope": _scope_view(scope),
+                "note": f"Kein eigener Eintrag für {ref.control} ({_scope_text(scope)}): nichts entfernt.",
+            }
         result = await commit(
             ctx,
             tool="mapping_clear",
@@ -518,16 +506,13 @@ def _clear(ctx: ToolContext) -> Callable[[dict[str, Any]], Awaitable[dict[str, A
 
 
 def _saved(ctx: ToolContext, plan: _Plan, generation: int, *, hidden: list[int]) -> dict[str, Any]:
-    return with_scenario(
-        ctx,
-        {
-            "saved": True,
-            "generation": generation,
-            "device": plan.device.name,
-            "control": plan.ref.control,
-            "scope": _scope_view(plan.scope),
-            "now": _effective(redacted_config(ctx.config), plan.scope, plan.ref),
-            "hidden_by_banks": hidden,
-            "patch": plan.patch,
-        },
-    )
+    return {
+        "saved": True,
+        "generation": generation,
+        "device": plan.device.name,
+        "control": plan.ref.control,
+        "scope": _scope_view(plan.scope),
+        "now": _effective(redacted_config(ctx.config), plan.scope, plan.ref),
+        "hidden_by_banks": hidden,
+        "patch": plan.patch,
+    }

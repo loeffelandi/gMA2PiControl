@@ -162,7 +162,7 @@ APP_USER="${APP_USER}" REPO_DIR="${REPO_DIR}" "${VENV_DIR}/bin/python" - <<'PY'
 import os
 from pathlib import Path
 
-from ma2pi.config_store import ConfigPaths, ensure_layout, install_profile_files, install_scenario_files, migrate
+from ma2pi.config_store import ConfigPaths, ensure_layout, install_profile_files, migrate
 
 owner = os.environ["APP_USER"]
 paths = ConfigPaths()
@@ -179,15 +179,6 @@ if result is not None:
     if kept:
         print("    Hinweis: vorhandene Profildateien werden bei einem Update nicht ersetzt;")
         print("    Änderungen an mitgelieferten Profilen müssen von Hand übernommen werden.")
-
-# Szenarien (scenarios_dir): vorhandene Dateien nie überschreiben.
-result = install_scenario_files(paths, Path(os.environ["REPO_DIR"]) / "scenarios.d", owner=owner)
-if result is not None:
-    copied, kept = result
-    print(f"Szenariodateien: {len(copied)} kopiert, {len(kept)} vorhanden und unverändert.")
-    if kept:
-        print("    Hinweis: vorhandene Szenariodateien werden bei einem Update nicht ersetzt;")
-        print("    Änderungen am mitgelieferten Standard-Szenario müssen von Hand übernommen werden.")
 PY
 
 if [[ ! -f "${STATE_DIR}/ma2pi.password" ]]; then

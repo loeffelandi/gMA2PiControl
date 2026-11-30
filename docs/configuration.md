@@ -3,9 +3,7 @@
 TOML, `schema_version = 1`. Unknown keys are rejected.
 
 Complete example: [`config.toml`](../config.toml). Device profiles: [`profiles.d/`](../profiles.d).
-Scenarios: [`scenarios.d/`](../scenarios.d). JSON API: [api.md](api.md). See
-[Device profile files](#device-profile-files-profiles_dir) and
-[Scenario files](#scenario-files-scenarios_dir).
+JSON API: [api.md](api.md). See [Device profile files](#device-profile-files-profiles_dir).
 
 ### `[ma2]`
 
@@ -495,8 +493,6 @@ Changes made in the interface are written where the profile is defined: learning
 a bank changes only that profile's file, a mapping change only `config.toml`.
 Before every write the complete old set (`config.toml` plus all profile files)
 is backed up, then profile files are replaced one by one and `config.toml` last.
-With `scenarios_dir`, mapping and wiring changes go to the active scenario
-file instead of `config.toml`.
 
 **Compact form.** Three constructs shorten repetitive profiles; the written-out
 form stays valid and is what the API serves:
@@ -553,46 +549,6 @@ only when `config.toml` uses `profiles_dir` and only for files that do not exist
 yet. Existing profile files hold learned notes and are never overwritten, so
 changes to shipped profiles do not reach an existing installation automatically;
 apply them by hand.
-
-### Scenario files (`scenarios_dir`)
-
-Scenarios are complete, swappable occupancy: mapping, graphs, the built-in
-standard logic (`[graph] standard_scenarios`) and `[led]`. Devices, profiles,
-the MA connection, network, PIN and `[mcp]` stay in the main file and apply
-to every scenario. Exactly one scenario is active.
-
-```toml
-scenarios_dir = "scenarios.d"   # relative to the directory of config.toml
-
-[scenario]
-active = "standard"
-```
-
-The path follows the same rules as `profiles_dir` (relative, no `..`, stays
-inside the configuration directory). The API cannot change `scenarios_dir`.
-`scenario.active` is set with `PUT /api/config`. Without both keys the
-configuration stays a single file; the implicit scenario is `standard`.
-
-Every `*.toml` in that directory is one scenario, named after the file
-(`show.toml` is `show`: lowercase, digits, `_`, `-`). The file must contain
-`[scenario]` with a title and may contain `[mapping]`, `[graph]`,
-`[graphs.<id>]` and `[led]`. Any other section is rejected with file name
-and section. The active file supplies the effective occupancy; switching
-releases held keys and outputs, rebuilds engine, graph runtime, MIDI remotes
-and LEDs, and keeps a software bank only if that bank still exists, otherwise
-bank 1.
-
-**Convert.** `POST /api/scenarios/convert` splits an existing main file into
-`scenarios.d/standard.toml` (backup first, all-or-nothing, same effective
-occupancy). A second call is refused (`409 scenarios_managed`).
-
-**Restore standard.** `POST /api/scenarios/standard/restore` replaces
-`standard.toml` with the packaged default (`ma2pi/defaults/standard.toml`)
-after a backup. Other scenario files are left alone. If the default names
-unknown controls, validation refuses with field paths and writes nothing.
-
-`deploy/install.sh` creates `scenarios.d` and copies shipped scenario files
-only when they do not exist yet, like profile files.
 
 ### `[mapping.modifiers.<control>]`
 
@@ -1046,10 +1002,9 @@ points to that setting. Nodes that read a key (screen-mode toggle key, modifier,
 bank key) have no value of their own: the inspector names the control they come
 from and **Im Geräte-Tab öffnen** opens the devices tab on its device and bank.
 
-**Zum Bearbeiten übernehmen** copies the built-in standard logic into a graph of
-your own and sets `standard_scenarios = "off"` in the same save, into the
-**active scenario file**. Afterwards the "replaced by graph" note in the Devices
-tab links to that graph.
+**Zum Bearbeiten übernehmen** copies the standard scenarios into a graph of your
+own and sets `standard_scenarios = "off"` in the same save. Afterwards the "replaced by
+graph" note in the Devices tab links to that graph.
 
 ## Web interface
 
@@ -1332,12 +1287,9 @@ through the API. The **Network** page writes through NetworkManager and not to
 `config.toml`; its change only becomes permanent after confirmation. Every
 configuration change is validated on the server with the same rules as the
 daemon start. On success the daemon writes the configuration atomically to
-`/var/lib/ma2pi/config.toml` (and the active scenario file when
-`scenarios_dir` is set), releases held keys in reverse order, discards
-pending encoder deltas and swaps the mapping without a service restart. A
-scenario switch is the same apply: held keys and outputs of the old scenario
-are released, graph state starts fresh, MIDI remotes and LEDs are rebuilt.
-If credentials change, the daemon tests them first; an existing session stays
+`/var/lib/ma2pi/config.toml`, releases held keys in reverse order, discards
+pending encoder deltas and swaps the mapping without a service restart. If
+credentials change, the daemon tests them first; an existing session stays
 connected for pure mapping changes.
 
 ### Backups and restore
@@ -1348,14 +1300,13 @@ Backups are stored in `/var/lib/ma2pi/backups/`:
   demand in the interface, rotated to the last 20 backups.
 * `last-good.toml` – the previously active configuration before the current
   one.
-* With `profiles_dir` or `scenarios_dir` a backup is a **set**: a directory
-  `config-<timestamp>/` holding `config.toml` plus `profiles.d/*.toml` and
-  `scenarios.d/*.toml` when those directories are in use (and `last-good/`
-  instead of `last-good.toml`). A set counts as one backup for the rotation.
-  Restoring a set replaces `config.toml` and the profile/scenario directories
-  (files not in the backup are removed) after backing up the current set;
-  restoring an old single file activates a configuration without those
-  directories, existing files stay on disk but are ignored.
+* With `profiles_dir` a backup is a **set**: a directory `config-<timestamp>/`
+  holding `config.toml` and `profiles.d/*.toml` (and `last-good/` instead of
+  `last-good.toml`). A set counts as one backup for the rotation. Restoring a
+  set replaces `config.toml` and the profile directory (files not in the backup
+  are removed) after backing up the current set; restoring an old single file
+  activates a configuration without `profiles_dir`, existing profile files stay
+  on disk but are ignored.
 
 The **Backups** page lists the backups, creates new ones and restores them after a
 confirmation step. A restore is validated first; a damaged or schema-invalid

@@ -34,4 +34,3 @@
 * [32. Software-Bänke statt Gerätebänke](0032-software-baenke-statt-geraetebaenke.md)
 * [33. Ein Zuweisungsort, Szenario-Parameter am Knoten](0033-ein-zuweisungsort-szenario-parameter-am-knoten.md)
 * [34. MCP-Zugang zu Verdrahtung und Mapping im Daemon](0034-mcp-zugang-zu-verdrahtung-und-mapping-im-daemon.md)
-* [35. Szenarien als austauschbare Konfigurationen](0035-szenarien-als-austauschbare-konfigurationen.md)

@@ -113,7 +113,7 @@ describe('placement', () => {
     expect(groupsOf('device')).toEqual(['led.output', 'led.channels']);
     expect(groupsOf('standard')).toEqual(['led.mode', 'led.fine', 'led.nipple']);
     expect(groupsOf('feedback')).toEqual(['feedback', 'profile.led_feedback']);
-    expect(groupsOf('advanced')).toEqual(['web', 'mcp', 'scenario']);
+    expect(groupsOf('advanced')).toEqual(['web', 'mcp']);
   });
 
   it('keeps the groups of the "Control" tab in the lists its components use', () => {

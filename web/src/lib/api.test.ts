@@ -295,48 +295,4 @@ describe('ApiClient', () => {
     expect((await client.graphStandard()).settings).toEqual(settings);
     expect((await client.graphStandard()).settings).toEqual({});
   });
-
-  const scenariosBody = {
-    managed: true,
-    active: 'standard',
-    generation: 4,
-    scenarios: [
-      { id: 'standard', title: 'Standard' },
-      { id: 'show', title: 'Show' },
-    ],
-  };
-
-  it('reads and writes scenarios', async () => {
-    const fetchImpl = vi.fn().mockImplementation(async () => response(scenariosBody));
-    const client = new ApiClient({ fetchImpl });
-
-    expect(await client.scenarios()).toEqual(scenariosBody);
-    await client.createScenario({ id: 'show', title: 'Show', copy_from: 'standard' });
-    await client.renameScenario('show', 'Abend');
-    await client.deleteScenario('show');
-    await client.restoreStandardScenario();
-    await client.convertScenarios();
-
-    const calls = fetchImpl.mock.calls as [string, RequestInit][];
-    expect(calls.map(([url, init]) => `${init.method} ${url}`)).toEqual([
-      'GET /api/scenarios',
-      'POST /api/scenarios',
-      'PATCH /api/scenarios/show',
-      'DELETE /api/scenarios/show',
-      'POST /api/scenarios/standard/restore',
-      'POST /api/scenarios/convert',
-    ]);
-    expect(JSON.parse(calls[1][1].body as string)).toEqual({
-      id: 'show',
-      title: 'Show',
-      copy_from: 'standard',
-    });
-    expect((calls[1][1].headers as Record<string, string>)[REQUEST_HEADER]).toBe('1');
-    expect(JSON.parse(calls[2][1].body as string)).toEqual({ title: 'Abend' });
-  });
-
-  it('rejects an incomplete scenarios payload', async () => {
-    const client = new ApiClient({ fetchImpl: vi.fn().mockResolvedValue(response({})) });
-    await expect(client.scenarios()).rejects.toMatchObject({ code: 'invalid_response' });
-  });
 });

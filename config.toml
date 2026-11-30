@@ -1,9 +1,5 @@
 schema_version = 1
 profiles_dir = "profiles.d"  # ein <Profil>.toml je Profil (Profile und Layouts)
-scenarios_dir = "scenarios.d"  # ein <Szenario>.toml je Szenario (Belegung und Verdrahtung)
-
-[scenario]
-active = "standard"
 
 [ma2]
 host = "192.168.0.10"
@@ -193,6 +189,22 @@ max_pending_delta = 1000
 [logging]
 level = "INFO"
 
+[led]
+enabled = true                # Modus-LED an der ASL-Taste
+device = "asl-mk2-e4b3"        # bei mehreren MIDI-Geräten erforderlich
+note = 9                      # Taste 1 (Noten 9-11 = Tasten 1-3)
+attribute_color = "red"       # Attribut-Modus
+screen_color = "green"        # Screen-Modus
+nipple_note = 11              # rechte ASL-Taste (NIPPLE)
+nipple_idle_color = 121       # leicht orange
+nipple_idle_brightness = 25
+nipple_pressed_color = 116    # heller beim Drücken
+nipple_pressed_brightness = 127
+fine_note = 10                # mittlere ASL-Taste (Fine-Modifier)
+fine_color = 123
+fine_idle_brightness = 25
+fine_pressed_brightness = 127
+
 [feedback]
 enabled = true                # Executor-Zustand auf die Controller-LEDs spiegeln
 interval_ms = 250             # playbacks-Abfrageintervall (100-2000)
@@ -226,6 +238,425 @@ vendor_id = 0x04d8
 product_id = 0xe78c
 name_contains = "MIDICRAFT ENC"
 profile = "midicraft-enc"
+
+[mapping]
+# Breite (kombinierte) Executoren: "auto" liest sie aus der Konsole. Eine Taste
+# auf einen von einer breiten Floating-Kachel überdeckten Slot (z. B. Exec 115
+# hinter dem 2 breiten Exec 114) löst dann den führenden Executor aus, weil die
+# MA für den überdeckten Slot keinen eigenen Executor kennt. "off" sendet jedes
+# Ziel unverändert.
+combined_executors = "auto"
+# Abfrageintervall der Executor-Topologie, solange die LED-Rückmeldung aus ist
+# (500-10000 ms). Mit LED-Rückmeldung gilt [feedback] interval_ms.
+topology_interval_ms = 2000
+
+[mapping.modifiers]
+# Logo-Taste wirkt als MA-Modifier (MA + andere Taste, z. B. MA + Encoder
+# schaltet vorübergehend auf die Screen-Encoder).
+ma = { hardkey = "MA" }
+# ASL-Taste 2 halten: Encoder-Klick wechselt die Auflösung in der onPC.
+asl_button_2 = { local = true }
+# Rechte ASL-Taste (Nipple) sendet den NIPPLE-Hardkey der onPC und ist zugleich
+# der Modifier der Bank-Umschaltung am ENC (siehe Abschnitt bank_select).
+asl_button_3 = { hardkey = "NIPPLE" }
+
+[mapping.keys]
+# Seite/Tasten ohne Web-Remote-Namen, aber mit Canbus-Code.
+ch_pg_plus = { hardkey = "CHPGPLUS" }
+ch_pg_minus = { hardkey = "CHPGMINUS" }
+fd_pg_plus = { hardkey = "FDPGPLUS" }
+fd_pg_minus = { hardkey = "FDPGMINUS" }
+bt_pg_plus = { hardkey = "BTPGPLUS" }
+bt_pg_minus = { hardkey = "BTPGMINUS" }
+v1 = { hardkey = "V1" }
+v2 = { hardkey = "V2" }
+v3 = { hardkey = "V3" }
+v4 = { hardkey = "V4" }
+v5 = { hardkey = "V5" }
+v6 = { hardkey = "V6" }
+v7 = { hardkey = "V7" }
+v8 = { hardkey = "V8" }
+v9 = { hardkey = "V9" }
+v10 = { hardkey = "V10" }
+x1 = { hardkey = "X1" }
+x2 = { hardkey = "X2" }
+x3 = { hardkey = "X3" }
+x4 = { hardkey = "X4" }
+x5 = { hardkey = "X5" }
+x6 = { hardkey = "X6" }
+x7 = { hardkey = "X7" }
+x8 = { hardkey = "X8" }
+x9 = { hardkey = "X9" }
+x10 = { hardkey = "X10" }
+x11 = { hardkey = "X11" }
+x12 = { hardkey = "X12" }
+x13 = { hardkey = "X13" }
+x14 = { hardkey = "X14" }
+x15 = { hardkey = "X15" }
+x16 = { hardkey = "X16" }
+x17 = { hardkey = "X17" }
+x18 = { hardkey = "X18" }
+x19 = { hardkey = "X19" }
+x20 = { hardkey = "X20" }
+screen1 = { screen = 1 }
+screen2 = { screen = 2 }
+screen3 = { screen = 3 }
+screen4 = { screen = 4 }
+screen5 = { screen = 5 }
+screen6 = { screen = 6 }
+temp = { hardkey = "TEMP" }
+top = { hardkey = "TOP" }
+view = { hardkey = "VIEW" }
+tools = { hardkey = "TOOLS" }
+setup = { hardkey = "SETUP" }
+backup = { hardkey = "BACKUP" }
+learn = { hardkey = "LEARN" }
+effect = { hardkey = "EFFECT" }
+blind = { hardkey = "BLIND" }
+help = { hardkey = "HELP" }
+channel = { hardkey = "CHANNEL" }
+freeze = { hardkey = "FREEZE" }
+prvw = { hardkey = "PREVIEW" }
+move = { hardkey = "MOVE" }
+align = { hardkey = "ALIGN" }
+user1 = { hardkey = "USER1" }
+user2 = { hardkey = "USER2" }
+list = { hardkey = "LIST" }
+
+pause_big = { hardkey = "Pause" }
+off = { hardkey = "Off" }
+on = { hardkey = "On" }
+page = { hardkey = "Page" }
+macro = { hardkey = "Macro" }
+preset = { hardkey = "Preset" }
+select = { hardkey = "Select" }
+prev_transport = { hardkey = "Fast Reverse" }
+next_transport = { hardkey = "Fast Forward" }
+sequ = { hardkey = "Sequ" }
+cue = { hardkey = "Cue" }
+exec = { hardkey = "Exec" }
+del = { hardkey = "Delete" }
+go_minus_big = { hardkey = "Go -" }
+fix = { hardkey = "Fix" }
+go_minus = { hardkey = "Go - small" }
+pause = { hardkey = "Pause small" }
+go_plus = { hardkey = "Go + small" }
+goto = { hardkey = "Goto" }
+fixture = { hardkey = "FIXTURE" }
+group = { hardkey = "Group" }
+copy = { hardkey = "Copy" }
+time = { hardkey = "Time" }
+esc = { hardkey = "Esc" }
+num_7 = { hardkey = "7" }
+num_8 = { hardkey = "8" }
+num_9 = { hardkey = "9" }
+plus = { hardkey = "Plus" }
+assign = { hardkey = "Assign" }
+go_plus_big = { hardkey = "Go +" }
+edit = { hardkey = "Edit" }
+oops = { hardkey = "Oops" }
+num_4 = { hardkey = "4" }
+num_5 = { hardkey = "5" }
+num_6 = { hardkey = "6" }
+thru = { hardkey = "Thru" }
+full = { hardkey = "Full" }
+hight = { hardkey = "High" }
+solo = { hardkey = "Solo" }
+update = { hardkey = "Update" }
+clear = { hardkey = "Clear" }
+num_1 = { hardkey = "1" }
+num_2 = { hardkey = "2" }
+num_3 = { hardkey = "3" }
+minus = { hardkey = "Minus" }
+up = { hardkey = "UP" }
+store_big = { hardkey = "Store" }
+num_0 = { hardkey = "0" }
+dot = { hardkey = "PUNKT" }
+if_key = { hardkey = "If" }
+at = { hardkey = "At" }
+prev = { hardkey = "Prev" }
+set = { hardkey = "SET" }
+next = { hardkey = "Next" }
+please_big = { hardkey = "Please" }
+down = { hardkey = "DOWN" }
+
+# ASL: Encoder-Klick = echter Encoder-Druck der onPC (wie ShowCockpit); mit
+# MA gehalten trifft er den Screen-Encoder des Slots.
+asl_click_1 = { encoder_press = 1 }
+asl_click_2 = { encoder_press = 2 }
+asl_click_3 = { encoder_press = 3 }
+asl_click_4 = { encoder_press = 4 }
+# ASL-Taste 1 schaltet zwischen Attribut- und Screen-Encodern um. Im
+# Attribut-Modus folgen die Encoder dem Fenster, das die onPC anzeigt.
+# Zusätzlich schaltet MA halten (Cherry-Logo) die Encoder vorübergehend auf
+# die Screen-Encoder.
+asl_bank = { screen_mode = true }
+
+# Screen-Encoder-Nummern (5-10), die im Screen-Modus auf Slot 1-4 gelegt
+# werden: Slot 1 -> 8, Slot 2 -> 7, Slot 3 -> 6, Slot 4 -> 5.
+# Im Web-UI als Spalte "Screen-Encoder" pro physischem Encoder bearbeitbar;
+# "— keiner —" entfernt den Slot.
+[mapping.screen_encoders]
+1 = 8
+2 = 7
+3 = 6
+4 = 5
+
+[[mapping.encoders]]
+id = 1
+slot = 1
+
+[[mapping.encoders]]
+id = 2
+slot = 2
+
+[[mapping.encoders]]
+id = 3
+slot = 3
+
+[[mapping.encoders]]
+id = 4
+slot = 4
+
+# Das ENC bleibt auf seiner Bank 1; ma2pi schaltet die Belegung selbst um
+# (Nipple + Spaltentaste am ENC oder Nipple + U1-U4). Fader 1-5 und Encoder 6-10 belegen je Bank zehn
+# Executoren, Bank 2 beginnt daher bei Executor 11.
+[mapping.device_banks.midicraft-enc]
+software_banks = true
+bank_size = 10
+
+# Umschalten am Gerät: Nipple (rechte ASL-Taste) halten, dann leuchtet die Spalte der
+# aktiven Bank am ENC; eine Taste der Reihen 1-3 in Spalte n wählt Bank n. U1-U4
+# an der Cherry wählen mit gehaltenem Nipple ebenfalls Bank 1-4.
+[mapping.bank_select]
+modifier = "asl_button_3"
+assign = [
+  { control = "u1", device = "midicraft-enc", bank = 1 },
+  { control = "u2", device = "midicraft-enc", bank = 2 },
+  { control = "u3", device = "midicraft-enc", bank = 3 },
+  { control = "u4", device = "midicraft-enc", bank = 4 },
+  { control = "mc_row1_1", device = "midicraft-enc", bank = 1 },
+  { control = "mc_row1_2", device = "midicraft-enc", bank = 2 },
+  { control = "mc_row1_3", device = "midicraft-enc", bank = 3 },
+  { control = "mc_row1_4", device = "midicraft-enc", bank = 4 },
+  { control = "mc_row1_5", device = "midicraft-enc", bank = 5 },
+  { control = "mc_row2_1", device = "midicraft-enc", bank = 1 },
+  { control = "mc_row2_2", device = "midicraft-enc", bank = 2 },
+  { control = "mc_row2_3", device = "midicraft-enc", bank = 3 },
+  { control = "mc_row2_4", device = "midicraft-enc", bank = 4 },
+  { control = "mc_row2_5", device = "midicraft-enc", bank = 5 },
+  { control = "mc_row3_1", device = "midicraft-enc", bank = 1 },
+  { control = "mc_row3_2", device = "midicraft-enc", bank = 2 },
+  { control = "mc_row3_3", device = "midicraft-enc", bank = 3 },
+  { control = "mc_row3_4", device = "midicraft-enc", bank = 4 },
+  { control = "mc_row3_5", device = "midicraft-enc", bank = 5 },
+]
+
+[mapping.encoder_acceleration]
+curve = "linear"          # none | linear | exponential
+window = 0.10
+max_multiplier = 4.0
+
+# Absolute Encoder (MIDICRAFT) beschleunigen: langsam = fein, schnell = weit.
+# Gilt nur für Fader-Ziele mit accelerated = true und Profileintrag kind = "encoder".
+[mapping.value_acceleration]
+curve = "linear"          # none | linear | exponential
+window = 0.12
+slow_rate = 2
+fast_rate = 10
+max_multiplier = 8.0
+
+# ASL-Taste 2 halten + Encoder-Klick = Auflösung des Slots
+# Normal -> Fine -> Ultra -> Normal (in der onPC umgeschaltet, nicht fuer Screen-Encoder).
+[mapping.encoder_resolution.modifiers]
+cycle = "asl_button_2"
+
+# Faktoren für feste Attribut-Encoder und für Slot-Encoder mit Fine gehalten.
+[mapping.encoder_resolution.attribute]
+normal = 1.0
+fine = 0.1
+ultra = 0.01
+
+# MIDICRAFT ENC auf Executoren. page = "current" folgt der aktuell aktiven
+# Master-Page; alternativ eine feste Page-Nummer eintragen.
+# Belegung:
+#   Fader 1-5            -> Exec 1-5, Fader
+#   Encoder 1-5          -> Exec 6-10, Fader
+#   Encoder-Klick 1-5    -> Exec 6-10, Button 1
+#   Reihe über Fadern    -> Exec 1-5, Button 2
+#   Reihe unter Fadern   -> Exec 1-5, Button 3
+#   Untere Reihe         -> Floating-Exec 101-105, Button 1
+
+[mapping.playbacks."mc_fader_1"]
+page = "current"
+executor = 1
+kind = "fader"
+
+[mapping.playbacks."mc_fader_2"]
+page = "current"
+executor = 2
+kind = "fader"
+
+[mapping.playbacks."mc_fader_3"]
+page = "current"
+executor = 3
+kind = "fader"
+
+[mapping.playbacks."mc_fader_4"]
+page = "current"
+executor = 4
+kind = "fader"
+
+[mapping.playbacks."mc_fader_5"]
+page = "current"
+executor = 5
+kind = "fader"
+
+[mapping.playbacks."mc_encoder_1"]
+page = "current"
+executor = 6
+kind = "fader"
+accelerated = true
+
+[mapping.playbacks."mc_encoder_2"]
+page = "current"
+executor = 7
+kind = "fader"
+
+[mapping.playbacks."mc_encoder_3"]
+page = "current"
+executor = 8
+kind = "fader"
+
+[mapping.playbacks."mc_encoder_4"]
+page = "current"
+executor = 9
+kind = "fader"
+
+[mapping.playbacks."mc_encoder_5"]
+page = "current"
+executor = 10
+kind = "fader"
+
+[mapping.playbacks."mc_click_1"]
+page = "current"
+executor = 6
+kind = "button"
+button = 1
+
+[mapping.playbacks."mc_click_2"]
+page = "current"
+executor = 7
+kind = "button"
+button = 1
+
+[mapping.playbacks."mc_click_3"]
+page = "current"
+executor = 8
+kind = "button"
+button = 1
+
+[mapping.playbacks."mc_click_4"]
+page = "current"
+executor = 9
+kind = "button"
+button = 1
+
+[mapping.playbacks."mc_click_5"]
+page = "current"
+executor = 10
+kind = "button"
+button = 1
+
+[mapping.playbacks."mc_row1_1"]
+page = "current"
+executor = 1
+kind = "button"
+button = 2
+
+[mapping.playbacks."mc_row1_2"]
+page = "current"
+executor = 2
+kind = "button"
+button = 2
+
+[mapping.playbacks."mc_row1_3"]
+page = "current"
+executor = 3
+kind = "button"
+button = 2
+
+[mapping.playbacks."mc_row1_4"]
+page = "current"
+executor = 4
+kind = "button"
+button = 2
+
+[mapping.playbacks."mc_row1_5"]
+page = "current"
+executor = 5
+kind = "button"
+button = 2
+
+[mapping.playbacks."mc_row2_1"]
+page = "current"
+executor = 1
+kind = "button"
+button = 3
+
+[mapping.playbacks."mc_row2_2"]
+page = "current"
+executor = 2
+kind = "button"
+button = 3
+
+[mapping.playbacks."mc_row2_3"]
+page = "current"
+executor = 3
+kind = "button"
+button = 3
+
+[mapping.playbacks."mc_row2_4"]
+page = "current"
+executor = 4
+kind = "button"
+button = 3
+
+[mapping.playbacks."mc_row2_5"]
+page = "current"
+executor = 5
+kind = "button"
+button = 3
+
+[mapping.playbacks."mc_row3_1"]
+page = "current"
+executor = 101
+kind = "button"
+button = 1
+
+[mapping.playbacks."mc_row3_2"]
+page = "current"
+executor = 102
+kind = "button"
+button = 1
+
+[mapping.playbacks."mc_row3_3"]
+page = "current"
+executor = 103
+kind = "button"
+button = 1
+
+[mapping.playbacks."mc_row3_4"]
+page = "current"
+executor = 104
+kind = "button"
+button = 1
+
+[mapping.playbacks."mc_row3_5"]
+page = "current"
+executor = 105
+kind = "button"
+button = 1
 
 [devices.midicraft-push]
 backend = "midi"

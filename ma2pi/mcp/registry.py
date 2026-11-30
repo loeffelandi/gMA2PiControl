@@ -9,7 +9,6 @@ from .protocol import Tool
 from .tools import (
     common_tools,
     mapping_tools,
-    scenario_tools,
     wiring_observe_tools,
     wiring_read_tools,
     wiring_validate_tools,
@@ -19,7 +18,6 @@ from .tools import (
 #: One factory per tool group; the order here is the order clients see.
 FACTORIES: tuple[Callable[[ToolContext], list[Tool]], ...] = (
     common_tools,
-    scenario_tools,
     mapping_tools,
     wiring_read_tools,
     wiring_validate_tools,

@@ -28,7 +28,6 @@ from ma2pi.config import (
 )
 from ma2pi.config.catalog import CATALOG, FieldSpec
 from ma2pi.config.connection import Ma2Settings
-from ma2pi.config.scenarios.model import ScenarioSettings
 from ma2pi.palette import PALETTE
 
 PROFILE = "asl-mk2-e4b3"
@@ -158,8 +157,7 @@ def test_note_lists_take_profile_notes_only(make_config, spec):
 @pytest.mark.parametrize("spec", [s for s in CATALOG if s.type == "text"], ids=_ids)
 def test_text_fields_take_strings_only(make_config, spec):
     _rejected(make_config, spec, 5)
-    sample = spec.default if isinstance(spec.default, str) and spec.default else "127.0.0.1"
-    _accepted(make_config, spec, sample)
+    _accepted(make_config, spec, "127.0.0.1")
 
 
 @pytest.mark.parametrize("spec", [s for s in CATALOG if s.type == "device-ref"], ids=_ids)
@@ -240,7 +238,7 @@ def test_unset_modifier_refs_and_note_lists_default_to_nothing(make_config):
 
 # ---- coverage ---------------------------------------------------------------
 
-_MANAGED_TOP = {"led", "feedback", "web", "mcp", "mapping", "profiles", "scenario"}
+_MANAGED_TOP = {"led", "feedback", "web", "mcp", "mapping", "profiles"}
 
 #: Sections that keep their hand-built forms for now (``Handformulare bleiben
 #: unverändert, bis die Abschnitte abgelöst sind``).  A new ``AppConfig`` field
@@ -279,7 +277,6 @@ def _introspected() -> set[str]:
     paths |= _fields(FeedbackSettings, "feedback")
     paths |= _fields(WebSettings, "web")
     paths |= _fields(McpSettings, "mcp")
-    paths |= _fields(ScenarioSettings, "scenario")
     paths |= _fields(Ma2Settings, "ma2")
     paths |= _fields(ScreenModeSettings, "mapping.screen_mode")
     paths |= _fields(AccelerationSettings, "mapping.encoder_acceleration")
@@ -320,17 +317,8 @@ def test_secrets_are_never_catalogued():
 
 
 def test_every_config_section_is_managed_or_justified():
-    # profiles_dir/profile_files/scenarios* sind Herkunftsangaben des Loaders
-    # (nicht per API änderbar, ausser scenario.active über den Katalog).
-    not_sections = {
-        "schema_version",
-        "source_path",
-        "profiles_dir",
-        "profile_files",
-        "scenarios_dir",
-        "scenario_files",
-        "scenarios",
-    }
+    # profiles_dir/profile_files sind Herkunftsangaben des Loaders (nicht per API änderbar).
+    not_sections = {"schema_version", "source_path", "profiles_dir", "profile_files"}
     sections = {f.name for f in dataclasses.fields(AppConfig)} - not_sections
     assert sections - _MANAGED_TOP - set(UNMANAGED_SECTIONS) == set(), (
         "neuer Config-Abschnitt: in den Katalog aufnehmen oder in UNMANAGED_SECTIONS begründen"

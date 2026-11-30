@@ -8,7 +8,6 @@ from typing import Any
 from aiohttp import web
 
 from ..config import ConfigError
-from ..config_store import ScenarioConflict
 from ..ma2_client import ConnectionClosed, HandshakeError, LoginError
 from ..network import (
     ApplyBusy as NetworkApplyBusy,
@@ -59,8 +58,6 @@ def network_error(exc: BaseException) -> web.Response:
 def apply_error(exc: BaseException) -> web.Response:
     """Map configuration/connection failures to JSON without leaking secrets."""
 
-    if isinstance(exc, ScenarioConflict):
-        return json_error(409, exc.code, exc.detail)
     if isinstance(exc, ConfigError):
         payload: dict[str, Any] = {"error": "validation_error", "detail": str(exc)}
         if exc.path:

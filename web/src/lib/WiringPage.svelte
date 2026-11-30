@@ -125,7 +125,7 @@
           <p class="muted" data-testid="unknown-graph">Der Graph „{selected}“ existiert nicht (mehr).</p>
         {:else}
           <p class="muted">
-            Wähle links einen Graphen oder lege einen neuen an. Die eingebaute Standard-Logik zeigt, was
+            Wähle links einen Graphen oder lege einen neuen an. Die Standard-Szenarien zeigen, was
             der Dienst ohne eigene Graphen tut.
           </p>
         {/if}

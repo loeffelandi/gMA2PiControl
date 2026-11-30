@@ -9,7 +9,6 @@
 
   import type { ConfigStore } from '../configStore.svelte';
   import { notify } from '../notify.svelte';
-  import { STANDARD_LOGIC_LABEL } from '../scenarios';
   import { duplicateGraph } from './model';
 
   /** Selected entry: a graph id, or `standard` for the built-in scenarios. */
@@ -107,7 +106,7 @@
         onclick={() => onSelect('standard')}
       >
         <Lock size={16} aria-hidden="true" />
-        <span class="title">{STANDARD_LOGIC_LABEL}</span>
+        <span class="title">Standard-Szenarien</span>
       </button>
       <div class="meta">
         <span class={{ chip: true, on: standardOn, off: !standardOn }}>{standardOn ? 'aktiv' : 'aus'}</span>

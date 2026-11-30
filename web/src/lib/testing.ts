@@ -7,7 +7,6 @@ import { vi } from 'vitest';
 
 import { ApiError, type ApiClient, type DeviceEntry } from './api';
 import { catalog as graphCatalog } from './graph/fixtures';
-import { SCENARIO_ID_PATTERN, type ScenarioEntry, type ScenariosSnapshot } from './scenarios';
 import { schema as catalog } from './settings/fixtures';
 import { ConfigStore } from './configStore.svelte';
 import { StatusStore as StatusStoreImpl, type StatusStore, type WebSocketLike } from './status';
@@ -43,22 +42,6 @@ export interface FakeDaemon {
   /** What `GET /api/graph/standard` and `GET /api/graph/state` answer. */
   setStandard: (standard: Json) => void;
   setGraphState: (state: Json) => void;
-  /** Replace the scenario list the fake daemon reports. */
-  setScenarios: (options: {
-    managed?: boolean;
-    active?: string;
-    scenarios?: ScenarioEntry[];
-  }) => void;
-  scenarios: () => ScenariosSnapshot;
-}
-
-function snapshotOf(
-  managed: boolean,
-  active: string,
-  generation: number,
-  scenarios: ScenarioEntry[],
-): ScenariosSnapshot {
-  return { managed, active, generation, scenarios: scenarios.map((entry) => ({ ...entry })) };
 }
 
 export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
@@ -68,32 +51,7 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
   let deviceLearn: Json = { active: false };
   let standard: Json = { active: true, graph: { nodes: {}, wires: {} }, notes: [], settings: {} };
   let graphState: Json = { signals: {}, graphs: {} };
-  let managed = typeof initial.scenarios_dir === 'string' && initial.scenarios_dir.length > 0;
-  let activeScenario =
-    typeof initial.scenario?.active === 'string' ? String(initial.scenario.active) : 'standard';
-  let scenarioList: ScenarioEntry[] = [{ id: 'standard', title: 'Standard' }];
   const received: Json[] = [];
-
-  const scenarioSnapshot = (): ScenariosSnapshot =>
-    snapshotOf(managed, activeScenario, generation, scenarioList);
-
-  const bump = (): ScenariosSnapshot => {
-    generation += 1;
-    if (managed) {
-      config = applyMergePatch(config, {
-        scenario: { active: activeScenario },
-        scenarios_dir: typeof config.scenarios_dir === 'string' ? config.scenarios_dir : 'scenarios.d',
-      }) as Json;
-    }
-    return scenarioSnapshot();
-  };
-
-  const requireId = (id: string): ScenarioEntry => {
-    const found = scenarioList.find((entry) => entry.id === id);
-    if (!found) throw new ApiError(404, 'not_found', `Szenario ${id} nicht gefunden`);
-    return found;
-  };
-
   const api = {
     configSnapshot: vi.fn(async () => ({ config: structuredClone(config), generation })),
     config: vi.fn(async () => structuredClone(config)),
@@ -109,60 +67,9 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
         throw new ApiError(412, 'stale_config', 'Konfiguration wurde inzwischen geändert');
       }
       received.push(structuredClone(patch));
-      const nextActive = patch.scenario?.active;
-      if (typeof nextActive === 'string') {
-        if (!scenarioList.some((entry) => entry.id === nextActive)) {
-          throw new ApiError(422, 'validation_error', 'Unbekanntes Szenario', 'scenario.active');
-        }
-        activeScenario = nextActive;
-      }
       config = applyMergePatch(config, patch) as Json;
       generation += 1;
       return { generation, config: structuredClone(config) };
-    }),
-    scenarios: vi.fn(async () => scenarioSnapshot()),
-    createScenario: vi.fn(async (body: { id: string; title: string; copy_from?: string }) => {
-      const id = body.id?.trim() ?? '';
-      if (!SCENARIO_ID_PATTERN.test(id)) {
-        throw new ApiError(422, 'validation_error', 'Ungültige Kennung', 'id');
-      }
-      if (scenarioList.some((entry) => entry.id === id)) {
-        throw new ApiError(409, 'scenario_exists', 'Szenario existiert bereits');
-      }
-      const sourceId = body.copy_from ?? activeScenario;
-      requireId(sourceId);
-      scenarioList = [...scenarioList, { id, title: body.title }];
-      managed = true;
-      return bump();
-    }),
-    renameScenario: vi.fn(async (id: string, title: string) => {
-      const entry = requireId(id);
-      scenarioList = scenarioList.map((item) => (item.id === entry.id ? { ...item, title } : item));
-      return bump();
-    }),
-    deleteScenario: vi.fn(async (id: string) => {
-      requireId(id);
-      if (id === activeScenario) {
-        throw new ApiError(409, 'scenario_active', 'Das aktive Szenario kann nicht gelöscht werden');
-      }
-      if (scenarioList.length <= 1) {
-        throw new ApiError(409, 'scenario_last', 'Das letzte Szenario kann nicht gelöscht werden');
-      }
-      scenarioList = scenarioList.filter((entry) => entry.id !== id);
-      return bump();
-    }),
-    restoreStandardScenario: vi.fn(async () => {
-      requireId('standard');
-      return bump();
-    }),
-    convertScenarios: vi.fn(async () => {
-      if (managed) throw new ApiError(409, 'scenarios_managed', 'Szenarien sind schon eingerichtet');
-      managed = true;
-      activeScenario = 'standard';
-      if (!scenarioList.some((entry) => entry.id === 'standard')) {
-        scenarioList = [{ id: 'standard', title: 'Standard' }];
-      }
-      return bump();
     }),
     graphStandard: vi.fn(async () => structuredClone(standard)),
     graphState: vi.fn(async () => structuredClone(graphState)),
@@ -192,8 +99,6 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
     generation: () => generation,
     patches: () => received,
     externalWrite: (patch) => {
-      const nextActive = patch.scenario?.active;
-      if (typeof nextActive === 'string') activeScenario = nextActive;
       config = applyMergePatch(config, patch) as Json;
       generation += 1;
     },
@@ -209,12 +114,6 @@ export function fakeDaemon(initial: Json, devices: DeviceEntry[]): FakeDaemon {
     setGraphState: (next) => {
       graphState = next;
     },
-    setScenarios: (options) => {
-      if (options.managed !== undefined) managed = options.managed;
-      if (options.active !== undefined) activeScenario = options.active;
-      if (options.scenarios !== undefined) scenarioList = options.scenarios.map((entry) => ({ ...entry }));
-    },
-    scenarios: () => scenarioSnapshot(),
   };
 }
 

@@ -76,9 +76,7 @@ Shutdown cleanly via **Erweitert → Pi herunterfahren** or the Cherry chord
 ## Configuration
 
 Full reference: **[docs/configuration.md](docs/configuration.md)**.  
-Shipped example: [`config.toml`](config.toml) + [`profiles.d/`](profiles.d)
-+ [`scenarios.d/`](scenarios.d). Occupancy (mapping, graphs, LEDs) can live
-in scenario files; switch in the header or with `PUT /api/config`.
+Shipped example: [`config.toml`](config.toml) + [`profiles.d/`](profiles.d).
 
 Profiles can live as one file each:
 
@@ -162,7 +160,7 @@ build, no CDN.
 | Netzwerk | Wired IPv4 + recovery WiFi hotspot |
 | Geräte | Surface/list, assign controls, learn, device settings |
 | Verdrahtung | Signal-graph editor, standard scenarios (screen mode, LEDs) |
-| Einstellungen / Backups | Advanced settings, occupancy scenarios, restore |
+| Einstellungen / Backups | Advanced settings, restore |
 
 Config writes apply without restart (bind/port need one). Details:
 [docs/configuration.md](docs/configuration.md#web-interface), API:

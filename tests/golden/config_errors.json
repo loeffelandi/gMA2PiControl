@@ -240,7 +240,7 @@
     "path": "schema_version"
   },
   "top.unknown_key": {
-    "message": "config: unbekannte Schlüssel: extra (erlaubt: devices, encoder, feedback, graph, graphs, hardkeys, layouts, led, logging, ma2, mapping, mcp, midi_remote, power, profiles, profiles_dir, rate_limit, reconnect, scenario, scenarios_dir, schema_version, screen_helper, web)",
+    "message": "config: unbekannte Schlüssel: extra (erlaubt: devices, encoder, feedback, graph, graphs, hardkeys, layouts, led, logging, ma2, mapping, mcp, midi_remote, power, profiles, profiles_dir, rate_limit, reconnect, schema_version, screen_helper, web)",
     "path": "config"
   },
   "web.pin": {

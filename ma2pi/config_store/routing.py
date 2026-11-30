@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from ..config.errors import ConfigError
-from ..config.scenarios.files import OCCUPANCY_KEYS
 
 #: ``name -> {"profile": ..., "layout": ...}`` per profile file; ``None`` removes the file.
 FilePatches = dict[str, "dict[str, Any] | None"]
@@ -25,24 +24,15 @@ def _layout_for_file(name: str, value: Any) -> Any:
 
 
 def route_patch(
-    patch: Mapping[str, Any],
-    sources: Mapping[str, str],
-    *,
-    active_scenario: str | None = None,
-) -> tuple[dict[str, Any], FilePatches, dict[str, Any] | None]:
-    """Split ``patch`` into main file, profile files and the active scenario file.
+    patch: Mapping[str, Any], sources: Mapping[str, str]
+) -> tuple[dict[str, Any], FilePatches]:
+    """``profiles.<p>`` / ``layouts.<p>`` of a file-defined profile go to its file.
 
-    Occupancy sections (``mapping`` / ``graph`` / ``graphs`` / ``led``) go to the
-    active scenario when ``active_scenario`` is set; otherwise they stay in main.
+    Everything else - including new profiles and profiles in the main file -
+    stays in the main patch.
     """
 
-    main = {
-        key: value for key, value in patch.items() if key not in ("profiles", "layouts")
-    }
-    occupancy: dict[str, Any] | None = None
-    if active_scenario is not None:
-        taken = {key: main.pop(key) for key in OCCUPANCY_KEYS if key in main}
-        occupancy = taken or None
+    main = {key: value for key, value in patch.items() if key not in ("profiles", "layouts")}
     files: FilePatches = {}
     for section, inner in (("profiles", "profile"), ("layouts", "layout")):
         if section not in patch:
@@ -66,4 +56,4 @@ def route_patch(
                 entry[inner] = value
         if rest:
             main[section] = rest
-    return main, files, occupancy
+    return main, files

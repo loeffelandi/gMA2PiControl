@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from .. import limits as lim
-from ..scenarios.model import ScenarioSettings
 from ..services import McpSettings, WebSettings
 from .spec import FieldSpec
 
@@ -23,15 +22,6 @@ WEB_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec(
         "web.pin_enabled", "web", "global", "boolean", _D.pin_enabled, "PIN-Schutz",
         "Schützt API und Oberfläche mit einer numerischen PIN. Die PIN selbst ist nicht Teil des Katalogs.",
-    ),
-)
-
-_SCENARIO = ScenarioSettings()
-
-SCENARIO_FIELDS: tuple[FieldSpec, ...] = (
-    FieldSpec(
-        "scenario.active", "scenario", "global", "text", _SCENARIO.active, "Aktives Szenario",
-        "Kennung des Szenarios, das gerade Belegung und Verdrahtung bestimmt.",
     ),
 )
 

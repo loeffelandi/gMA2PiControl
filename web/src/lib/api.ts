@@ -1,9 +1,5 @@
 /** Typed client for the ma2pi JSON API. */
 
-import { parseScenarios, type ScenariosSnapshot } from './scenarios';
-
-export type { ScenarioEntry, ScenariosSnapshot } from './scenarios';
-
 export const EXPECTED_API_VERSION = '1';
 export const REQUEST_HEADER = 'X-Ma2pi-Request';
 
@@ -891,50 +887,6 @@ export class ApiClient {
     return this.request<{ graph: string; expires_in: number }>('POST', '/api/graph/watch', {
       graph,
     });
-  }
-
-  async scenarios(): Promise<ScenariosSnapshot> {
-    const parsed = parseScenarios(await this.request<unknown>('GET', '/api/scenarios'));
-    if (!parsed) {
-      throw new ApiError(500, 'invalid_response', 'Szenarienliste unvollständig');
-    }
-    return parsed;
-  }
-
-  async createScenario(body: {
-    id: string;
-    title: string;
-    copy_from?: string;
-  }): Promise<ScenariosSnapshot> {
-    return this.scenarioWrite('POST', '/api/scenarios', body);
-  }
-
-  async renameScenario(id: string, title: string): Promise<ScenariosSnapshot> {
-    return this.scenarioWrite('PATCH', `/api/scenarios/${encodeURIComponent(id)}`, { title });
-  }
-
-  async deleteScenario(id: string): Promise<ScenariosSnapshot> {
-    return this.scenarioWrite('DELETE', `/api/scenarios/${encodeURIComponent(id)}`, {});
-  }
-
-  async restoreStandardScenario(): Promise<ScenariosSnapshot> {
-    return this.scenarioWrite('POST', '/api/scenarios/standard/restore', {});
-  }
-
-  async convertScenarios(): Promise<ScenariosSnapshot> {
-    return this.scenarioWrite('POST', '/api/scenarios/convert', {});
-  }
-
-  private async scenarioWrite(
-    method: string,
-    path: string,
-    body: unknown,
-  ): Promise<ScenariosSnapshot> {
-    const parsed = parseScenarios(await this.request<unknown>(method, path, body));
-    if (!parsed) {
-      throw new ApiError(500, 'invalid_response', 'Szenarienliste unvollständig');
-    }
-    return parsed;
   }
 
   startLearn(kind: 'any' | 'key' | 'encoder', device?: string): Promise<LearnResult> {

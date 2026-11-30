@@ -4,7 +4,6 @@
   import type { ApiClient } from './api';
   import type { ConfigStore } from './configStore.svelte';
   import { errorMessage, notify } from './notify.svelte';
-  import ScenariosSection from './ScenariosSection.svelte';
   import SettingsPanel from './settings/SettingsPanel.svelte';
 
   let {
@@ -208,9 +207,6 @@
   {#if loading}
     <p class="muted">Lade Einstellungen …</p>
   {:else}
-    {#if configStore}
-      <ScenariosSection store={configStore} />
-    {/if}
     <h2>PIN-Sperre</h2>
     <form class="form" onsubmit={(event) => event.preventDefault()}>
       <label for="pin-enabled">PIN aktiv</label>

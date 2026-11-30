@@ -21,35 +21,9 @@ from .fields import int_, reject_unknown, require, table
 from .hardkey_codes import parse_hardkeys, require_hardkey_codes
 from .layouts import parse_layouts
 from .mapping.parse import parse_mapping
-from .profiles.files import (
-    ProfileFileReader,
-    check_profiles_dir,
-    fs_reader,
-    locate_error,
-    merge_profile_files,
-)
+from .profiles.files import ProfileFileReader, check_profiles_dir, fs_reader, locate_error, merge_profile_files
 from .profiles.parse import parse_profiles
-from .scenarios.files import (
-    ScenarioFileReader,
-    ScenarioMerge,
-    check_scenarios_dir,
-    fs_reader as scenario_fs_reader,
-    locate_error as locate_scenario_error,
-    merge_scenario_files,
-    parse_active,
-)
-from .scenarios.model import IMPLICIT_SCENARIO, ScenarioSettings
-from .services import (
-    LedSettings,
-    parse_feedback,
-    parse_led,
-    parse_logging,
-    parse_mcp,
-    parse_midi_remote,
-    parse_power,
-    parse_screen_helper,
-    parse_web,
-)
+from .services import LedSettings, parse_feedback, parse_led, parse_logging, parse_mcp, parse_midi_remote, parse_power, parse_screen_helper, parse_web
 
 
 DEFAULT_CONFIG_PATHS = (
@@ -81,17 +55,13 @@ _TOP_LEVEL_KEYS = {
     "graph",
     "graphs",
     "profiles_dir",
-    "scenarios_dir",
-    "scenario",
 }
 
 
 def _check_led_device(led: LedSettings, devices: Mapping[str, DeviceConfig]) -> None:
     """``led.device`` must name a device; several MIDI devices need it explicit."""
 
-    midi_devices = [
-        name for name, device in devices.items() if device.backend == "midi"
-    ]
+    midi_devices = [name for name, device in devices.items() if device.backend == "midi"]
     if led.device is not None and led.device not in devices:
         raise ConfigError("led.device", f"unbekanntes Gerät {led.device!r}")
     if len(midi_devices) > 1 and led.device is None and led.enabled:
@@ -114,44 +84,15 @@ def _check_assembled(config: AppConfig, data: Mapping[str, Any]) -> None:
     check_graphs(config)
 
 
-def _load_scenarios(
-    data: Mapping[str, Any], read_scenario_files: ScenarioFileReader | None
-) -> tuple[Mapping[str, Any], str | None, ScenarioMerge]:
-    """Merge scenario files when ``scenarios_dir`` is set; otherwise implicit ``standard``."""
-
-    if "scenarios_dir" not in data:
-        active = (
-            parse_active(data["scenario"])
-            if "scenario" in data
-            else IMPLICIT_SCENARIO.id
-        )
-        if active != IMPLICIT_SCENARIO.id:
-            raise ConfigError("scenario.active", "dieses Szenario gibt es nicht")
-        return data, None, ScenarioMerge(dict(data), {}, (IMPLICIT_SCENARIO,), active)
-    scenarios_dir = check_scenarios_dir(data["scenarios_dir"])
-    if read_scenario_files is None:
-        raise ConfigError(
-            "scenarios_dir", "Szenariodateien können hier nicht gelesen werden"
-        )
-    merge = merge_scenario_files(
-        data, scenarios_dir, read_scenario_files(scenarios_dir)
-    )
-    return merge.data, scenarios_dir, merge
-
-
 def parse_config(
     raw: Any,
     source_path: str = "",
     *,
     read_profile_files: ProfileFileReader | None = None,
-    read_scenario_files: ScenarioFileReader | None = None,
 ) -> AppConfig:
-    """Validate ``raw``; file readers supply ``profiles_dir`` / ``scenarios_dir``."""
+    """Validate ``raw``; ``read_profile_files`` supplies the files of ``profiles_dir``."""
 
-    data = dict(table(raw, "config"))
-    data.pop("scenarios", None)  # derived list from GET; never a TOML key
-    if data.get("scenarios_dir") is None:
-        data.pop("scenarios_dir", None)
+    data = table(raw, "config")
     reject_unknown(data, _TOP_LEVEL_KEYS, "config")
     version = int_(require(data, "schema_version", "config"), "schema_version")
     if version != 1:
@@ -159,24 +100,15 @@ def parse_config(
 
     profiles_dir = None
     sources: dict[str, str] = {}
-    scenarios = ScenarioMerge({}, {}, (IMPLICIT_SCENARIO,), IMPLICIT_SCENARIO.id)
     if "profiles_dir" in data:
         profiles_dir = check_profiles_dir(data["profiles_dir"])
         if read_profile_files is None:
-            raise ConfigError(
-                "profiles_dir", "Profildateien können hier nicht gelesen werden"
-            )
-        data, sources = merge_profile_files(
-            data, profiles_dir, read_profile_files(profiles_dir)
-        )
+            raise ConfigError("profiles_dir", "Profildateien können hier nicht gelesen werden")
+        data, sources = merge_profile_files(data, profiles_dir, read_profile_files(profiles_dir))
     try:
-        data, scenarios_dir, scenarios = _load_scenarios(data, read_scenario_files)
-        return _parse_merged(
-            data, version, source_path, profiles_dir, sources, scenarios_dir, scenarios
-        )
+        return _parse_merged(data, version, source_path, profiles_dir, sources)
     except ConfigError as exc:
         located = locate_error(exc, sources)
-        located = locate_scenario_error(located, scenarios.sources, scenarios.active)
         if located is exc:
             raise
         raise located from exc
@@ -188,8 +120,6 @@ def _parse_merged(
     source_path: str,
     profiles_dir: str | None,
     sources: Mapping[str, str],
-    scenarios_dir: str | None,
-    scenarios: ScenarioMerge,
 ) -> AppConfig:
     profiles = parse_profiles(require(data, "profiles", "config"))
     devices = parse_devices(require(data, "devices", "config"), profiles)
@@ -230,10 +160,6 @@ def _parse_merged(
         source_path=source_path,
         profiles_dir=profiles_dir,
         profile_files=dict(sources),
-        scenario=ScenarioSettings(active=scenarios.active),
-        scenarios=scenarios.infos,
-        scenarios_dir=scenarios_dir,
-        scenario_files=dict(scenarios.sources),
     )
     _check_assembled(config, data)
     return config
@@ -252,10 +178,7 @@ def load_config(path: str | Path) -> AppConfig:
         raise ConfigError(str(source), f"ungültiges TOML: {exc}") from exc
     try:
         return parse_config(
-            raw,
-            source_path=str(source),
-            read_profile_files=fs_reader(source.parent),
-            read_scenario_files=scenario_fs_reader(source.parent),
+            raw, source_path=str(source), read_profile_files=fs_reader(source.parent)
         )
     except ConfigError as exc:
         if exc.file:

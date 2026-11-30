@@ -179,10 +179,8 @@ class ConfigStore:
         self, patch: Mapping[str, Any], password: str | None
     ) -> dict[str, Any]:
         cleaned = copy.deepcopy(dict(patch))
-        # Where profile/scenario files live is deployment, not something the API may change.
+        # Where profile files live is deployment, not something the API may change.
         cleaned.pop("profiles_dir", None)
-        cleaned.pop("scenarios_dir", None)
-        cleaned.pop("scenarios", None)
         ma2 = cleaned.get("ma2")
         if ma2 is not None and not isinstance(ma2, dict):
             raise ValueError("ma2 muss eine Tabelle sein")
@@ -289,16 +287,13 @@ class ConfigStore:
                 self._playback.cleanup(send=send_releases)
             self._engine.cleanup(send=send_releases)
             await self._drain_releases()
-            # Graph node state may only travel with the same scenario; a
-            # matching graph id in another scenario is a different occupancy.
-            carry_graph = self._config.scenario.active == candidate.scenario.active
             self._engine.swap_config(candidate)
             self._config = candidate
             self._generation += 1
             if self._banks is not None:
                 self._banks.set_config(candidate)
             if self._graph is not None:
-                self._graph.load_config(candidate, carry=carry_graph)
+                self._graph.load_config(candidate)
             for hook in self._activate_hooks:
                 hook(candidate)
             if self._client is not None:
@@ -342,21 +337,6 @@ class ConfigStore:
                 validate=self._validate,
             )
             return await self._activate(prepared, test=True, password=password)
-
-        return await self._run(run)
-
-    async def apply_prepared(
-        self,
-        prepared: PreparedConfig,
-        *,
-        expected_generation: int | None = None,
-    ) -> AppConfig:
-        """Persist and activate an already validated ``PreparedConfig``."""
-
-        async def run() -> AppConfig:
-            if expected_generation is not None and expected_generation != self._generation:
-                raise StaleConfig(expected_generation, self._generation)
-            return await self._activate(prepared, test=True)
 
         return await self._run(run)
 

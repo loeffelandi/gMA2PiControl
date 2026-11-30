@@ -22,26 +22,20 @@ PROFILE_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 _FILE_KEYS = ("profile", "layout")
 
 
-def check_relative_dir(value: Any, key: str) -> str:
-    """Validate a directory key: a relative path without ``..`` segments."""
-
-    if not isinstance(value, str) or not value.strip():
-        raise ConfigError(key, "muss ein nichtleerer Pfad sein")
-    normalized = value.replace("\\", "/")
-    path = PurePosixPath(normalized)
-    if path.is_absolute() or re.match(r"^[A-Za-z]:", normalized):
-        raise ConfigError(key, "muss relativ zum Konfigurationsverzeichnis sein")
-    if ".." in path.parts:
-        raise ConfigError(key, "darf keine '..'-Segmente enthalten")
-    if str(path) == ".":
-        raise ConfigError(key, "muss ein Unterverzeichnis nennen")
-    return str(path)
-
-
 def check_profiles_dir(value: Any) -> str:
     """Validate ``profiles_dir``: a relative path without ``..`` segments."""
 
-    return check_relative_dir(value, "profiles_dir")
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError("profiles_dir", "muss ein nichtleerer Pfad sein")
+    normalized = value.replace("\\", "/")
+    path = PurePosixPath(normalized)
+    if path.is_absolute() or re.match(r"^[A-Za-z]:", normalized):
+        raise ConfigError("profiles_dir", "muss relativ zum Konfigurationsverzeichnis sein")
+    if ".." in path.parts:
+        raise ConfigError("profiles_dir", "darf keine '..'-Segmente enthalten")
+    if str(path) == ".":
+        raise ConfigError("profiles_dir", "muss ein Unterverzeichnis nennen")
+    return str(path)
 
 
 def fs_reader(base_dir: Path) -> ProfileFileReader:

@@ -54,9 +54,9 @@
 
   const NODE_TEXT: Record<string, string> = {
     led_mode:
-      'Die Modus-LED der eingebauten Standard-Logik zeigt den Encoder-Modus: Screen-Farbe im Screen-Modus, Attribut-Farbe sonst.',
-    led_fine: 'Die Fine-LED der eingebauten Standard-Logik leuchtet, solange der Fine-Modifier gehalten wird.',
-    led_nipple: 'Die Nipple-LED der eingebauten Standard-Logik leuchtet, solange die Taste gedrückt ist.',
+      'Die Modus-LED der Standard-Szenarien zeigt den Encoder-Modus: Screen-Farbe im Screen-Modus, Attribut-Farbe sonst.',
+    led_fine: 'Die Fine-LED der Standard-Szenarien leuchtet, solange der Fine-Modifier gehalten wird.',
+    led_nipple: 'Die Nipple-LED der Standard-Szenarien leuchtet, solange die Taste gedrückt ist.',
   };
 
   function sentence(origin: LedOrigin): string {
@@ -71,8 +71,8 @@
       case 'graph':
         return (
           (origin.standard ? NODE_TEXT[origin.node] : undefined) ??
-          `Die LED steuert der Knoten „${origin.node}“ ${
-            origin.standard ? 'in der eingebauten Standard-Logik' : `im Graphen „${origin.graphTitle}“`
+          `Die LED steuert der Knoten „${origin.node}“ im ${
+            origin.standard ? 'Standard-Szenario' : `Graphen „${origin.graphTitle}“`
           }.`
         );
       default:

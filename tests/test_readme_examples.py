@@ -38,10 +38,8 @@ def test_example_loads(tmp_path, kind, name, body):
     config = tmp_path / "config.toml"
     copy_shipped_config(config)
     if kind == "graph":
-        scenario = config.parent / "scenarios.d" / "standard.toml"
-        target = scenario if scenario.is_file() else config
-        text = target.read_text(encoding="utf-8")
-        target.write_text(text.rstrip() + "\n\n" + body, encoding="utf-8")
+        text = config.read_text(encoding="utf-8")
+        config.write_text(text.rstrip() + "\n\n" + body, encoding="utf-8")
         loaded = load_config(config)
         assert loaded.graph.standard_scenarios == "on"
         assert set(loaded.graphs["layers"].nodes) == {"key", "layer", "switch", "first", "second"}
