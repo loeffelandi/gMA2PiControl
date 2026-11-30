@@ -39,9 +39,9 @@
 
 ## 7. Dokumentation
 
-- [ ] 7.1 `docs/configuration.md` (Schlüssel, Dateiform, Umwandlung, Wiederherstellen), `docs/api.md` (Endpunkte), `docs/mcp.md` (Werkzeuge), README; ADR (Entscheidungen 1 bis 4 und 7, Status Proposed). Verifizieren: dokumentierte Defaults und Regeln stimmen mit dem Spec überein.
+- [x] 7.1 `docs/configuration.md` (Schlüssel, Dateiform, Umwandlung, Wiederherstellen), `docs/api.md` (Endpunkte), `docs/mcp.md` (Werkzeuge), README; ADR (Entscheidungen 1 bis 4 und 7, Status Proposed). Verifizieren: dokumentierte Defaults und Regeln stimmen mit dem Spec überein.
 
 ## 8. Integration und Abnahme
 
-- [ ] 8.1 Volle Suite: `pytest -q`, in `web/` `npm run check`, `npm run test`, `npm run check:offline`, `npm run build`; `openspec validate add-config-scenarios --strict` fehlerfrei.
+- [x] 8.1 Volle Suite: `pytest -q`, in `web/` `npm run check`, `npm run test`, `npm run check:offline`, `npm run build`; `openspec validate add-config-scenarios --strict` fehlerfrei.
 - [ ] 8.2 Abnahme auf dem Pi: Umwandlung der laufenden Konfiguration (Backup prüfen, Verhalten unverändert), zweites Szenario durch Kopieren anlegen und dort eine Taste anders belegen, Wechsel hin und zurück (Tasten und LEDs am Gerät, MIDI-Remotes in der MA), „Standard wiederherstellen“, Wechsel per MCP. Ergebnis dokumentieren.
