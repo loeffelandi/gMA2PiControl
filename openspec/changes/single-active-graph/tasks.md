@@ -4,7 +4,7 @@
 
 - [x] 1.1 Merges `change/scenarios-api`, `change/scenarios-ui`, `change/scenarios-core` auf `main` mit `git revert -m 1` in umgekehrter Reihenfolge zurücknehmen; ADR 0035 samt Eintrag in `docs/adr/README.md` entfernen; Konflikte von Hand lösen (`StandardView.svelte`, `WiringPage.svelte`, `docs/api.md`). Test: volle Suite grün; im Repo kommen weder `scenarios_dir`, `scenarios.d`, `/api/scenarios` noch `scenario_list` vor (Suche); Schattengraph und Layout der Statusseite bleiben.
 - [x] 1.2 `web/dist` neu bauen; `npm run test`, `check`, `check:offline`. Test: keine Szenario-Auswahl in Kopfzeile oder Einstellungen.
-- [ ] 1.3 Pi: Code ausrollen, Konfiguration aus `/var/lib/ma2pi/backups/config-20261130-013751` über die Backup-Wiederherstellung zurückholen, `scenarios.d` entfernen, Dienst neu starten. Prüfen: `GET /api/status` ohne Fehler, Standard-Logik an wie vorher, Verbindung zur MA steht.
+- [x] 1.3 Pi: Code ausrollen, Konfiguration aus `/var/lib/ma2pi/backups/config-20261130-013751` über die Backup-Wiederherstellung zurückholen, `scenarios.d` entfernen, Dienst neu starten. Prüfen: `GET /api/status` ohne Fehler, Standard-Logik an wie vorher, Verbindung zur MA steht.
 - [x] 1.4 Änderung `add-config-scenarios` in `openspec/changes` löschen.
 
 ## 2. Konfiguration und Migration
