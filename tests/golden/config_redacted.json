@@ -3281,6 +3281,7 @@
       "curve": "linear",
       "fast_rate": 10,
       "max_multiplier": 8.0,
+      "max_speed": 2.0,
       "slow_rate": 2,
       "window": 0.12
     }
