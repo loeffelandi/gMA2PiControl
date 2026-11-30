@@ -2,6 +2,7 @@
   import type { ControlOption } from '../settings/types';
   import { SIGNAL_STYLES, paletteOf } from './catalog';
   import type { GraphEditor } from './editor.svelte';
+  import { iconForNode } from './nodeIcons';
   import PortMarker from './PortMarker.svelte';
   import {
     TEMPLATES,
@@ -77,6 +78,7 @@
       <summary>{group.category}</summary>
       <ul>
         {#each group.types as type (type.id)}
+          {@const Icon = iconForNode(type.id)}
           <li>
             <button
               type="button"
@@ -87,16 +89,7 @@
               onclick={() => editor.addNode(type.id)}
             >
               <span class="ports" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 14 14">
-                  <PortMarker
-                    type={type.ports.find((port) => port.direction === 'out')?.type ??
-                      type.ports[0]?.type ??
-                      'bool'}
-                    x={7}
-                    y={7}
-                    radius={4}
-                  />
-                </svg>
+                <Icon size={16} />
               </span>
               <span class="name">{type.label}</span>
               <span class="id">{type.id}</span>
