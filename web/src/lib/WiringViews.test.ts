@@ -367,8 +367,13 @@ describe('standard graph', () => {
 });
 
 describe('templates', () => {
+  async function openTemplates(): Promise<void> {
+    await fireEvent.click(await screen.findByRole('button', { name: 'Vorlagen' }));
+  }
+
   it('inserts a template as ordinary nodes with new ids and its wires', async () => {
     const { configStore } = await mount();
+    await openTemplates();
     await fireEvent.click(await screen.findByTestId('template-layer-key'));
     await fireEvent.click(within(screen.getByTestId('template-form-layer-key')).getByRole('button', { name: 'Einfügen' }));
     const model = configStore.wiring.model('w')!;
@@ -384,6 +389,7 @@ describe('templates', () => {
 
   it('takes the slot values and refuses an empty one', async () => {
     const { configStore } = await mount();
+    await openTemplates();
     await fireEvent.click(await screen.findByTestId('template-mode-led'));
     const note = screen.getByLabelText('LED-Note');
     await fireEvent.input(note, { target: { value: '' } });
@@ -400,6 +406,7 @@ describe('templates', () => {
 
   it('offers the controls of the connected devices for control slots', async () => {
     await mount();
+    await openTemplates();
     await fireEvent.click(await screen.findByTestId('template-layer-key'));
     const options = [...document.querySelectorAll('datalist#controls-layer-key option')].map((o) => (o as HTMLOptionElement).value);
     expect(options).toContain('mc_click_1');
@@ -407,6 +414,7 @@ describe('templates', () => {
 
   it('shows a template whose node type the daemon lacks as not available', async () => {
     await mount({ without: ['bank.select'] });
+    await openTemplates();
     const bank = await screen.findByTestId('template-bank-modifier');
     expect((bank as HTMLButtonElement).disabled).toBe(true);
     expect(bank.closest('li')!.textContent).toContain('bank.select');

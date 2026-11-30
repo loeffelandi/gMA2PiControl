@@ -2,6 +2,10 @@
   import type { Attachment } from 'svelte/attachments';
   import SquareFunction from '@lucide/svelte/icons/square-function';
 
+  import type { ControlOption } from '../settings/types';
+  import type { GraphEditor } from './editor.svelte';
+  import TemplateMenu from './TemplateMenu.svelte';
+
   interface Props {
     /** All devices of the open graph, with their colour. Empty => no device chips at all. */
     devices: { name: string; color: string }[];
@@ -17,6 +21,9 @@
     /** Header checkbox of a group: select all members (or deselect all when all are selected). */
     onToggleGroup: (title: string) => void;
     onClearFunctions: () => void;
+    /** When set, a Vorlagen button sits behind the function button. */
+    editor?: GraphEditor;
+    controls?: readonly ControlOption[];
   }
 
   let {
@@ -30,6 +37,8 @@
     onToggleFunction,
     onToggleGroup,
     onClearFunctions,
+    editor,
+    controls = [],
   }: Props = $props();
 
   // Disclosure state of the function picker only; the selection itself comes in as props.
@@ -108,7 +117,16 @@
         <span class="count">{selectedFunctions.length}</span>
       {/if}
     </button>
+  {/if}
 
+  {#if editor}
+    {#if devices.length > 0 || functions.length > 1 || selectedFunctions.length > 0}
+      <span class="sep" aria-hidden="true">|</span>
+    {/if}
+    <TemplateMenu {editor} {controls} />
+  {/if}
+
+  {#if functions.length > 1 || selectedFunctions.length > 0}
     {#if open}
       <div
         id={panelId}

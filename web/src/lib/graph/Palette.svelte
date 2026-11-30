@@ -1,69 +1,26 @@
 <script lang="ts">
-  import type { ControlOption } from '../settings/types';
   import { SIGNAL_STYLES, leadSignal, paletteOf } from './catalog';
   import type { GraphEditor } from './editor.svelte';
   import { iconForGroup, iconForNode } from './nodeIcons';
-  import {
-    TEMPLATES,
-    defaultValues,
-    missingTypes,
-    slotError,
-    type Template,
-  } from './templates';
 
   interface Props {
     editor: GraphEditor;
-    /** Controls of the visible devices, offered when a template asks for one. */
-    controls?: readonly ControlOption[];
   }
 
-  let { editor, controls = [] }: Props = $props();
+  let { editor }: Props = $props();
 
   let filter = $state('');
-  let open = $state<string | null>(null);
-  let values = $state<Record<string, string | number>>({});
 
   const groups = $derived(editor.catalog ? paletteOf(editor.catalog, filter) : []);
-  const TemplateIcon = iconForGroup('Vorlagen');
   const needle = $derived(filter.trim().toLowerCase());
-  const templates = $derived(
-    TEMPLATES.filter(
-      (template) => !needle || `${template.title} ${template.description}`.toLowerCase().includes(needle),
-    ),
-  );
-
-  function openTemplate(template: Template): void {
-    if (open === template.id) {
-      open = null;
-      return;
-    }
-    open = template.id;
-    values = defaultValues(template);
-  }
-
-  function errorsOf(template: Template): string[] {
-    return template.slots
-      .map((slot) => slotError(slot, values[slot.id]))
-      .filter((message): message is string => message !== null);
-  }
-
-  function insert(template: Template): void {
-    if (errorsOf(template).length) return;
-    editor.insert(template.build(values));
-    open = null;
-  }
-
-  function setValue(id: string, kind: string, raw: string): void {
-    values = { ...values, [id]: kind === 'integer' ? (raw.trim() === '' ? NaN : Number(raw)) : raw };
-  }
 </script>
 
 <section class="palette" aria-label="Palette" data-testid="palette">
   <label class="search">
-    <span class="visually-hidden">Knoten und Vorlagen suchen</span>
+    <span class="visually-hidden">Knotentyp suchen</span>
     <input
       type="search"
-      placeholder="Knotentyp oder Vorlage suchen"
+      placeholder="Knotentyp suchen"
       bind:value={filter}
       autocomplete="off"
     />
@@ -105,66 +62,6 @@
       <p class="muted">Kein Knotentyp passt zu „{filter}“.</p>
     {/if}
   {/each}
-
-  {#if templates.length}
-    <details open={needle !== ''}>
-      <summary><TemplateIcon size={14} />Vorlagen</summary>
-      <ul>
-        {#each templates as template (template.id)}
-          {@const missing = missingTypes(template, editor.catalog)}
-          <li>
-            <button
-              type="button"
-              class="type template"
-              disabled={editor.readOnly || missing.length > 0}
-              aria-expanded={open === template.id}
-              data-testid={`template-${template.id}`}
-              onclick={() => openTemplate(template)}
-            >
-              <span class="name">{template.title}</span>
-            </button>
-            {#if missing.length}
-              <p class="muted small">Nicht verfügbar: Knotentyp {missing.join(', ')} fehlt im Dienst.</p>
-            {/if}
-            {#if open === template.id}
-              <form
-                class="template-form"
-                data-testid={`template-form-${template.id}`}
-                onsubmit={(event) => {
-                  event.preventDefault();
-                  insert(template);
-                }}
-              >
-                <p class="small">{template.description}</p>
-                {#each template.slots as slot (slot.id)}
-                  <label>
-                    <span>{slot.label}</span>
-                    <input
-                      type={slot.kind === 'integer' ? 'number' : 'text'}
-                      list={slot.kind === 'control' ? `controls-${template.id}` : undefined}
-                      value={values[slot.id] ?? ''}
-                      autocomplete="off"
-                      spellcheck="false"
-                      oninput={(event) => setValue(slot.id, slot.kind, event.currentTarget.value)}
-                    />
-                  </label>
-                {/each}
-                <datalist id={`controls-${template.id}`}>
-                  {#each controls as option (option.id)}
-                    <option value={option.id}>{option.label}</option>
-                  {/each}
-                </datalist>
-                {#each errorsOf(template) as message (message)}
-                  <p class="error small" role="alert">{message}</p>
-                {/each}
-                <button type="submit" disabled={errorsOf(template).length > 0}>Einfügen</button>
-              </form>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-    </details>
-  {/if}
 
 </section>
 
@@ -233,10 +130,6 @@
     min-height: 2.2rem;
   }
 
-  .type.template {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .ports {
     display: inline-flex;
     align-items: center;
@@ -262,37 +155,6 @@
     font-family: var(--font-mono);
     font-size: 0.68rem;
     line-height: 1.2;
-    overflow-wrap: anywhere;
-  }
-
-  .template-form {
-    display: grid;
-    gap: 0.4rem;
-    padding: 0.5rem;
-    border: 1px solid var(--border);
-    margin-top: 0.25rem;
-    min-width: 0;
-  }
-
-  .template-form label {
-    display: grid;
-    gap: 0.15rem;
-    min-width: 0;
-  }
-
-  .template-form input {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .small {
-    font-size: 0.8rem;
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .error {
-    color: var(--danger);
     overflow-wrap: anywhere;
   }
 

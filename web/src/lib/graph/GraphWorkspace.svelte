@@ -406,6 +406,8 @@
     onToggleFunction={(id) => editor.toggleFunctionFilter(id)}
     onToggleGroup={(title) => editor.toggleFunctionGroup(title)}
     onClearFunctions={() => editor.clearFunctionFilters()}
+    {editor}
+    {controls}
   />
 
   {#if blocked.length}
@@ -468,7 +470,7 @@
     >
       {#if showPalette}
         <aside class="side">
-          <Palette {editor} {controls} />
+          <Palette {editor} />
         </aside>
       {/if}
       <div class="main">
