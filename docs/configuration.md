@@ -147,8 +147,9 @@ address = "/panic"
 
 QLab Go/Stop/Resume become `/cue/{cue}/start`, `/stop` and `/resume`. The cue
 dialect becomes `/go`, `/stop` and `/off`. Resume is QLab only. Off is the cue
-dialect only. Set, Timed Go and Fire are ignored. There is no `/pause` on
-this path.
+dialect only. Set becomes `/exec/{executor}.{page}/fader` with one float from
+0 to 1 (0 is down, 1 is 100 %), in both modes and for every protocol. Timed Go
+and Fire are ignored. There is no `/pause` on this path.
 
 Every Go, Stop and Off is translated. A row in `messages` replaces that
 translation only for **Go** on that executor: `executor = "11.2"` is

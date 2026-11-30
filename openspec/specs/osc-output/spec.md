@@ -54,8 +54,10 @@ verworfen werden, ohne den Daemon zu stören.
 
 `protocols` SHALL `qlab` und `cue` akzeptieren, `mode` SHALL `cue` oder
 `exec_page` sein. Go, Stop und Off MUST in diese Adressen. Resume MUST nur
-bei `qlab` gesendet werden. Set, Timed-Go-Zeiten und Fire MUST NOT OSC
-werden. Pixera, disguise und Resolume MUST NOT mitgeliefert werden.
+bei `qlab` gesendet werden. Set MUST `/exec/{Executor}.{Page}/fader` mit
+einem Float von 0 bis 1 senden, unabhängig von Modus und Protokoll.
+Timed-Go-Zeiten und Fire MUST NOT OSC werden. Pixera, disguise und Resolume
+MUST NOT mitgeliefert werden.
 
 #### Scenario: QLab Go nur Cue
 
@@ -92,10 +94,10 @@ werden. Pixera, disguise und Resolume MUST NOT mitgeliefert werden.
 - **WHEN** nur `protocols` `cue` gilt und MSC Resume ankommt
 - **THEN** geht kein OSC raus
 
-#### Scenario: Fader bleibt liegen
+#### Scenario: Fader wird OSC
 
-- **WHEN** MSC Set für einen Fader ankommt
-- **THEN** geht kein OSC raus
+- **WHEN** MSC Set für Fader 3 auf Seite 2 bei 45 % ankommt
+- **THEN** geht `/exec/3.2/fader` mit dem Float 0.45 an jedes Ziel
 
 ### Requirement: Ziele
 

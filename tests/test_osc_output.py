@@ -8,8 +8,9 @@ import socket
 import pytest
 
 from ma2pi.activity import ActivityTracker
-from ma2pi.osc.msc import go_packet, set_packet
+from ma2pi.osc.msc import build_packet, fire_packet, go_packet
 from ma2pi.osc.output import OscOutput, send_osc
+from ma2pi.osc.parse import parse_packet
 from ma2pi.osc.receiver import SOURCE, OscReceiver, _udp_sendto
 
 
@@ -113,11 +114,21 @@ def test_foreign_device_is_dropped(make_config):
     assert _summaries(activity) == []
 
 
-def test_damaged_and_set_datagrams_are_dropped(make_config):
+def test_damaged_and_fire_datagrams_are_dropped(make_config):
     output, sent, _activity = _output(_config(make_config))
     output.handle_datagram(b"hello")
-    output.handle_datagram(set_packet(fader=1, page=1, value=40))
+    output.handle_datagram(fire_packet(1))
     assert sent == []
+
+
+def test_set_sends_fader_float(make_config):
+    output, sent, activity = _output(_config(make_config, protocols=[]))
+    output.handle_datagram(build_packet("set", data=bytes((0x02, 0x02, 0x4C, 0x39))))
+    assert len(sent) == 1
+    message = parse_packet(sent[0][0])[0]
+    assert message.address == "/exec/3.2/fader"
+    assert message.args == (pytest.approx(0.45, abs=0.001),)
+    assert _summaries(activity) == ["/exec/3.2/fader 0.450 · → 127.0.0.1:53000"]
 
 
 def test_set_config_drops_a_device_it_used_to_accept(make_config):

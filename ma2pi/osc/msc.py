@@ -276,13 +276,14 @@ def _resolve_exec_page(exec: str, page: str) -> tuple[int | None, int | None]:
 
 @dataclass(frozen=True, slots=True)
 class MscEvent:
-    """One MSC command the output can turn into OSC.  Set and Fire are absent."""
+    """One MSC command the output can turn into OSC.  Timed Go and Fire are absent."""
 
     command: str
     cue: str
     exec: str | None = None
     page: str | None = None
     device: int = DEVICE_ALL
+    value: float | None = None
 
 
 _COMMAND_NAMES = {value: name for name, value in _COMMAND_BYTES.items()}
@@ -292,14 +293,16 @@ _TRANSLATED = frozenset({"go", "stop", "resume", "go_off"})
 def parse_ethernet(packet: bytes) -> MscEvent | None:
     """Read one grandMA2 Ethernet MSC datagram.
 
-    Returns None for a damaged datagram and for Set, Timed Go and Fire, which
-    stay on the console.
+    Returns None for a damaged datagram and for Timed Go and Fire.  Set becomes
+    a fader event: executor and page, plus ``value`` in the range 0..1.
     """
 
     sysex = _sysex(packet)
     if sysex is None or len(sysex) < 7:
         return None
     command = _COMMAND_NAMES.get(sysex[5])
+    if command == "set":
+        return _set_event(sysex)
     if command not in _TRANSLATED:
         return None
     try:
@@ -307,6 +310,29 @@ def parse_ethernet(packet: bytes) -> MscEvent | None:
     except UnicodeDecodeError:
         return None
     return MscEvent(command=command, cue=cue, exec=exec_, page=page, device=sysex[2])
+
+
+def _set_event(sysex: bytes) -> MscEvent | None:
+    """Fader index is 0-based in the packet; the page byte is already 1-based."""
+
+    data = sysex[6:-1]
+    if len(data) < 4:
+        return None
+    return MscEvent(
+        command="set",
+        cue="",
+        exec=str(int(data[0]) + 1),
+        page=str(int(data[1])),
+        device=sysex[2],
+        value=_fader_unit(data[2] & 0x7F, data[3] & 0x7F),
+    )
+
+
+def _fader_unit(fine: int, coarse: int) -> float:
+    """Inverse of the grandMA2 1.28 scale.  ``7F 7F`` is 100 %."""
+
+    span = 127 + (127 / 128)
+    return max(0.0, min(1.0, (coarse + fine / 128) / span))
 
 
 def _sysex(packet: bytes) -> bytes | None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from ma2pi.config.osc import OscOutMessage, OscOutSettings
-from ma2pi.osc.emit import osc_addresses
+from ma2pi.osc.emit import osc_addresses, osc_payloads
 from ma2pi.osc.msc import MscEvent
 
 
@@ -73,3 +73,11 @@ def test_go_without_an_executor_ignores_the_map():
         messages=(OscOutMessage(page="11", exec="2", address="/panic"),),
     )
     assert osc_addresses(_event("go"), settings) == ("/cue/12/start",)
+
+
+def test_set_is_a_fader_float_in_either_mode():
+    event = MscEvent(command="set", cue="", exec="3", page="2", value=0.45)
+    for mode in ("cue", "exec_page"):
+        payloads = osc_payloads(event, _out(protocols=("qlab",), mode=mode))
+        assert payloads == (("/exec/3.2/fader", (0.45,)),)
+        assert osc_addresses(event, _out(protocols=(), mode=mode)) == ("/exec/3.2/fader",)

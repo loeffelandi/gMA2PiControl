@@ -6,10 +6,11 @@ import asyncio
 import logging
 import socket
 from collections.abc import Callable
+from typing import Any
 
 from ..config import AppConfig
 from ..config.osc import OscOutTarget
-from .emit import osc_addresses
+from .emit import osc_payloads
 from .msc import accepts_device, parse_ethernet
 from .parse import encode_message
 from .receiver import BIND_RETRY_S, BURST_LIMIT, is_broadcast_host
@@ -146,21 +147,22 @@ class OscOutput:
         if not accepts_device(event.device, device=settings.device, group=settings.group):
             return
         try:
-            addresses = osc_addresses(event, self._config.osc.out)
+            payloads = osc_payloads(event, self._config.osc.out)
         except Exception:
             LOGGER.warning("OSC-Ausgang: Übersetzung verworfen", exc_info=True)
             return
-        self._deliver(addresses)
+        self._deliver(payloads)
 
-    def _deliver(self, addresses: tuple[str, ...]) -> None:
+    def _deliver(self, payloads: tuple[tuple[str, tuple[Any, ...]], ...]) -> None:
         targets = self._config.osc.out.targets
         if self._dry_run:
-            _log_dry_run(addresses, targets)
+            _log_dry_run(payloads, targets)
             return
-        for address in addresses:
-            packet = encode_message(address)
+        for address, args in payloads:
+            packet = encode_message(address, *args)
+            label = _label(address, args)
             for target in targets:
-                self._send_one(packet, address, target.host, target.port)
+                self._send_one(packet, label, target.host, target.port)
 
     def _send_one(self, packet: bytes, address: str, host: str, port: int) -> None:
         try:
@@ -184,13 +186,23 @@ def send_osc(packet: bytes, host: str, port: int) -> None:
         sock.close()
 
 
-def _log_dry_run(addresses: tuple[str, ...], targets: tuple[OscOutTarget, ...]) -> None:
-    for address in addresses:
+def _label(address: str, args: tuple[Any, ...]) -> str:
+    if len(args) == 1 and isinstance(args[0], float):
+        return f"{address} {args[0]:.3f}"
+    return address
+
+
+def _log_dry_run(
+    payloads: tuple[tuple[str, tuple[Any, ...]], ...],
+    targets: tuple[OscOutTarget, ...],
+) -> None:
+    for address, args in payloads:
+        label = _label(address, args)
         if not targets:
-            LOGGER.info("dry-run: OSC %s", address)
+            LOGGER.info("dry-run: OSC %s", label)
             continue
         for target in targets:
-            LOGGER.info("dry-run: OSC %s → %s:%s", address, target.host, target.port)
+            LOGGER.info("dry-run: OSC %s → %s:%s", label, target.host, target.port)
 
 
 def _finished(get: asyncio.Task[object]) -> bytes | None:

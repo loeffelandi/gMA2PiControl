@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
 from ma2pi.osc.msc import (
+    build_packet,
     fire_packet,
     format_cue,
     go_off_packet,
@@ -74,7 +77,20 @@ def test_parse_go_and_off_gold_bytes():
     assert off.page == "1"
 
 
-def test_parse_set_is_not_an_osc_event():
-    assert parse_ethernet(set_packet(fader=1, page=1, value=50)) is None
+def test_parse_set_reads_fader_executor_page_and_unit():
+    manual = build_packet("set", data=bytes((0x02, 0x02, 0x4C, 0x39)))
+    event = parse_ethernet(manual)
+    assert event is not None
+    assert (event.command, event.exec, event.page) == ("set", "3", "2")
+    assert event.value == pytest.approx(0.45, abs=0.001)
+    full = parse_ethernet(build_packet("set", data=bytes((0x0E, 0x01, 0x7F, 0x7F))))
+    assert full is not None
+    assert (full.exec, full.page) == ("15", "1")
+    assert full.value == 1.0
+    half = parse_ethernet(set_packet(fader=1, page=1, value=50))
+    assert half is not None and half.value == pytest.approx(0.5, abs=0.001)
+
+
+def test_parse_drops_fire_and_garbage():
     assert parse_ethernet(b"not msc") is None
     assert parse_ethernet(fire_packet(1)) is None

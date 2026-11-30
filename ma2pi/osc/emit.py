@@ -12,11 +12,23 @@ _CUE = {"go": "go", "stop": "stop", "go_off": "off"}
 def osc_addresses(event: MscEvent, settings: OscOutSettings) -> tuple[str, ...]:
     """Addresses for one MSC event.  A mapped executor Go replaces the dialect."""
 
+    return tuple(address for address, _args in osc_payloads(event, settings))
+
+
+def osc_payloads(
+    event: MscEvent, settings: OscOutSettings
+) -> tuple[tuple[str, tuple[object, ...]], ...]:
+    """OSC messages for one MSC event.  A fader carries one float, 0..1."""
+
+    if event.command == "set":
+        if event.value is None or not event.exec or event.page is None:
+            return ()
+        return ((f"/exec/{event.exec}.{event.page}/fader", (float(event.value),)),)
     if event.command == "go":
         address = _mapped_go(event, settings.messages)
         if address:
-            return (address,)
-    return _dialect(event, settings)
+            return ((address, ()),)
+    return tuple((address, ()) for address in _dialect(event, settings))
 
 
 def cue_token(cue: str) -> str:
