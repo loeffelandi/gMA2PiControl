@@ -247,6 +247,34 @@ def test_step_after_a_pause_is_bounded_by_one_window():
     assert value - cur < 0.5
 
 
+def test_seeded_value_reaches_one_when_the_knob_hits_the_stop():
+    accelerator = ValueAccelerator(ValueAccelerationSettings(max_multiplier=8, max_speed=2.0))
+    accelerator.seed("encoder", 0.9, 0.35)
+    stepped = accelerator.apply("encoder", 0.9 + 1 / 127, 0.5)
+    assert stepped == pytest.approx(0.35 + 1 / 127)
+    raw = 0.9 + 1 / 127
+    now = 0.5
+    value = stepped
+    while raw < 1.0 - 1e-12:
+        now += 0.5
+        raw = min(1.0, raw + 1 / 127)
+        value = accelerator.apply("encoder", raw, now)
+    assert value == pytest.approx(1.0)
+
+
+def test_seeded_value_reaches_zero_when_the_knob_hits_the_stop():
+    accelerator = ValueAccelerator(ValueAccelerationSettings(max_multiplier=8, max_speed=2.0))
+    accelerator.seed("encoder", 0.12, 0.8)
+    raw = 0.12
+    now = 0.0
+    value = 0.8
+    while raw > 1e-12:
+        now += 0.5
+        raw = max(0.0, raw - 1 / 127)
+        value = accelerator.apply("encoder", raw, now)
+    assert value == pytest.approx(0.0)
+
+
 def test_movement_slower_than_max_speed_is_still_amplified():
     settings = ValueAccelerationSettings(max_speed=2.0)
     accelerator = ValueAccelerator(settings)

@@ -412,6 +412,19 @@ def test_acceleration_separates_banks_and_emits_no_info_log(make_config, caplog)
     assert caplog.records == []
 
 
+def test_turn_to_the_stop_after_takeover_reaches_full(make_config):
+    router, _, client, clock = _accelerated_router(make_config)
+    router.note_snapshot(_Levels(1, {1: 0.35}))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.2, "midicraft-enc", bank=1))
+    router.handle(InputEvent("value", "mc_encoder_1", 0.9, "midicraft-enc", bank=2))
+    raw = 0.9
+    while raw < 1.0 - 1e-12:
+        clock.now += 0.005
+        raw = min(1.0, raw + 1 / 127)
+        router.handle(InputEvent("value", "mc_encoder_1", raw, "midicraft-enc", bank=2))
+    assert client.faders[-1][2] == pytest.approx(1.0)
+
+
 def test_fast_turn_after_takeover_starts_at_reported_fader(make_config):
     router, _, client, clock = _accelerated_router(make_config)
     router.note_snapshot(_Levels(1, {1: 0.35}))

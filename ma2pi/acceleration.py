@@ -34,8 +34,9 @@ class _State:
     value: float
     times: deque[float] = field(default_factory=deque)
     anchored: bool = True
-    #: Homing pulls toward the knob. A value taken from the Web Remote does not
-    #: share the knob's coordinate frame, so it stays off until a fresh raw adopt.
+    #: Homing pulls toward the knob. A value taken from the console does not
+    #: share the knob's coordinate frame, so a nudge stays one detent. The
+    #: physical stops still finish the value; see ``apply``.
     home: bool = True
     #: Travel still allowed before the next refill. ``None`` means no event has
     #: spent from it yet, so the first step may use one full window.
@@ -74,7 +75,8 @@ class ValueAccelerator:
         """Store ``value`` and, when ``raw`` is known, use it as the baseline.
 
         The rate window starts empty. Homing stays off: the stored value came
-        from the console, not from the knob.
+        from the console, not from the knob. Reaching raw 0 or 1 still finishes
+        the value.
         """
 
         value = max(0.0, min(1.0, value))
@@ -141,9 +143,12 @@ class ValueAccelerator:
 
         step = self._limit(state, step, delta, now)
         value = state.value + step
-        if state.home and raw <= 0.0 and delta < 0:
+        # The knob has hard stops at 0 and 127. Arriving there finishes the
+        # fader even when the value was taken from the console (``home`` off)
+        # and the speed cap held the approach short.
+        if raw <= 0.0 and delta < 0:
             value = 0.0
-        elif state.home and raw >= 1.0 and delta > 0:
+        elif raw >= 1.0 and delta > 0:
             value = 1.0
         state.value = max(0.0, min(1.0, value))
         return state.value
