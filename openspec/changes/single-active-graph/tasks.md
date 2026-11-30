@@ -26,12 +26,12 @@
 
 ## 5. Oberfläche
 
-- [ ] 5.1 Graphenliste: „Standard“ zuerst, aktiver Graph markiert, „Aktivieren“ bei den anderen, Sperre während des Wechsels, Rückfrage bei offenem Entwurf, Neuladen nach `config`-Ereignis eines anderen Clients. Test: Aktivieren; Entwurf offen (Abbruch/Bestätigung); Wechsel durch anderen Client.
-- [ ] 5.2 Löschen: für den aktiven Graphen und `standard` nicht angeboten, mit Hinweis. Test: beide Fälle.
-- [ ] 5.3 Standard-Graph direkt bearbeitbar: Strukturänderung speichert `graphs.standard` nach Erklärung („ersetzt die Standard-Logik, einfache Felder wirken nicht mehr“); „Zum Bearbeiten übernehmen“ entfällt; Parameteränderung am unveränderten Standard läuft wie bisher in die Felder. Test: Struktur ändern und speichern; Abbruch; Parameter ändern.
-- [ ] 5.4 „Auf Standard zurücksetzen“ mit Bestätigung, nur sichtbar bei gespeichertem `standard`; Hinweis „Vorgabe gilt“ sonst. Test: Zurücksetzen, Abbruch, nicht sichtbar.
-- [ ] 5.5 Fehler beim Wechseln, Speichern und Zurücksetzen als bleibende Meldung (vorhandenes Meldungssystem). Test: Fehlerantwort erzeugt eine bleibende Meldung.
-- [ ] 5.6 Oberflächentexte „Standard-Szenarien“ zu „Standard-Graph“ (Verdrahtung, Geräteseite, Hinweise „durch Graph ersetzt“). Test: bestehende Tests angepasst, kein „Szenario“ in `web/src`.
+- [x] 5.1 Graphenliste: „Standard“ zuerst, aktiver Graph markiert, „Aktivieren“ bei den anderen, Sperre während des Wechsels, Rückfrage bei offenem Entwurf, Neuladen nach `config`-Ereignis eines anderen Clients. Test: Aktivieren; Entwurf offen (Abbruch/Bestätigung); Wechsel durch anderen Client.
+- [x] 5.2 Löschen: für den aktiven Graphen und `standard` nicht angeboten, mit Hinweis. Test: beide Fälle.
+- [x] 5.3 Standard-Graph direkt bearbeitbar: Strukturänderung speichert `graphs.standard` nach Erklärung („ersetzt die Standard-Logik, einfache Felder wirken nicht mehr“); „Zum Bearbeiten übernehmen“ entfällt; Parameteränderung am unveränderten Standard läuft wie bisher in die Felder. Test: Struktur ändern und speichern; Abbruch; Parameter ändern.
+- [x] 5.4 „Auf Standard zurücksetzen“ mit Bestätigung, nur sichtbar bei gespeichertem `standard`; Hinweis „Vorgabe gilt“ sonst. Test: Zurücksetzen, Abbruch, nicht sichtbar.
+- [x] 5.5 Fehler beim Wechseln, Speichern und Zurücksetzen als bleibende Meldung (vorhandenes Meldungssystem). Test: Fehlerantwort erzeugt eine bleibende Meldung.
+- [x] 5.6 Oberflächentexte „Standard-Szenarien“ zu „Standard-Graph“ (Verdrahtung, Geräteseite, Hinweise „durch Graph ersetzt“). Test: bestehende Tests angepasst, kein „Szenario“ in `web/src`.
 
 ## 6. Dokumentation
 
