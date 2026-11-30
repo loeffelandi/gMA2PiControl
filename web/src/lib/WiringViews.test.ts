@@ -412,6 +412,14 @@ describe('templates', () => {
     expect(options).toContain('mc_click_1');
   });
 
+  it('narrows the template list to titles that match the search', async () => {
+    await mount();
+    await openTemplates();
+    await fireEvent.input(screen.getByLabelText('Vorlage suchen'), { target: { value: 'LED' } });
+    expect(screen.getByTestId('template-mode-led')).toBeTruthy();
+    expect(screen.queryByTestId('template-layer-key')).toBeNull();
+  });
+
   it('shows a template whose node type the daemon lacks as not available', async () => {
     await mount({ without: ['bank.select'] });
     await openTemplates();

@@ -17,15 +17,24 @@
 
   let menuOpen = $state(false);
   let open = $state<string | null>(null);
+  let needle = $state('');
   let values = $state<Record<string, string | number>>({});
 
   const uid = $props.id();
   const menuId = `${uid}-templates`;
   const picked = $derived(TEMPLATES.find((template) => template.id === open) ?? null);
+  const query = $derived(needle.trim().toLowerCase());
+  const visible = $derived(
+    TEMPLATES.filter((template) => {
+      if (!query) return true;
+      return `${template.title} ${template.description}`.toLowerCase().includes(query);
+    }),
+  );
 
   function close(): void {
     menuOpen = false;
     open = null;
+    needle = '';
   }
 
   function toggle(): void {
@@ -136,8 +145,19 @@
           <button type="submit" disabled={errorsOf(picked).length > 0}>Einfügen</button>
         </form>
       {:else}
+        <input
+          class="find"
+          type="search"
+          placeholder="Vorlage suchen"
+          aria-label="Vorlage suchen"
+          bind:value={needle}
+          autocomplete="off"
+        />
+        {#if visible.length === 0}
+          <p class="muted small">Nichts gefunden</p>
+        {/if}
         <ul>
-          {#each TEMPLATES as template (template.id)}
+          {#each visible as template (template.id)}
             {@const missing = missingTypes(template, editor.catalog)}
             <li>
               <button
@@ -184,6 +204,17 @@
 
   .chip[aria-expanded='true'] :global(.chevron) {
     transform: rotate(180deg);
+  }
+
+  .find {
+    width: 100%;
+    min-height: 0;
+    appearance: none;
+    box-sizing: border-box;
+    height: calc(16px + 0.7rem + 2px);
+    padding: 0 0.65rem;
+    line-height: 16px;
+    margin-bottom: 0.25rem;
   }
 
   .menu {
