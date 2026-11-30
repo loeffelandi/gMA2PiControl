@@ -150,7 +150,7 @@ was fehlt, wird gelöscht. `enabled` im Entwurf wird ignoriert (gehört nicht zu
 
 1. `wiring_overview`, `wiring_examples`, `wiring_node_types` – Vorlage und Knotentypen.
 2. `wiring_validate` – bis der Entwurf gültig ist.
-3. `wiring_save_graph` (legt ihn inaktiv an), dann `wiring_activate`.
+3. `wiring_save_graph` (legt ihn inaktiv an). Eine Änderung am Standard ist eine Kopie unter neuer Kennung. Vor `wiring_activate` den Benutzer fragen.
 4. `wiring_observe` während einer Taste gedrückt wird – kommt das Signal an?
 
 ## Fehler

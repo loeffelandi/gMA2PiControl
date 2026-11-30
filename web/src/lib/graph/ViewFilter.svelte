@@ -92,16 +92,18 @@
   {/if}
 
   {#if functions.length > 1 || selectedFunctions.length > 0}
+    {#if devices.length > 0}
+      <span class="sep" aria-hidden="true">|</span>
+    {/if}
     <button
       type="button"
       class="chip"
       aria-expanded={open}
       aria-controls={panelId}
-      aria-label="Funktionen"
-      data-tip="Funktionen"
       onclick={() => (open = !open)}
     >
       <SquareFunction size={16} aria-hidden="true" />
+      Funktionen
       {#if selectedFunctions.length > 0}
         <span class="count">{selectedFunctions.length}</span>
       {/if}
@@ -208,34 +210,9 @@
     flex: none;
   }
 
-  .chip[data-tip] {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-  }
-
-  .chip[data-tip]::after {
-    content: attr(data-tip);
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 30;
-    padding: 0.25rem 0.5rem;
-    background: var(--surface-raised, var(--surface));
-    color: var(--text);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    font-size: 0.75rem;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.12s 0.25s;
-  }
-
-  .chip[data-tip]:hover::after,
-  .chip[data-tip]:focus-visible::after {
-    opacity: 1;
+  .sep {
+    color: var(--text-muted);
+    line-height: 1;
   }
 
   .count {
