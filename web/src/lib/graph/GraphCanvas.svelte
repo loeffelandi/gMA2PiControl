@@ -510,8 +510,15 @@
               {/key}
             {/if}
             <path class="head" d={headPath} />
-            <foreignObject class="node-icon" x="8" y="7" width="16" height="16">
+            <title>{label(node)} · {node.id}</title>
+            <foreignObject class="node-icon" x="8" y="8" width="16" height="16">
               <Icon size={16} color={tone} />
+            </foreignObject>
+            <foreignObject class="caption" x="28" y="4" width={NODE_WIDTH - 36} height={HEADER_HEIGHT - 8}>
+              <div class="cap" xmlns="http://www.w3.org/1999/xhtml">
+                <span class="name">{label(node)}</span>
+                <span class="ident">{node.id}</span>
+              </div>
             </foreignObject>
             {#if info.tag}
               <rect
@@ -522,8 +529,6 @@
                 style:fill={info.tag.color}
               />
             {/if}
-            <text class="title" x="30" y="19">{clip(label(node), 15)}</text>
-            <text class="id" x={NODE_WIDTH - 10} y="19" text-anchor="end">{clip(node.id, 16)}</text>
             {#if info.tag}
               <circle class="device-dot" cx="14" cy={HEADER_HEIGHT + DETAIL_HEIGHT / 2 + 1} r="4" style:fill={info.tag.color} />
             {/if}
@@ -876,8 +881,44 @@
     pointer-events: none;
   }
 
-  .node .title {
+  .caption {
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .cap {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 100%;
+    min-width: 0;
+    color: var(--text);
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .name {
+    flex: 1 1 auto;
+    min-width: 0;
     font-weight: 600;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  .ident {
+    flex: 0 1 42%;
+    min-width: 0;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 14px;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .node-icon {
