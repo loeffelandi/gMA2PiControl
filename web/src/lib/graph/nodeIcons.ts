@@ -3,7 +3,6 @@ import Binary from '@lucide/svelte/icons/binary';
 import LayoutTemplate from '@lucide/svelte/icons/layout-template';
 import LogIn from '@lucide/svelte/icons/log-in';
 import LogOut from '@lucide/svelte/icons/log-out';
-import Spline from '@lucide/svelte/icons/spline';
 import Ampersand from '@lucide/svelte/icons/ampersand';
 import Ban from '@lucide/svelte/icons/ban';
 import Box from '@lucide/svelte/icons/box';
@@ -101,7 +100,6 @@ const GROUPS: Record<string, Icon> = {
   Anzeige: Lightbulb,
   Notiz: StickyNote,
   Vorlagen: LayoutTemplate,
-  Signaltypen: Spline,
 };
 
 const SIGNALS = {

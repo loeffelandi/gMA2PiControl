@@ -2,7 +2,7 @@
   import type { ControlOption } from '../settings/types';
   import { SIGNAL_STYLES, leadSignal, paletteOf } from './catalog';
   import type { GraphEditor } from './editor.svelte';
-  import { iconForGroup, iconForNode, iconForSignal } from './nodeIcons';
+  import { iconForGroup, iconForNode } from './nodeIcons';
   import {
     TEMPLATES,
     defaultValues,
@@ -25,7 +25,6 @@
 
   const groups = $derived(editor.catalog ? paletteOf(editor.catalog, filter) : []);
   const TemplateIcon = iconForGroup('Vorlagen');
-  const SignalIcon = iconForGroup('Signaltypen');
   const needle = $derived(filter.trim().toLowerCase());
   const templates = $derived(
     TEMPLATES.filter(
@@ -167,18 +166,6 @@
     </details>
   {/if}
 
-  <details class="legend">
-    <summary><SignalIcon size={14} />Signaltypen</summary>
-    <ul>
-      {#each Object.entries(SIGNAL_STYLES) as [type, style] (type)}
-        {@const Icon = iconForSignal(type as keyof typeof SIGNAL_STYLES)}
-        <li>
-          <span class="signal" style:color={style.color}><Icon size={13} /></span>
-          {style.label}
-        </li>
-      {/each}
-    </ul>
-  </details>
 </section>
 
 <style>
@@ -311,25 +298,6 @@
 
   .muted {
     overflow-wrap: anywhere;
-  }
-
-  .legend li {
-    display: flex;
-    gap: 0.4rem;
-    align-items: center;
-    min-width: 0;
-  }
-
-  .signal {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.35rem;
-    height: 1.35rem;
-    border-radius: 50%;
-    background: var(--surface-inset);
-    border: 1.5px solid currentColor;
-    flex: none;
   }
 
   .visually-hidden {

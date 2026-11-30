@@ -215,7 +215,8 @@ describe('canvas', () => {
     expect(port('key.delta').querySelector('[data-signal="delta"]')).toBeTruthy();
     expect(port('key.value').querySelector('[data-signal="number"]')).toBeTruthy();
     expect(screen.getByTestId('wire-switch.in').getAttribute('data-source')).toBe('key.held');
-    expect(screen.getByTestId('palette').textContent).toContain('Signaltypen');
+    expect(screen.getByTestId('palette').textContent).not.toContain('Signaltypen');
+    expect(screen.getByTestId('signal-legend').textContent).toContain('Ein/Aus');
   });
 
   it('shows the type id under the label in the palette', async () => {

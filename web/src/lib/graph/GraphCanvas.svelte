@@ -19,7 +19,7 @@
   import type { DeviceTag } from './devices';
   import { refOf, type PortRef } from './model';
   import { clip, nodeDetail } from './nodeDetail';
-  import { iconForNode } from './nodeIcons';
+  import { iconForNode, iconForSignal } from './nodeIcons';
   import PortMarker from './PortMarker.svelte';
   import { formatNumber, wireLiveView } from './signalTrace';
 
@@ -630,6 +630,16 @@
     </g>
   </svg>
 
+  <ul class="legend" aria-label="Signaltypen" data-testid="signal-legend">
+    {#each Object.entries(SIGNAL_STYLES) as [type, style] (type)}
+      {@const Icon = iconForSignal(type as SignalType)}
+      <li style:color={style.color}>
+        <span class="badge"><Icon size={12} /></span>
+        {style.label}
+      </li>
+    {/each}
+  </ul>
+
   {#if editor.filteredPlaced.length === 0}
     <p class="empty">
       {editor.filterActive ? 'Die Filter blenden alle Knoten aus.' : editor.readOnly ? 'Dieser Graph hat keine Knoten.' : 'Noch keine Knoten. Wähle links einen Knotentyp oder eine Vorlage.'}
@@ -652,6 +662,42 @@
   .surface:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
+  }
+
+  .legend {
+    position: absolute;
+    right: 0.55rem;
+    bottom: 0.55rem;
+    z-index: 2;
+    display: flex;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.28rem 0.5rem;
+    list-style: none;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    pointer-events: none;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.28rem;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 50%;
+    background: var(--surface-inset);
+    border: 1.5px solid currentColor;
+    flex: none;
   }
 
   svg {
