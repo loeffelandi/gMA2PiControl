@@ -81,7 +81,7 @@ wird nie gelesen; es kann nur als `ma2.password` geschrieben werden.
 ### `GET /api/version`
 
 ```json
-{ "api": "1", "package": "0.1.0", "ui": "1764...-79463" }
+{ "api": "1", "package": "1.0.0", "ui": "1764...-79463" }
 ```
 
 Die Oberfläche vergleicht `api` mit ihrer erwarteten Version und zeigt bei einem
