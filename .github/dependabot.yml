@@ -24,6 +24,10 @@ updates:
       time: "08:00"
       timezone: Europe/Berlin
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "typescript"
+        # svelte-check nimmt 7.0 nicht an. PRs erst wieder ab 7.1.
+        versions: ["< 7.1.0"]
     groups:
       web:
         patterns:
