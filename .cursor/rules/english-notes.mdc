@@ -1,0 +1,14 @@
+---
+description: Commit, pull request, and release notes are written in English
+alwaysApply: true
+---
+
+# Notes in English
+
+Write commit messages, pull request titles and bodies, and GitHub release notes in English. Say why in a sentence or two.
+
+```
+Report package version 1.1.0 so the CLI, API, and MCP name the release.
+```
+
+Code, specs, and docs stay in the language they already use.

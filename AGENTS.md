@@ -1,5 +1,13 @@
 # Agents
 
+## Notes
+
+Write commit messages, pull request titles and bodies, and GitHub release notes in English. Say why in a sentence or two. Code, specs, and docs stay in the language they already use.
+
+```
+Report package version 1.1.0 so the CLI, API, and MCP name the release.
+```
+
 ## Deploy
 
 The Pi has no reliable path to the internet. Ship from this checkout over SSH.
