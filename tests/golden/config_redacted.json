@@ -3306,13 +3306,15 @@
     "enabled": false,
     "msc": {
       "device": 0,
-      "enabled": false,
+      "enabled": true,
       "exec": "1",
       "group": 1,
-      "mode": "cue",
+      "mode": "exec_page",
       "page": "1",
       "port": 6004,
-      "protocols": [],
+      "protocols": [
+        "qlab"
+      ],
       "send": "all"
     },
     "port": 8000,

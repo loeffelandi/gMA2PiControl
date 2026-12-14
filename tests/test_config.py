@@ -92,7 +92,7 @@ def test_mcp_rejects_unknown_keys_and_wrong_types(make_config):
 
 
 def test_osc_defaults_when_section_is_missing(make_config):
-    config = make_config()
+    config = make_config(lambda data: data.pop("osc", None))
     assert config.osc.enabled is False
     assert config.osc.bind == "0.0.0.0"
     assert config.osc.port == 8000
