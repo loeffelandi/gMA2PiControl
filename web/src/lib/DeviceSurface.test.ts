@@ -29,8 +29,11 @@ describe('DeviceSurface', () => {
     });
 
     const pause = screen.getByText('Pause').closest('button')!;
-    expect(pause.parentElement?.getAttribute('style')).toContain('grid-column: 1 / span 2');
-    expect(pause.parentElement?.getAttribute('style')).toContain('grid-row: 1 / span 2');
+    const slot = pause.parentElement as HTMLElement;
+    // jsdom 31 folds the two longhands into grid-area on the style attribute.
+    // The CSSOM longhands stay what the component set.
+    expect(slot.style.gridColumn).toBe('1 / span 2');
+    expect(slot.style.gridRow).toBe('1 / span 2');
     expect(pause.getAttribute('style')).toContain('rgb(126, 203, 138)');
     expect(screen.getByText('Exec 1 Fader')).toBeTruthy();
     expect(screen.getByText('GO')).toBeTruthy();
