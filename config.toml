@@ -693,3 +693,16 @@ vendor_id = 0x04d8
 product_id = 0
 name_contains = "MIDICRAFT SPOT"
 profile = "midicraft-spot"
+
+[osc]
+enabled = false
+bind = "0.0.0.0"
+port = 8000
+allow_commands = false
+routes = []
+
+[osc.msc]
+port = 6004
+enabled = true
+mode = "exec_page"
+protocols = ["qlab"]
