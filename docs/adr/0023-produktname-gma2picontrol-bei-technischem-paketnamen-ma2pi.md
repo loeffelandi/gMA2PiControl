@@ -9,7 +9,7 @@
 
 Superseded on 2026-11-30: the visible product name is **GrannyPI**. Package,
 unit, user and paths stay `ma2pi`, as decided below. The mark lives in
-`web/public/favicon.svg`.
+`web/public/GrannyPI.jpeg`.
 
 The text below records the name chosen on 2026-11-26.
 

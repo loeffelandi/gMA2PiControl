@@ -331,7 +331,7 @@
 {:else}
   <header class="topbar">
     <div class="brand">
-      <img src="/favicon.svg" alt="" width="26" height="26" />
+      <img src="/GrannyPI.jpeg" alt="" width="44" height="44" />
       <span class="brand-name"><span class="brand-accent">{BRAND_PREFIX}</span>{BRAND_SUFFIX}</span>
     </div>
     <nav>
