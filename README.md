@@ -1,5 +1,7 @@
 # GrannyPI
 
+<img src="web/public/GrannyPI.jpeg" alt="GrannyPI" width="128">
+
 Raspberry Pi daemon that maps a **Cherry G86-63400**, **ASL MK2 E4B3** and
 **MIDICRAFT** controllers (ENC, PUSH², FADE², TURN², MIX², SPOT) to
 **grandMA2 onPC** over the Web Remote WebSocket. Assignments live in a web UI;

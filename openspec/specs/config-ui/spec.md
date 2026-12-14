@@ -573,7 +573,7 @@ API-Routen — MUST unverändert bleiben.
 #### Scenario: Favicon wird ausgeliefert
 
 - **WHEN** die Oberfläche im Browser geladen wird
-- **THEN** liefert der Daemon `/favicon.svg` lokal aus und der Tab zeigt das Symbol
+- **THEN** liefert der Daemon `/GrannyPI.jpeg` lokal aus und der Tab zeigt das Symbol
 
 #### Scenario: Technische Pfade bleiben stabil
 

@@ -58,7 +58,7 @@
 <main class="gate">
   <form class="gate-card" onsubmit={submit}>
     <h1>
-      <img src="/favicon.svg" alt="" width="32" height="32" />
+      <img src="/GrannyPI.jpeg" alt="" width="48" height="48" />
       {PRODUCT_NAME}
     </h1>
     <LanguageSelect />
