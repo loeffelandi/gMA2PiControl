@@ -281,7 +281,10 @@ need internet and does not pull from GitHub. Full rules: **[docs/deploy.md](docs
 ./deploy/push.sh
 ```
 
-The push checks `main` out on the Pi, runs `deploy/install.sh`, and restarts
+The script asks for `user@host` and the private key unless `MA2PI_HOST` and
+`MA2PI_SSH_KEY` are set. A gitignored `.env` in the repo root supplies them
+for this checkout. The bare repo and the checkout land in that user's
+home. The push then checks `main` out on the Pi, runs `deploy/install.sh`, and restarts
 the service. Existing config, the password file, and learned profile files
 stay in `/var/lib/ma2pi`.
 

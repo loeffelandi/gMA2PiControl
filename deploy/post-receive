@@ -5,7 +5,7 @@
 set -euo pipefail
 
 BARE="$(cd "$(dirname "$0")/.." && pwd)"
-WORK="${MA2PI_WORKTREE:-/home/svt/gMA2PiControl}"
+WORK="${MA2PI_WORKTREE:-${HOME}/gMA2PiControl}"
 BRANCH="${MA2PI_BRANCH:-main}"
 # receive-pack sets GIT_DIR to a relative ".", which breaks git -C after this.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
